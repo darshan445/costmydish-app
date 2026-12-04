@@ -14,6 +14,39 @@ function useExample(item) {
   return { code, example, money: (value) => formatMoney(value, symbol) };
 }
 
+/**
+ * Answer-first block under the H1: the cost question people search, answered in two sentences,
+ * in the visitor's currency (static HTML renders USD).
+ */
+export function PricingAnswer({ item, question }) {
+  const { example, money } = useExample(item);
+  const { recipe } = item;
+  const unit = recipe.unitWord;
+  const units = recipe.makes === 1 ? unit : pluralUnit(unit);
+  return (
+    <div className="mt-6 rounded-2xl border border-primary/20 bg-primary/5 p-5 sm:p-6">
+      <h2 className="text-lg font-bold text-primary-dark">{question}</h2>
+      <p className="mt-2 leading-relaxed text-text">
+        <strong>Making {item.name} costs about {money(example.costPerUnit)} per {unit}</strong> in ingredients
+        {recipe.makes > 1 ? ` — ${money(example.totalCost)} for a batch of ${recipe.makes} ${units}` : ''} (example recipe below).
+        If you sell {recipe.makes === 1 || !/s$/.test(item.name) ? 'it' : 'them'}, charge at least{' '}
+        <strong>{money(example.suggestedPrice)} per {unit}</strong> to keep food cost at {example.target}%, then add your time and packaging.
+      </p>
+    </div>
+  );
+}
+
+/** "$0.32 per brownie → price from $1.06" for the pricing hub cards, in the visitor's currency. */
+export function PricingCardPrice({ item }) {
+  const { example, money } = useExample(item);
+  return (
+    <>
+      Costs {money(example.costPerUnit)} per {item.recipe.unitWord} to make → sell from{' '}
+      <span className="font-semibold text-primary">{money(example.suggestedPrice)}</span>
+    </>
+  );
+}
+
 export function PricingStats({ item }) {
   const { example, money } = useExample(item);
   const unit = item.recipe.unitWord;

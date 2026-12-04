@@ -1,7 +1,8 @@
 import { BASE_CURRENCY, moneyFor } from '@/lib/currency';
 import { cakePrice, dishSummary, formatPercent, roundPriceUp } from '@/lib/food-cost';
 import { FREE_PLAN_LIMITS } from '@/lib/plans';
-import { CAKE_EXTRAS, presetExample } from '@/lib/presets';
+import { CAKE_EXTRAS, costRows, presetExample } from '@/lib/presets';
+import { getPricingItem } from '@/lib/pricing-items';
 
 /** "30.0%" → "30%" for prose. */
 const pct = (value) => formatPercent(value).replace(/\.0%$/, '%');
@@ -68,6 +69,40 @@ function pastaExample(c) {
   };
 }
 
+/** Catering tray used on /catering-pricing-calculator: typical US prices, converted for other currencies. */
+const CATERING_TRAY = {
+  dishName: 'Chicken and rice catering trays (25 guests)',
+  makes: 25,
+  unitWord: 'guest',
+  rows: [
+    ['Chicken thighs, boneless', '8.80', '1', 'kg', '4', 'kg', '5'],
+    ['Long-grain rice', '2.40', '1', 'kg', '2', 'kg'],
+    ['Onions', '2.00', '1', 'kg', '1', 'kg', '10'],
+    ['Bell peppers', '5.50', '1', 'kg', '1', 'kg', '10'],
+    ['Chicken stock', '3.00', '1', 'l', '2', 'l'],
+    ['Cooking oil', '4.00', '1', 'l', '200', 'ml'],
+    ['Spice mix', '20.00', '1', 'kg', '80', 'g'],
+    ['Green salad mix', '9.00', '1', 'kg', '1.5', 'kg', '5'],
+    ['Bread rolls', '4.00', '12', 'each', '25', 'each'],
+    ['Foil trays with lids', '25.00', '10', 'piece', '4', 'piece'],
+    ['Plates, cutlery, napkins', '30.00', '50', 'piece', '25', 'piece'],
+  ],
+};
+
+function cateringExample(c) {
+  const { totalCost } = costRows(CATERING_TRAY.rows, c.code);
+  const perGuest = totalCost / CATERING_TRAY.makes;
+  const foodPrice = roundPriceUp(perGuest / 0.3);
+  return { totalCost, perGuest, foodPrice, eventFood: foodPrice * CATERING_TRAY.makes };
+}
+
+function truckExample(c) {
+  const tacos = getPricingItem('tacos');
+  const { totalCost } = costRows(tacos.recipe.rows, c.code);
+  const perTaco = totalCost / tacos.recipe.makes;
+  return { perTaco, perPlate: perTaco * 3, platePrice: roundPriceUp((perTaco * 3) / 0.3) };
+}
+
 /** Resolves copy that depends on the visitor's currency: plain strings pass through, functions get money helpers. */
 export function resolveCopy(value, code = BASE_CURRENCY) {
   return typeof value === 'function' ? value(moneyFor(code)) : value;
@@ -91,9 +126,13 @@ export const SEO_LANDING_PAGES = [
     h1: 'Free food cost calculator',
     subtitle:
       'Add your ingredients with what you paid, and see the cost per serving, a suggested selling price, your food cost % and profit — right here, no sign-up.',
-    metaTitle: 'Free Food Cost Calculator — Cost Per Serving, Food Cost % & Price',
+    metaTitle: 'Food Cost Calculator (Free): Food Cost %, Plate Cost & Price',
     metaDescription:
-      'Free online food cost calculator. Enter what you paid for each ingredient and how much you use — get cost per serving, suggested price, food cost % and profit instantly. Any currency.',
+      'Free food cost calculator for restaurants, cafés and caterers. Enter what you paid and how much you use: get cost per plate, food cost %, a selling price and profit. No sign-up.',
+    quickAnswer: {
+      q: 'How do you calculate food cost?',
+      a: 'Food cost per plate = total ingredient cost ÷ number of plates. Food cost % = food cost per plate ÷ selling price × 100; most restaurants aim for 28–35%. The calculator below does both, with unit conversion and waste.',
+    },
     calculator: { mode: 'recipe', preset: 'pasta' },
     bulletsTitle: 'Want to keep your numbers? The free CostMyDish app also:',
     bullets: [
@@ -130,9 +169,13 @@ export const SEO_LANDING_PAGES = [
     h1: 'Recipe cost calculator — cost per serving in 2 minutes',
     subtitle:
       'Work out exactly what a recipe costs to make, what each serving costs, and what to charge. Try it with the example cookies or clear it and cost your own recipe.',
-    metaTitle: 'Recipe Cost Calculator (Free) — Cost Per Serving & Selling Price',
+    metaTitle: 'Recipe Cost Calculator (Free): Ingredient Cost & Price Per Serving',
     metaDescription:
-      'Free recipe cost calculator: enter ingredient prices and quantities in any unit, get total recipe cost, cost per serving and a suggested selling price. Works for bakers, cafés and restaurants.',
+      'Free recipe and ingredient cost calculator: enter what you paid in any unit, get total recipe cost, cost per serving and a suggested selling price.',
+    quickAnswer: {
+      q: 'How do you calculate the cost of a recipe?',
+      a: 'For each ingredient: price paid ÷ amount bought × amount used. Add the ingredients for the recipe cost, then divide by the number of servings for the cost per serving. Divide that by your target food cost (for example 0.30) for the selling price.',
+    },
     calculator: { mode: 'recipe', preset: 'cookies' },
     bulletsTitle: 'Cost recipes on your phone with the free app:',
     bullets: [
@@ -302,9 +345,16 @@ export const SEO_LANDING_PAGES = [
     h1: 'Food cost formula and food cost percentage (with calculator)',
     subtitle:
       'The food cost formula, how to calculate food cost percentage step by step, the ideal food cost percentage for your type of business, and how to set a menu price from it — with a free calculator.',
-    metaTitle: 'Food Cost Formula & Food Cost Percentage: Calculator + Ideal %',
+    metaTitle: 'Food Cost Percentage: Formula, Ideal % & Free Calculator',
     metaDescription:
       'Food cost formula: food cost % = ingredient cost ÷ selling price × 100. See worked examples, how to calculate food cost percentage, the ideal food cost % for restaurants, cafés and bakeries, and a free calculator.',
+    quickAnswer: {
+      q: 'How do you calculate food cost percentage?',
+      a: (c) => {
+        const plate = plateExample(c);
+        return `Food cost % = ingredient cost per serving ÷ selling price × 100. A plate that costs ${c.m(plate.cost)} to make and sells for ${c.w(plate.sell)} has a ${formatPercent(plate.percent)} food cost. Most restaurants aim for 28–35%, cafés and bakeries 25–35%.`;
+      },
+    },
     calculator: { mode: 'quick', title: 'Food cost % calculator' },
     secondCalculator: { mode: 'recipe', preset: 'pasta', title: 'Don’t know your plate cost? Work it out here' },
     sections: [
@@ -421,14 +471,18 @@ export const SEO_LANDING_PAGES = [
     h1: 'How to calculate food cost (step by step, with examples)',
     subtitle:
       'Work out what any dish costs to make — including unit conversions and waste — then turn it into a menu price. Follow along with the free calculator.',
-    metaTitle: 'How to Calculate Food Cost: Step-by-Step Formula + Free Calculator',
+    metaTitle: 'How to Calculate Food Cost: Formula, Steps & Free Calculator',
     metaDescription:
-      'Learn how to calculate food cost per plate in 5 steps: ingredient cost, unit conversion, waste, cost per serving and selling price. Worked example and free food cost calculator.',
+      'Food cost formula: (price paid ÷ amount bought) × amount used, divided by servings. How to calculate food cost per plate in 5 steps, with a worked example and free calculator.',
+    quickAnswer: {
+      q: 'How do you calculate food cost?',
+      a: 'Cost each ingredient as (price paid ÷ amount bought) × amount used, add them up, and divide by the number of servings: that is your food cost per plate. Divide it by your target food cost % (for example 0.30) to get the minimum menu price.',
+    },
     calculator: { mode: 'recipe', preset: 'pasta', title: 'Follow along: chicken alfredo, 4 plates' },
     calculatorAfterSection: 1,
     sections: [
       {
-        h2: 'The short version',
+        h2: 'What is the food cost formula?',
         formula: 'Ingredient cost = (price paid ÷ amount bought) × amount used ÷ (1 − waste %)',
         body: [
           'Add up every ingredient, divide by the number of servings, and you have the cost per plate. Divide that by your target food cost % (for example 0.30) to get the minimum price.',
@@ -521,9 +575,13 @@ export const SEO_LANDING_PAGES = [
     h1: 'Recipe costing: how to cost a recipe step by step',
     subtitle:
       'A practical recipe costing method for bakers, cafés and restaurants — what to record, how to handle units and yield, and how to keep costs up to date.',
-    metaTitle: 'Recipe Costing: How to Cost a Recipe Step by Step (Worked Example)',
+    metaTitle: 'How to Cost Out a Recipe: Recipe Costing Step by Step',
     metaDescription:
       'How to cost a recipe: list ingredients, record purchase prices, convert units, set the yield and calculate cost per portion. Free recipe costing calculator and worked example.',
+    quickAnswer: {
+      q: 'How do you cost out a recipe?',
+      a: 'List every ingredient with what you paid and the pack size, work out the cost of the amount each recipe uses, and add them up for the batch cost. Divide by the number of portions the batch makes for the cost per portion.',
+    },
     calculator: { mode: 'recipe', preset: 'cookies', title: 'Worked example: 24 chocolate chip cookies' },
     calculatorAfterSection: 2,
     sections: [
@@ -605,9 +663,16 @@ export const SEO_LANDING_PAGES = [
     h1: 'Cake pricing calculator — what to charge for a cake',
     subtitle:
       'Add your ingredients, packaging and hours. The calculator adds overheads and profit and gives you a price for the whole cake and per slice — free, no sign-up.',
-    metaTitle: 'Cake Pricing Calculator (Free): How Much to Charge for a Cake',
+    metaTitle: 'Cake Cost & Pricing Calculator (Free): What to Charge for a Cake',
     metaDescription:
-      'Free cake pricing calculator for home bakers and bakeries. Cost your ingredients, add packaging, your time, overheads and profit, and get a price for the whole cake and per slice.',
+      'Free cake cost calculator for home bakers and bakeries. Work out what a cake costs to make, add packaging, your time and profit, and get a price for the whole cake and per slice.',
+    quickAnswer: {
+      q: 'How much does a cake cost to make?',
+      a: (c) => {
+        const cake = cakeExample(c);
+        return `Our example 12-slice layer cake costs ${c.m(cake.ingredients)} in ingredients, about ${c.m(cake.perSlice)} a slice. With a box, ${cake.hours} hours of your time, overheads and profit, a fair price is about ${c.m(cake.price)}. Put your own numbers in the calculator below.`;
+      },
+    },
     calculator: { mode: 'recipe', preset: 'cake', pricing: 'cake', title: 'Cake pricing calculator' },
     sections: [
       {
@@ -849,6 +914,148 @@ export const SEO_LANDING_PAGES = [
       {
         q: 'Should I charge for my time when baking at home?',
         a: 'Yes. If you don’t, you are paying customers to take your cakes. Track your real hours for a few orders and set an hourly rate you would accept for any other job.',
+      },
+    ],
+  },
+  {
+    kind: 'tool',
+    slug: 'catering-pricing-calculator',
+    eyebrow: 'Free tool · Catering pricing',
+    navLabel: 'Catering pricing calculator',
+    h1: 'Catering pricing calculator: how much to charge per person',
+    subtitle:
+      'Cost your catering menu for the number of guests, see the food cost per person, and get a per-person price that covers ingredients, disposables and a healthy food cost %. Free, no sign-up.',
+    metaTitle: 'Catering Pricing Calculator (Free): Price Per Person',
+    metaDescription:
+      'Free catering calculator: cost your menu for any number of guests, get food cost per person and a per-person price, with trays and disposables included.',
+    quickAnswer: {
+      q: 'How much should I charge per person for catering?',
+      a: (c) => {
+        const ex = cateringExample(c);
+        return `Work out the food and disposables cost per guest, then divide by your target food cost (usually 0.25–0.35). Our 25-guest chicken and rice example costs ${c.m(ex.perGuest)} per guest, so food should be priced at ${c.m(ex.foodPrice)} or more per person, before staff, delivery and rentals.`;
+      },
+    },
+    calculator: { mode: 'recipe', recipe: CATERING_TRAY, defaultTarget: 30, title: 'Catering cost calculator: 25 guests' },
+    sections: [
+      {
+        h2: 'The catering pricing formula',
+        formula: 'Price per person = (food + disposables per guest) ÷ target food cost % + staff, delivery and rentals per guest',
+        body: (c) => {
+          const ex = cateringExample(c);
+          return [
+            `The example menu for 25 guests (chicken and rice, salad, bread rolls, foil trays and plates) costs ${c.m(ex.totalCost)}, or ${c.m(ex.perGuest)} per guest. At a 30% food cost, the food part of the price is ${c.m(ex.foodPrice)} per person, about ${c.m(ex.eventFood)} for the event.`,
+            'Staff, delivery, equipment rentals and travel are not ingredients, so add them on top as their own lines instead of hiding them in the food cost %.',
+          ];
+        },
+      },
+      {
+        h2: 'What to include in a catering quote',
+        list: [
+          'Every ingredient at the quantity you will actually prepare, including extra for safety margin',
+          'Disposables: trays, lids, plates, cutlery, napkins, serving utensils',
+          'Staff hours for prep, cooking, service and clean-up, at your hourly rate',
+          'Delivery, mileage, and equipment you rent (chafing dishes, tables, linen)',
+          'A deposit and a minimum guest count so small events still pay for your time',
+        ],
+      },
+      {
+        h2: 'How portion sizes change your price',
+        body: [
+          'Guests eat more at a buffet than at a plated meal, and more at dinner than at lunch. Set the quantities in the calculator to what you will cook, not what one plate holds, and the cost per guest updates.',
+          'Price each menu (lunch buffet, dinner buffet, plated) separately in the CostMyDish app, so you can quote any guest count in seconds.',
+        ],
+      },
+    ],
+    bulletsTitle: 'Quote catering jobs faster with the free app:',
+    bullets: [
+      'Save each catering menu once and scale it to any number of guests',
+      'Ingredient prices live in one Library: update one, every menu recalculates',
+      'See cost and profit per guest before you send the quote',
+      `Free plan: ${FREE_PLAN_LIMITS}`,
+    ],
+    faqs: [
+      {
+        q: 'What food cost percentage should caterers use?',
+        a: 'Many caterers aim for about 25–35% food cost on the food part of the price, then charge staff, delivery and rentals separately. Higher-end events often run a lower food cost % because more of the price pays for service.',
+      },
+      {
+        q: 'How do I calculate catering cost per person?',
+        a: 'Cost the full menu for the event, including disposables, then divide by the number of guests. The calculator above does this for you: set “It makes” to your guest count.',
+      },
+      {
+        q: 'Should I charge a minimum for small catering orders?',
+        a: 'Yes. Shopping, prep and delivery take almost as long for 10 guests as for 25, so set a minimum order or a minimum guest count so small jobs still cover your time.',
+      },
+    ],
+  },
+  {
+    kind: 'guide',
+    slug: 'food-truck-menu-pricing',
+    eyebrow: 'Guide · Food truck pricing',
+    navLabel: 'Food truck menu pricing',
+    h1: 'Food truck menu pricing: how to price your menu for profit',
+    subtitle:
+      'Cost every item on your truck menu, set prices from a target food cost %, and make sure each sale also covers packaging, fuel, permits and event fees. With a free calculator.',
+    metaTitle: 'Food Truck Menu Pricing: How to Price Your Menu (Free Calculator)',
+    metaDescription:
+      'How to price a food truck menu: cost each item, include packaging, set prices from a 28–35% food cost target and cover event fees. Worked taco example and free calculator.',
+    quickAnswer: {
+      q: 'How do you price a food truck menu?',
+      a: (c) => {
+        const ex = truckExample(c);
+        return `Cost each menu item including its packaging, then divide by your target food cost (most trucks aim for about 28–35%). A plate of 3 tacos that costs ${c.m(ex.perPlate)} to make should sell for at least ${c.m(ex.platePrice)} at 30% food cost.`;
+      },
+    },
+    calculator: { mode: 'recipe', recipe: getPricingItem('tacos').recipe, defaultTarget: 30, title: 'Food truck item calculator: tacos' },
+    calculatorAfterSection: 0,
+    sections: [
+      {
+        h2: 'The food truck pricing formula',
+        formula: 'Menu price = (ingredients + packaging per item) ÷ target food cost %',
+        body: [
+          'Start from the cost of one serving as you hand it out of the window: the food, the tray or wrapper, the napkin and the sauce cup. Then divide by your target food cost to get the lowest price that keeps your margins.',
+        ],
+      },
+      {
+        h2: 'Costs that are easy to forget on a truck',
+        list: [
+          'Packaging: clamshells, boats, foil, cups, lids, straws, napkins and sauce cups',
+          'Event and pitch fees, which some events take as a share of sales',
+          'Fuel and generator running costs per service',
+          'Card payment fees on every sale',
+          'Waste and unsold prep at the end of a slow day',
+        ],
+      },
+      {
+        h2: 'Pricing tips for food trucks',
+        list: [
+          'Price to round numbers that are quick to take at the window, and round up, not down',
+          'Build combos (main + side + drink) with a higher total profit than the items alone',
+          'Re-cost your menu when protein, oil or packaging prices change',
+          'Keep a few high-margin items (drinks, sides, extra toppings) to lift the average order',
+        ],
+        link: { href: '/menu-pricing-calculator', label: 'Price a full menu with the menu pricing calculator →' },
+      },
+    ],
+    bulletsTitle: 'Run your truck menu from your phone:',
+    bullets: [
+      'Cost every menu item, including packaging, in about 2 minutes',
+      'See which items drift over your target food cost % when prices change',
+      'One ingredient Library: update the price of beef once, every item updates',
+      `Free plan: ${FREE_PLAN_LIMITS}`,
+    ],
+    faqs: [
+      {
+        q: 'What is a good food cost percentage for a food truck?',
+        a: 'Most food trucks aim for roughly 28–35% food cost. Drinks and sides usually run lower, which helps balance higher-cost proteins.',
+      },
+      {
+        q: 'Should packaging be part of food cost on a food truck?',
+        a: 'Yes. On a truck, almost every item leaves in packaging, so count trays, cups, lids and napkins as ingredients. Otherwise your real food cost % is higher than you think.',
+      },
+      {
+        q: 'How often should a food truck update menu prices?',
+        a: 'Check your costs whenever a key ingredient or packaging price changes, and review the whole menu every few months. The CostMyDish app flags items that go over your target.',
       },
     ],
   },

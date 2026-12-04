@@ -42,6 +42,19 @@ export function GuideSection({ slug, index }) {
   );
 }
 
+/** Answer-first block under the H1: the page's main question answered in two sentences. */
+export function QuickAnswer({ slug }) {
+  const code = useCurrencyCode();
+  const answer = getLandingPage(slug)?.quickAnswer;
+  if (!answer) return null;
+  return (
+    <div className="mt-6 max-w-3xl rounded-2xl border border-primary/20 bg-primary/5 p-5 sm:p-6">
+      <h2 className="text-lg font-bold text-primary-dark">{answer.q}</h2>
+      <p className="mt-2 leading-relaxed text-text">{resolveCopy(answer.a, code)}</p>
+    </div>
+  );
+}
+
 export function LandingFaqList({ slug }) {
   const code = useCurrencyCode();
   const faqs = resolveFaqs(getLandingPage(slug)?.faqs ?? [], code);

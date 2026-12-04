@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { CtaSection } from '@/components/CtaSection';
 import { FoodCostCalculator } from '@/components/FoodCostCalculator';
-import { GuideSection, LandingFaqList } from '@/components/LandingCopy';
+import { GuideSection, LandingFaqList, QuickAnswer } from '@/components/LandingCopy';
 import { SEO_LANDING_PAGES, resolveFaqs } from '@/lib/landing-pages';
-import { JsonLd, breadcrumbJsonLd, faqJsonLd } from '@/lib/seo';
+import { popularPricingItems, pricingQuestion } from '@/lib/pricing-items';
+import { JsonLd, articleJsonLd, breadcrumbJsonLd, faqJsonLd, organizationRef } from '@/lib/seo';
 import { siteConfig } from '@/lib/site';
 
 function Downloads({ downloads }) {
@@ -35,7 +36,7 @@ function RelatedLinks({ currentSlug }) {
 
   return (
     <section className="px-4 py-12 sm:px-6">
-      <div className="mx-auto grid max-w-4xl gap-8 rounded-2xl border border-border bg-surface p-8 sm:grid-cols-2">
+      <div className="mx-auto grid max-w-5xl gap-8 rounded-2xl border border-border bg-surface p-8 sm:grid-cols-2 lg:grid-cols-3">
         {groups.map((group) => (
           <div key={group.title}>
             <h2 className="text-lg font-bold text-text">{group.title}</h2>
@@ -53,6 +54,16 @@ function RelatedLinks({ currentSlug }) {
             </ul>
           </div>
         ))}
+        <div>
+          <h2 className="text-lg font-bold text-text">What does it cost to make?</h2>
+          <ul className="mt-3 space-y-2">
+            {popularPricingItems().map((item) => (
+              <li key={item.slug}>
+                <Link href={`/pricing/${item.slug}`} className="text-sm text-primary underline">{pricingQuestion(item)}</Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );
@@ -86,6 +97,7 @@ export function SeoLandingPage({ page }) {
           <h1 className="mt-4 text-3xl font-extrabold leading-tight text-text sm:text-4xl lg:text-5xl">
             {page.h1}
           </h1>
+          <QuickAnswer slug={page.slug} />
           <p className="mt-5 max-w-3xl text-lg leading-relaxed text-text-secondary">{page.subtitle}</p>
 
           {page.downloads ? <Downloads downloads={page.downloads} /> : null}
@@ -154,23 +166,13 @@ export function SeoLandingPage({ page }) {
       <JsonLd
         data={
           isGuide
-            ? {
-                '@context': 'https://schema.org',
-                '@type': 'Article',
+            ? articleJsonLd({
                 headline: page.h1,
                 description: page.metaDescription,
-                url: `${siteConfig.url}${path}`,
-                mainEntityOfPage: `${siteConfig.url}${path}`,
-                image: `${siteConfig.url}/og-image.png`,
-                author: { '@type': 'Organization', name: 'CostMyDish', url: siteConfig.url },
-                publisher: {
-                  '@type': 'Organization',
-                  name: 'CostMyDish',
-                  logo: { '@type': 'ImageObject', url: `${siteConfig.url}/logo.png` },
-                },
-                datePublished: '2026-10-28',
-                dateModified: '2026-10-28',
-              }
+                path,
+                datePublished: page.datePublished ?? '2026-10-28',
+                dateModified: page.dateModified ?? '2026-12-04',
+              })
             : {
                 '@context': 'https://schema.org',
                 '@type': 'WebApplication',
@@ -180,6 +182,7 @@ export function SeoLandingPage({ page }) {
                 applicationCategory: 'BusinessApplication',
                 operatingSystem: 'Any (web browser)',
                 offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+                provider: organizationRef(),
                 isPartOf: { '@type': 'WebSite', name: 'CostMyDish', url: siteConfig.url },
               }
         }

@@ -2,22 +2,12 @@ import { siteConfig } from '@/lib/site';
 
 const DEFAULT_OG = `${siteConfig.url}/og-image.png`;
 
-export const targetLocales = [
-  { hrefLang: 'en-US', label: 'United States' },
-  { hrefLang: 'en-GB', label: 'United Kingdom' },
-  { hrefLang: 'en-CA', label: 'Canada' },
-  { hrefLang: 'en-AU', label: 'Australia' },
-  { hrefLang: 'en-IN', label: 'India' },
-  { hrefLang: 'x-default', label: 'Default' },
-];
+/** One Organization entity, referenced by @id from WebSite, Article and app schema. */
+export const ORG_ID = `${siteConfig.url}/#organization`;
+export const WEBSITE_ID = `${siteConfig.url}/#website`;
 
-export function buildLanguageAlternates(pathname = '/') {
-  const path = pathname.startsWith('/') ? pathname : `/${pathname}`;
-  const languages = {};
-  for (const locale of targetLocales) {
-    languages[locale.hrefLang] = `${siteConfig.url}${path === '/' ? '' : path}`;
-  }
-  return languages;
+export function organizationRef() {
+  return { '@id': ORG_ID };
 }
 
 /**
@@ -41,9 +31,9 @@ export function buildPageMetadata({
   return {
     title,
     description,
+    // No hreflang: every locale would point at this same URL, which tells Google nothing.
     alternates: {
       canonical: url,
-      languages: buildLanguageAlternates(path),
     },
     robots: noIndex
       ? { index: false, follow: false }
@@ -77,11 +67,11 @@ export function organizationJsonLd() {
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
+    '@id': ORG_ID,
     name: 'CostMyDish',
     url: siteConfig.url,
-    logo: `${siteConfig.url}/logo.png`,
+    logo: { '@type': 'ImageObject', url: `${siteConfig.url}/logo.png`, width: 500, height: 500 },
     email: siteConfig.supportEmail,
-    sameAs: [],
   };
 }
 
@@ -89,18 +79,12 @@ export function websiteJsonLd() {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
+    '@id': WEBSITE_ID,
     name: 'CostMyDish',
     url: siteConfig.url,
     description:
       'Free food cost calculator app for restaurants, bakeries, caterers, and food trucks.',
-    publisher: {
-      '@type': 'Organization',
-      name: 'CostMyDish',
-      logo: {
-        '@type': 'ImageObject',
-        url: `${siteConfig.url}/logo.png`,
-      },
-    },
+    publisher: organizationRef(),
   };
 }
 
@@ -109,6 +93,7 @@ export function mobileAppJsonLd(overrides = {}) {
     '@context': 'https://schema.org',
     '@type': 'MobileApplication',
     name: 'CostMyDish',
+    publisher: organizationRef(),
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'iOS, Android',
     url: siteConfig.url,
@@ -121,6 +106,25 @@ export function mobileAppJsonLd(overrides = {}) {
     description:
       'Food cost calculator and recipe costing app for chefs, bakers, restaurants, and food businesses.',
     ...overrides,
+  };
+}
+
+/** Article schema for guides and pricing pages; author and publisher point at the one Organization. */
+export function articleJsonLd({ headline, description, path, datePublished, dateModified }) {
+  const url = `${siteConfig.url}${path}`;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline,
+    description,
+    url,
+    mainEntityOfPage: url,
+    image: `${siteConfig.url}/og-image.png`,
+    author: organizationRef(),
+    publisher: organizationRef(),
+    isPartOf: { '@id': WEBSITE_ID },
+    datePublished,
+    dateModified,
   };
 }
 

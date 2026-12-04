@@ -14,9 +14,10 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-surface/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-3">
-          <Image src="/logo.png" alt="CostMyDish" width={40} height={40} className="rounded-full" />
-          <span className="text-lg font-bold text-text">CostMyDish</span>
+        <Link href="/" className="flex shrink-0 items-center gap-2 sm:gap-3" aria-label="CostMyDish home">
+          <Image src="/logo.png" alt="" width={40} height={40} className="rounded-full" />
+          {/* On small phones the name collided with "Sign in"; the logo alone carries the brand there */}
+          <span className="hidden text-lg font-bold text-text min-[400px]:inline">CostMyDish</span>
         </Link>
 
         <nav className="hidden items-center gap-6 lg:flex">
@@ -31,14 +32,34 @@ export function Header() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3 sm:gap-4">
           <HeaderAccountLink />
           <a
             href="#download"
-            className="whitespace-nowrap rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark"
+            className="whitespace-nowrap rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-dark"
           >
             Get the app
           </a>
+          <details className="group relative lg:hidden">
+            <summary
+              className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full border border-border text-text marker:hidden [&::-webkit-details-marker]:hidden"
+              aria-label="Menu"
+            >
+              <span aria-hidden="true" className="text-xl leading-none group-open:hidden">☰</span>
+              <span aria-hidden="true" className="hidden text-xl leading-none group-open:inline">✕</span>
+            </summary>
+            <nav className="absolute right-0 top-14 w-56 rounded-2xl border border-border bg-surface p-2 shadow-lg">
+              {[...NAV, { href: '/pricing', label: 'Pricing guides' }].map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="block rounded-xl px-4 py-3 text-sm font-medium text-text transition hover:bg-surface-alt hover:text-primary"
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+          </details>
         </div>
       </div>
     </header>

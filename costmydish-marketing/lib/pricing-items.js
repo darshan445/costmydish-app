@@ -212,7 +212,7 @@ export const PRICING_ITEMS = [
     ],
     sellWays: 'Sell whole loaves, half loaves and weekly subscriptions.',
     faqs: [
-      { q: 'Why is sourdough so expensive if the ingredients are cheap?', a: 'Because the price pays for 24–48 hours of fermentation, shaping skill and oven energy. Ingredients are often under 15% of a sourdough price.' },
+      { q: 'Why is sourdough so expensive if the ingredients are cheap?', a: 'Because the price pays for 24–48 hours of fermentation, shaping skill and oven energy. In our example the flour and salt cost only {{perUnit}} per loaf — a small part of a fair sourdough price.' },
       { q: 'How much should I charge for a sourdough loaf?', a: 'Cost the flour and salt, then add energy, packaging and your time per loaf. Check the suggested price as a floor, not a target.' },
     ],
   },
@@ -287,8 +287,6 @@ export const PRICING_ITEMS = [
     slug: 'macarons',
     name: 'macarons',
     category: 'bakery',
-    metaTitle: 'Macaron Cost: How to Price Macarons + Free Calculator',
-    h1: 'Macaron cost: how to price macarons per piece and per box',
     recipe: {
       dishName: 'French macarons with buttercream',
       makes: 24,
@@ -868,6 +866,61 @@ export const PRICING_ITEMS = [
     ],
   },
 ];
+
+/** "brownies" → "do", "sourdough bread" / "a latte" → "does". */
+function costVerb(item) {
+  return /s$/.test(item.name) ? 'do' : 'does';
+}
+
+/** The buyer/maker question searchers type: "How much do brownies cost?" */
+export function pricingQuestion(item) {
+  return `How much ${costVerb(item)} ${item.name} cost?`;
+}
+
+function titleCase(text) {
+  return text.replace(/\b\w/g, (c) => c.toUpperCase()).replace(/ (A|An) /g, (m) => m.toLowerCase());
+}
+
+/** Page H1: answers the cost question first, then the seller's "what to charge". */
+export function pricingItemHeading(item) {
+  return item.h1 ?? `${pricingQuestion(item)} Cost per ${item.recipe.unitWord} and what to charge`;
+}
+
+/**
+ * Search title, written in USD (Google crawls from the US; visitors see their own currency on the page).
+ * e.g. "How Much Do Brownies Cost? $0.32 per Brownie to Make"
+ */
+export function pricingMetaTitle(item, perUnitText) {
+  if (item.metaTitle) return item.metaTitle;
+  const unit = titleCase(item.recipe.unitWord);
+  const full = `${titleCase(pricingQuestion(item))} ${perUnitText} per ${unit} to Make`;
+  return full.length <= 62 ? full : `${titleCase(pricingQuestion(item))} Cost per ${unit} + Calculator`;
+}
+
+/** Spread sibling links evenly: each page links to the next `count` items in its category, wrapping round. */
+export function relatedPricingItems(item, count = 6) {
+  const siblings = PRICING_ITEMS.filter((other) => other.category === item.category);
+  const start = siblings.findIndex((other) => other.slug === item.slug);
+  return Array.from({ length: Math.min(count, siblings.length - 1) }, (_, i) => siblings[(start + 1 + i) % siblings.length]);
+}
+
+/** One guide from each other category, rotated by this item's position so the links spread across all guides. */
+export function crossCategoryPricingItems(item) {
+  const position = PRICING_ITEMS.findIndex((other) => other.slug === item.slug);
+  return Object.keys(PRICING_CATEGORIES)
+    .filter((key) => key !== item.category)
+    .map((key) => {
+      const pool = PRICING_ITEMS.filter((other) => other.category === key);
+      return pool[position % pool.length];
+    });
+}
+
+/** Highest-demand pricing guides (Search Console impressions), linked from calculators, guides and the footer. */
+export const POPULAR_PRICING_SLUGS = ['brownies', 'sourdough-bread', 'sandwiches', 'apple-pie', 'cupcakes', 'muffins', 'pizza', 'burgers'];
+
+export function popularPricingItems() {
+  return POPULAR_PRICING_SLUGS.map((slug) => getPricingItem(slug)).filter(Boolean);
+}
 
 export function getPricingItem(slug) {
   return PRICING_ITEMS.find((item) => item.slug === slug) ?? null;

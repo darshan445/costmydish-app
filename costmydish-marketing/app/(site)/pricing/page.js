@@ -1,14 +1,14 @@
 import Link from 'next/link';
 import { CtaSection } from '@/components/CtaSection';
-import { formatMoney } from '@/lib/food-cost';
-import { PRICING_CATEGORIES, PRICING_ITEMS, computePricingExample } from '@/lib/pricing-items';
+import { PricingCardPrice } from '@/components/PricingItemExample';
+import { PRICING_CATEGORIES, PRICING_ITEMS, pricingItemHeading, pricingQuestion } from '@/lib/pricing-items';
 import { JsonLd, breadcrumbJsonLd, buildPageMetadata } from '@/lib/seo';
 import { siteConfig } from '@/lib/site';
 
 export const metadata = buildPageMetadata({
-  title: 'How to Price Food: Pricing Guides for Baked Goods, Drinks & Dishes',
+  title: 'How Much Does It Cost to Make? Food Pricing Guides',
   description:
-    'Free pricing guides with calculators: how to price cupcakes, cookies, brownies, sourdough, lattes, pizza, burgers, biryani and more. See cost per item and what to charge.',
+    'What cupcakes, brownies, sourdough, lattes, pizza, burgers, biryani and more cost to make, and what to charge. Real example recipes with free calculators.',
   pathname: '/pricing',
 });
 
@@ -16,10 +16,7 @@ export default function PricingHubPage() {
   const groups = Object.entries(PRICING_CATEGORIES).map(([key, category]) => ({
     key,
     category,
-    items: PRICING_ITEMS.filter((item) => item.category === key).map((item) => ({
-      item,
-      example: computePricingExample(item),
-    })),
+    items: PRICING_ITEMS.filter((item) => item.category === key),
   }));
 
   return (
@@ -44,18 +41,16 @@ export default function PricingHubPage() {
               <h2 className="text-2xl font-extrabold text-text">{category.label}</h2>
               <p className="mt-2 text-sm text-text-secondary">Typical food cost target: {category.range}</p>
               <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {items.map(({ item, example }) => {
-                  const currency = item.currency ?? '$';
+                {items.map((item) => {
                   return (
                     <Link
                       key={item.slug}
                       href={`/pricing/${item.slug}`}
                       className="rounded-2xl border border-border bg-surface p-5 transition hover:border-primary/30 hover:shadow-md"
                     >
-                      <p className="font-bold text-text">How to price {item.name}</p>
+                      <p className="font-bold text-text">{pricingQuestion(item)}</p>
                       <p className="mt-2 text-sm text-text-secondary">
-                        Example: {formatMoney(example.costPerUnit, currency)} per {item.recipe.unitWord} → price from{' '}
-                        <span className="font-semibold text-primary">{formatMoney(example.suggestedPrice, currency)}</span>
+                        <PricingCardPrice item={item} />
                       </p>
                     </Link>
                   );
@@ -86,7 +81,7 @@ export default function PricingHubPage() {
           url: `${siteConfig.url}/pricing`,
           hasPart: PRICING_ITEMS.map((item) => ({
             '@type': 'Article',
-            headline: `How to price ${item.name}`,
+            headline: pricingItemHeading(item),
             url: `${siteConfig.url}/pricing/${item.slug}`,
           })),
         }}

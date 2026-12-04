@@ -1,10 +1,17 @@
 import Link from 'next/link';
 import { CtaSection } from '@/components/CtaSection';
 import { FoodCostCalculator } from '@/components/FoodCostCalculator';
-import { PricingFaqList, PricingStats, PricingWorkedExample } from '@/components/PricingItemExample';
-import { PRICING_CATEGORIES, PRICING_ITEMS, computePricingExample, pricingItemFaqs } from '@/lib/pricing-items';
-import { JsonLd, breadcrumbJsonLd, faqJsonLd } from '@/lib/seo';
-import { siteConfig } from '@/lib/site';
+import { PricingAnswer, PricingFaqList, PricingStats, PricingWorkedExample } from '@/components/PricingItemExample';
+import {
+  PRICING_CATEGORIES,
+  computePricingExample,
+  crossCategoryPricingItems,
+  pricingItemFaqs,
+  pricingItemHeading,
+  pricingQuestion,
+  relatedPricingItems,
+} from '@/lib/pricing-items';
+import { JsonLd, articleJsonLd, breadcrumbJsonLd, faqJsonLd } from '@/lib/seo';
 
 function capitalize(text) {
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -14,12 +21,9 @@ function shortName(item) {
   return item.name.replace(/^an? /, '');
 }
 
+/** Link text for a pricing guide, phrased the way people search. */
 export function pricingItemTitle(item) {
-  return `How to price ${item.name}`;
-}
-
-function pricingItemHeading(item) {
-  return item.h1 ?? `${pricingItemTitle(item)}: cost per ${item.recipe.unitWord} and what to charge`;
+  return pricingQuestion(item);
 }
 
 export function PricingItemPage({ item }) {
@@ -30,7 +34,9 @@ export function PricingItemPage({ item }) {
   // Static HTML and structured data use the item's own currency; the visible copy follows the visitor's
   const faqs = pricingItemFaqs(item);
 
-  const related = PRICING_ITEMS.filter((other) => other.category === item.category && other.slug !== item.slug).slice(0, 8);
+  // Rotating siblings, so every guide in a category gets linked (a fixed first-8 list left five guides with one inlink)
+  const related = relatedPricingItems(item, 6);
+  const crossLinks = crossCategoryPricingItems(item);
 
   return (
     <>
@@ -50,6 +56,7 @@ export function PricingItemPage({ item }) {
           <h1 className="mt-4 text-3xl font-extrabold leading-tight text-text sm:text-4xl lg:text-5xl">
             {pricingItemHeading(item)}
           </h1>
+          <PricingAnswer item={item} question={pricingQuestion(item)} />
           <p className="mt-5 text-lg leading-relaxed text-text-secondary">{item.intro}</p>
 
           <PricingStats item={item} />
@@ -130,7 +137,7 @@ export function PricingItemPage({ item }) {
           <div>
             <h2 className="text-lg font-bold text-text">More {category.label.toLowerCase()} pricing guides</h2>
             <ul className="mt-3 space-y-2">
-              {related.map((other) => (
+              {[...related, ...crossLinks].map((other) => (
                 <li key={other.slug}>
                   <Link href={`/pricing/${other.slug}`} className="text-sm text-primary underline">{pricingItemTitle(other)}</Link>
                 </li>
@@ -161,23 +168,13 @@ export function PricingItemPage({ item }) {
       />
       <JsonLd data={faqJsonLd(faqs)} />
       <JsonLd
-        data={{
-          '@context': 'https://schema.org',
-          '@type': 'Article',
+        data={articleJsonLd({
           headline: pricingItemHeading(item),
           description: item.intro,
-          url: `${siteConfig.url}${path}`,
-          mainEntityOfPage: `${siteConfig.url}${path}`,
-          image: `${siteConfig.url}/og-image.png`,
-          author: { '@type': 'Organization', name: 'CostMyDish', url: siteConfig.url },
-          publisher: {
-            '@type': 'Organization',
-            name: 'CostMyDish',
-            logo: { '@type': 'ImageObject', url: `${siteConfig.url}/logo.png` },
-          },
+          path,
           datePublished: '2026-10-28',
-          dateModified: '2026-10-28',
-        }}
+          dateModified: '2026-12-04',
+        })}
       />
     </>
   );

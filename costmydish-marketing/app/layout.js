@@ -1,7 +1,6 @@
 import { Inter } from 'next/font/google';
 import {
   JsonLd,
-  buildLanguageAlternates,
   buildPageMetadata,
   mobileAppJsonLd,
   organizationJsonLd,
@@ -16,9 +15,9 @@ const inter = Inter({
 });
 
 const defaultMetadata = buildPageMetadata({
-  title: 'CostMyDish – Free Food Cost Calculator App for Chefs, Bakers & Restaurants',
+  title: 'Food Cost Calculator App (Free): Recipe Costing | CostMyDish',
   description:
-    'Free food costing calculator for restaurants, bakeries, caterers and food trucks in the US, UK, Canada, Australia & India. Calculate food cost %, recipe cost, and profit on iOS and Android.',
+    'Free food costing app: add ingredients and what you paid, get cost per serving, food cost % and a selling price in about 2 minutes. iPhone, Android and web.',
   pathname: '/',
 });
 
@@ -51,10 +50,6 @@ export const metadata = {
     icon: '/logo.png',
     apple: '/logo.png',
     shortcut: '/logo.png',
-  },
-  alternates: {
-    ...defaultMetadata.alternates,
-    languages: buildLanguageAlternates('/'),
   },
   itunes: { appId: '6780339569' },
   verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
