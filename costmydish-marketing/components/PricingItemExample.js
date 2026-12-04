@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { CurrencySelect } from '@/components/CurrencySelect';
 import { BASE_CURRENCY, getCurrency } from '@/lib/currency';
 import { formatMoney } from '@/lib/food-cost';
-import { computePricingExample, pluralUnit, pricingItemFaqs } from '@/lib/pricing-items';
+import { computePricingExample, pluralUnit, pricingItemFaqs } from '@/lib/pricing-math';
 import { useCurrencyCode } from '@/lib/use-currency';
 
 function useExample(item) {

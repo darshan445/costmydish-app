@@ -2,7 +2,7 @@ import { BASE_CURRENCY, moneyFor } from '@/lib/currency';
 import { cakePrice, dishSummary, formatPercent, roundPriceUp } from '@/lib/food-cost';
 import { FREE_PLAN_LIMITS } from '@/lib/plans';
 import { CAKE_EXTRAS, costRows, presetExample } from '@/lib/presets';
-import { getPricingItem } from '@/lib/pricing-items';
+import { TACOS_RECIPE } from '@/lib/pricing-recipes';
 
 /** "30.0%" → "30%" for prose. */
 const pct = (value) => formatPercent(value).replace(/\.0%$/, '%');
@@ -97,9 +97,8 @@ function cateringExample(c) {
 }
 
 function truckExample(c) {
-  const tacos = getPricingItem('tacos');
-  const { totalCost } = costRows(tacos.recipe.rows, c.code);
-  const perTaco = totalCost / tacos.recipe.makes;
+  const { totalCost } = costRows(TACOS_RECIPE.rows, c.code);
+  const perTaco = totalCost / TACOS_RECIPE.makes;
   return { perTaco, perPlate: perTaco * 3, platePrice: roundPriceUp((perTaco * 3) / 0.3) };
 }
 
@@ -1006,7 +1005,7 @@ export const SEO_LANDING_PAGES = [
         return `Cost each menu item including its packaging, then divide by your target food cost (most trucks aim for about 28–35%). A plate of 3 tacos that costs ${c.m(ex.perPlate)} to make should sell for at least ${c.m(ex.platePrice)} at 30% food cost.`;
       },
     },
-    calculator: { mode: 'recipe', recipe: getPricingItem('tacos').recipe, defaultTarget: 30, title: 'Food truck item calculator: tacos' },
+    calculator: { mode: 'recipe', recipe: TACOS_RECIPE, defaultTarget: 30, title: 'Food truck item calculator: tacos' },
     calculatorAfterSection: 0,
     sections: [
       {

@@ -13,7 +13,8 @@ const UPDATED = {
 export default function sitemap() {
   const staticPages = [
     { path: '', priority: 1.0, changeFrequency: 'weekly', updated: UPDATED.content },
-    { path: '/compare', priority: 0.85, changeFrequency: 'monthly' },
+    { path: '/compare', priority: 0.85, changeFrequency: 'monthly', updated: UPDATED.content },
+    { path: '/about', priority: 0.6, changeFrequency: 'yearly', updated: UPDATED.content },
     { path: '/contact', priority: 0.6, changeFrequency: 'monthly' },
     { path: '/privacy', priority: 0.3, changeFrequency: 'yearly', updated: UPDATED.legal },
     { path: '/terms', priority: 0.3, changeFrequency: 'yearly', updated: UPDATED.legal },

@@ -26,6 +26,7 @@ export function Footer() {
                 <li><Link href="/#how-it-works" className="text-text-secondary hover:text-primary">How it works</Link></li>
                 <li><Link href="/#pricing" className="text-text-secondary hover:text-primary">Pricing</Link></li>
                 <li><Link href="/compare" className="text-text-secondary hover:text-primary">Compare</Link></li>
+                <li><Link href="/about" className="text-text-secondary hover:text-primary">About us</Link></li>
               </ul>
             </div>
             <div>

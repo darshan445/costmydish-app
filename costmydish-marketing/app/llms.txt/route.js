@@ -30,6 +30,7 @@ export function GET() {
     `- [App Store](${siteConfig.appStoreUrl})`,
     `- [Google Play](${siteConfig.playStoreUrl})`,
     `- [Compare CostMyDish with alternatives](${url('/compare')})`,
+    `- [About CostMyDish and its founder](${url('/about')})`,
     `- [Contact and support](${url('/contact')})`,
     '',
   ];

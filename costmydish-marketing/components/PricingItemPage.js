@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Byline } from '@/components/Byline';
 import { CtaSection } from '@/components/CtaSection';
 import { FoodCostCalculator } from '@/components/FoodCostCalculator';
 import { PricingAnswer, PricingFaqList, PricingStats, PricingWorkedExample } from '@/components/PricingItemExample';
@@ -25,6 +26,8 @@ function shortName(item) {
 export function pricingItemTitle(item) {
   return pricingQuestion(item);
 }
+
+const UPDATED = '2026-12-04';
 
 export function PricingItemPage({ item }) {
   const category = PRICING_CATEGORIES[item.category];
@@ -56,6 +59,7 @@ export function PricingItemPage({ item }) {
           <h1 className="mt-4 text-3xl font-extrabold leading-tight text-text sm:text-4xl lg:text-5xl">
             {pricingItemHeading(item)}
           </h1>
+          <Byline updated={UPDATED} />
           <PricingAnswer item={item} question={pricingQuestion(item)} />
           <p className="mt-5 text-lg leading-relaxed text-text-secondary">{item.intro}</p>
 
@@ -173,7 +177,7 @@ export function PricingItemPage({ item }) {
           description: item.intro,
           path,
           datePublished: '2026-10-28',
-          dateModified: '2026-12-04',
+          dateModified: UPDATED,
         })}
       />
     </>

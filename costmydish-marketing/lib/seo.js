@@ -6,6 +6,28 @@ const DEFAULT_OG = `${siteConfig.url}/og-image.png`;
 export const ORG_ID = `${siteConfig.url}/#organization`;
 export const WEBSITE_ID = `${siteConfig.url}/#website`;
 
+/** The person behind CostMyDish, shown as the author of guides and pricing pages. */
+export const FOUNDER = {
+  name: 'Darshan',
+  role: 'Founder of CostMyDish',
+  path: '/about',
+};
+export const FOUNDER_ID = `${siteConfig.url}/about#founder`;
+
+export function founderJsonLd() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    '@id': FOUNDER_ID,
+    name: FOUNDER.name,
+    jobTitle: 'Founder',
+    description:
+      'Software engineer who grew up around his father’s restaurant and his mother’s bakery, and built CostMyDish to make food costing simple.',
+    url: `${siteConfig.url}${FOUNDER.path}`,
+    worksFor: { '@id': ORG_ID },
+  };
+}
+
 export function organizationRef() {
   return { '@id': ORG_ID };
 }
@@ -70,6 +92,7 @@ export function organizationJsonLd() {
     '@id': ORG_ID,
     name: 'CostMyDish',
     url: siteConfig.url,
+    founder: { '@id': FOUNDER_ID },
     logo: { '@type': 'ImageObject', url: `${siteConfig.url}/logo.png`, width: 500, height: 500 },
     email: siteConfig.supportEmail,
   };
@@ -120,7 +143,7 @@ export function articleJsonLd({ headline, description, path, datePublished, date
     url,
     mainEntityOfPage: url,
     image: `${siteConfig.url}/og-image.png`,
-    author: organizationRef(),
+    author: { '@type': 'Person', '@id': FOUNDER_ID, name: FOUNDER.name, url: `${siteConfig.url}${FOUNDER.path}` },
     publisher: organizationRef(),
     isPartOf: { '@id': WEBSITE_ID },
     datePublished,

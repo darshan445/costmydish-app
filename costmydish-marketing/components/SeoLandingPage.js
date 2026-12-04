@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Byline } from '@/components/Byline';
 import { CtaSection } from '@/components/CtaSection';
 import { FoodCostCalculator } from '@/components/FoodCostCalculator';
 import { GuideSection, LandingFaqList, QuickAnswer } from '@/components/LandingCopy';
@@ -97,6 +98,7 @@ export function SeoLandingPage({ page }) {
           <h1 className="mt-4 text-3xl font-extrabold leading-tight text-text sm:text-4xl lg:text-5xl">
             {page.h1}
           </h1>
+          {isGuide ? <Byline updated={page.dateModified ?? '2026-12-04'} /> : null}
           <QuickAnswer slug={page.slug} />
           <p className="mt-5 max-w-3xl text-lg leading-relaxed text-text-secondary">{page.subtitle}</p>
 
