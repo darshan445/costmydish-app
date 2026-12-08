@@ -154,7 +154,15 @@ export async function loadHome(userId) {
     loadAccountCurrency(userId),
   ]);
   ensure(ingredients);
-  return { dishes, ingredientCount: ingredients.count ?? 0, isFree: tier === 'free', symbol: currency.symbol };
+  return {
+    dishes,
+    ingredientCount: ingredients.count ?? 0,
+    tier,
+    isFree: tier === 'free',
+    isHobbyist: tier === 'hobbyist',
+    isBusiness: tier === 'business',
+    symbol: currency.symbol,
+  };
 }
 
 /** Same rule as the app's "Needs attention": a format priced over target by more than 5 points, or at a loss. */
@@ -171,7 +179,7 @@ const SETTINGS_FAILED = 'Couldn’t save your settings. Please try again.';
 export async function loadSettings(userId) {
   const supabase = getSupabase();
   const [profile, settings, dishes, ingredients] = await Promise.all([
-    supabase.from('profiles').select('full_name, subscription_tier, subscription_expires_at').eq('id', userId).maybeSingle(),
+    supabase.from('profiles').select('full_name, subscription_tier, subscription_expires_at, subscription_product_id').eq('id', userId).maybeSingle(),
     supabase.from('user_settings').select('currency, default_food_cost_percent, unit_system').eq('user_id', userId).maybeSingle(),
     supabase.from('recipes').select('id', { count: 'exact', head: true }).eq('is_archived', false),
     supabase.from('ingredients').select('id', { count: 'exact', head: true }).eq('is_archived', false),
@@ -180,7 +188,12 @@ export async function loadSettings(userId) {
   const tier = profile.data?.subscription_tier ?? 'free';
   return {
     name: profile.data?.full_name ?? '',
+    tier,
     isFree: tier === 'free',
+    isHobbyist: tier === 'hobbyist',
+    isBusiness: tier === 'business',
+    // Bought on the web: Dodo product ids start with pdt_ (App Store / Google Play SKUs are costmydish_*).
+    webBilled: Boolean(profile.data?.subscription_product_id?.startsWith('pdt_')),
     expiresAt: profile.data?.subscription_expires_at ?? null,
     currency: isCurrencyCode(settings.data?.currency) ? settings.data.currency : 'USD',
     target: Number(settings.data?.default_food_cost_percent) || 30,

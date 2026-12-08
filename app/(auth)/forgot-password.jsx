@@ -28,7 +28,15 @@ export default function ForgotPasswordScreen() {
       await resetPassword(email.trim());
       setSent(true);
     } catch (error) {
-      setSubmitError(error.message ?? 'Could not send reset email. Please try again.');
+      const raw = String(error?.message ?? '').toLowerCase();
+      const code = String(error?.code ?? '').toLowerCase();
+      if (raw.includes('recovery email') || raw.includes('sending email') || code === 'unexpected_failure') {
+        setSubmitError('We couldn’t send the reset email right now. Please try again in a few minutes, or contact support@costmydish.com.');
+      } else if (raw.includes('rate limit') || raw.includes('too many') || error?.status === 429) {
+        setSubmitError('Too many attempts. Wait a minute and try again.');
+      } else {
+        setSubmitError('Could not send reset email. Please try again.');
+      }
     }
   };
 

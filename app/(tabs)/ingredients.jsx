@@ -1,6 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  Alert, FlatList, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { IngredientCard } from '../../components/ingredient/IngredientCard';
@@ -14,6 +16,8 @@ import useIngredientStore from '../../stores/ingredientStore';
 import useSettingsStore from '../../stores/settingsStore';
 import { FOOD_COST_COPY as C } from '../../constants/copy';
 import { track, AnalyticsEvents } from '../../lib/analytics';
+import { DownloadCancelledError } from '../../utils/downloadFile';
+import { downloadLibraryCsv } from '../../utils/exportDish';
 import { COLORS, FONT_SIZE, RADIUS, SPACING } from '../../constants/theme';
 
 export default function IngredientsScreen() {
@@ -22,14 +26,16 @@ export default function IngredientsScreen() {
   // "Loaded at least once", not `loading` (see Dishes tab)
   const hydrated = useIngredientStore((s) => s.hydrated);
   const { deleteIngredient, ensureIngredientCount } = useIngredientStore();
-  const { canAddIngredient } = useSubscription();
+  const { canAddIngredient, canExport } = useSubscription();
   const getCurrencySymbol = useSettingsStore((s) => s.getCurrencySymbol);
   const symbol = getCurrencySymbol();
 
   const [search, setSearch] = useState('');
   const [showPaywall, setShowPaywall] = useState(false);
+  const [paywallReason, setPaywallReason] = useState('ingredient');
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const searchTracked = useRef(false);
 
   const changeSearch = (value) => {
@@ -70,6 +76,41 @@ export default function IngredientsScreen() {
     setPendingDelete(null);
   };
 
+  const handleDownloadLibrary = async () => {
+    track(AnalyticsEvents.LIBRARY_DOWNLOAD_TAPPED, {
+      can_export: canExport,
+      ingredient_count: ingredients.length,
+    });
+    if (!canExport) {
+      track(AnalyticsEvents.PAYWALL_TRIGGERED, { reason: 'export', source: 'library_tab' });
+      setPaywallReason('export');
+      setShowPaywall(true);
+      return;
+    }
+    if (ingredients.length === 0) {
+      Alert.alert(C.export.failedTitle, C.export.libraryEmpty);
+      return;
+    }
+
+    setDownloading(true);
+    try {
+      const result = await downloadLibraryCsv({ ingredients, currencySymbol: symbol });
+      track(AnalyticsEvents.LIBRARY_DOWNLOAD_COMPLETED, {
+        method: result?.method ?? 'unknown',
+        ingredient_count: ingredients.length,
+      });
+      if (result?.method === 'saf') {
+        Alert.alert(C.export.savedTitle, C.export.savedMessage);
+      }
+    } catch (e) {
+      if (e instanceof DownloadCancelledError) return;
+      track(AnalyticsEvents.LIBRARY_DOWNLOAD_FAILED, { message: e?.message ?? 'unknown' });
+      Alert.alert(C.export.failedTitle, C.export.failedMessage);
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   const showSkeleton = !hydrated && !error;
   const showLoadError = !hydrated && Boolean(error);
 
@@ -84,9 +125,25 @@ export default function IngredientsScreen() {
               : `${ingredients.length} item${ingredients.length === 1 ? '' : 's'} · ${C.library.subtitle}`}
           </Text>
         </View>
-        <TouchableOpacity onPress={() => handleAdd('library_header')} style={styles.addBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <Ionicons name="add-circle" size={32} color={COLORS.primary} />
-        </TouchableOpacity>
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            onPress={handleDownloadLibrary}
+            style={styles.headerIconBtn}
+            disabled={downloading || showSkeleton}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel={canExport ? C.export.libraryButton : C.export.libraryButtonLocked}
+          >
+            <Ionicons
+              name={canExport ? 'download-outline' : 'lock-closed-outline'}
+              size={24}
+              color={downloading ? COLORS.textTertiary : COLORS.primary}
+            />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => handleAdd('library_header')} style={styles.addBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <Ionicons name="add-circle" size={32} color={COLORS.primary} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <View style={styles.searchBar}>
@@ -171,7 +228,7 @@ export default function IngredientsScreen() {
         loading={deleting}
       />
 
-      <PaywallModal visible={showPaywall} onClose={() => setShowPaywall(false)} reason="ingredient" />
+      <PaywallModal visible={showPaywall} onClose={() => setShowPaywall(false)} reason={paywallReason} />
     </SafeAreaView>
   );
 }
@@ -182,6 +239,8 @@ const styles = StyleSheet.create({
   headerText: { flex: 1, marginRight: SPACING.sm },
   title: { fontSize: FONT_SIZE.xl, fontWeight: '800', color: COLORS.text },
   headerSub: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, marginTop: 2 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },
+  headerIconBtn: { padding: 4, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   addBtn: { padding: 4 },
   searchBar: { flexDirection: 'row', alignItems: 'center', margin: SPACING.md, backgroundColor: COLORS.surface, borderRadius: RADIUS.md, paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm, borderWidth: 1, borderColor: COLORS.border },
   searchInput: { flex: 1, fontSize: FONT_SIZE.base, color: COLORS.text },

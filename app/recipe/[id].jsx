@@ -17,6 +17,7 @@ import { calculateDishSummary, calculateSellingFormatMetrics, roundPriceUp } fro
 import { ReviewPromptController } from '../../components/review/ReviewPromptController';
 import { track, AnalyticsEvents } from '../../lib/analytics';
 import { setDishEntrySource } from '../../lib/foodCostAnalytics';
+import { PaywallModal } from '../../components/paywall/PaywallModal';
 import { useSubscription } from '../../hooks/useSubscription';
 import useRecipeStore from '../../stores/recipeStore';
 import useSettingsStore from '../../stores/settingsStore';
@@ -25,6 +26,8 @@ import { COLORS, FONT_SIZE, SPACING, RADIUS } from '../../constants/theme';
 import {
   capitalize, formatCategory, formatCurrency, formatFoodCostPercent, formatQuantity, marginStatusLabel,
 } from '../../utils/format';
+import { DownloadCancelledError } from '../../utils/downloadFile';
+import { downloadDishPdf } from '../../utils/exportDish';
 import { formatSellingFormatName, labelPerSellingUnit, pluralizeUnitWord, yieldUnitText } from '../../utils/sellingFormat';
 import { formatUnitLabel, getDefaultSellingUnitForCategory, getUniqueSellingUnitOptions } from '../../constants/units';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -48,7 +51,7 @@ export default function RecipeDetailScreen({ sampleRecipe = null, sampleCurrency
   const sellingUnits = useRecipeStore((s) => s.sellingUnits);
   const getCurrencySymbol = useSettingsStore((s) => s.getCurrencySymbol);
   const symbol = isSample ? sampleCurrencySymbol : getCurrencySymbol();
-  const { canExportPDF } = useSubscription();
+  const { canExport } = useSubscription();
 
   // Seed immediately from the cached store list so the screen is never blank
   const cachedRecipe = isSample ? sampleRecipe : getRecipeById(id);
@@ -60,6 +63,8 @@ export default function RecipeDetailScreen({ sampleRecipe = null, sampleCurrency
   // null when closed, else { mode: 'add' | 'edit', format }
   const [formatSheet, setFormatSheet] = useState(null);
   const [formatSaving, setFormatSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [showPaywall, setShowPaywall] = useState(false);
 
   useEffect(() => {
     if (sellingUnits.length === 0) fetchSellingUnits();
@@ -237,6 +242,54 @@ export default function RecipeDetailScreen({ sampleRecipe = null, sampleCurrency
       router.back();
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const buildExportPayload = () => ({
+    recipe,
+    ingredientCosts,
+    recipeIngredients: recipe?.recipe_ingredients ?? [],
+    formatMetrics,
+    dish: {
+      ...dish,
+      defaultUnitWord,
+      totalCost,
+    },
+    currencySymbol: symbol,
+  });
+
+  const handleDownloadPress = async () => {
+    track(AnalyticsEvents.DISH_EXPORT_TAPPED, {
+      can_export: canExport,
+      ingredient_count: recipe?.recipe_ingredients?.length ?? 0,
+    });
+    if (!canExport) {
+      track(AnalyticsEvents.PAYWALL_TRIGGERED, { reason: 'export', source: 'dish_detail' });
+      setShowPaywall(true);
+      return;
+    }
+
+    setExporting(true);
+    try {
+      const result = await downloadDishPdf(buildExportPayload());
+      track(AnalyticsEvents.DISH_EXPORT_COMPLETED, {
+        format: 'pdf',
+        method: result?.method ?? 'unknown',
+        ingredient_count: recipe?.recipe_ingredients?.length ?? 0,
+        format_count: formatMetrics.length,
+      });
+      if (result?.method === 'saf') {
+        Alert.alert(C.export.savedTitle, C.export.savedMessage);
+      }
+    } catch (e) {
+      if (e instanceof DownloadCancelledError) return;
+      track(AnalyticsEvents.DISH_EXPORT_FAILED, {
+        format: 'pdf',
+        message: e?.message ?? 'unknown',
+      });
+      Alert.alert(C.export.failedTitle, C.export.failedMessage);
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -525,11 +578,15 @@ export default function RecipeDetailScreen({ sampleRecipe = null, sampleCurrency
           })
         )}
 
-        {canExportPDF && !isSample && (
+        {!isSample && !ingredientsLoading && (
           <Button
-            title="Export PDF"
+            title={exporting
+              ? C.export.downloading
+              : (canExport ? C.export.buttonHobbyist : C.export.buttonLocked)}
             variant="secondary"
-            onPress={() => {}}
+            onPress={handleDownloadPress}
+            loading={exporting}
+            disabled={exporting || !(recipe?.recipe_ingredients?.length > 0)}
             style={styles.exportBtn}
           />
         )}
@@ -577,6 +634,12 @@ export default function RecipeDetailScreen({ sampleRecipe = null, sampleCurrency
         nonSampleCount={effectiveNonSampleCount}
         hasOnTargetMargin={hasOnTargetMargin}
         ready={reviewPromptReady}
+      />
+
+      <PaywallModal
+        visible={showPaywall}
+        onClose={() => setShowPaywall(false)}
+        reason="export"
       />
     </SafeAreaView>
   );

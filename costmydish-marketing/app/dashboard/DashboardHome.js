@@ -198,8 +198,8 @@ export function DashboardHome() {
             <StatCard
               label="Plan"
               href="/dashboard/settings"
-              value={home.isFree ? 'Free' : 'Hobbyist'}
-              detail={home.isFree ? 'See usage and upgrade' : 'Unlimited dishes'}
+              value={home.isFree ? 'Free' : home.isBusiness ? 'Business' : 'Hobbyist'}
+              detail={home.isFree ? 'See usage and upgrade' : home.isBusiness ? 'Unlimited dishes' : 'See usage and upgrade'}
             />
           </div>
 

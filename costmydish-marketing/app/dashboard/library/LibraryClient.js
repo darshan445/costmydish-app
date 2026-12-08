@@ -125,7 +125,7 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {WEB_BILLING_ENABLED ? (
-              <Link href={UPGRADE_PATH} className="rounded-full bg-primary px-4 py-2 text-xs font-bold text-white shadow-sm">Upgrade to Hobbyist</Link>
+              <Link href={UPGRADE_PATH} className="rounded-full bg-primary px-4 py-2 text-xs font-bold text-white shadow-sm">Choose a plan</Link>
             ) : null}
             <a href={appStoreHref} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white px-4 py-2 text-xs font-bold text-text shadow-sm">App Store</a>
             <a href={playStoreHref} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white px-4 py-2 text-xs font-bold text-text shadow-sm">Google Play</a>

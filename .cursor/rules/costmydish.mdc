@@ -124,7 +124,7 @@ costmydish/
 
 ### Enums:
 - measurement_unit — kg, g, lb, oz, l, ml, fl_oz, cup, tbsp, tsp, gallon, piece, dozen, pack, other
-- subscription_tier — free, hobbyist, pro
+- subscription_tier — free, hobbyist, business
 - recipe_category — starter, main, dessert, beverage, bread, sauce, snack, other
 
 ### Rules:
@@ -167,6 +167,7 @@ costmydish/
 | `avatar_url` | `text` | Nullable |
 | `subscription_tier` | `subscription_tier` | |
 | `subscription_expires_at` | `timestamptz` | Nullable |
+| `subscription_product_id` | `text` | Nullable |
 | `revenuecat_user_id` | `text` | Nullable, Unique |
 | `onboarding_completed` | `bool` | |
 | `created_at` | `timestamptz` | Nullable |
@@ -389,17 +390,15 @@ Margin color coding:
 - No CSV import
 - No cloud sync — local only
 
-### Hobbyist $6.99/month or $59.99/year:
-- Unlimited recipes
-- Unlimited ingredients
+### Hobbyist $4.99/month or $39.99/year:
+- Capped recipes and ingredients (see PLAN_LIMITS)
 - Cloud sync across devices
+- Export
 
-### Pro $19/month:
+### Business $9.99/month or $79.99/year:
+- Unlimited recipes and ingredients
 - Everything in Hobbyist
-- PDF export
-- CSV import
-- Price history charts
-- Wholesale quote generation
+- Existing paid subscribers grandfathered onto Business
 
 ### Paywall trigger points:
 - User tries to create 4th recipe — show paywall
@@ -409,9 +408,10 @@ Margin color coding:
 
 ### useSubscription hook behavior:
 - Reads subscription_tier from profiles table
-- Exposes isFree, isHobbyist, isPro booleans
+- Exposes isFree, isHobbyist, isBusiness, isPaid booleans
 - Exposes canCreateRecipe(count), canAddIngredient(count), canExportPDF, canImportCSV
 - Used everywhere to gate features — never hardcode tier checks in screens
+- Limits live in constants/subscription.js PLAN_LIMITS (free / hobbyist capped / business unlimited)
 
 ### RevenueCat flow:
 - User subscribes in app

@@ -5,7 +5,7 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const WEBHOOK_SECRET = Deno.env.get('REVENUECAT_WEBHOOK_SECRET');
 
-/** Events that grant or extend Hobbyist access */
+/** Events that grant or extend paid access */
 const ACTIVATE_EVENTS = new Set([
   'INITIAL_PURCHASE',
   'RENEWAL',
@@ -27,12 +27,34 @@ const CANCEL_EVENT = 'CANCELLATION';
 /** Payment failed — keep access during grace period (RC still grants entitlement) */
 const BILLING_ISSUE_EVENT = 'BILLING_ISSUE';
 
+/**
+ * Capped Hobbyist SKUs → hobbyist.
+ * Everything else paid (legacy unlimited + new Business) → business.
+ */
+const HOBBYIST_PRODUCT_IDS = new Set([
+  'costmydish_hobbyist_capped_monthly',
+  'costmydish_hobbyist_capped_annual',
+  'costmydish_hobbyist_capped_monthly:monthly',
+  'costmydish_hobbyist_capped_annual:annual',
+]);
+
 function expirationFromEvent(event: Record<string, unknown>): string | null {
   const ms = event.expiration_at_ms;
   if (typeof ms === 'number' && ms > 0) {
     return new Date(ms).toISOString();
   }
   return null;
+}
+
+function productIdFromEvent(event: Record<string, unknown>): string | null {
+  const id = event.product_id;
+  return typeof id === 'string' && id.length > 0 ? id : null;
+}
+
+function tierFromProductId(productId: string | null): 'hobbyist' | 'business' {
+  if (productId && HOBBYIST_PRODUCT_IDS.has(productId)) return 'hobbyist';
+  // Default paid tier for current live products + unknown paid SKUs
+  return 'business';
 }
 
 serve(async (req: Request) => {
@@ -70,30 +92,34 @@ serve(async (req: Request) => {
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
   const expiresAt = expirationFromEvent(event);
+  const productId = productIdFromEvent(event);
   const now = new Date().toISOString();
 
   let update: Record<string, unknown> | null = null;
 
   if (ACTIVATE_EVENTS.has(eventType)) {
     update = {
-      subscription_tier: 'hobbyist',
+      subscription_tier: tierFromProductId(productId),
       subscription_expires_at: expiresAt,
+      subscription_product_id: productId,
       revenuecat_user_id: appUserId,
       updated_at: now,
     };
   } else if (eventType === CANCEL_EVENT) {
-    // User cancelled auto-renew — keep Hobbyist until period ends
+    // User cancelled auto-renew — keep paid tier until period ends
     update = {
-      subscription_tier: 'hobbyist',
+      subscription_tier: tierFromProductId(productId),
       subscription_expires_at: expiresAt,
+      subscription_product_id: productId,
       revenuecat_user_id: appUserId,
       updated_at: now,
     };
   } else if (eventType === BILLING_ISSUE_EVENT) {
     // Grace period — entitlement usually still active; record expiry for UI
     update = {
-      subscription_tier: 'hobbyist',
+      subscription_tier: tierFromProductId(productId),
       subscription_expires_at: expiresAt,
+      subscription_product_id: productId,
       revenuecat_user_id: appUserId,
       updated_at: now,
     };
@@ -101,6 +127,7 @@ serve(async (req: Request) => {
     update = {
       subscription_tier: 'free',
       subscription_expires_at: null,
+      subscription_product_id: null,
       revenuecat_user_id: appUserId,
       updated_at: now,
     };

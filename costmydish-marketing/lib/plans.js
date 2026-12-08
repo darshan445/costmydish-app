@@ -1,21 +1,65 @@
-// Free plan limits and Hobbyist prices — keep in sync with the app's constants/subscription.js.
+// Free / Hobbyist / Business — keep in sync with the app's constants/subscription.js.
 
 export const FREE_DISH_LIMIT = 3;
 export const FREE_INGREDIENT_LIMIT = 20;
+export const HOBBYIST_DISH_LIMIT = 15;
+export const HOBBYIST_INGREDIENT_LIMIT = 50;
 
-export const HOBBYIST_MONTHLY_USD = 6.99;
-export const HOBBYIST_ANNUAL_USD = 59.99;
+export const HOBBYIST_MONTHLY_USD = 4.99;
+export const HOBBYIST_ANNUAL_USD = 39.99;
+export const BUSINESS_MONTHLY_USD = 9.99;
+export const BUSINESS_ANNUAL_USD = 79.99;
 
 const usd = (amount) => `$${amount.toFixed(2)}`;
+const savingsPercent = (monthly, annual) => Math.floor((1 - annual / (monthly * 12)) * 100);
 
 export const HOBBYIST_MONTHLY_PRICE = usd(HOBBYIST_MONTHLY_USD);
 export const HOBBYIST_ANNUAL_PRICE = usd(HOBBYIST_ANNUAL_USD);
 export const HOBBYIST_ANNUAL_PER_MONTH_PRICE = usd(HOBBYIST_ANNUAL_USD / 12);
+export const BUSINESS_MONTHLY_PRICE = usd(BUSINESS_MONTHLY_USD);
+export const BUSINESS_ANNUAL_PRICE = usd(BUSINESS_ANNUAL_USD);
+export const BUSINESS_ANNUAL_PER_MONTH_PRICE = usd(BUSINESS_ANNUAL_USD / 12);
 
-/** "3 dishes and 20 ingredients" */
-export const WEB_BILLING_ENABLED = Boolean(process.env.NEXT_PUBLIC_REVENUECAT_WEB_KEY);
-export const UPGRADE_PATH = '/dashboard/settings?upgrade=1';
+/** Prices and features per paid plan, as the app's paywall shows them. */
+export const PAID_PLANS = {
+  hobbyist: {
+    name: 'Hobbyist',
+    badge: 'Best for getting started',
+    monthly: HOBBYIST_MONTHLY_PRICE,
+    annual: HOBBYIST_ANNUAL_PRICE,
+    annualPerMonth: HOBBYIST_ANNUAL_PER_MONTH_PRICE,
+    savingsPercent: savingsPercent(HOBBYIST_MONTHLY_USD, HOBBYIST_ANNUAL_USD),
+    features: [
+      `Up to ${HOBBYIST_DISH_LIMIT} dishes`,
+      `Up to ${HOBBYIST_INGREDIENT_LIMIT} library items`,
+      'Ingredient price history',
+      'Download cost sheets & library',
+      'Cloud sync across devices',
+    ],
+  },
+  business: {
+    name: 'Business',
+    badge: 'Unlimited',
+    monthly: BUSINESS_MONTHLY_PRICE,
+    annual: BUSINESS_ANNUAL_PRICE,
+    annualPerMonth: BUSINESS_ANNUAL_PER_MONTH_PRICE,
+    savingsPercent: savingsPercent(BUSINESS_MONTHLY_USD, BUSINESS_ANNUAL_USD),
+    features: [
+      'Unlimited dishes',
+      'Unlimited library items',
+      'Ingredient price history',
+      'Download cost sheets & library',
+      'Cloud sync across devices',
+    ],
+  },
+};
+
+// Web checkout runs through Dodo Payments; set NEXT_PUBLIC_WEB_BILLING=off to send upgrades to the app instead.
+export const WEB_BILLING_ENABLED = process.env.NEXT_PUBLIC_WEB_BILLING !== 'off';
+/** Where "Choose a plan" links go when a dish or library limit is reached. */
+export const UPGRADE_PATH = '/dashboard/settings?upgrade=limit';
 export const UPGRADE_HINT = WEB_BILLING_ENABLED
-  ? 'Upgrade to Hobbyist for unlimited dishes and ingredients — here or in the app.'
-  : 'Upgrade in the app for unlimited dishes and ingredients.';
+  ? 'Upgrade for more dishes and ingredients — here or in the app.'
+  : 'Upgrade in the app for more dishes and ingredients.';
+/** "3 dishes and 20 ingredients" */
 export const FREE_PLAN_LIMITS = `${FREE_DISH_LIMIT} dishes and ${FREE_INGREDIENT_LIMIT} ingredients`;

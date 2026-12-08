@@ -1,6 +1,15 @@
 import { BASE_CURRENCY, getCurrency } from '@/lib/currency';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
-import { FREE_DISH_LIMIT, FREE_PLAN_LIMITS, HOBBYIST_ANNUAL_PRICE, HOBBYIST_MONTHLY_PRICE } from '@/lib/plans';
+import {
+  BUSINESS_ANNUAL_PRICE,
+  BUSINESS_MONTHLY_PRICE,
+  FREE_DISH_LIMIT,
+  FREE_PLAN_LIMITS,
+  HOBBYIST_ANNUAL_PRICE,
+  HOBBYIST_DISH_LIMIT,
+  HOBBYIST_INGREDIENT_LIMIT,
+  HOBBYIST_MONTHLY_PRICE,
+} from '@/lib/plans';
 import { pizzaExample } from '@/lib/presets';
 
 export function pizzaFoodCostAnswer(code = BASE_CURRENCY) {
@@ -44,7 +53,7 @@ export const MARKETING_FAQ = [
   },
   {
     q: 'Is CostMyDish free?',
-    a: `Yes. The free plan gives you ${FREE_PLAN_LIMITS} with full cost calculations, profit for each way you sell, and margin status badges. Upgrade to Hobbyist (${HOBBYIST_MONTHLY_PRICE}/mo or ${HOBBYIST_ANNUAL_PRICE}/year in the US; local prices vary by country) for unlimited dishes and ingredients, price history, and cloud sync.`,
+    a: `Yes. The free plan gives you ${FREE_PLAN_LIMITS} with full cost calculations, profit for each way you sell, and margin status badges. Hobbyist (${HOBBYIST_MONTHLY_PRICE}/mo or ${HOBBYIST_ANNUAL_PRICE}/year) includes up to ${HOBBYIST_DISH_LIMIT} dishes and ${HOBBYIST_INGREDIENT_LIMIT} ingredients plus downloads and price history. Business (${BUSINESS_MONTHLY_PRICE}/mo or ${BUSINESS_ANNUAL_PRICE}/year) is unlimited. Subscribe on the website or in the app; App Store and Google Play prices can differ by country.`,
   },
 ];
 
@@ -54,8 +63,8 @@ export const SUPPORT_FAQ = [
     a: 'On the login screen, use the password reset option. A reset link will be sent to your registered email.',
   },
   {
-    q: 'How do I cancel my Hobbyist subscription?',
-    a: 'Subscriptions are managed through the App Store (iOS) or Google Play (Android). Open your store account → Subscriptions → CostMyDish → Cancel.',
+    q: 'How do I cancel my CostMyDish subscription?',
+    a: 'Bought on costmydish.com? Go to Settings → Manage billing on the website and cancel there. Bought in the app? Open your App Store (iOS) or Google Play (Android) account → Subscriptions → CostMyDish → Cancel.',
   },
   {
     q: 'Will changing currency convert my recipe prices?',

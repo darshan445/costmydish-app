@@ -9,13 +9,13 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "@revenuecat/purchases-js": "^1.74.0",
     "@supabase/supabase-js": "^2.49.8",
     "next": "^16.2.7",
     "next-sitemap": "^4.2.3",
     "qrcode": "^1.5.4",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "standardwebhooks": "^1.4.2"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.8",

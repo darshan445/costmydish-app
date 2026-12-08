@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { SubscriptionLegalNotice } from '../ui/LegalLinks';
 import {
-  getHobbyistPackages,
+  getPaidPackages,
   purchasePackage,
   restorePurchases,
   identifyRevenueCatUser,
@@ -15,12 +15,18 @@ import { refreshSubscriptionState } from '../../lib/subscriptionSync';
 import { showAppAlert } from '../../lib/appAlert';
 import { track, AnalyticsEvents } from '../../lib/analytics';
 import useAuthStore from '../../stores/authStore';
+import { useSubscription } from '../../hooks/useSubscription';
 import {
-  HOBBYIST_ANNUAL_PER_MONTH_USD,
+  BUSINESS_ANNUAL_SAVINGS_PERCENT,
+  BUSINESS_ANNUAL_SAVINGS_USD,
+  BUSINESS_ANNUAL_USD,
+  BUSINESS_MONTHLY_USD,
   HOBBYIST_ANNUAL_SAVINGS_PERCENT,
   HOBBYIST_ANNUAL_SAVINGS_USD,
   HOBBYIST_ANNUAL_USD,
+  HOBBYIST_INGREDIENT_LIMIT,
   HOBBYIST_MONTHLY_USD,
+  HOBBYIST_RECIPE_LIMIT,
 } from '../../constants/subscription';
 import { FOOD_COST_COPY as C } from '../../constants/copy';
 import { COLORS, FONT_SIZE, RADIUS, SPACING } from '../../constants/theme';
@@ -33,23 +39,41 @@ function formatMoney(amount, currency = 'USD') {
   }
 }
 
-const USD_PRICES = {
-  monthly: formatMoney(HOBBYIST_MONTHLY_USD),
-  annual: formatMoney(HOBBYIST_ANNUAL_USD),
-  annualPerMonth: formatMoney(HOBBYIST_ANNUAL_PER_MONTH_USD),
-  savingsPercent: HOBBYIST_ANNUAL_SAVINGS_PERCENT,
-  savings: formatMoney(Math.round(HOBBYIST_ANNUAL_SAVINGS_USD)),
+const LOADING_PRICES = {
+  monthly: '…',
+  annual: '…',
+  annualPerMonth: '…',
+  savingsPercent: null,
+  savings: null,
 };
 
-const LOADING_PRICES = { monthly: '…', annual: '…', annualPerMonth: '…', savingsPercent: null, savings: null };
+function usdPrices(monthlyUsd, annualUsd, savingsPercent, savingsUsd) {
+  return {
+    monthly: formatMoney(monthlyUsd),
+    annual: formatMoney(annualUsd),
+    annualPerMonth: formatMoney(annualUsd / 12),
+    savingsPercent,
+    savings: formatMoney(Math.round(savingsUsd)),
+  };
+}
 
-/**
- * Prices as the store will charge them (local currency and regional price tiers).
- * USD constants are only a fallback when the store products couldn't be loaded.
- */
-function planPrices(packages, loaded) {
-  const monthly = packages.monthly?.product;
-  const annual = packages.annual?.product;
+const HOBBYIST_USD = usdPrices(
+  HOBBYIST_MONTHLY_USD,
+  HOBBYIST_ANNUAL_USD,
+  HOBBYIST_ANNUAL_SAVINGS_PERCENT,
+  HOBBYIST_ANNUAL_SAVINGS_USD,
+);
+
+const BUSINESS_USD = usdPrices(
+  BUSINESS_MONTHLY_USD,
+  BUSINESS_ANNUAL_USD,
+  BUSINESS_ANNUAL_SAVINGS_PERCENT,
+  BUSINESS_ANNUAL_SAVINGS_USD,
+);
+
+function planPrices(periodPackages, loaded, fallback) {
+  const monthly = periodPackages?.monthly?.product;
+  const annual = periodPackages?.annual?.product;
   if (monthly && annual) {
     const yearAtMonthly = monthly.price * 12;
     const savings = yearAtMonthly - annual.price;
@@ -61,13 +85,32 @@ function planPrices(packages, loaded) {
       savings: savings > 0 ? formatMoney(Math.round(savings), annual.currencyCode) : null,
     };
   }
-  return loaded ? USD_PRICES : LOADING_PRICES;
+  if (monthly || annual) {
+    return {
+      monthly: monthly?.priceString ?? fallback.monthly,
+      annual: annual?.priceString ?? fallback.annual,
+      annualPerMonth: annual?.pricePerMonthString
+        ?? (annual ? formatMoney(annual.price / 12, annual.currencyCode) : fallback.annualPerMonth),
+      savingsPercent: fallback.savingsPercent,
+      savings: fallback.savings,
+    };
+  }
+  return loaded ? fallback : LOADING_PRICES;
 }
 
-const FEATURES = [
+const HOBBYIST_FEATURES = [
+  { icon: 'restaurant-outline', text: `Up to ${HOBBYIST_RECIPE_LIMIT} dishes` },
+  { icon: 'leaf-outline', text: `Up to ${HOBBYIST_INGREDIENT_LIMIT} library items` },
+  { icon: 'trending-up-outline', text: 'Ingredient price history' },
+  { icon: 'download-outline', text: 'Download cost sheets & library' },
+  { icon: 'cloud-outline', text: 'Cloud sync across devices' },
+];
+
+const BUSINESS_FEATURES = [
   { icon: 'infinite-outline', text: 'Unlimited dishes' },
   { icon: 'leaf-outline', text: 'Unlimited library items' },
   { icon: 'trending-up-outline', text: 'Ingredient price history' },
+  { icon: 'download-outline', text: 'Download cost sheets & library' },
   { icon: 'cloud-outline', text: 'Cloud sync across devices' },
 ];
 
@@ -75,30 +118,49 @@ const REASON_TEXT = {
   recipe: C.paywall.recipe,
   ingredient: C.paywall.ingredient,
   priceHistory: C.paywall.priceHistory,
+  export: C.paywall.export,
   upgrade: C.paywall.upgrade,
   changePlan: C.paywall.changePlan,
 };
 
 export function PaywallModal({ visible, onClose, reason = 'upgrade', mode = 'upgrade' }) {
   const userId = useAuthStore((s) => s.user?.id);
+  const { tier } = useSubscription();
+  // Hobbyist is the first offer; someone already on Hobbyist is shown the step up to Business
+  const defaultPlan = tier === 'hobbyist' ? 'business' : 'hobbyist';
 
-  const [billing, setBilling] = useState('annual');
+  // Defaults: Hobbyist tab + monthly (lower sticker shock; yearly via switch)
+  const [selectedPlan, setSelectedPlan] = useState(defaultPlan);
+  const [billing, setBilling] = useState('monthly');
   const [currentBilling, setCurrentBilling] = useState(null);
-  const [packages, setPackages] = useState({ monthly: null, annual: null });
+  const [packages, setPackages] = useState({
+    hobbyist: { monthly: null, annual: null },
+    business: { monthly: null, annual: null },
+  });
   const [packagesLoaded, setPackagesLoaded] = useState(false);
   const [purchasing, setPurchasing] = useState(false);
   const [restoring, setRestoring] = useState(false);
 
   const isChangePlan = mode === 'changePlan';
   const isAnnual = billing === 'annual';
-  const isSamePlan = isChangePlan && currentBilling && billing === currentBilling;
+
+  const hobbyistAvailable = Boolean(
+    packages.hobbyist.monthly || packages.hobbyist.annual,
+  );
+  const businessAvailable = Boolean(
+    packages.business.monthly || packages.business.annual,
+  );
 
   useEffect(() => {
     if (!visible) return;
 
     track(AnalyticsEvents.PAYWALL_VIEWED, { reason, mode });
 
-    getHobbyistPackages().then((result) => {
+    setSelectedPlan(defaultPlan);
+    setBilling('monthly');
+    setPackagesLoaded(false);
+
+    getPaidPackages().then((result) => {
       setPackages(result);
       setPackagesLoaded(true);
     });
@@ -107,38 +169,45 @@ export function PaywallModal({ visible, onClose, reason = 'upgrade', mode = 'upg
       fetchHobbyistEntitlementStatus().then((status) => {
         if (status.billingPeriod) {
           setCurrentBilling(status.billingPeriod);
-          // Pre-select the other plan so switching is one tap
+          // Offer the other period by default when changing plan
           setBilling(status.billingPeriod === 'monthly' ? 'annual' : 'monthly');
         } else {
           setCurrentBilling(null);
-          setBilling('annual');
+          setBilling('monthly');
         }
       });
     } else {
       setCurrentBilling(null);
-      setBilling('annual');
     }
-  }, [visible, isChangePlan]);
+  // defaultPlan is read when the paywall opens; a tier change while it is open should not reset it
+  }, [visible, isChangePlan, reason, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const selectedPkg = isAnnual ? packages.annual : packages.monthly;
+  const hobbyistPrices = planPrices(packages.hobbyist, packagesLoaded, HOBBYIST_USD);
+  const businessPrices = planPrices(packages.business, packagesLoaded, BUSINESS_USD);
+  const activePrices = selectedPlan === 'hobbyist' ? hobbyistPrices : businessPrices;
+  const features = selectedPlan === 'hobbyist' ? HOBBYIST_FEATURES : BUSINESS_FEATURES;
+  const badge = selectedPlan === 'hobbyist' ? 'Best for getting started' : 'Unlimited';
+  const planLabel = selectedPlan === 'hobbyist' ? 'Hobbyist' : 'Business';
 
-  const prices = planPrices(packages, packagesLoaded);
-  const monthlyPriceStr = prices.monthly;
-  const annualPriceStr = prices.annual;
-  const annualPerMonthStr = `${prices.annualPerMonth}/mo`;
+  const selectedPkg = packages[selectedPlan]?.[isAnnual ? 'annual' : 'monthly'] ?? null;
+  const planPeriodAvailable = Boolean(selectedPkg);
+  const planHasAnyPackage = selectedPlan === 'hobbyist' ? hobbyistAvailable : businessAvailable;
 
-  const modalTitle = isChangePlan ? 'Change Your Plan' : 'Upgrade to Hobbyist';
-  const reasonText = REASON_TEXT[reason] ?? REASON_TEXT.upgrade;
+  const isSamePlan = isChangePlan
+    && currentBilling
+    && billing === currentBilling
+    && selectedPlan === 'business';
 
   const subscribeLabel = (() => {
     if (purchasing) return 'Processing…';
-    if (isChangePlan) {
-      if (isSamePlan) return 'Already on this plan';
-      return isAnnual
-        ? `Switch to Annual · ${annualPriceStr}/yr`
-        : `Switch to Monthly · ${monthlyPriceStr}/mo`;
+    if (!planHasAnyPackage) return `${planLabel} coming soon`;
+    if (!planPeriodAvailable) {
+      return isAnnual ? 'Yearly not available' : 'Monthly not available';
     }
-    return `Subscribe · ${isAnnual ? `${annualPriceStr}/yr` : `${monthlyPriceStr}/mo`}`;
+    if (isSamePlan) return 'Already on this plan';
+    const price = isAnnual ? `${activePrices.annual}/yr` : `${activePrices.monthly}/mo`;
+    if (isChangePlan) return `Switch · ${price}`;
+    return `Subscribe · ${price}`;
   })();
 
   const handleClose = () => {
@@ -150,17 +219,20 @@ export function PaywallModal({ visible, onClose, reason = 'upgrade', mode = 'upg
     track(AnalyticsEvents.PAYWALL_SUBSCRIBE_TAPPED, {
       reason,
       mode,
+      plan: selectedPlan,
       billing: isAnnual ? 'annual' : 'monthly',
       packages_loaded: Boolean(selectedPkg),
       same_plan: Boolean(isSamePlan),
     });
     if (isSamePlan) return;
 
-    if (!selectedPkg) {
+    if (!planPeriodAvailable || !selectedPkg) {
       showAppAlert({
-        title: 'Not Available',
-        message: 'Subscription packages could not be loaded. Please try again.',
-        variant: 'error',
+        title: 'Not Available Yet',
+        message: planHasAnyPackage
+          ? `Try the other billing option, or switch tabs.`
+          : 'Subscription packages could not be loaded. Please try again.',
+        variant: 'warning',
       });
       return;
     }
@@ -177,6 +249,7 @@ export function PaywallModal({ visible, onClose, reason = 'upgrade', mode = 'upg
     track(AnalyticsEvents.PAYWALL_PURCHASE_STARTED, {
       reason,
       mode,
+      plan: selectedPlan,
       billing: isAnnual ? 'annual' : 'monthly',
     });
     try {
@@ -187,30 +260,34 @@ export function PaywallModal({ visible, onClose, reason = 'upgrade', mode = 'upg
         track(AnalyticsEvents.PAYWALL_PURCHASE_COMPLETED, {
           reason,
           mode,
+          plan: selectedPlan,
           billing: isAnnual ? 'annual' : 'monthly',
         });
         await refreshSubscriptionState(userId);
         if (isChangePlan) {
           showAppAlert({
             title: 'Plan Updated',
-            message: `You're now on the ${isAnnual ? 'annual' : 'monthly'} Hobbyist plan. Billing changes are handled by the App Store or Play Store.`,
+            message: `You're now on the ${isAnnual ? 'annual' : 'monthly'} ${planLabel} plan. Billing changes are handled by the App Store or Play Store.`,
             variant: 'success',
             onPrimary: handleClose,
           });
         } else {
           showAppAlert({
-            title: 'Welcome to Hobbyist!',
-            message: 'Unlimited dishes, library items, and price history are now unlocked.',
+            title: `Welcome to ${planLabel}!`,
+            message: selectedPlan === 'business'
+              ? 'Unlimited dishes, library items, downloads, and price history are now unlocked.'
+              : `You’re set with up to ${HOBBYIST_RECIPE_LIMIT} dishes and ${HOBBYIST_INGREDIENT_LIMIT} library items, plus downloads and price history.`,
             variant: 'success',
             onPrimary: handleClose,
           });
         }
       } else if (result.cancelled) {
-        track(AnalyticsEvents.PAYWALL_PURCHASE_CANCELLED, { reason, mode });
+        track(AnalyticsEvents.PAYWALL_PURCHASE_CANCELLED, { reason, mode, plan: selectedPlan });
       } else {
         track(AnalyticsEvents.PAYWALL_PURCHASE_FAILED, {
           reason,
           mode,
+          plan: selectedPlan,
           message: result.error ?? 'unknown',
         });
         showAppAlert({
@@ -244,7 +321,7 @@ export function PaywallModal({ visible, onClose, reason = 'upgrade', mode = 'upg
         await refreshSubscriptionState(userId);
         showAppAlert({
           title: 'Restored',
-          message: 'Your Hobbyist subscription has been restored.',
+          message: 'Your subscription has been restored.',
           variant: 'success',
           onPrimary: handleClose,
         });
@@ -272,15 +349,28 @@ export function PaywallModal({ visible, onClose, reason = 'upgrade', mode = 'upg
     }
   };
 
-  const handleBillingChange = (nextBilling) => {
-    if (nextBilling === billing) return;
+  const handleTabChange = (plan) => {
+    if (plan === selectedPlan) return;
+    track(AnalyticsEvents.PAYWALL_BILLING_TOGGLED, { reason, mode, plan });
+    setSelectedPlan(plan);
+  };
+
+  const handleYearlyToggle = (yearlyOn) => {
+    const next = yearlyOn ? 'annual' : 'monthly';
+    if (next === billing) return;
     track(AnalyticsEvents.PAYWALL_BILLING_TOGGLED, {
       reason,
       mode,
-      billing: nextBilling,
+      billing: next,
     });
-    setBilling(nextBilling);
+    setBilling(next);
   };
+
+  const modalTitle = isChangePlan ? 'Change Your Plan' : 'Choose a plan';
+  const reasonText = REASON_TEXT[reason] ?? REASON_TEXT.upgrade;
+  const priceMain = isAnnual ? activePrices.annual : activePrices.monthly;
+  const pricePer = isAnnual ? '/yr' : '/mo';
+  const showReason = reason !== 'upgrade' && reason !== 'changePlan';
 
   return (
     <Modal
@@ -290,99 +380,122 @@ export function PaywallModal({ visible, onClose, reason = 'upgrade', mode = 'upg
       scrollable={false}
       footer={(
         <>
-          <Button
-            title={subscribeLabel}
-            onPress={handleSubscribe}
-            loading={purchasing}
-            disabled={isSamePlan}
-            size="lg"
-          />
-          <Button
-            title={isChangePlan ? 'Cancel' : 'Maybe later'}
-            onPress={handleClose}
-            variant="ghost"
-            size="md"
-          />
-          {!isChangePlan ? (
-            <TouchableOpacity onPress={handleRestore} disabled={restoring} style={styles.restoreBtn}>
-              <Text style={styles.restoreText}>{restoring ? 'Restoring…' : 'Restore purchases'}</Text>
+          <View style={styles.linkRow}>
+            <TouchableOpacity onPress={handleClose} hitSlop={8} style={styles.linkBtn}>
+              <Text style={styles.linkPrimary}>{isChangePlan ? 'Cancel' : 'Maybe later'}</Text>
             </TouchableOpacity>
-          ) : null}
-          <SubscriptionLegalNotice />
+            {!isChangePlan ? (
+              <>
+                <Text style={styles.linkDot}>·</Text>
+                <TouchableOpacity onPress={handleRestore} disabled={restoring} hitSlop={8} style={styles.linkBtn}>
+                  <Text style={styles.linkSecondary}>{restoring ? 'Restoring…' : 'Restore'}</Text>
+                </TouchableOpacity>
+              </>
+            ) : null}
+          </View>
+          <SubscriptionLegalNotice compact />
         </>
       )}
     >
-      <Text style={styles.reason}>{reasonText}</Text>
+      {showReason ? <Text style={styles.reason}>{reasonText}</Text> : null}
 
       {isChangePlan && currentBilling ? (
-        <View style={styles.currentPlanBanner}>
-          <Ionicons name="card-outline" size={16} color={COLORS.primary} />
-          <Text style={styles.currentPlanText}>
-            Current plan: {currentBilling === 'annual' ? 'Annual' : 'Monthly'}
-          </Text>
-        </View>
+        <Text style={styles.currentPlanText}>
+          Current: {currentBilling === 'annual' ? 'Annual' : 'Monthly'}
+        </Text>
       ) : null}
 
-      <View style={styles.toggleWrap}>
+      <View style={styles.tabWrap}>
         <TouchableOpacity
-          style={[styles.toggleBtn, !isAnnual && styles.toggleActive]}
-          onPress={() => handleBillingChange('monthly')}
-          activeOpacity={0.8}
+          style={[styles.tabBtn, selectedPlan === 'hobbyist' && styles.tabBtnActive]}
+          onPress={() => handleTabChange('hobbyist')}
+          activeOpacity={0.85}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: selectedPlan === 'hobbyist' }}
         >
-          <Text style={[styles.toggleText, !isAnnual && styles.toggleTextActive]}>Monthly</Text>
+          <Text style={[styles.tabText, selectedPlan === 'hobbyist' && styles.tabTextActive]}>
+            Hobbyist
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[styles.toggleBtn, isAnnual && styles.toggleActive]}
-          onPress={() => handleBillingChange('annual')}
-          activeOpacity={0.8}
+          style={[styles.tabBtn, selectedPlan === 'business' && styles.tabBtnActive]}
+          onPress={() => handleTabChange('business')}
+          activeOpacity={0.85}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: selectedPlan === 'business' }}
         >
-          <Text style={[styles.toggleText, isAnnual && styles.toggleTextActive]}>Annual</Text>
-          {!isAnnual && prices.savingsPercent ? (
-            <View style={styles.savingsBadge}>
-              <Text style={styles.savingsText}>Save {prices.savingsPercent}%</Text>
-            </View>
+          <Text style={[styles.tabText, selectedPlan === 'business' && styles.tabTextActive]}>
+            Business
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.yearlyRow}>
+        <Text style={styles.yearlyLabel}>
+          Pay yearly
+          {activePrices.savingsPercent ? (
+            <Text style={styles.yearlyHint}>  · Save {activePrices.savingsPercent}%</Text>
           ) : null}
-        </TouchableOpacity>
+        </Text>
+        <Switch
+          value={isAnnual}
+          onValueChange={handleYearlyToggle}
+          trackColor={{ false: COLORS.border, true: COLORS.primaryLight }}
+          thumbColor={isAnnual ? COLORS.primary : COLORS.surface}
+          ios_backgroundColor={COLORS.border}
+          accessibilityLabel="Pay yearly"
+        />
       </View>
 
       {isSamePlan ? (
-        <Text style={styles.samePlanHint}>Select the other billing option to switch plans.</Text>
+        <Text style={styles.samePlanHint}>Turn off yearly or switch tabs to change plans.</Text>
       ) : null}
 
-      <View style={styles.planCard}>
+      <View style={[styles.planCard, !planHasAnyPackage && styles.planCardMuted]}>
         <View style={styles.planHeader}>
-          <View>
-            <Text style={styles.planName}>Hobbyist</Text>
-            {isAnnual ? (
-              <Text style={styles.planSub}>{annualPerMonthStr} · billed annually</Text>
-            ) : null}
+          <View style={styles.planTitleBlock}>
+            <Text style={styles.planName}>{planLabel}</Text>
+            <Text style={styles.planBadge}>
+              {badge}
+              {isAnnual ? ` · ${activePrices.annualPerMonth}/mo` : ''}
+            </Text>
           </View>
           <View style={styles.priceWrap}>
-            <Text style={styles.planPrice}>{isAnnual ? annualPriceStr : monthlyPriceStr}</Text>
-            <Text style={styles.planPricePer}>{isAnnual ? '/yr' : '/mo'}</Text>
+            <Text style={styles.planPrice}>{priceMain}</Text>
+            <Text style={styles.planPricePer}>{pricePer}</Text>
           </View>
         </View>
+
+        {!planHasAnyPackage ? (
+          <Text style={styles.unavailableNote}>Coming soon in the App Store / Play Store</Text>
+        ) : !planPeriodAvailable ? (
+          <Text style={styles.unavailableNote}>
+            {isAnnual ? 'Yearly' : 'Monthly'} isn’t available for this plan yet
+          </Text>
+        ) : null}
 
         <View style={styles.divider} />
 
-        {FEATURES.map((f) => (
+        {features.map((f) => (
           <View key={f.text} style={styles.featureRow}>
-            <Ionicons name={f.icon} size={16} color={COLORS.primary} style={{ marginRight: SPACING.sm }} />
+            <Ionicons name={f.icon} size={14} color={COLORS.primary} style={{ marginRight: 6 }} />
             <Text style={styles.featureText}>{f.text}</Text>
           </View>
         ))}
-      </View>
 
-      {isAnnual && prices.savings ? (
-        <View style={styles.savingsBanner}>
-          <Ionicons name="pricetag-outline" size={14} color={COLORS.primary} />
-          <Text style={styles.savingsBannerText}>You save ~{prices.savings} per year vs monthly</Text>
-        </View>
-      ) : null}
+        <Button
+          title={subscribeLabel}
+          onPress={handleSubscribe}
+          loading={purchasing}
+          disabled={isSamePlan || !planPeriodAvailable}
+          size="md"
+          style={styles.subscribeBtn}
+        />
+      </View>
 
       {isChangePlan ? (
         <Text style={styles.prorationNote}>
-          Plan changes are processed by Apple or Google. You may receive a prorated credit or charge.
+          Plan changes are handled by Apple or Google (proration may apply).
         </Text>
       ) : null}
     </Modal>
@@ -391,102 +504,130 @@ export function PaywallModal({ visible, onClose, reason = 'upgrade', mode = 'upg
 
 const styles = StyleSheet.create({
   reason: {
-    fontSize: FONT_SIZE.base,
+    fontSize: FONT_SIZE.xs,
     color: COLORS.textSecondary,
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.sm,
     textAlign: 'center',
-  },
-  currentPlanBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.xs,
-    backgroundColor: '#F0FDF4',
-    borderRadius: RADIUS.md,
-    padding: SPACING.sm,
-    marginBottom: SPACING.md,
+    lineHeight: 16,
   },
   currentPlanText: {
-    fontSize: FONT_SIZE.sm,
+    fontSize: FONT_SIZE.xs,
     fontWeight: '600',
     color: COLORS.primaryDark,
+    textAlign: 'center',
+    marginBottom: SPACING.sm,
+  },
+  tabWrap: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.surfaceAlt,
+    borderRadius: RADIUS.md,
+    padding: 3,
+    marginBottom: SPACING.sm,
+  },
+  tabBtn: {
+    flex: 1,
+    minHeight: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: RADIUS.sm,
+    paddingVertical: 8,
+  },
+  tabBtnActive: {
+    backgroundColor: COLORS.surface,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 1.5,
+    elevation: 1,
+  },
+  tabText: {
+    fontSize: FONT_SIZE.sm,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+  },
+  tabTextActive: {
+    color: COLORS.primaryDark,
+    fontWeight: '800',
+  },
+  yearlyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 40,
+    marginBottom: SPACING.sm,
+    paddingHorizontal: 2,
+  },
+  yearlyLabel: {
+    fontSize: FONT_SIZE.sm,
+    fontWeight: '700',
+    color: COLORS.text,
+    flex: 1,
+    paddingRight: SPACING.sm,
+  },
+  yearlyHint: {
+    fontSize: FONT_SIZE.xs,
+    fontWeight: '600',
+    color: COLORS.primary,
   },
   samePlanHint: {
-    fontSize: FONT_SIZE.sm,
+    fontSize: FONT_SIZE.xs,
     color: COLORS.warning,
     textAlign: 'center',
     marginBottom: SPACING.sm,
   },
-  prorationNote: {
-    fontSize: FONT_SIZE.xs,
-    color: COLORS.textTertiary,
-    textAlign: 'center',
-    lineHeight: 16,
-    marginTop: SPACING.xs,
-  },
-  toggleWrap: {
-    flexDirection: 'row',
-    backgroundColor: COLORS.surfaceAlt,
-    borderRadius: RADIUS.lg,
-    padding: 4,
-    marginBottom: SPACING.md,
-  },
-  toggleBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: SPACING.sm,
-    borderRadius: RADIUS.md,
-    gap: SPACING.xs,
-  },
-  toggleActive: {
-    backgroundColor: COLORS.surface,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  toggleText: { fontSize: FONT_SIZE.sm, fontWeight: '600', color: COLORS.textSecondary },
-  toggleTextActive: { color: COLORS.text },
-  savingsBadge: {
-    backgroundColor: '#D1FAE5',
-    borderRadius: RADIUS.full,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  savingsText: { fontSize: FONT_SIZE.xs, fontWeight: '700', color: COLORS.primary },
   planCard: {
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: COLORS.primary,
     borderRadius: RADIUS.lg,
     padding: SPACING.md,
     backgroundColor: '#F0FDF4',
-    marginBottom: SPACING.sm,
+  },
+  planCardMuted: {
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surfaceAlt,
   },
   planHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: SPACING.sm,
+    gap: SPACING.sm,
+  },
+  planTitleBlock: {
+    flex: 1,
+    paddingRight: SPACING.sm,
   },
   planName: { fontSize: FONT_SIZE.md, fontWeight: '800', color: COLORS.primaryDark },
-  planSub: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: 2 },
-  priceWrap: { flexDirection: 'row', alignItems: 'baseline', gap: 2 },
-  planPrice: { fontSize: FONT_SIZE.xl, fontWeight: '800', color: COLORS.primary },
-  planPricePer: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary },
-  divider: { height: 1, backgroundColor: '#BBF7D0', marginBottom: SPACING.sm },
-  featureRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
-  featureText: { fontSize: FONT_SIZE.sm, color: COLORS.primaryDark, fontWeight: '500' },
-  savingsBanner: {
+  planBadge: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, marginTop: 2 },
+  unavailableNote: {
+    fontSize: FONT_SIZE.xs,
+    color: COLORS.warning,
+    fontWeight: '600',
+    marginTop: SPACING.xs,
+  },
+  priceWrap: { alignItems: 'flex-end' },
+  planPrice: { fontSize: FONT_SIZE.lg, fontWeight: '800', color: COLORS.primary },
+  planPricePer: { fontSize: FONT_SIZE.xs, color: COLORS.textSecondary, alignSelf: 'flex-end' },
+  divider: { height: 1, backgroundColor: '#BBF7D0', marginVertical: SPACING.sm },
+  featureRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 2 },
+  featureText: { fontSize: FONT_SIZE.sm, color: COLORS.primaryDark, fontWeight: '500', flex: 1 },
+  subscribeBtn: { marginTop: SPACING.md },
+  linkRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: SPACING.xs,
-    marginBottom: SPACING.sm,
+    flexWrap: 'wrap',
+    gap: 6,
+    minHeight: 36,
   },
-  savingsBannerText: { fontSize: FONT_SIZE.sm, color: COLORS.primary, fontWeight: '600' },
-  restoreBtn: { alignItems: 'center', paddingVertical: SPACING.sm, marginTop: SPACING.xs },
-  restoreText: { fontSize: FONT_SIZE.sm, color: COLORS.textTertiary },
+  linkBtn: { paddingVertical: 6, paddingHorizontal: 4 },
+  linkPrimary: { fontSize: FONT_SIZE.sm, fontWeight: '600', color: COLORS.primary },
+  linkSecondary: { fontSize: FONT_SIZE.sm, color: COLORS.textTertiary },
+  linkDot: { fontSize: FONT_SIZE.sm, color: COLORS.textTertiary },
+  prorationNote: {
+    fontSize: 11,
+    color: COLORS.textTertiary,
+    textAlign: 'center',
+    lineHeight: 14,
+    marginTop: SPACING.sm,
+  },
 });

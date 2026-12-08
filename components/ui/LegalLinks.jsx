@@ -29,7 +29,18 @@ export function SignupLegalNotice() {
   );
 }
 
-export function SubscriptionLegalNotice() {
+export function SubscriptionLegalNotice({ compact = false }) {
+  if (compact) {
+    return (
+      <Text style={styles.compactText}>
+        Renews automatically via App Store / Google Play. Cancel anytime in store settings.{' '}
+        <LinkText url={TERMS_URL}>Terms</LinkText>
+        {' · '}
+        <LinkText url={PRIVACY_POLICY_URL}>Privacy</LinkText>
+      </Text>
+    );
+  }
+
   return (
     <View style={styles.subscriptionWrap}>
       <Text style={styles.disclaimer}>
@@ -54,6 +65,13 @@ const styles = StyleSheet.create({
     color: COLORS.textTertiary,
     textAlign: 'center',
     lineHeight: 18,
+  },
+  compactText: {
+    fontSize: 11,
+    color: COLORS.textTertiary,
+    textAlign: 'center',
+    lineHeight: 15,
+    marginTop: SPACING.xs,
   },
   disclaimer: {
     fontSize: FONT_SIZE.xs,

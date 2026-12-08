@@ -23,7 +23,7 @@ import { searchCurrencies } from '../../constants/currencies';
 import { UNIT_SYSTEMS } from '../../constants/units';
 import { PRIVACY_POLICY_URL, TERMS_URL } from '../../constants/legal';
 import { FOOD_COST_COPY as C } from '../../constants/copy';
-import { FREE_INGREDIENT_LIMIT, FREE_RECIPE_LIMIT } from '../../constants/subscription';
+import { HOBBYIST_INGREDIENT_LIMIT, HOBBYIST_RECIPE_LIMIT } from '../../constants/subscription';
 import { track, AnalyticsEvents } from '../../lib/analytics';
 import { openStoreListing } from '../../lib/storeReview';
 import { submitAppFeedback } from '../../lib/feedback';
@@ -35,7 +35,17 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { user, signOut, deleteAccount } = useAuthStore();
   const { settings, updateSettings } = useSettingsStore();
-  const { tier, isFree, isHobbyist, isCancelled, expiresAt, billingPeriod } = useSubscription();
+  const {
+    tier,
+    isFree,
+    isHobbyist,
+    isBusiness,
+    isCancelled,
+    expiresAt,
+    billingPeriod,
+    recipeLimit,
+    ingredientLimit,
+  } = useSubscription();
   const recipes = useRecipeStore((s) => s.recipes);
   const fetchRecipes = useRecipeStore((s) => s.fetchRecipes);
   const ingredients = useIngredientStore((s) => s.ingredients);
@@ -317,9 +327,10 @@ export default function SettingsScreen() {
     }
   };
 
-  const tierLabel = isFree ? 'Free' : 'Hobbyist';
+  const tierLabel = isBusiness ? 'Business' : isHobbyist ? 'Hobbyist' : 'Free';
   const tierColor = isFree ? COLORS.textSecondary : COLORS.primary;
   const tierBg = isFree ? COLORS.surfaceAlt : '#D1FAE5';
+  const paidPlanName = isBusiness ? 'Business Plan' : 'Hobbyist Plan';
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -385,62 +396,117 @@ export default function SettingsScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>SUBSCRIPTION</Text>
 
-          {isFree ? (
-            /* Free plan — show usage bars and upgrade CTA */
+          {isFree || isHobbyist ? (
             <View style={styles.subCard}>
               <View style={styles.subCardHeader}>
                 <View>
-                  <Text style={styles.subPlanName}>Free Plan</Text>
-                  <Text style={styles.subPlanNote}>Limited features</Text>
+                  <Text style={styles.subPlanName}>{isHobbyist ? 'Hobbyist Plan' : 'Free Plan'}</Text>
+                  <Text style={styles.subPlanNote}>
+                    {isHobbyist ? (billingLabel ?? 'Capped dishes & library') : 'Limited features'}
+                  </Text>
                 </View>
                 <View style={[styles.tierBadge, { backgroundColor: tierBg }]}>
-                  <Text style={[styles.tierText, { color: tierColor }]}>{tierLabel}</Text>
+                  <Text style={[styles.tierText, { color: tierColor }]}>
+                    {isHobbyist ? 'Active' : tierLabel}
+                  </Text>
                 </View>
               </View>
 
-              {/* Usage: Dishes */}
+              {isHobbyist && isCancelled && expiresAt ? (
+                <View style={styles.cancelBanner}>
+                  <Ionicons name="information-circle-outline" size={18} color={COLORS.warning} />
+                  <Text style={styles.cancelBannerText}>
+                    Cancelled — access until {formatSubscriptionDate(expiresAt)}
+                  </Text>
+                </View>
+              ) : null}
+
               <View style={styles.usageRow}>
                 <View style={styles.usageLabelRow}>
                   <Text style={styles.usageLabel}>{C.settings.usageDishes}</Text>
                   <Text style={styles.usageCount}>
-                    {usageReady ? `${recipeCount} / ${FREE_RECIPE_LIMIT}` : '…'}
+                    {usageReady ? `${recipeCount} / ${recipeLimit}` : '…'}
                   </Text>
                 </View>
                 <View style={styles.usageBar}>
                   <View style={[
                     styles.usageBarFill,
-                    { width: usageReady ? `${Math.min((recipeCount / FREE_RECIPE_LIMIT) * 100, 100)}%` : '0%' },
-                    usageReady && recipeCount >= FREE_RECIPE_LIMIT && { backgroundColor: COLORS.error },
+                    { width: usageReady ? `${Math.min((recipeCount / recipeLimit) * 100, 100)}%` : '0%' },
+                    usageReady && recipeCount >= recipeLimit && { backgroundColor: COLORS.error },
                   ]} />
                 </View>
               </View>
 
-              {/* Usage: Library */}
               <View style={styles.usageRow}>
                 <View style={styles.usageLabelRow}>
                   <Text style={styles.usageLabel}>{C.settings.usageLibrary}</Text>
                   <Text style={styles.usageCount}>
-                    {usageReady ? `${ingredientCount} / ${FREE_INGREDIENT_LIMIT}` : '…'}
+                    {usageReady ? `${ingredientCount} / ${ingredientLimit}` : '…'}
                   </Text>
                 </View>
                 <View style={styles.usageBar}>
                   <View style={[
                     styles.usageBarFill,
-                    { width: usageReady ? `${Math.min((ingredientCount / FREE_INGREDIENT_LIMIT) * 100, 100)}%` : '0%' },
-                    usageReady && ingredientCount >= FREE_INGREDIENT_LIMIT && { backgroundColor: COLORS.error },
+                    { width: usageReady ? `${Math.min((ingredientCount / ingredientLimit) * 100, 100)}%` : '0%' },
+                    usageReady && ingredientCount >= ingredientLimit && { backgroundColor: COLORS.error },
                   ]} />
                 </View>
               </View>
 
-              <TouchableOpacity style={styles.upgradeBtn} onPress={openUpgradePaywall} activeOpacity={0.85}>
-                <Ionicons name="rocket-outline" size={18} color={COLORS.surface} style={{ marginRight: SPACING.sm }} />
-                <Text style={styles.upgradeBtnText}>Upgrade to Hobbyist</Text>
-              </TouchableOpacity>
+              {isHobbyist ? (
+                <>
+                  {[
+                    `Up to ${HOBBYIST_RECIPE_LIMIT} dishes & ${HOBBYIST_INGREDIENT_LIMIT} library items`,
+                    'Ingredient price history',
+                    'Download cost sheets & library',
+                    'Cloud sync across devices',
+                  ].map((f) => (
+                    <View key={f} style={styles.featureRow}>
+                      <Ionicons name="checkmark-circle" size={16} color={COLORS.primary} style={{ marginRight: SPACING.sm }} />
+                      <Text style={styles.featureText}>{f}</Text>
+                    </View>
+                  ))}
+
+                  <TouchableOpacity style={styles.upgradeBtn} onPress={openUpgradePaywall} activeOpacity={0.85}>
+                    <Ionicons name="rocket-outline" size={18} color={COLORS.surface} style={{ marginRight: SPACING.sm }} />
+                    <Text style={styles.upgradeBtnText}>Upgrade to Business</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.manageRow}
+                    onPress={openChangePlanPaywall}
+                    disabled={managing || restoring}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.manageText}>Change plan (monthly / annual)</Text>
+                    <Ionicons name="swap-horizontal-outline" size={16} color={COLORS.textTertiary} />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.manageRow}
+                    onPress={handleManageSubscription}
+                    disabled={managing || restoring}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.manageText}>Manage subscription</Text>
+                    {managing ? (
+                      <ActivityIndicator size="small" color={COLORS.primary} />
+                    ) : (
+                      <Ionicons name="chevron-forward" size={16} color={COLORS.textTertiary} />
+                    )}
+                  </TouchableOpacity>
+                </>
+              ) : (
+                <TouchableOpacity style={styles.upgradeBtn} onPress={openUpgradePaywall} activeOpacity={0.85}>
+                  <Ionicons name="rocket-outline" size={18} color={COLORS.surface} style={{ marginRight: SPACING.sm }} />
+                  <Text style={styles.upgradeBtnText}>Choose a plan</Text>
+                </TouchableOpacity>
+              )}
 
               <TouchableOpacity
-                style={styles.restoreRowFree}
+                style={isHobbyist ? styles.restoreRow : styles.restoreRowFree}
                 onPress={handleRestorePurchases}
-                disabled={restoring}
+                disabled={restoring || managing}
                 activeOpacity={0.7}
               >
                 <Text style={styles.manageText}>Restore purchases</Text>
@@ -452,13 +518,12 @@ export default function SettingsScreen() {
               </TouchableOpacity>
             </View>
           ) : (
-            /* Hobbyist plan — show active features */
             <View style={styles.subCard}>
               <View style={styles.subCardHeader}>
                 <View>
-                  <Text style={styles.subPlanName}>Hobbyist Plan</Text>
+                  <Text style={styles.subPlanName}>{paidPlanName}</Text>
                   <Text style={styles.subPlanNote}>
-                    {billingLabel ?? 'All features unlocked'}
+                    {billingLabel ?? 'Unlimited dishes & library'}
                   </Text>
                 </View>
                 <View style={[styles.tierBadge, { backgroundColor: tierBg }]}>
@@ -478,6 +543,7 @@ export default function SettingsScreen() {
               {[
                 'Unlimited dishes & library items',
                 'Ingredient price history',
+                'Download cost sheets & library',
                 'Cloud sync across devices',
               ].map((f) => (
                 <View key={f} style={styles.featureRow}>

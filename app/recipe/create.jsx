@@ -10,12 +10,23 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from '../../components/ui/Button';
 import { SellingFormatSheet } from '../../components/recipe/SellingFormatSheet';
+import { SuggestIngredientsModal } from '../../components/recipe/SuggestIngredientsModal';
 import { Modal } from '../../components/ui/Modal';
 import { KeyboardFormLayout } from '../../components/ui/KeyboardFormLayout';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useIngredients } from '../../hooks/useIngredients';
 import useRecipeStore from '../../stores/recipeStore';
 import useSettingsStore from '../../stores/settingsStore';
+import {
+  loadStoredSuggestionList,
+  missingFromStoredList,
+  partitionSuggestedNames,
+  resolveSuggestedIngredientNames,
+  suggestionListStorageKey,
+} from '../../lib/suggestIngredients';
+import { showAppAlert } from '../../lib/appAlert';
+import useAuthStore from '../../stores/authStore';
+import { getDeviceRegion } from '../../utils/localeCurrency';
 import {
   capitalize, DECIMAL_KEYBOARD, foodCostPercentError, formatCurrency, formatFoodCostPercent, marginStatusLabel,
   NAME_MAX_LENGTH, parseDecimal, positiveNumberError, priceError, wastePercentError, wholeNumberError,
@@ -49,6 +60,25 @@ const DEFAULT_CATEGORY = 'main_course';
 
 let _fmtId = 0;
 function newFmtId() { return ++_fmtId; }
+
+let _draftId = 0;
+function newDraftId() { return `draft-${++_draftId}-${Date.now()}`; }
+
+function isPendingIngredientRow(ri) {
+  if (!ri) return false;
+  if (ri.draft_id || !ri.ingredient_id) return true;
+  return parsePositiveNumber(ri.quantity) == null || !ri.unit;
+}
+
+function pendingIngredientLabel(ri) {
+  // New drafts need purchased cost + used quantity; library matches only need used quantity
+  if (ri?.draft_id || !ri?.ingredient_id) return C.wizard.pendingNeedsPurchase;
+  return C.wizard.pendingNeedsUsedQty;
+}
+
+function ingredientRowKey(ri) {
+  return ri.draft_id ?? ri.ingredient_id;
+}
 
 function formatHistoryDate(dateStr) {
   if (!dateStr) return '';
@@ -166,13 +196,15 @@ export default function CreateRecipeScreen({ recipeId: recipeIdProp } = {}) {
   }, [sellingUnits]);
 
   const scrollRef = useRef(null);
+  const ingredientsYRef = useRef(0);
   // Came from Home with the dish basics filled in: open at the ingredients step
   const fromHome = !isEdit && Boolean(prefillNameParam) && Boolean(prefillYieldParam);
   const scrolledToIngredients = useRef(false);
   const handleIngredientsLayout = useCallback((e) => {
+    const y = Math.max(0, e.nativeEvent.layout.y - SPACING.sm);
+    ingredientsYRef.current = y;
     if (!fromHome || scrolledToIngredients.current) return;
     scrolledToIngredients.current = true;
-    const y = Math.max(0, e.nativeEvent.layout.y - SPACING.sm);
     requestAnimationFrame(() => scrollRef.current?.scrollTo({ y, animated: true }));
   }, [fromHome]);
 
@@ -205,7 +237,18 @@ export default function CreateRecipeScreen({ recipeId: recipeIdProp } = {}) {
   const [addToDishQueue, setAddToDishQueue] = useState([]);
   const reopenIngredientPickerRef = useRef(false);
   const addToDishQueueRef = useRef([]);
+  /** Draft Auto-fill row being completed in the new-ingredient form */
+  const [editingDraftId, setEditingDraftId] = useState(null);
+  const [showSuggestModal, setShowSuggestModal] = useState(false);
+  const [suggestLoading, setSuggestLoading] = useState(false);
+  const [suggestError, setSuggestError] = useState(null);
+  const [suggestExhausted, setSuggestExhausted] = useState(false);
+  const [suggestMode, setSuggestMode] = useState('fill');
+  const [suggestNames, setSuggestNames] = useState([]);
+  /** True when a stored first-suggestion list has items not currently on the dish */
+  const [suggestMoreAvailable, setSuggestMoreAvailable] = useState(false);
   const recipeIngredientsRef = useRef(recipeIngredients);
+  const userId = useAuthStore((s) => s.user?.id);
 
   // Inline new-ingredient form (no /ingredient/create navigation)
   const [newIngName, setNewIngName] = useState('');
@@ -293,6 +336,42 @@ export default function CreateRecipeScreen({ recipeId: recipeIdProp } = {}) {
   });
 
   const [watchName, watchCategory, watchTarget] = watch(['name', 'category', 'target_food_cost_percent']);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (recipeIngredients.length === 0) {
+        if (!cancelled) setSuggestMoreAvailable(false);
+        return;
+      }
+      const dishName = String(watchName ?? '').replace(/\s+/g, ' ').trim();
+      if (dishName.length < 2) {
+        if (!cancelled) setSuggestMoreAvailable(false);
+        return;
+      }
+      try {
+        const key = suggestionListStorageKey({
+          userId,
+          dishName,
+          region: getDeviceRegion(),
+        });
+        const stored = await loadStoredSuggestionList(key);
+        if (!stored) {
+          if (!cancelled) setSuggestMoreAvailable(false);
+          return;
+        }
+        const existingNames = recipeIngredients
+          .map((ri) => ri.ingredient?.name)
+          .filter(Boolean);
+        const missing = missingFromStoredList(stored, existingNames);
+        if (!cancelled) setSuggestMoreAvailable(missing.length > 0);
+      } catch (_) {
+        if (!cancelled) setSuggestMoreAvailable(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [recipeIngredients, watchName, userId]);
+
   const targetError = foodCostPercentError(watchTarget);
   const targetInvalid = Boolean(targetError);
   const targetPct = targetInvalid ? (Number(defaultTarget) || 30) : parseDecimal(watchTarget);
@@ -411,20 +490,28 @@ export default function CreateRecipeScreen({ recipeId: recipeIdProp } = {}) {
     });
   }, [ingredients, loaded]);
 
-  // When an ingredient is added, keep the list end and the add button in view
+  // When ingredients are added (e.g. after Suggest), scroll to the section so the banner is visible
   const prevIngCount = useRef(null);
   useEffect(() => {
     if (!loaded) return undefined;
     const prev = prevIngCount.current;
     prevIngCount.current = recipeIngredients.length;
     if (prev == null || recipeIngredients.length <= prev) return undefined;
-    const t = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
+    const t = setTimeout(() => {
+      scrollRef.current?.scrollTo({ y: ingredientsYRef.current, animated: true });
+    }, 80);
     return () => clearTimeout(t);
   }, [loaded, recipeIngredients.length]);
 
   const richIngredients = useMemo(() =>
     recipeIngredients
-      .filter((ri) => ri.ingredient)
+      .filter((ri) => (
+        ri.ingredient
+        && !ri.draft_id
+        && ri.ingredient_id
+        && parsePositiveNumber(ri.quantity) != null
+        && ri.unit
+      ))
       .map((ri) => ({ ...ri, quantity: parseFloat(ri.quantity) || 0 })),
     [recipeIngredients]
   );
@@ -436,7 +523,21 @@ export default function CreateRecipeScreen({ recipeId: recipeIdProp } = {}) {
   }), [richIngredients, yieldQty, defaultPrice, targetPct]);
   const { totalCost, ingredientCosts } = dish;
 
-  const addedIds = useMemo(() => new Set(recipeIngredients.map((r) => r.ingredient_id)), [recipeIngredients]);
+  const pendingIngredientCount = useMemo(
+    () => recipeIngredients.filter(isPendingIngredientRow).length,
+    [recipeIngredients],
+  );
+
+  useEffect(() => {
+    if (pendingIngredientCount === 0 && recipeIngredients.length > 0) {
+      setIngredientError(false);
+    }
+  }, [pendingIngredientCount, recipeIngredients.length]);
+
+  const addedIds = useMemo(
+    () => new Set(recipeIngredients.map((r) => r.ingredient_id).filter(Boolean)),
+    [recipeIngredients],
+  );
 
   const availableIngredients = useMemo(
     () => ingredients.filter((i) => !addedIds.has(i.id)),
@@ -646,13 +747,159 @@ export default function CreateRecipeScreen({ recipeId: recipeIdProp } = {}) {
     setIngFormMode('new');
     setIngSheetStep('create');
     setEditingIngId(null);
+    setEditingDraftId(null);
     setIngSheetIngredient(null);
     setAddToDishQueue([]);
     addToDishQueueRef.current = [];
   };
 
+  const openAutoFill = async () => {
+    const dishName = String(watchName ?? '').replace(/\s+/g, ' ').trim();
+    const mode = recipeIngredients.length > 0 ? 'more' : 'fill';
+    trackDish(AnalyticsEvents.DISH_AUTO_FILL_TAPPED, {
+      ingredient_count: recipeIngredients.length,
+      has_name: dishName.length >= 2,
+      mode,
+    });
+    if (dishName.length < 2) {
+      showAppAlert({
+        title: mode === 'more' ? C.wizard.suggestMoreTitle : C.wizard.suggestTitle,
+        message: C.wizard.suggestNeedsName,
+        variant: 'warning',
+      });
+      return;
+    }
+
+    Keyboard.dismiss();
+    setSuggestMode(mode);
+    setSuggestNames([]);
+    setSuggestError(null);
+    setSuggestExhausted(false);
+    setSuggestLoading(true);
+    setShowSuggestModal(true);
+
+    const existingNames = recipeIngredients
+      .map((ri) => ri.ingredient?.name)
+      .filter(Boolean);
+    const libraryNames = ingredients.map((i) => i.name).filter(Boolean);
+
+    // First time for this dish → API once and store. Later → only missing items from that stored list.
+    const result = await resolveSuggestedIngredientNames({
+      userId,
+      dishName,
+      category: watchCategory,
+      currency: settings.currency,
+      unitSystem: settingsUnitSystem,
+      existingNames,
+      libraryNames,
+    });
+
+    setSuggestLoading(false);
+
+    if (result.error) {
+      trackDish(AnalyticsEvents.DISH_AUTO_FILL_FAILED, { message: result.error, mode });
+      setSuggestError(result.error);
+      setSuggestExhausted(false);
+      setSuggestNames([]);
+      return;
+    }
+
+    if (result.exhausted || !(result.names?.length > 0)) {
+      trackDish(AnalyticsEvents.DISH_AUTO_FILL_LOADED, {
+        count: 0,
+        exhausted: true,
+        mode,
+        from_storage: Boolean(result.fromStorage),
+      });
+      setSuggestExhausted(true);
+      setSuggestNames([]);
+      setSuggestError(null);
+      return;
+    }
+
+    trackDish(AnalyticsEvents.DISH_AUTO_FILL_LOADED, {
+      count: result.names.length,
+      mode,
+      from_storage: Boolean(result.fromStorage),
+    });
+    setSuggestExhausted(false);
+    setSuggestError(null);
+    setSuggestNames(result.names);
+  };
+
+  const closeSuggestModal = () => {
+    trackDish(AnalyticsEvents.DISH_AUTO_FILL_DISMISSED, {
+      had_names: suggestNames.length > 0,
+      loading: suggestLoading,
+      exhausted: suggestExhausted,
+      mode: suggestMode,
+    });
+    setShowSuggestModal(false);
+    setSuggestLoading(false);
+    setSuggestError(null);
+    setSuggestExhausted(false);
+    setSuggestNames([]);
+  };
+
+  const confirmSuggestNames = (selectedNames) => {
+    const dishNames = recipeIngredients
+      .map((ri) => ri.ingredient?.name)
+      .filter(Boolean);
+    const { libraryIds, newNames } = partitionSuggestedNames(selectedNames, {
+      libraryIngredients: ingredients,
+      dishIngredientIds: [...addedIds],
+      dishNames,
+    });
+
+    trackDish(AnalyticsEvents.DISH_AUTO_FILL_CONFIRMED, {
+      selected_count: selectedNames.length,
+      library_matches: libraryIds.length,
+      new_count: newNames.length,
+    });
+
+    setShowSuggestModal(false);
+    setSuggestLoading(false);
+    setSuggestError(null);
+    setSuggestExhausted(false);
+    setSuggestNames([]);
+    setIngredientError(false);
+
+    const libraryRows = libraryIds.map((id) => {
+      const ing = ingredients.find((i) => i.id === id)
+        ?? useIngredientStore.getState().getIngredientById(id);
+      if (!ing) return null;
+      return {
+        ingredient_id: ing.id,
+        ingredient: ing,
+        quantity: '',
+        unit: null,
+      };
+    }).filter(Boolean);
+
+    const draftRows = newNames.map((name) => ({
+      draft_id: newDraftId(),
+      ingredient_id: null,
+      ingredient: { name },
+      quantity: '',
+      unit: null,
+    }));
+
+    const rows = [...libraryRows, ...draftRows];
+    if (rows.length === 0) {
+      showAppAlert({
+        title: C.wizard.suggestTitle,
+        message: C.wizard.suggestAlreadyOnDish,
+        variant: 'info',
+      });
+      return;
+    }
+
+    setRecipeIngredients((prev) => [...prev, ...rows]);
+  };
+
   const openAddIngSheet = () => {
     resetIngSheetTrack();
+    setEditingDraftId(null);
     setIngSheetIngredient(null);
     setIngSheetQty('');
     setIngSheetUnit('');
@@ -938,11 +1185,17 @@ export default function CreateRecipeScreen({ recipeId: recipeIdProp } = {}) {
 
       const qtyStr = String(usedQty);
       const targetId = saved.id;
+      const completingDraftId = editingDraftId;
 
       setRecipeIngredients((prev) => {
+        if (completingDraftId) {
+          return prev.map((r) => (r.draft_id === completingDraftId
+            ? { ingredient_id: saved.id, ingredient: saved, quantity: qtyStr, unit: newIngUsedUnit }
+            : r));
+        }
         if (prev.some((r) => r.ingredient_id === targetId)) {
           return prev.map((r) => r.ingredient_id === targetId
-            ? { ...r, quantity: qtyStr, unit: newIngUsedUnit, ingredient: saved }
+            ? { ...r, quantity: qtyStr, unit: newIngUsedUnit, ingredient: saved, draft_id: undefined }
             : r);
         }
         return [
@@ -951,16 +1204,32 @@ export default function CreateRecipeScreen({ recipeId: recipeIdProp } = {}) {
         ];
       });
       setIngredientError(false);
+      setEditingDraftId(null);
 
-      const alreadyOnDish = recipeIngredientsRef.current.some((r) => r.ingredient_id === targetId);
-      if (alreadyOnDish) {
+      const alreadyCompleteOnDish = !completingDraftId
+        && recipeIngredientsRef.current.some((r) => (
+          r.ingredient_id === targetId
+          && !r.draft_id
+          && parsePositiveNumber(r.quantity) != null
+          && r.unit
+        ));
+      if (alreadyCompleteOnDish) {
         trackDish(AnalyticsEvents.DISH_INGREDIENT_QTY_UPDATED, { used_unit: newIngUsedUnit });
       } else {
         ingSheetTrackRef.current.added += 1;
+        const completeCountAfter = recipeIngredientsRef.current.filter((r) => {
+          if (completingDraftId && r.draft_id === completingDraftId) return true;
+          if (r.ingredient_id === targetId) return true;
+          return !isPendingIngredientRow(r);
+        }).length;
         trackDish(AnalyticsEvents.DISH_INGREDIENT_ADDED, {
-          ingredient_count_after: recipeIngredientsRef.current.length + 1,
-          is_first: recipeIngredientsRef.current.length === 0,
-          source: !isExisting ? 'new' : addToDishQueueRef.current.length > 0 ? 'library_tab' : 'library_list',
+          ingredient_count_after: completeCountAfter,
+          is_first: completeCountAfter === 1,
+          source: completingDraftId
+            ? 'auto_fill'
+            : !isExisting
+              ? 'new'
+              : addToDishQueueRef.current.length > 0 ? 'library_tab' : 'library_list',
           name_has_comma: name.includes(','),
           purchase_unit: newIngPurchaseUnit,
           used_unit: newIngUsedUnit,
@@ -1000,8 +1269,23 @@ export default function CreateRecipeScreen({ recipeId: recipeIdProp } = {}) {
     trackDish(AnalyticsEvents.DISH_INGREDIENT_EDIT_OPENED);
     setAddToDishQueue([]);
     addToDishQueueRef.current = [];
+    setEditingDraftId(null);
+
+    if (ri.draft_id) {
+      resetNewIngredientForm();
+      setNewIngName(ri.ingredient?.name ?? '');
+      setEditingDraftId(ri.draft_id);
+      setIngCreateOnly(true);
+      setIngFormMode('new');
+      setIngSheetStep('create');
+      setEditingIngId(null);
+      setIngSheetIngredient(null);
+      setShowIngSheet(true);
+      return;
+    }
+
     fillExistingIngredientForm(ri.ingredient, {
-      usedQty: ri.quantity,
+      usedQty: ri.quantity ?? '',
       usedUnit: ri.unit,
       dishEditingId: ri.ingredient_id,
       createOnly: true,
@@ -1016,6 +1300,7 @@ export default function CreateRecipeScreen({ recipeId: recipeIdProp } = {}) {
     });
     setAddToDishQueue([]);
     addToDishQueueRef.current = [];
+    setEditingDraftId(null);
     fillExistingIngredientForm(ing, { createOnly: false, mode: 'add-existing' });
   };
 
@@ -1056,6 +1341,7 @@ export default function CreateRecipeScreen({ recipeId: recipeIdProp } = {}) {
     setIngSheetStep('search');
     setIngSheetIngredient(null);
     setEditingIngId(null);
+    setEditingDraftId(null);
     setIngQtyError('');
     setAddToDishQueue([]);
     addToDishQueueRef.current = [];
@@ -1063,11 +1349,17 @@ export default function CreateRecipeScreen({ recipeId: recipeIdProp } = {}) {
     resetNewIngredientForm();
   };
 
-  const removeIngredient = (ingredientId) => {
+  const removeIngredient = (ri) => {
     trackDish(AnalyticsEvents.DISH_INGREDIENT_REMOVED, {
       ingredient_count_after: Math.max(0, recipeIngredients.length - 1),
+      was_pending: isPendingIngredientRow(ri),
     });
-    setRecipeIngredients((prev) => prev.filter((r) => r.ingredient_id !== ingredientId));
+    if (ri?.draft_id) {
+      setRecipeIngredients((prev) => prev.filter((r) => r.draft_id !== ri.draft_id));
+      if (editingDraftId === ri.draft_id) setEditingDraftId(null);
+      return;
+    }
+    setRecipeIngredients((prev) => prev.filter((r) => r.ingredient_id !== ri.ingredient_id));
   };
 
   const sellingUnitLabel = useCallback(
@@ -1202,7 +1494,7 @@ export default function CreateRecipeScreen({ recipeId: recipeIdProp } = {}) {
     watchCategory,
     yieldUnitChoice,
     defaultPrice,
-    recipeIngredients.map((ri) => [ri.ingredient_id, String(ri.quantity ?? ''), ri.unit]),
+    recipeIngredients.map((ri) => [ri.draft_id ?? ri.ingredient_id, String(ri.quantity ?? ''), ri.unit]),
     sellingFormats.map((f) => [f.selling_unit_name, String(f.unit_quantity ?? ''), String(f.selling_price ?? '')]),
   ]), [watchCategory, yieldUnitChoice, defaultPrice, recipeIngredients, sellingFormats]);
   const typingKey = JSON.stringify([watchName ?? '', watchTarget ?? '', yieldQty]);
@@ -1318,16 +1610,37 @@ export default function CreateRecipeScreen({ recipeId: recipeIdProp } = {}) {
 
   // ---- Save dish ----
 
-  const saveBlocker = recipeIngredients.length === 0 ? C.wizard.saveNeedsIngredient : null;
+  const completeIngredientCount = recipeIngredients.length - pendingIngredientCount;
+  // Allow See full result once at least one ingredient is fully set up (pending ones can wait)
+  const saveBlocker = recipeIngredients.length === 0
+    ? C.wizard.saveNeedsIngredient
+    : completeIngredientCount === 0
+      ? C.wizard.saveNeedsPending(pendingIngredientCount)
+      : null;
 
   /** Everything is already autosaved; this flushes the last change and opens the dish. */
   const onSaveDish = async () => {
     trackDish(AnalyticsEvents.DISH_SAVE_TAPPED, {
       ingredient_count: recipeIngredients.length,
-      blocked: recipeIngredients.length === 0 ? 'no_ingredients' : yieldInvalid ? 'invalid_yield' : targetInvalid ? 'invalid_target' : null,
+      pending_count: pendingIngredientCount,
+      complete_count: completeIngredientCount,
+      blocked: recipeIngredients.length === 0
+        ? 'no_ingredients'
+        : completeIngredientCount === 0
+          ? 'pending_ingredients'
+          : yieldInvalid
+            ? 'invalid_yield'
+            : targetInvalid
+              ? 'invalid_target'
+              : null,
     });
-    if (recipeIngredients.length === 0) {
+    if (recipeIngredients.length === 0 || completeIngredientCount === 0) {
       setIngredientError(true);
+      if (pendingIngredientCount > 0) {
+        requestAnimationFrame(() => {
+          scrollRef.current?.scrollTo({ y: ingredientsYRef.current, animated: true });
+        });
+      }
       return;
     }
     if (yieldInvalid || targetInvalid) return;
@@ -1713,6 +2026,7 @@ export default function CreateRecipeScreen({ recipeId: recipeIdProp } = {}) {
         <Text style={styles.sectionLabel} onLayout={handleIngredientsLayout}>
           {C.wizard.ingredientsTitle.toUpperCase()}
           {recipeIngredients.length > 0 ? ` · ${recipeIngredients.length}` : ''}
+          {pendingIngredientCount > 0 ? ` · ${C.wizard.pendingToFinish(pendingIngredientCount)}` : ''}
         </Text>
         <View style={[styles.card, ingredientError && styles.cardError]}>
           {recipeIngredients.length === 0 ? (
@@ -1721,63 +2035,111 @@ export default function CreateRecipeScreen({ recipeId: recipeIdProp } = {}) {
                 {C.wizard.ingredientsEmptyTitle}
               </Text>
               <Text style={styles.stepEmptySub}>{C.wizard.ingredientsEmptySub}</Text>
-          </View>
-          ) : (
-            recipeIngredients.map((ri, idx) => {
-              const usage = getIngredientUsageSummary(ri.ingredient, ri.quantity, ri.unit);
-              const costItem = ingredientCosts.find((c) => c.ingredientId === ri.ingredient_id);
-              return (
-              <View key={ri.ingredient_id}>
-                {idx > 0 && <View style={styles.ingRowDivider} />}
-                <TouchableOpacity
-                  style={styles.ingRow}
-                  onPress={() => openEditIngSheet(ri)}
-                  activeOpacity={0.75}
-                >
-                  <View style={styles.ingRowLeft}>
-                    <Text style={styles.ingName} numberOfLines={1}>{ri.ingredient?.name}</Text>
-                    {usage ? (
-                        <Text style={styles.ingUsageLine}>{usage.usageLine}</Text>
-                    ) : null}
-                  </View>
-                  <View style={styles.ingMeta}>
-                      {costItem?.error ? (
-                        <Ionicons name="warning-outline" size={16} color={COLORS.error} />
-                      ) : costItem?.cost != null ? (
-                        <Text style={styles.ingRowCost}>{formatCurrency(costItem.cost, symbol)}</Text>
-                      ) : null}
-                    <Ionicons name="chevron-forward" size={14} color={COLORS.textTertiary} />
-                  </View>
-                  <TouchableOpacity
-                    onPress={() => removeIngredient(ri.ingredient_id)}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                    style={{ marginLeft: SPACING.xs }}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Remove ${ri.ingredient?.name ?? 'ingredient'}`}
-                  >
-                    <Ionicons name="close" size={16} color={COLORS.textTertiary} />
-                  </TouchableOpacity>
-                </TouchableOpacity>
-              </View>
-            );
-            })
-          )}
-          {fromHome && recipeIngredients.length === 0 ? (
-            <View style={styles.addIngCta}>
-              <Button title={`+ ${C.action.addIngredient}`} onPress={openAddIngSheet} size="lg" />
             </View>
           ) : (
-            <TouchableOpacity
-              style={[styles.addRowBtn, recipeIngredients.length > 0 && styles.addRowBtnDivided]}
-              onPress={openAddIngSheet}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-            >
-              <Ionicons name="add-circle-outline" size={20} color={COLORS.primary} />
-              <Text style={styles.addRowBtnText}>
-                {recipeIngredients.length > 0 ? C.action.addAnotherIngredient : C.action.addIngredient}
-              </Text>
-            </TouchableOpacity>
+            <>
+              {pendingIngredientCount > 0 ? (
+                <View style={[styles.pendingBanner, ingredientError && styles.pendingBannerError]}>
+                  <Ionicons
+                    name="information-circle-outline"
+                    size={18}
+                    color={ingredientError ? COLORS.error : COLORS.warning}
+                  />
+                  <Text style={[styles.pendingBannerText, ingredientError && styles.pendingBannerTextError]}>
+                    {C.wizard.pendingSetupBanner(pendingIngredientCount)}
+                  </Text>
+                </View>
+              ) : null}
+              {recipeIngredients.map((ri, idx) => {
+                const pending = isPendingIngredientRow(ri);
+                const usage = pending
+                  ? null
+                  : getIngredientUsageSummary(ri.ingredient, ri.quantity, ri.unit);
+                const costItem = !pending && ri.ingredient_id
+                  ? ingredientCosts.find((c) => c.ingredientId === ri.ingredient_id)
+                  : null;
+                return (
+                  <View key={ingredientRowKey(ri)}>
+                    {idx > 0 && <View style={styles.ingRowDivider} />}
+                    <TouchableOpacity
+                      style={[styles.ingRow, pending && styles.ingRowPending]}
+                      onPress={() => openEditIngSheet(ri)}
+                      activeOpacity={0.75}
+                    >
+                      <View style={styles.ingRowLeft}>
+                        <Text style={styles.ingName} numberOfLines={1}>{ri.ingredient?.name}</Text>
+                        {pending ? (
+                          <Text style={styles.pendingLabel}>{pendingIngredientLabel(ri)}</Text>
+                        ) : usage ? (
+                          <Text style={styles.ingUsageLine}>{usage.usageLine}</Text>
+                        ) : null}
+                      </View>
+                      <View style={styles.ingMeta}>
+                        {pending ? (
+                          <Text style={styles.ingRowCostMuted}>—</Text>
+                        ) : costItem?.error ? (
+                          <Ionicons name="warning-outline" size={16} color={COLORS.error} />
+                        ) : costItem?.cost != null ? (
+                          <Text style={styles.ingRowCost}>{formatCurrency(costItem.cost, symbol)}</Text>
+                        ) : (
+                          <Text style={styles.ingRowCostMuted}>—</Text>
+                        )}
+                        <Ionicons name="chevron-forward" size={14} color={COLORS.textTertiary} />
+                      </View>
+                      <TouchableOpacity
+                        onPress={() => removeIngredient(ri)}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                        style={{ marginLeft: SPACING.xs }}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Remove ${ri.ingredient?.name ?? 'ingredient'}`}
+                      >
+                        <Ionicons name="close" size={16} color={COLORS.textTertiary} />
+                      </TouchableOpacity>
+                    </TouchableOpacity>
+                  </View>
+                );
+              })}
+            </>
+          )}
+          {recipeIngredients.length === 0 ? (
+            <View style={styles.addIngCta}>
+              <Button
+                title={C.action.suggestIngredients}
+                onPress={openAutoFill}
+                size="lg"
+              />
+              <Button
+                title={C.action.addManually}
+                onPress={openAddIngSheet}
+                variant="secondary"
+                size="lg"
+                style={styles.autoFillBtn}
+              />
+            </View>
+          ) : (
+            <>
+              <TouchableOpacity
+                style={[styles.addRowBtn, styles.addRowBtnDivided]}
+                onPress={openAddIngSheet}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+              >
+                <Ionicons name="add-circle-outline" size={20} color={COLORS.primary} />
+                <Text style={styles.addRowBtnText}>{C.action.addAnotherIngredient}</Text>
+              </TouchableOpacity>
+              {suggestMoreAvailable ? (
+                <TouchableOpacity
+                  style={styles.suggestMoreLink}
+                  onPress={openAutoFill}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel={C.action.suggestMoreIngredients}
+                >
+                  <Ionicons name="sparkles-outline" size={16} color={COLORS.textSecondary} />
+                  <Text style={styles.suggestMoreLinkText}>{C.action.suggestMoreIngredients}</Text>
+                </TouchableOpacity>
+              ) : null}
+            </>
           )}
           </View>
         {ingredientError ? <Text style={styles.errorText}>{C.wizard.saveNeedsIngredient}</Text> : null}
@@ -1909,7 +2271,9 @@ export default function CreateRecipeScreen({ recipeId: recipeIdProp } = {}) {
                 title={
                   newIngSaving
                     ? 'Saving…'
-                    : isPurchaseEdit || editingIngId
+                    : isPurchaseEdit || (editingIngId && !isPendingIngredientRow(
+                      recipeIngredients.find((r) => r.ingredient_id === editingIngId),
+                    ))
                       ? 'Update'
                       : addToDishQueue.length > 1
                         ? 'Next'
@@ -2476,6 +2840,18 @@ export default function CreateRecipeScreen({ recipeId: recipeIdProp } = {}) {
         ) : null}
       </Modal>
 
+      <SuggestIngredientsModal
+        visible={showSuggestModal}
+        onClose={closeSuggestModal}
+        loading={suggestLoading}
+        error={suggestError}
+        exhausted={suggestExhausted}
+        mode={suggestMode}
+        names={suggestNames}
+        onConfirm={confirmSuggestNames}
+        onRetry={openAutoFill}
+      />
+
       <PaywallModal
         visible={showPaywall}
         onClose={closePaywall}
@@ -2880,7 +3256,62 @@ const styles = StyleSheet.create({
     marginTop: SPACING.md,
   },
   addRowBtnText: { fontSize: FONT_SIZE.base, fontWeight: '700', color: COLORS.primary },
-  addIngCta: { padding: SPACING.md, paddingTop: 0 },
+  addIngCta: { padding: SPACING.md, paddingTop: 0, gap: SPACING.sm },
+  autoFillBtn: { marginTop: 0 },
+  suggestMoreLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.xs,
+    minHeight: 44,
+    paddingVertical: SPACING.sm,
+  },
+  suggestMoreLinkText: {
+    fontSize: FONT_SIZE.sm,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+  },
+  pendingBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm + 2,
+    backgroundColor: '#FFFBEB',
+    borderBottomWidth: 1,
+    borderBottomColor: '#FDE68A',
+  },
+  pendingBannerError: {
+    backgroundColor: '#FEF2F2',
+    borderBottomColor: '#FECACA',
+  },
+  pendingBannerText: {
+    flex: 1,
+    fontSize: FONT_SIZE.sm,
+    color: '#92400E',
+    fontWeight: '600',
+    lineHeight: 20,
+  },
+  pendingBannerTextError: {
+    color: COLORS.error,
+  },
+  ingRowPending: {
+    borderLeftWidth: 3,
+    borderLeftColor: COLORS.accent,
+    paddingLeft: SPACING.sm,
+    marginLeft: -SPACING.xs,
+  },
+  pendingLabel: {
+    fontSize: FONT_SIZE.xs,
+    color: COLORS.accent,
+    fontWeight: '700',
+    marginTop: 2,
+  },
+  ingRowCostMuted: {
+    fontSize: FONT_SIZE.sm,
+    color: COLORS.textTertiary,
+    fontWeight: '600',
+  },
   sheetLabel: { fontSize: FONT_SIZE.sm, fontWeight: '600', color: COLORS.text, marginBottom: SPACING.xs },
   sheetSub: { fontSize: FONT_SIZE.sm, color: COLORS.textSecondary, marginBottom: SPACING.xs },
   sheetQueueFooter: {

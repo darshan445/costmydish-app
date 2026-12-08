@@ -36,8 +36,8 @@ export default function PrivacyPage() {
         <p><strong>Payment information</strong></p>
         <p>
           We do not collect or store payment card details. App purchases are handled by Apple App Store or
-          Google Play, and website purchases by Paddle.com, our Merchant of Record, with RevenueCat managing
-          subscriptions. We receive subscription status only.
+          Google Play (with RevenueCat managing app subscriptions), and website purchases by Dodo Payments, our
+          Merchant of Record. We receive subscription status only.
         </p>
         <p><strong>Technical data</strong></p>
         <ul>
@@ -59,9 +59,9 @@ export default function PrivacyPage() {
         <p>We use trusted providers to operate CostMyDish:</p>
         <ul>
           <li><strong>Supabase</strong> — authentication, database, and file storage (data encrypted in transit)</li>
-          <li><strong>RevenueCat</strong> — subscription management for app and website purchases</li>
+          <li><strong>RevenueCat</strong> — subscription management for purchases made in the app</li>
           <li><strong>Apple / Google</strong> — payment processing for subscriptions bought in the app</li>
-          <li><strong>Paddle</strong> — payment processing, tax, and invoicing for subscriptions bought on our website</li>
+          <li><strong>Dodo Payments</strong> — payment processing, tax, and invoicing for subscriptions bought on our website</li>
         </ul>
         <p>Each provider has its own privacy policy governing their handling of data.</p>
 

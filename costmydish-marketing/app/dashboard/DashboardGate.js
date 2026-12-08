@@ -20,7 +20,8 @@ export function DashboardGate({ getApp, children }) {
   const { status, user } = useAuthSession();
 
   useEffect(() => {
-    if (status === 'signedOut') router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    // Keep the query too, so links like /dashboard/settings?upgrade=hobbyist still work after sign-in
+    if (status === 'signedOut') router.replace(`/login?next=${encodeURIComponent(pathname + window.location.search)}`);
   }, [status, pathname, router]);
 
   if (status !== 'signedIn' || !user) {

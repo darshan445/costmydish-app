@@ -17,20 +17,19 @@ export default function RefundPolicyPage() {
 
       <div className="prose-legal mt-8 space-y-4 text-sm">
         <p>
-          This policy explains how refunds work for paid CostMyDish &quot;Hobbyist&quot; subscriptions. How you
+          This policy explains how refunds work for paid CostMyDish Hobbyist and Business subscriptions. How you
           request a refund depends on where you bought your subscription.
         </p>
 
         <h2>1. Subscriptions bought on our website</h2>
         <p>
-          Our order process is conducted by our online reseller Paddle.com. Paddle.com is the Merchant of Record
-          for all our website orders. Paddle provides all customer service inquiries and handles returns.
+          Website orders are processed by Dodo Payments, our Merchant of Record, which handles payment, tax and
+          invoicing for all our website orders.
         </p>
         <ul>
           <li>You can request a full refund within 14 days of your first purchase or of any renewal payment.</li>
           <li>
-            To request a refund, reply to your Paddle receipt email, visit{' '}
-            <a href="https://paddle.net" className="text-primary underline" target="_blank" rel="noopener noreferrer">paddle.net</a>, or email us at{' '}
+            To request a refund, email us at{' '}
             <a href={`mailto:${supportEmail}`} className="text-primary underline">{supportEmail}</a> and we&apos;ll help.
           </li>
           <li>Refunds go back to the original payment method. Once refunded, your account returns to the free plan.</li>
@@ -54,9 +53,9 @@ export default function RefundPolicyPage() {
 
         <h2>3. Cancelling</h2>
         <p>
-          You can cancel at any time. Cancelling stops future renewals, and you keep Hobbyist features until the end
-          of the period you&apos;ve already paid for. Website subscriptions can be cancelled from your account
-          settings or via your Paddle receipt; app subscriptions from your App Store or Google Play account.
+          You can cancel at any time. Cancelling stops future renewals, and you keep your paid features until the end
+          of the period you&apos;ve already paid for. Website subscriptions can be cancelled from Settings → Manage
+          billing on costmydish.com; app subscriptions from your App Store or Google Play account.
         </p>
 
         <h2>4. Your legal rights</h2>

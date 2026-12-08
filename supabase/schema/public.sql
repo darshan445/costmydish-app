@@ -72,7 +72,7 @@ ALTER TYPE "public"."recipe_category" OWNER TO "postgres";
 CREATE TYPE "public"."subscription_tier" AS ENUM (
     'free',
     'hobbyist',
-    'pro'
+    'business'
 );
 
 
@@ -426,6 +426,7 @@ CREATE TABLE IF NOT EXISTS "public"."profiles" (
     "avatar_url" "text",
     "subscription_tier" "public"."subscription_tier" DEFAULT 'free'::"public"."subscription_tier" NOT NULL,
     "subscription_expires_at" timestamp with time zone,
+    "subscription_product_id" "text",
     "revenuecat_user_id" "text",
     "onboarding_completed" boolean DEFAULT false NOT NULL,
     "created_at" timestamp with time zone DEFAULT "now"(),

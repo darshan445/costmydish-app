@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { WEB_BILLING_ENABLED, loadManagementUrl, loadWebPlans, startCheckout, waitForHobbyist } from '@/lib/billing';
+import { openBillingPortal, startCheckout, waitForPlan } from '@/lib/billing';
 import { CURRENCIES, getCurrency } from '@/lib/currency';
 import {
   changePassword,
@@ -12,7 +12,16 @@ import {
   updateSettings,
 } from '@/lib/dashboard-data';
 import { foodCostPercentError, parseDecimal } from '@/lib/food-cost';
-import { FREE_DISH_LIMIT, FREE_INGREDIENT_LIMIT, HOBBYIST_MONTHLY_PRICE } from '@/lib/plans';
+import {
+  BUSINESS_MONTHLY_PRICE,
+  FREE_DISH_LIMIT,
+  FREE_INGREDIENT_LIMIT,
+  HOBBYIST_DISH_LIMIT,
+  HOBBYIST_INGREDIENT_LIMIT,
+  HOBBYIST_MONTHLY_PRICE,
+  PAID_PLANS,
+  WEB_BILLING_ENABLED,
+} from '@/lib/plans';
 import { passwordError, signOut } from '@/lib/web-auth';
 import { useDashboardUser } from '../DashboardGate';
 import { useGetApp } from '../DashboardShell';
@@ -31,7 +40,24 @@ const UNIT_SYSTEMS = [
   { value: 'metric', label: 'Metric', hint: 'g, kg, ml, L' },
   { value: 'imperial', label: 'Imperial', hint: 'oz, lb, cups, fl oz' },
 ];
-const HOBBYIST_FEATURES = ['Unlimited dishes & library items', 'Ingredient price history', 'Cloud sync across devices'];
+const HOBBYIST_FEATURES = [
+  `Up to ${HOBBYIST_DISH_LIMIT} dishes & ${HOBBYIST_INGREDIENT_LIMIT} library items`,
+  'Ingredient price history',
+  'Download cost sheets & library',
+  'Cloud sync across devices',
+];
+const BUSINESS_FEATURES = [
+  'Unlimited dishes & library items',
+  'Ingredient price history',
+  'Download cost sheets & library',
+  'Cloud sync across devices',
+];
+
+function planLabel(settings) {
+  if (settings?.isBusiness) return 'Business';
+  if (settings?.isHobbyist) return 'Hobbyist';
+  return 'Free';
+}
 const APPLE_SUBSCRIPTIONS = 'https://apps.apple.com/account/subscriptions';
 const GOOGLE_SUBSCRIPTIONS = 'https://play.google.com/store/account/subscriptions';
 const FEEDBACK_MAX_LENGTH = 2000;
@@ -97,7 +123,7 @@ function Row({ label, description, value, onClick, href, external, danger }) {
 function PlanBadge({ isFree, label }) {
   return (
     <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${isFree ? 'bg-surface-alt text-text-secondary' : 'bg-emerald-100 text-primary'}`}>
-      {label ?? (isFree ? 'Free' : 'Hobbyist')}
+      {label ?? (isFree ? 'Free' : 'Paid')}
     </span>
   );
 }
@@ -125,7 +151,46 @@ function CheckIcon() {
   );
 }
 
-function SubscriptionCard({ settings, managementUrl, onUpgrade }) {
+function ManageSubscription({ webBilled, onManage }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function manage() {
+    setBusy(true);
+    setError('');
+    try {
+      await onManage();
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-5 border-t border-border pt-4">
+      <p className="text-sm font-semibold text-text">Manage or cancel your subscription</p>
+      {webBilled ? (
+        <>
+          <p className="mt-0.5 text-xs text-text-secondary">Update your card, download invoices or cancel.</p>
+          <button type="button" onClick={manage} disabled={busy} className={`${secondaryButtonClass} mt-3`}>
+            {busy ? 'Opening…' : 'Manage billing'}
+          </button>
+          {error ? <p className="mt-2 text-sm font-semibold text-red-600" role="alert">{error}</p> : null}
+        </>
+      ) : (
+        <>
+          <p className="mt-0.5 text-xs text-text-secondary">Use the store you subscribed with.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a href={APPLE_SUBSCRIPTIONS} target="_blank" rel="noopener noreferrer" className={secondaryButtonClass}>App Store</a>
+            <a href={GOOGLE_SUBSCRIPTIONS} target="_blank" rel="noopener noreferrer" className={secondaryButtonClass}>Google Play</a>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function SubscriptionCard({ settings, onUpgrade, onManage }) {
   if (settings.isFree) {
     return (
       <div className="rounded-2xl border border-border bg-surface p-5">
@@ -141,185 +206,182 @@ function SubscriptionCard({ settings, managementUrl, onUpgrade }) {
           <UsageBar label="Library" used={settings.ingredientCount} limit={FREE_INGREDIENT_LIMIT} />
         </div>
         <button type="button" onClick={onUpgrade} className={`${primaryButtonClass} mt-5 w-full`}>
-          Upgrade to Hobbyist
+          Choose a plan
         </button>
         <p className="mt-2 text-center text-xs text-text-secondary">
           {WEB_BILLING_ENABLED
-            ? 'Upgrade here or in the CostMyDish app — Hobbyist works on both with the same account.'
-            : `From ${HOBBYIST_MONTHLY_PRICE}/mo (USD). Upgrades are made in the CostMyDish app through the App Store or Google Play. They apply here straight away.`}
+            ? `From ${HOBBYIST_MONTHLY_PRICE}/mo. Upgrade here or in the CostMyDish app — paid plans work on both with the same account.`
+            : `From ${HOBBYIST_MONTHLY_PRICE}/mo (USD). Business is ${BUSINESS_MONTHLY_PRICE}/mo. Upgrades are made in the CostMyDish app through the App Store or Google Play.`}
         </p>
       </div>
     );
   }
   const paidThrough = settings.expiresAt ? formatDate(settings.expiresAt) : null;
+  const features = settings.isHobbyist ? HOBBYIST_FEATURES : BUSINESS_FEATURES;
+  // Hobbyist users who pay on the web can move to Business here; store subscribers change plan in the app.
+  const canUpgradeHere = settings.isHobbyist && settings.webBilled;
   return (
     <div className="rounded-2xl border border-border bg-surface p-5">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-base font-bold text-text">Hobbyist plan</p>
-          <p className="mt-0.5 text-sm text-text-secondary">{paidThrough ? `Paid through ${paidThrough}` : 'All features unlocked'}</p>
+          <p className="text-base font-bold text-text">{planLabel(settings)} plan</p>
+          <p className="mt-0.5 text-sm text-text-secondary">
+            {paidThrough
+              ? `${settings.webBilled ? 'Renews' : 'Paid through'} ${paidThrough}`
+              : settings.isHobbyist
+                ? 'Capped dishes & library'
+                : 'Unlimited dishes & library'}
+          </p>
         </div>
         <PlanBadge isFree={false} label="Active" />
       </div>
       <ul className="mt-4 space-y-1.5">
-        {HOBBYIST_FEATURES.map((feature) => (
+        {features.map((feature) => (
           <li key={feature} className="flex items-center gap-2 text-sm text-text">
             <CheckIcon />
             {feature}
           </li>
         ))}
       </ul>
-      <div className="mt-5 border-t border-border pt-4">
-        <p className="text-sm font-semibold text-text">Manage or cancel your subscription</p>
-        {managementUrl ? (
-          <>
-            <p className="mt-0.5 text-xs text-text-secondary">Change plan, update your payment method or cancel.</p>
-            <a href={managementUrl} target="_blank" rel="noopener noreferrer" className={`${secondaryButtonClass} mt-3`}>Manage subscription</a>
-          </>
+      {settings.isHobbyist ? (
+        canUpgradeHere ? (
+          <button type="button" onClick={onUpgrade} className={`${primaryButtonClass} mt-5 w-full`}>
+            Upgrade to Business
+          </button>
         ) : (
-          <>
-            <p className="mt-0.5 text-xs text-text-secondary">
-              Use the store you subscribed with. Subscribed on the web? Use the link in your Paddle receipt email.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <a href={APPLE_SUBSCRIPTIONS} target="_blank" rel="noopener noreferrer" className={secondaryButtonClass}>App Store</a>
-              <a href={GOOGLE_SUBSCRIPTIONS} target="_blank" rel="noopener noreferrer" className={secondaryButtonClass}>Google Play</a>
-            </div>
-          </>
-        )}
-      </div>
+          <p className="mt-4 text-xs text-text-secondary">To move to Business, change your plan in the CostMyDish app.</p>
+        )
+      ) : null}
+      <ManageSubscription webBilled={settings.webBilled} onManage={onManage} />
     </div>
   );
 }
 
-function PlanOption({ selected, title, price, detail, badge, onSelect }) {
+function PlanTab({ selected, children, onSelect }) {
   return (
     <button
       type="button"
+      role="tab"
+      aria-selected={selected}
       onClick={onSelect}
-      aria-pressed={selected}
-      className={`flex min-h-16 w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition ${selected ? 'border-primary bg-emerald-50 ring-2 ring-primary/15' : 'border-border hover:bg-surface-alt'}`}
+      className={`flex-1 rounded-lg px-3 py-2 text-sm font-bold transition ${selected ? 'bg-surface text-primary shadow-sm' : 'text-text-secondary hover:text-text'}`}
     >
-      <span>
-        <span className="flex items-center gap-2">
-          <span className="text-sm font-bold text-text">{title}</span>
-          {badge ? <span className="rounded-full bg-accent/20 px-2 py-0.5 text-[11px] font-bold text-amber-800">{badge}</span> : null}
-        </span>
-        {detail ? <span className="mt-0.5 block text-xs text-text-secondary">{detail}</span> : null}
-      </span>
-      <span className="shrink-0 text-sm font-bold text-text">{price}</span>
+      {children}
     </button>
   );
 }
 
-function UpgradeDialog({ user, onPaid, onClose }) {
-  const [plans, setPlans] = useState(null);
-  const [choice, setChoice] = useState('annual');
-  const [step, setStep] = useState('choose');
+function UpgradeDialog({ currentTier, initialPlan, reason, onChanged, onClose }) {
+  // Same as the app: open on Hobbyist; someone already on Hobbyist sees the step up to Business.
+  const [plan, setPlan] = useState(initialPlan ?? (currentTier === 'hobbyist' ? 'business' : 'hobbyist'));
+  const [period, setPeriod] = useState('monthly');
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const load = useCallback(async () => {
-    setError('');
-    try {
-      setPlans(await loadWebPlans(user.id));
-    } catch (err) {
-      setError(err.message);
-    }
-  }, [user.id]);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads prices when the dialog opens
-    load();
-  }, [load]);
+  const details = PAID_PLANS[plan];
+  const isAnnual = period === 'annual';
+  const isCurrent = plan === currentTier;
 
   async function checkout() {
-    setStep('checkout');
+    setBusy(true);
     setError('');
     try {
-      const paid = await startCheckout(user.id, user.email, plans[choice].rcPackage);
-      if (!paid) return setStep('choose');
-      setStep('activating');
-      onPaid(await waitForHobbyist(user.id));
+      const result = await startCheckout(plan, period);
+      if (result === 'changed') onChanged(plan);
+      // 'redirecting': the browser is on its way to the Dodo checkout page
     } catch (err) {
       setError(err.message);
-      setStep('choose');
+      setBusy(false);
     }
-  }
-
-  // The Paddle checkout opens in its own window on top of the page
-  if (step === 'checkout') return null;
-
-  if (step === 'activating') {
-    return (
-      <Dialog title="Activating Hobbyist…" onClose={onClose} busy>
-        <div className="flex items-center gap-3">
-          <span className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-hidden />
-          <p className="text-sm text-text-secondary">Payment received. Unlocking your account — this takes a few seconds.</p>
-        </div>
-      </Dialog>
-    );
   }
 
   return (
     <Dialog
-      title="Upgrade to Hobbyist"
+      title="Choose a plan"
       onClose={onClose}
+      busy={busy}
       footer={(
         <>
-          <button type="button" onClick={onClose} className={secondaryButtonClass}>Not now</button>
-          <button type="button" onClick={checkout} disabled={!plans} className={primaryButtonClass}>Continue to payment</button>
+          <button type="button" onClick={onClose} disabled={busy} className={secondaryButtonClass}>Maybe later</button>
+          <button type="button" onClick={checkout} disabled={busy || isCurrent} className={primaryButtonClass}>
+            {busy ? 'Opening checkout…' : isCurrent ? 'Your current plan' : `Continue with ${details.name}`}
+          </button>
         </>
       )}
     >
-      <ul className="space-y-1.5">
-        {HOBBYIST_FEATURES.map((feature) => (
-          <li key={feature} className="flex items-center gap-2 text-sm text-text">
-            <CheckIcon />
-            {feature}
-          </li>
-        ))}
-        <li className="flex items-center gap-2 text-sm text-text">
-          <CheckIcon />
-          Works in the iPhone and Android app too
-        </li>
-      </ul>
+      {reason ? <p className="mb-4 text-sm text-text-secondary">{reason}</p> : null}
 
-      <div className="mt-5 space-y-2">
-        {plans ? (
-          <>
-            <PlanOption
-              selected={choice === 'annual'}
-              onSelect={() => setChoice('annual')}
-              title="Yearly"
-              price={`${plans.annual.price}/yr`}
-              detail={`${plans.annualPerMonth}/month, billed yearly`}
-              badge={plans.savingsPercent ? `Save ${plans.savingsPercent}%` : null}
-            />
-            <PlanOption
-              selected={choice === 'monthly'}
-              onSelect={() => setChoice('monthly')}
-              title="Monthly"
-              price={`${plans.monthly.price}/mo`}
-              detail="Billed monthly"
-            />
-          </>
-        ) : error ? null : (
-          [0, 1].map((n) => <div key={n} className="h-16 animate-pulse rounded-xl border border-border bg-surface-alt" />)
-        )}
+      <div role="tablist" aria-label="Plan" className="flex gap-1 rounded-xl bg-surface-alt p-1">
+        <PlanTab selected={plan === 'hobbyist'} onSelect={() => setPlan('hobbyist')}>Hobbyist</PlanTab>
+        <PlanTab selected={plan === 'business'} onSelect={() => setPlan('business')}>Business</PlanTab>
       </div>
 
-      {error ? (
-        <p className="mt-3 text-sm font-semibold text-red-600" role="alert">
-          {error}{' '}
-          {!plans ? <button type="button" onClick={load} className="underline">Try again</button> : null}
-        </p>
-      ) : null}
+      <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 px-1">
+        <span className="text-sm font-semibold text-text">
+          Pay yearly
+          {details.savingsPercent ? <span className="font-medium text-primary"> · Save {details.savingsPercent}%</span> : null}
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={isAnnual}
+          onChange={(event) => setPeriod(event.target.checked ? 'annual' : 'monthly')}
+          className="peer sr-only"
+        />
+        <span
+          aria-hidden
+          className={`relative h-6 w-11 shrink-0 rounded-full transition peer-focus-visible:ring-2 peer-focus-visible:ring-primary/40 ${isAnnual ? 'bg-primary' : 'bg-border'}`}
+        >
+          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${isAnnual ? 'left-[22px]' : 'left-0.5'}`} />
+        </span>
+      </label>
+
+      <div className="mt-4 rounded-2xl border-2 border-primary bg-emerald-50/60 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-base font-extrabold text-text">{details.name}</p>
+            <p className="mt-0.5 text-xs font-semibold text-primary">
+              {details.badge}
+              {isAnnual ? ` · ${details.annualPerMonth}/mo` : ''}
+            </p>
+          </div>
+          <p className="shrink-0 text-right">
+            <span className="text-2xl font-extrabold text-text">{isAnnual ? details.annual : details.monthly}</span>
+            <span className="text-sm text-text-secondary">{isAnnual ? '/yr' : '/mo'}</span>
+          </p>
+        </div>
+        <ul className="mt-4 space-y-1.5">
+          {details.features.map((feature) => (
+            <li key={feature} className="flex items-center gap-2 text-sm text-text">
+              <CheckIcon />
+              {feature}
+            </li>
+          ))}
+          <li className="flex items-center gap-2 text-sm text-text">
+            <CheckIcon />
+            Works in the iPhone and Android app too
+          </li>
+        </ul>
+      </div>
+
+      {error ? <p className="mt-3 text-sm font-semibold text-red-600" role="alert">{error}</p> : null}
 
       <p className="mt-4 text-xs leading-relaxed text-text-secondary">
-        Renews automatically until you cancel — cancel anytime. Payments are handled by Paddle, our reseller; tax may
-        be added at checkout. See our <Link href="/terms" className="underline">Terms</Link> and{' '}
+        Prices in USD. Renews automatically until you cancel — cancel anytime. Payments are handled by Dodo Payments,
+        our Merchant of Record; tax may be added at checkout. See our <Link href="/terms" className="underline">Terms</Link> and{' '}
         <Link href="/refund-policy" className="underline">Refund Policy</Link>.
       </p>
+    </Dialog>
+  );
+}
+
+function ActivatingDialog() {
+  return (
+    <Dialog title="Activating your plan…" onClose={() => {}} busy>
+      <div className="flex items-center gap-3">
+        <span className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-hidden />
+        <p className="text-sm text-text-secondary">Payment received. Unlocking your account — this takes a few seconds.</p>
+      </div>
     </Dialog>
   );
 }
@@ -649,7 +711,8 @@ export function SettingsClient() {
   const [loadError, setLoadError] = useState(false);
   const [dialog, setDialog] = useState(null);
   const [toast, setToast] = useState('');
-  const [managementUrl, setManagementUrl] = useState(null);
+  const [upgradeReason, setUpgradeReason] = useState('');
+  const [upgradePlan, setUpgradePlan] = useState(null);
 
   const refresh = useCallback(async () => {
     setLoadError(false);
@@ -665,38 +728,51 @@ export function SettingsClient() {
     refresh();
   }, [refresh]);
 
-  const isFree = settings?.isFree;
-
-  useEffect(() => {
-    if (isFree !== false) return undefined;
-    let active = true;
-    loadManagementUrl(user.id).then((url) => {
-      if (active) setManagementUrl(url);
-    });
-    return () => {
-      active = false;
-    };
-  }, [isFree, user.id]);
-
   const openUpgrade = useCallback(() => {
     if (WEB_BILLING_ENABLED) setDialog('upgrade');
     else openGetApp();
   }, [openGetApp]);
 
+  const tier = settings?.tier;
+
+  // ?upgrade=limit comes from the "Choose a plan" links shown when a dish or library limit is hit, ?upgrade=hobbyist|business from the pricing section;
+  // ?checkout=done is where Dodo sends the browser back after payment.
   useEffect(() => {
+    if (tier === undefined) return;
     const params = new URLSearchParams(window.location.search);
-    if (isFree === undefined || !params.has('upgrade')) return;
+    const upgrade = params.get('upgrade');
+    const checkoutDone = params.get('checkout') === 'done';
+    if (upgrade === null && !checkoutDone) return;
     params.delete('upgrade');
+    params.delete('checkout');
     const query = params.toString();
     window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}`);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- opens the upgrade dialog from an "Upgrade" link
-    if (isFree) openUpgrade();
-  }, [isFree, openUpgrade]);
+    if (checkoutDone) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- shows progress while the webhook unlocks the plan
+      setDialog('activating');
+      waitForPlan(user.id).then((active) => handlePaid(active));
+      return;
+    }
+    if (tier === 'free' || tier === 'hobbyist') {
+      if (upgrade === 'limit') {
+        setUpgradeReason(`You’ve reached a limit on the ${tier === 'free' ? 'Free' : 'Hobbyist'} plan.`);
+      }
+      if (upgrade === 'hobbyist' || upgrade === 'business') setUpgradePlan(upgrade);
+      openUpgrade();
+    }
+    // handlePaid only reads stable setters and refresh
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tier, openUpgrade, user.id]);
 
   function handlePaid(active) {
     setDialog(null);
-    setToast(active ? 'Welcome to Hobbyist — everything is unlocked' : 'Payment received — Hobbyist switches on within a minute');
+    setToast(active ? 'Welcome — your paid plan is active' : 'Payment received — your plan switches on within a minute');
     refresh();
+  }
+
+  async function handlePlanChanged(plan) {
+    setDialog('activating');
+    handlePaid(await waitForPlan(user.id, plan));
   }
 
   useEffect(() => {
@@ -705,7 +781,11 @@ export function SettingsClient() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  const closeDialog = useCallback(() => setDialog(null), []);
+  const closeDialog = useCallback(() => {
+    setDialog(null);
+    setUpgradeReason('');
+    setUpgradePlan(null);
+  }, []);
 
   function done(message) {
     setDialog(null);
@@ -748,13 +828,13 @@ export function SettingsClient() {
             <Section title="Account">
               <Card>
                 <Row label="Email" value={user.email} />
-                <Row label="Plan" value={<PlanBadge isFree={settings.isFree} />} />
+                <Row label="Plan" value={<PlanBadge isFree={settings.isFree} label={planLabel(settings)} />} />
                 <Row label="Change password" onClick={() => setDialog('password')} />
               </Card>
             </Section>
 
             <Section title="Subscription">
-              <SubscriptionCard settings={settings} managementUrl={managementUrl} onUpgrade={openUpgrade} />
+              <SubscriptionCard settings={settings} onUpgrade={openUpgrade} onManage={openBillingPortal} />
             </Section>
 
             <Section title="Preferences">
@@ -795,7 +875,10 @@ export function SettingsClient() {
         )}
       </div>
 
-      {dialog === 'upgrade' ? <UpgradeDialog user={user} onPaid={handlePaid} onClose={closeDialog} /> : null}
+      {dialog === 'upgrade' ? (
+        <UpgradeDialog currentTier={settings?.tier} initialPlan={upgradePlan} reason={upgradeReason} onChanged={handlePlanChanged} onClose={closeDialog} />
+      ) : null}
+      {dialog === 'activating' ? <ActivatingDialog /> : null}
       {dialog === 'password' ? (
         <PasswordDialog email={user.email} onDone={() => done('Password updated')} onClose={closeDialog} />
       ) : null}

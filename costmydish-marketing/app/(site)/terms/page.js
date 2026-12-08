@@ -42,12 +42,13 @@ export default function TermsPage() {
 
         <h2>3. Subscriptions & billing</h2>
         <p>
-          CostMyDish offers a free tier and paid &quot;Hobbyist&quot; subscriptions. Hobbyist can be bought in the
-          mobile app or on our website, and works on both.
+          CostMyDish offers a free tier and paid Hobbyist and Business subscriptions. Paid plans can be bought in the
+          mobile app or on our website, and work on both.
         </p>
         <ul>
           <li>Free plan: limited recipes and ingredients as described in the app</li>
-          <li>Hobbyist plan: unlimited recipes and ingredients, price history, and cloud sync</li>
+          <li>Hobbyist plan: capped recipes and ingredients, price history, downloadable cost sheets and library, and cloud sync</li>
+          <li>Business plan: unlimited recipes and ingredients, plus everything in Hobbyist</li>
           <li>Subscriptions auto-renew each month or year until cancelled</li>
         </ul>
         <p>
@@ -55,11 +56,9 @@ export default function TermsPage() {
           cancellation, and refunds are subject to the store&apos;s terms.
         </p>
         <p>
-          <strong>Website purchases:</strong> our order process is conducted by our online reseller Paddle.com.
-          Paddle.com is the Merchant of Record for all our website orders. Paddle provides all customer service
-          inquiries and handles returns. Paddle&apos;s{' '}
-          <a href="https://www.paddle.com/legal/checkout-buyer-terms" className="text-primary underline" target="_blank" rel="noopener noreferrer">Buyer Terms</a>{' '}
-          also apply to these purchases.
+          <strong>Website purchases</strong> are processed by Dodo Payments, our Merchant of Record, which handles
+          payment, tax and invoicing for these orders. You can update your card, see invoices or cancel from
+          Settings → Manage billing.
         </p>
         <p>
           See our <Link href="/refund-policy" className="text-primary underline">Refund Policy</Link> for how refunds work.

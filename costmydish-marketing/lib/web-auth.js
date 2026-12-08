@@ -44,6 +44,14 @@ export function friendlyAuthError(error) {
   if (message.includes('rate limit') || message.includes('too many') || error?.status === 429) {
     return 'Too many attempts. Wait a minute and try again.';
   }
+  if (
+    message.includes('recovery email')
+    || message.includes('sending email')
+    || message.includes('error sending')
+    || code === 'unexpected_failure'
+  ) {
+    return 'We couldn’t send the email right now. Please try again in a few minutes, or contact support@costmydish.com.';
+  }
   if (message.includes('password should be') || code === 'weak_password') {
     return `Choose a stronger password (at least ${MIN_PASSWORD_LENGTH} characters).`;
   }

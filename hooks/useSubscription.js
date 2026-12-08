@@ -1,6 +1,13 @@
 import useAuthStore from '../stores/authStore';
 import useSubscriptionStore from '../stores/subscriptionStore';
-import { FREE_INGREDIENT_LIMIT, FREE_RECIPE_LIMIT } from '../constants/subscription';
+import { PLAN_LIMITS } from '../constants/subscription';
+
+function resolveTier(dbTier, rcEntitled) {
+  if (dbTier === 'business' || dbTier === 'hobbyist') return dbTier;
+  // RC unlocks before webhook; live products are still unlimited → business
+  if (rcEntitled) return 'business';
+  return 'free';
+}
 
 export function useSubscription() {
   const profile = useAuthStore((s) => s.profile);
@@ -11,38 +18,43 @@ export function useSubscription() {
   const billingPeriod = useSubscriptionStore((s) => s.rcBillingPeriod);
 
   const dbTier = profile?.subscription_tier ?? 'free';
-  // RevenueCat entitlements unlock immediately; Supabase tier syncs via webhook
-  const isHobbyist = dbTier === 'hobbyist' || dbTier === 'pro' || rcEntitled;
-  const isFree = !isHobbyist;
-  const tier = isHobbyist ? 'hobbyist' : 'free';
+  const tier = resolveTier(dbTier, rcEntitled);
+  const isFree = tier === 'free';
+  const isHobbyist = tier === 'hobbyist';
+  const isBusiness = tier === 'business';
+  const isPaid = isHobbyist || isBusiness;
+
+  const limits = PLAN_LIMITS[tier] ?? PLAN_LIMITS.free;
 
   // Prefer live RC expiry when entitled via RC; fall back to webhook-synced profile field
   const expiresAt = rcExpirationDate ?? profile?.subscription_expires_at ?? null;
-  const isCancelled = isHobbyist && (rcIsCancelled || (!rcWillRenew && !!expiresAt));
+  const isCancelled = isPaid && (rcIsCancelled || (!rcWillRenew && !!expiresAt));
 
-  const canCreateRecipe = (currentCount) => {
-    if (!isFree) return true;
-    return currentCount < FREE_RECIPE_LIMIT;
-  };
+  const canCreateRecipe = (currentCount) => currentCount < limits.recipes;
+  const canAddIngredient = (currentCount) => currentCount < limits.ingredients;
 
-  const canAddIngredient = (currentCount) => {
-    if (!isFree) return true;
-    return currentCount < FREE_INGREDIENT_LIMIT;
-  };
-
-  const canViewPriceHistory = isHobbyist;
+  const canViewPriceHistory = isPaid;
+  const canExport = isPaid;
+  /** @deprecated use canExport — kept for older call sites */
+  const canExportPDF = canExport;
 
   return {
     tier,
     dbTier,
     isFree,
     isHobbyist,
+    isBusiness,
+    isPaid,
     rcEntitled,
     expiresAt,
     isCancelled,
     billingPeriod,
+    recipeLimit: limits.recipes,
+    ingredientLimit: limits.ingredients,
     canCreateRecipe,
     canAddIngredient,
     canViewPriceHistory,
+    canExport,
+    canExportPDF,
   };
 }

@@ -92,9 +92,9 @@ export default function DeleteAccountPage() {
           <div className="rounded-2xl bg-surface-alt p-6">
             <h2 className="text-lg font-bold text-text">Cancel subscriptions first</h2>
             <p className="mt-2 text-sm leading-relaxed text-text-secondary">
-              If you have an active Hobbyist subscription, cancel it before deleting your account.
-              Subscriptions are managed through the App Store (iOS) or Google Play (Android) — open
-              your store account → Subscriptions → CostMyDish → Cancel.
+              If you have an active Hobbyist or Business subscription, cancel it before deleting your account.
+              Bought on costmydish.com: Settings → Manage billing. Bought in the app: open your App Store (iOS) or
+              Google Play (Android) account → Subscriptions → CostMyDish → Cancel.
             </p>
           </div>
         </div>

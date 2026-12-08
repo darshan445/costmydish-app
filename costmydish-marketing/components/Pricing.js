@@ -1,8 +1,13 @@
 import {
+  BUSINESS_ANNUAL_PER_MONTH_PRICE,
+  BUSINESS_ANNUAL_PRICE,
+  BUSINESS_MONTHLY_PRICE,
   FREE_DISH_LIMIT,
   FREE_INGREDIENT_LIMIT,
   HOBBYIST_ANNUAL_PER_MONTH_PRICE,
   HOBBYIST_ANNUAL_PRICE,
+  HOBBYIST_DISH_LIMIT,
+  HOBBYIST_INGREDIENT_LIMIT,
   HOBBYIST_MONTHLY_PRICE,
 } from '@/lib/plans';
 
@@ -20,6 +25,7 @@ const PLANS = [
       'Margin status badges',
     ],
     cta: 'Get started free',
+    href: '/signup',
     highlighted: false,
   },
   {
@@ -29,14 +35,34 @@ const PLANS = [
     annualNote: `or ${HOBBYIST_ANNUAL_PRICE}/year (~${HOBBYIST_ANNUAL_PER_MONTH_PRICE}/mo)`,
     description: 'For growing menus and serious home cooks.',
     features: [
-      'Unlimited dishes',
-      'Unlimited ingredients',
+      `Up to ${HOBBYIST_DISH_LIMIT} dishes`,
+      `Up to ${HOBBYIST_INGREDIENT_LIMIT} ingredients`,
       'Ingredient price history',
+      'Download cost sheets & library',
       'Cloud sync across devices',
       'Everything in Free',
     ],
-    cta: 'Upgrade in app',
+    cta: 'Get Hobbyist',
+    href: '/dashboard/settings?upgrade=hobbyist',
     highlighted: true,
+  },
+  {
+    name: 'Business',
+    price: BUSINESS_MONTHLY_PRICE,
+    period: '/ month',
+    annualNote: `or ${BUSINESS_ANNUAL_PRICE}/year (~${BUSINESS_ANNUAL_PER_MONTH_PRICE}/mo)`,
+    description: 'For food businesses that need room to grow.',
+    features: [
+      'Unlimited dishes',
+      'Unlimited ingredients',
+      'Ingredient price history',
+      'Download cost sheets & library',
+      'Cloud sync across devices',
+      'Everything in Hobbyist',
+    ],
+    cta: 'Get Business',
+    href: '/dashboard/settings?upgrade=business',
+    highlighted: false,
   },
 ];
 
@@ -50,18 +76,18 @@ export function Pricing() {
             Start free. Upgrade when you need more.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-text-secondary">
-            Subscriptions are managed through the App Store or Google Play via RevenueCat. Prices shown in USD — the
-            store shows the price in your local currency, which can differ by country.
+            Same plans on the web, iPhone and Android — one account unlocks all three. Prices in USD; subscribe here
+            with card checkout, or in the app through the App Store or Google Play, which may show your local currency.
           </p>
         </div>
 
-        <div className="mx-auto mt-12 grid max-w-4xl items-center gap-6 md:grid-cols-2">
+        <div className="mx-auto mt-12 grid max-w-5xl items-stretch gap-6 md:grid-cols-3">
           {PLANS.map((plan) => (
             <article
               key={plan.name}
-              className={`rounded-2xl border ${
+              className={`flex flex-col rounded-2xl border ${
                 plan.highlighted
-                  ? 'border-2 border-primary bg-primary/5 p-9 shadow-lg md:p-10'
+                  ? 'border-2 border-primary bg-primary/5 p-8 shadow-lg'
                   : 'border-border bg-surface p-8'
               }`}
             >
@@ -79,7 +105,7 @@ export function Pricing() {
                 <p className="mt-1 text-sm text-primary font-medium">{plan.annualNote}</p>
               )}
               <p className="mt-3 text-sm text-text-secondary">{plan.description}</p>
-              <ul className="mt-6 space-y-3">
+              <ul className="mb-8 mt-6 space-y-3">
                 {plan.features.map((feature) => (
                   <li key={feature} className="flex items-start gap-2 text-sm text-text">
                     <span className="mt-0.5 text-primary">✓</span>
@@ -88,8 +114,8 @@ export function Pricing() {
                 ))}
               </ul>
               <a
-                href="#download"
-                className={`mt-8 block rounded-full py-3 text-center text-sm font-bold transition ${
+                href={plan.href}
+                className={`mt-auto block rounded-full py-3 text-center text-sm font-bold transition ${
                   plan.highlighted
                     ? 'bg-primary text-white hover:bg-primary-dark'
                     : 'border border-border bg-surface-alt text-text hover:border-primary/30'
