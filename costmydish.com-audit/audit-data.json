@@ -1,0 +1,1377 @@
+{
+ "meta": {
+  "domain": "costmydish.com",
+  "url": "https://www.costmydish.com/",
+  "audit_date": "2026-12-04",
+  "pages_crawled": 45,
+  "html_pages": 45,
+  "sitemap_urls": 42,
+  "data_sources": [
+   "Google Search Console API (sc-domain:costmydish.com)",
+   "URL Inspection API",
+   "crawl_site.py",
+   "render_page.py",
+   "page_checks.py",
+   "content_quality.py",
+   "Lighthouse 13.5 (lab)",
+   "Playwright screenshots",
+   "WebSearch"
+  ],
+  "unavailable": [
+   "GA4",
+   "CrUX field data (PSI 429)",
+   "DataForSEO",
+   "Backlink data",
+   "App Store/Play install analytics"
+  ]
+ },
+ "summary": {
+  "health_score": 70,
+  "business_type": "SaaS / mobile app (food costing for bakers, caf\u00e9s, restaurants)",
+  "top_findings": [
+   "/pricing/* pages get ~110k impressions at <1% CTR because they answer 'how to price X' while searchers ask 'how much does X cost'",
+   "Pricing pages are weakly linked (several have 1 inlink)",
+   "No trust signals (author, About, sources) and brand absent from AI/listicle answers",
+   "No in-content app/sign-up CTA after a calculation"
+  ],
+  "quick_wins": [
+   "Rewrite 20 titles/descriptions (fixes/04)",
+   "Answer block on top 10 pricing pages",
+   "Cross-link pricing pages",
+   "Fix biryani currency + email links",
+   "Remove hreflang and old sitemap"
+  ]
+ },
+ "categories": [
+  {
+   "name": "Technical SEO",
+   "score": 78,
+   "weight": 22,
+   "what_works": [
+    "Server-rendered Next.js HTML (1,285 words without JS)",
+    "http/non-www 308 to https://www",
+    "42-URL sitemap valid, 0 errors",
+    "20/20 inspected URLs 'Submitted and indexed', Google canonical = declared",
+    "TLS 1.3, real 404s"
+   ],
+   "findings": [
+    {
+     "title": "Weak, one-way internal linking into /pricing/*",
+     "severity": "High",
+     "description": "apple-pie, cake-pops, croissants, donuts, scones have 1 inlink (the /pricing hub). Calculators and /how-to-price-cakes link to no pricing page. URL Inspection lists /pricing as the only referrer for sampled pricing pages.",
+     "recommendation": "Add 'Popular pricing guides' block on calculators/guides, 2-3 sibling links per pricing page, and link from homepage.",
+     "effort": "Low",
+     "surface": "Codebase/CMS",
+     "verify_check": "Re-crawl: every pricing page >= 4 inlinks."
+    },
+    {
+     "title": "Broken Cloudflare email-protection links",
+     "severity": "Medium",
+     "description": "/cdn-cgi/l/email-protection returns 404; linked from /contact, /privacy, /terms, /refund-policy.",
+     "recommendation": "Disable Cloudflare Email Obfuscation or use a plain mailto/contact form.",
+     "effort": "Low",
+     "surface": "Hosting/DNS",
+     "verify_check": "curl returns no /cdn-cgi/l/email-protection link."
+    },
+    {
+     "title": "Meaningless hreflang set",
+     "severity": "Medium",
+     "description": "en-US, en-GB, en-CA, en-AU, en-IN, x-default all point to the same URL.",
+     "recommendation": "Remove hreflang until real regional pages exist.",
+     "effort": "Low",
+     "surface": "Codebase/CMS",
+     "verify_check": "No hreflang tags in HTML."
+    },
+    {
+     "title": "Old non-www sitemap still submitted",
+     "severity": "Low",
+     "description": "https://costmydish.com/sitemap.xml still listed in Search Console.",
+     "recommendation": "Remove it in Search Console > Sitemaps.",
+     "effort": "Low",
+     "surface": "Off-Site Accounts",
+     "verify_check": "sitemaps.list shows only www sitemap."
+    },
+    {
+     "title": "Identical lastmod on all sitemap URLs",
+     "severity": "Low",
+     "description": "All 42 URLs lastmod 2026-11-05.",
+     "recommendation": "Emit real per-page modified dates.",
+     "effort": "Low",
+     "surface": "Codebase/CMS",
+     "verify_check": "sitemap.xml lastmod varies."
+    },
+    {
+     "title": "Missing security headers",
+     "severity": "Low",
+     "description": "No CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy.",
+     "recommendation": "Add headers in Next.js/Cloudflare config.",
+     "effort": "Low",
+     "surface": "Hosting/DNS",
+     "verify_check": "securityheaders.com grade B+ or better."
+    }
+   ]
+  },
+  {
+   "name": "Content Quality",
+   "score": 68,
+   "weight": 23,
+   "what_works": [
+    "Real worked examples with ingredient tables",
+    "No filler/AI-phrase hits (content_quality.py 76-94)",
+    "Unique titles/descriptions"
+   ],
+   "findings": [
+    {
+     "title": "Pricing pages answer the seller question, searchers ask the buyer/maker question",
+     "severity": "Critical",
+     "description": "GSC: question queries 8,238 impressions, 27 clicks. 'how much does sourdough bread cost' 2,817 impressions, 0 clicks, pos ~7. Pages open with 'How to price X'.",
+     "recommendation": "Add a 2-sentence answer block under H1: cost to make (page's own example) + typical retail range (TO CONFIRM, sourced). Re-title to 'How Much Does X Cost to Make?'.",
+     "effort": "Medium",
+     "surface": "Codebase/CMS",
+     "verify_check": "GSC CTR on /pricing/* rises from ~0.5% to >2% in 4-6 weeks."
+    },
+    {
+     "title": "No E-E-A-T signals",
+     "severity": "High",
+     "description": "No author, About page, company details, sources, or 'prices as of' dates on any sampled page.",
+     "recommendation": "Add About page, named author/reviewer, sources for food-cost benchmarks, visible updated date.",
+     "effort": "Medium",
+     "surface": "Codebase/CMS",
+     "verify_check": "About page live and linked site-wide."
+    },
+    {
+     "title": "Fact errors on pages",
+     "severity": "High",
+     "description": "/pricing/biryani meta says INR2.72/INR9.06 per plate while body uses $; sourdough FAQ says ingredients 'under 15%' vs page example 30%; FAQ 21.5% vs math 21.4%.",
+     "recommendation": "Fix the currency/numbers.",
+     "effort": "Low",
+     "surface": "Codebase/CMS",
+     "verify_check": "Meta and body numbers match."
+    },
+    {
+     "title": "Cannibalisation between food-cost pages",
+     "severity": "Medium",
+     "description": "/how-to-calculate-food-cost, /food-cost-percentage, /food-cost-calculator and /recipe-costing, /recipe-costing-template, /recipe-cost-calculator overlap.",
+     "recommendation": "Give each one primary keyword; cross-link with clear anchors.",
+     "effort": "Medium",
+     "surface": "Codebase/CMS",
+     "verify_check": "One URL per query in GSC."
+    },
+    {
+     "title": "/compare is thin with unsourced competitor claims",
+     "severity": "Medium",
+     "description": "279 words; competitor prices stated without sources.",
+     "recommendation": "Rebuild as sourced comparison or alternatives pages.",
+     "effort": "Medium",
+     "surface": "Codebase/CMS",
+     "verify_check": "Page > 800 words with sources."
+    }
+   ]
+  },
+  {
+   "name": "On-Page SEO",
+   "score": 60,
+   "weight": 20,
+   "what_works": [
+    "One H1 per page",
+    "Descriptive URLs"
+   ],
+   "findings": [
+    {
+     "title": "Titles/descriptions don't match ranking queries and truncate",
+     "severity": "High",
+     "description": "Homepage title 74 chars, description 189; many descriptions 175-213 chars. Pricing titles say 'How to Price'.",
+     "recommendation": "Apply fixes/04-titles-and-descriptions.csv (20 rows).",
+     "effort": "Low",
+     "surface": "Codebase/CMS",
+     "verify_check": "CTR per page in GSC after 4 weeks."
+    },
+    {
+     "title": "No dedicated pages for proven queries",
+     "severity": "High",
+     "description": "'cake cost' 1,375 impr pos 9.4 (1 click); 'food cost formula' 539 impr pos 11.5; 'ingredient cost calculator' 159; 'price per serving calculator' 77.",
+     "recommendation": "Create /pricing/cake, a food cost formula section/page, ingredient and per-serving calculator pages.",
+     "effort": "Medium",
+     "surface": "Codebase/CMS",
+     "verify_check": "New URLs gain impressions within 2-4 weeks."
+    }
+   ]
+  },
+  {
+   "name": "Schema / Structured Data",
+   "score": 75,
+   "weight": 10,
+   "what_works": [
+    "All JSON-LD valid",
+    "BreadcrumbList, Article, WebApplication, MobileApplication present"
+   ],
+   "findings": [
+    {
+     "title": "Organization duplicated 3x without @id, empty sameAs, logo as string",
+     "severity": "Medium",
+     "description": "Organization emitted standalone, in WebSite.publisher and Article.publisher; sameAs []; logo bare URL.",
+     "recommendation": "Use fixes/01-organization-schema.jsonld with @id references; add sameAs once profiles exist.",
+     "effort": "Low",
+     "surface": "Codebase/CMS",
+     "verify_check": "Rich Results Test: single Organization entity."
+    },
+    {
+     "title": "Article author is the Organization; dateModified = datePublished",
+     "severity": "Low",
+     "description": "All Articles 2026-10-28.",
+     "recommendation": "Named Person author; real dateModified.",
+     "effort": "Low",
+     "surface": "Codebase/CMS",
+     "verify_check": "Article JSON-LD shows Person author."
+    }
+   ]
+  },
+  {
+   "name": "Performance (CWV)",
+   "score": 80,
+   "weight": 10,
+   "what_works": [
+    "Desktop Lighthouse 99-100",
+    "CLS ~0",
+    "WebP images, ~350-460 KB pages"
+   ],
+   "findings": [
+    {
+     "title": "High mobile Total Blocking Time (INP risk)",
+     "severity": "Medium",
+     "description": "Lab mobile TBT 249-633 ms (/recipe-cost-calculator 633 ms, score 84). No CrUX field data (PSI 429).",
+     "recommendation": "Trim unused/legacy JS, defer non-critical scripts, avoid forced reflows in calculator.",
+     "effort": "Medium",
+     "surface": "Codebase/CMS",
+     "verify_check": "Lab TBT < 200 ms; CrUX INP < 200 ms."
+    }
+   ]
+  },
+  {
+   "name": "AI Search Readiness",
+   "score": 58,
+   "weight": 10,
+   "what_works": [
+    "All AI search and training crawlers allowed",
+    "Server-rendered content",
+    "Calculators accessible to agents (labelled inputs)"
+   ],
+   "findings": [
+    {
+     "title": "Brand absent from AI/category answers",
+     "severity": "High",
+     "description": "WebSearch proxy: costmydish.com not cited for 'best food cost calculator app', 'free recipe cost calculator', 'recipe costing app for bakers'; brand appears only via aggregator mwm.ai.",
+     "recommendation": "Get into listicles/directories, create social and directory profiles, add 'best for' answer block on homepage.",
+     "effort": "High",
+     "surface": "Off-Site Accounts",
+     "verify_check": "Re-run 6 queries on 2027-01-03."
+    },
+    {
+     "title": "Price/plan facts conflict across surfaces",
+     "severity": "High",
+     "description": "Site: $6.99/mo, $59.99/yr; App Store in-app list shows $4.99 and $6.99 monthly, $39.99 and $59.99 annual; aggregator says free plan 5 recipes, site says 3 dishes / 20 ingredients.",
+     "recommendation": "Align store listings and site copy; remove stale IAP tiers.",
+     "effort": "Low",
+     "surface": "Off-Site Accounts",
+     "verify_check": "Same prices on site, App Store, Play."
+    },
+    {
+     "title": "No llms.txt",
+     "severity": "Low",
+     "description": "404.",
+     "recommendation": "Optional: publish fixes/03-llms.txt.",
+     "effort": "Low",
+     "surface": "Codebase/CMS",
+     "verify_check": "/llms.txt returns 200."
+    }
+   ]
+  },
+  {
+   "name": "Images",
+   "score": 75,
+   "weight": 5,
+   "what_works": [
+    "WebP everywhere"
+   ],
+   "findings": [
+    {
+     "title": "One generic og-image site-wide",
+     "severity": "Low",
+     "description": "Same og-image on every Article page.",
+     "recommendation": "Per-page OG images for pricing pages (dish photo + cost).",
+     "effort": "Medium",
+     "surface": "Codebase/CMS",
+     "verify_check": "Unique og:image per page."
+    }
+   ]
+  }
+ ],
+ "keyword_opportunities": {
+  "data_source": "gsc",
+  "note": "Impressions/positions from Google Search Console; search volume not measured.",
+  "items": [
+   {
+    "keyword": "food cost calculator",
+    "cluster": "Food cost",
+    "intent": "Commercial",
+    "est_difficulty": "High",
+    "opportunity": "High",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": 10.0,
+    "gsc_impressions_16mo": 2705,
+    "current_ranking": "/food-cost-calculator (pos ~7.4 page-level; query pos 10)",
+    "serp_features": "Brand/vendor tools (Toast, Restaurant365, Craftybase), app-store results",
+    "recommended_action": "Push from pos 10 to top 5: add embedded interactive calculator above fold, worked example, FAQ schema, link from all /pricing/* pages",
+    "target_url": "https://www.costmydish.com/food-cost-calculator",
+    "data_source": "gsc"
+   },
+   {
+    "keyword": "recipe cost calculator",
+    "cluster": "Recipe costing",
+    "intent": "Commercial",
+    "est_difficulty": "High",
+    "opportunity": "High",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": 5.7,
+    "gsc_impressions_16mo": 1249,
+    "current_ranking": "/recipe-cost-calculator (page 12.5k impr, CTR 1.4%)",
+    "serp_features": "App Store listings, ReciPal, Petpooja, Lightspeed",
+    "recommended_action": "Rewrite title/meta for CTR (page CTR 1.4% at pos 6); add free-calculator widget and screenshot/video",
+    "target_url": "https://www.costmydish.com/recipe-cost-calculator",
+    "data_source": "gsc"
+   },
+   {
+    "keyword": "recipe cost calculator free",
+    "cluster": "Recipe costing",
+    "intent": "Transactional",
+    "est_difficulty": "Medium",
+    "opportunity": "High",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": 5.9,
+    "gsc_impressions_16mo": 427,
+    "current_ranking": "/recipe-cost-calculator",
+    "serp_features": "Free tools: ReciPal, Petpooja, Jotform",
+    "recommended_action": "Add 'free' to H1/title; clarify free tier limits",
+    "target_url": "https://www.costmydish.com/recipe-cost-calculator",
+    "data_source": "gsc"
+   },
+   {
+    "keyword": "food cost calculator app / food costing app / costing app",
+    "cluster": "Food cost",
+    "intent": "Commercial",
+    "est_difficulty": "Medium",
+    "opportunity": "High",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": 4.0,
+    "gsc_impressions_16mo": 2040,
+    "current_ranking": "Homepage (pos 3.3-4.6)",
+    "serp_features": "iOS app listings (KitchenCost, RecipeCost, Zenbyte)",
+    "recommended_action": "Defend; add App Store/Play badges + app screenshots + SoftwareApplication schema with rating",
+    "target_url": "https://www.costmydish.com/",
+    "data_source": "gsc"
+   },
+   {
+    "keyword": "cake pricing calculator",
+    "cluster": "Cake pricing",
+    "intent": "Commercial",
+    "est_difficulty": "Medium",
+    "opportunity": "High",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": 7.5,
+    "gsc_impressions_16mo": 320,
+    "current_ranking": "/cake-pricing-calculator (page 5.9k impr, CTR 1.3%)",
+    "serp_features": "Omni Calculator, Craftybase, Etsy spreadsheets",
+    "recommended_action": "Improve CTR; add worked example and labor/overhead inputs; compare against Omni/Craftybase",
+    "target_url": "https://www.costmydish.com/cake-pricing-calculator",
+    "data_source": "gsc"
+   },
+   {
+    "keyword": "cake cost / cake cost calculator",
+    "cluster": "Cake pricing",
+    "intent": "Commercial",
+    "est_difficulty": "Medium",
+    "opportunity": "Medium",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": 9.4,
+    "gsc_impressions_16mo": 1752,
+    "current_ranking": "/cake-pricing-calculator",
+    "serp_features": "Calculators, cost guides",
+    "recommended_action": "Add 'cake cost calculator' H2 section and 'cost to make a cake' variant; consider dedicated /pricing/cake page",
+    "target_url": "https://www.costmydish.com/cake-pricing-calculator",
+    "data_source": "gsc"
+   },
+   {
+    "keyword": "how to price cakes",
+    "cluster": "Cake pricing",
+    "intent": "Informational",
+    "est_difficulty": "Medium",
+    "opportunity": "Medium",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": 5.6,
+    "gsc_impressions_16mo": 4945,
+    "current_ranking": "/how-to-price-cakes (CTR 1.3%)",
+    "serp_features": "Jotform, Cakeflix, Chelsweets guides",
+    "recommended_action": "Add pricing table by size/tier, formula box, FAQ; refresh title with year",
+    "target_url": "https://www.costmydish.com/how-to-price-cakes",
+    "data_source": "gsc"
+   },
+   {
+    "keyword": "how to calculate food cost",
+    "cluster": "Food cost",
+    "intent": "Informational",
+    "est_difficulty": "Medium",
+    "opportunity": "High",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": 24.5,
+    "gsc_impressions_16mo": 180,
+    "current_ranking": "/how-to-calculate-food-cost (page pos 11.3, 6.2k impr, CTR 0.45%)",
+    "serp_features": "Toast, Restaurant365 guides",
+    "recommended_action": "Deepen: formula, worked example, inventory-method vs theoretical, step-by-step HowTo/FAQ; target pos <8",
+    "target_url": "https://www.costmydish.com/how-to-calculate-food-cost",
+    "data_source": "gsc"
+   },
+   {
+    "keyword": "food cost formula",
+    "cluster": "Food cost",
+    "intent": "Informational",
+    "est_difficulty": "Medium",
+    "opportunity": "Medium",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": 11.5,
+    "gsc_impressions_16mo": 539,
+    "current_ranking": "/food-cost-percentage or /how-to-calculate-food-cost",
+    "serp_features": "Toast, Owner.com",
+    "recommended_action": "Add dedicated formula section with H2 'Food cost formula'; resolve cannibalization between the two pages",
+    "target_url": "https://www.costmydish.com/food-cost-percentage",
+    "data_source": "gsc"
+   },
+   {
+    "keyword": "recipe costing template",
+    "cluster": "Templates",
+    "intent": "Transactional",
+    "est_difficulty": "Medium",
+    "opportunity": "High",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": 22.0,
+    "gsc_impressions_16mo": 234,
+    "current_ranking": "/recipe-costing-template (page pos 9.5)",
+    "serp_features": "Craftybase, Jotform, Template.net, Etsy",
+    "recommended_action": "Add Google Sheets version + Excel download landing, on-page preview, FAQ",
+    "target_url": "https://www.costmydish.com/recipe-costing-template",
+    "data_source": "gsc"
+   },
+   {
+    "keyword": "recipe costing app",
+    "cluster": "Recipe costing",
+    "intent": "Commercial",
+    "est_difficulty": "Medium",
+    "opportunity": "Medium",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": 5.8,
+    "gsc_impressions_16mo": 353,
+    "current_ranking": "Homepage / /recipe-costing",
+    "serp_features": "App Store listings",
+    "recommended_action": "Link /recipe-costing to homepage app section; add app-focused section",
+    "target_url": "https://www.costmydish.com/recipe-costing",
+    "data_source": "gsc"
+   },
+   {
+    "keyword": "menu costing app / restaurant food cost calculator",
+    "cluster": "Menu pricing",
+    "intent": "Commercial",
+    "est_difficulty": "High",
+    "opportunity": "Medium",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": 10.0,
+    "gsc_impressions_16mo": 300,
+    "current_ranking": "/menu-pricing-calculator (pos 9.9)",
+    "serp_features": "Toast, Restaurant365, Petpooja",
+    "recommended_action": "Strengthen /menu-pricing-calculator and add restaurant-specific page",
+    "target_url": "https://www.costmydish.com/menu-pricing-calculator",
+    "data_source": "gsc"
+   },
+   {
+    "keyword": "how much does sourdough bread cost",
+    "cluster": "Pricing pages (buyer intent)",
+    "intent": "Informational",
+    "est_difficulty": "Low",
+    "opportunity": "High",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": 7.0,
+    "gsc_impressions_16mo": 2817,
+    "current_ranking": "/pricing/sourdough-bread (0 clicks)",
+    "serp_features": "Blogs (sourdough.co.uk, Cultures for Health)",
+    "recommended_action": "Rework page: lead with 'cost per loaf at home vs bakery' answer table, then seller pricing section; FAQ schema",
+    "target_url": "https://www.costmydish.com/pricing/sourdough-bread",
+    "data_source": "gsc"
+   },
+   {
+    "keyword": "how much do brownies cost / cost to make brownies",
+    "cluster": "Pricing pages (buyer intent)",
+    "intent": "Informational",
+    "est_difficulty": "Low",
+    "opportunity": "High",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": 5.2,
+    "gsc_impressions_16mo": 6671,
+    "current_ranking": "/pricing/brownies (CTR 0.5%)",
+    "serp_features": "Recipe blogs",
+    "recommended_action": "Same buyer-intent reframe (cost per batch, per brownie, retail price range)",
+    "target_url": "https://www.costmydish.com/pricing/brownies",
+    "data_source": "gsc"
+   },
+   {
+    "keyword": "how much does it cost to make a pizza",
+    "cluster": "Pricing pages (buyer intent)",
+    "intent": "Informational",
+    "est_difficulty": "Low",
+    "opportunity": "Medium",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": 11.5,
+    "gsc_impressions_16mo": 100,
+    "current_ranking": "/pricing/pizza",
+    "serp_features": "Recipe/pizzeria cost blogs",
+    "recommended_action": "Add 'cost to make at home / per pizza' headline block, move up from pos 11.5",
+    "target_url": "https://www.costmydish.com/pricing/pizza",
+    "data_source": "gsc"
+   },
+   {
+    "keyword": "how much does apple pie cost",
+    "cluster": "Pricing pages (buyer intent)",
+    "intent": "Informational",
+    "est_difficulty": "Low",
+    "opportunity": "Medium",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": 6.0,
+    "gsc_impressions_16mo": 161,
+    "current_ranking": "/pricing/apple-pie (5.1k impr, CTR 0.4%)",
+    "serp_features": "Recipe blogs",
+    "recommended_action": "Buyer-intent reframe",
+    "target_url": "https://www.costmydish.com/pricing/apple-pie",
+    "data_source": "gsc"
+   },
+   {
+    "keyword": "how much does smoothie cost",
+    "cluster": "Pricing pages (buyer intent)",
+    "intent": "Informational",
+    "est_difficulty": "Low",
+    "opportunity": "Medium",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": 4.5,
+    "gsc_impressions_16mo": 121,
+    "current_ranking": "/pricing/smoothies",
+    "serp_features": "Cafe pricing blogs",
+    "recommended_action": "Add 'smoothie shop price' vs 'cost to make' table",
+    "target_url": "https://www.costmydish.com/pricing/smoothies",
+    "data_source": "gsc"
+   },
+   {
+    "keyword": "food truck menu pricing",
+    "cluster": "Segment pages",
+    "intent": "Informational",
+    "est_difficulty": "Medium",
+    "opportunity": "High",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": null,
+    "gsc_impressions_16mo": null,
+    "current_ranking": "Not ranking (no page)",
+    "serp_features": "Toast, Upmenu, Mobile Cuisine, Dummies",
+    "recommended_action": "NEW page + calculator walkthrough",
+    "target_url": "https://www.costmydish.com/food-truck-menu-pricing",
+    "data_source": "new_target_serp_observed"
+   },
+   {
+    "keyword": "catering pricing per person",
+    "cluster": "Segment pages",
+    "intent": "Informational",
+    "est_difficulty": "Medium",
+    "opportunity": "High",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": null,
+    "gsc_impressions_16mo": null,
+    "current_ranking": "Not ranking (no page)",
+    "serp_features": "Toast, Thumbtack, FreshBooks",
+    "recommended_action": "NEW page: per-person catering pricing + calculator",
+    "target_url": "https://www.costmydish.com/catering-pricing-calculator",
+    "data_source": "new_target_serp_observed"
+   },
+   {
+    "keyword": "restaurant food cost percentage / ideal food cost percentage by restaurant type",
+    "cluster": "Benchmarks",
+    "intent": "Informational",
+    "est_difficulty": "High",
+    "opportunity": "High",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": 6.8,
+    "gsc_impressions_16mo": 2958,
+    "current_ranking": "/food-cost-percentage (page pos 6.8, CTR 0.4%)",
+    "serp_features": "Toast, ChowNow, Owner.com, Restaurant365",
+    "recommended_action": "NEW benchmarks page by concept (bakery 25-35%, cafe, pizzeria, food truck 25-35%, catering 25-30%); refresh existing page CTR",
+    "target_url": "https://www.costmydish.com/food-cost-percentage-by-restaurant-type",
+    "data_source": "gsc+new_target_serp_observed"
+   },
+   {
+    "keyword": "recipe costing google sheets template",
+    "cluster": "Templates",
+    "intent": "Transactional",
+    "est_difficulty": "Medium",
+    "opportunity": "High",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": null,
+    "gsc_impressions_16mo": null,
+    "current_ranking": "Not ranking",
+    "serp_features": "Craftybase, Jotform, Template.net, Etsy",
+    "recommended_action": "NEW Google Sheets landing page",
+    "target_url": "https://www.costmydish.com/google-sheets-recipe-costing-template",
+    "data_source": "new_target_serp_observed"
+   },
+   {
+    "keyword": "meez alternative / marketman alternative / apicbase alternative",
+    "cluster": "Comparison",
+    "intent": "Commercial",
+    "est_difficulty": "Medium",
+    "opportunity": "Medium",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": null,
+    "gsc_impressions_16mo": null,
+    "current_ranking": "Only /compare (thin, 279 words)",
+    "serp_features": "Capterra, GetApp, SourceForge alternatives listings",
+    "recommended_action": "NEW per-competitor vs pages; expand /compare",
+    "target_url": "https://www.costmydish.com/compare/meez-alternative",
+    "data_source": "new_target_serp_observed"
+   },
+   {
+    "keyword": "biryani cost per plate / biryani price",
+    "cluster": "India",
+    "intent": "Informational",
+    "est_difficulty": "Low",
+    "opportunity": "Medium",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": 5.2,
+    "gsc_impressions_16mo": 2888,
+    "current_ranking": "/pricing/biryani",
+    "serp_features": "Petpooja, news, DineOpen",
+    "recommended_action": "Add INR examples, per-plate cost, regional pricing; create India hub page",
+    "target_url": "https://www.costmydish.com/pricing/biryani",
+    "data_source": "gsc"
+   },
+   {
+    "keyword": "bakery pricing calculator",
+    "cluster": "Bakery",
+    "intent": "Commercial",
+    "est_difficulty": "Medium",
+    "opportunity": "Medium",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": 9.5,
+    "gsc_impressions_16mo": 775,
+    "current_ranking": "/bakery-pricing-calculator",
+    "serp_features": "Craftybase, Etsy, Butterbase",
+    "recommended_action": "Add cottage-food/home-baker angle and overhead inputs",
+    "target_url": "https://www.costmydish.com/bakery-pricing-calculator",
+    "data_source": "gsc"
+   },
+   {
+    "keyword": "how much to charge for baked goods / cottage food pricing",
+    "cluster": "Home bakers",
+    "intent": "Informational",
+    "est_difficulty": "Medium",
+    "opportunity": "Medium",
+    "search_volume": null,
+    "difficulty_score": null,
+    "current_position": null,
+    "gsc_impressions_16mo": null,
+    "current_ranking": "Not ranking",
+    "serp_features": "Toast, UCANR, Findhomegrown, Craftybase",
+    "recommended_action": "NEW home-baker pricing guide",
+    "target_url": "https://www.costmydish.com/how-to-price-baked-goods",
+    "data_source": "new_target_serp_observed"
+   }
+  ]
+ },
+ "paa_and_questions": {
+  "data_source": "gsc (measured question-style queries) + question-mining fallback (SERP/forum-style, inferred); no live Google PAA boxes",
+  "items": [
+   {
+    "question": "how much does sourdough bread cost",
+    "source_type": "gsc_query",
+    "intent": "Informational",
+    "funnel_stage": "TOFU",
+    "answered_on_site": "partially",
+    "target_url": "https://www.costmydish.com/pricing/sourdough-bread",
+    "serp_format": "answer table + FAQ",
+    "note": "2817 impr, 0 clicks, pos ~7 (GSC)"
+   },
+   {
+    "question": "how much does it cost to make a pizza",
+    "source_type": "gsc_query",
+    "intent": "Informational",
+    "funnel_stage": "TOFU",
+    "answered_on_site": "partially",
+    "target_url": "https://www.costmydish.com/pricing/pizza",
+    "serp_format": "answer box",
+    "note": "100 impr, pos 11.5 (GSC)"
+   },
+   {
+    "question": "how much do brownies cost / cost to make brownies",
+    "source_type": "gsc_query",
+    "intent": "Informational",
+    "funnel_stage": "TOFU",
+    "answered_on_site": "partially",
+    "target_url": "https://www.costmydish.com/pricing/brownies",
+    "serp_format": "answer table",
+    "note": "97 impr (GSC)"
+   },
+   {
+    "question": "how much does apple pie cost",
+    "source_type": "gsc_query",
+    "intent": "Informational",
+    "funnel_stage": "TOFU",
+    "answered_on_site": "partially",
+    "target_url": "https://www.costmydish.com/pricing/apple-pie",
+    "serp_format": "answer table",
+    "note": "161 impr (GSC)"
+   },
+   {
+    "question": "what's the best food cost calculator for restaurants?",
+    "source_type": "gsc_query",
+    "intent": "Commercial",
+    "funnel_stage": "MOFU",
+    "answered_on_site": "yes (homepage)",
+    "target_url": "https://www.costmydish.com/",
+    "serp_format": "list/comparison",
+    "note": "~184 impr (GSC)"
+   },
+   {
+    "question": "how to calculate food cost",
+    "source_type": "gsc_query",
+    "intent": "Informational",
+    "funnel_stage": "TOFU",
+    "answered_on_site": "yes",
+    "target_url": "https://www.costmydish.com/how-to-calculate-food-cost",
+    "serp_format": "HowTo steps",
+    "note": "178 impr at pos ~34 for question form (GSC)"
+   },
+   {
+    "question": "what is a good food cost percentage for a restaurant",
+    "source_type": "autocomplete_or_forum",
+    "intent": "Informational",
+    "funnel_stage": "TOFU",
+    "answered_on_site": "partially",
+    "target_url": "https://www.costmydish.com/food-cost-percentage-by-restaurant-type",
+    "serp_format": "definition + table",
+    "note": "Question-mining fallback; benchmarks 28-35% per Toast/ChowNow"
+   },
+   {
+    "question": "what is a good food cost percentage for a food truck",
+    "source_type": "inferred_question",
+    "intent": "Informational",
+    "funnel_stage": "MOFU",
+    "answered_on_site": "no",
+    "target_url": "https://www.costmydish.com/food-truck-menu-pricing",
+    "serp_format": "table",
+    "note": "25-35% commonly cited by vendor guides"
+   },
+   {
+    "question": "how do you price a cake for profit",
+    "source_type": "inferred_question",
+    "intent": "Informational",
+    "funnel_stage": "MOFU",
+    "answered_on_site": "yes",
+    "target_url": "https://www.costmydish.com/how-to-price-cakes",
+    "serp_format": "formula",
+    "note": ""
+   },
+   {
+    "question": "how much should I charge for catering per person",
+    "source_type": "inferred_question",
+    "intent": "Commercial",
+    "funnel_stage": "MOFU",
+    "answered_on_site": "no",
+    "target_url": "https://www.costmydish.com/catering-pricing-calculator",
+    "serp_format": "formula + range",
+    "note": "Observed via SERP: Toast, Thumbtack"
+   },
+   {
+    "question": "how to cost a recipe in Excel / Google Sheets",
+    "source_type": "inferred_question",
+    "intent": "Transactional",
+    "funnel_stage": "MOFU",
+    "answered_on_site": "partially",
+    "target_url": "https://www.costmydish.com/google-sheets-recipe-costing-template",
+    "serp_format": "download + steps",
+    "note": ""
+   },
+   {
+    "question": "what is the markup on food at a restaurant",
+    "source_type": "inferred_question",
+    "intent": "Informational",
+    "funnel_stage": "TOFU",
+    "answered_on_site": "no",
+    "target_url": "https://www.costmydish.com/food-cost-percentage-by-restaurant-type",
+    "serp_format": "formula",
+    "note": ""
+   },
+   {
+    "question": "what is the difference between food cost and COGS",
+    "source_type": "inferred_question",
+    "intent": "Informational",
+    "funnel_stage": "TOFU",
+    "answered_on_site": "no",
+    "target_url": "https://www.costmydish.com/food-cost-percentage",
+    "serp_format": "definition",
+    "note": ""
+   },
+   {
+    "question": "meez vs CostMyDish / cheapest recipe costing software",
+    "source_type": "inferred_question",
+    "intent": "Commercial",
+    "funnel_stage": "BOFU",
+    "answered_on_site": "partially (/compare thin)",
+    "target_url": "https://www.costmydish.com/compare",
+    "serp_format": "comparison table",
+    "note": ""
+   },
+   {
+    "question": "how much does a plate of biryani cost to make",
+    "source_type": "inferred_question",
+    "intent": "Informational",
+    "funnel_stage": "TOFU",
+    "answered_on_site": "partially",
+    "target_url": "https://www.costmydish.com/pricing/biryani",
+    "serp_format": "answer box",
+    "note": "Observed SERP: Petpooja, DineOpen, news"
+   }
+  ]
+ },
+ "competitor_comparison": {
+  "selection_method": "Organic/App results observed on 'recipe cost calculator free', 'cake pricing calculator', 'food cost calculator app restaurant', 'meez vs apicbase vs marketman' WebSearches (2026-12)",
+  "snapshot": [
+   {
+    "name": "Craftybase (craftybase.com)",
+    "observed": "Free cake-pricing, food-cost calculators and recipe-costing template (Excel/Numbers/Sheets); formula + margin benchmarks (25-40%)",
+    "dims": {
+     "landing_pages": "Multiple free-tool pages per niche",
+     "depth": "Formula, margin benchmarks, worked logic",
+     "proof": "Brand authority among makers",
+     "schema": "not verified",
+     "tools_assets": "Free calculators + downloadable template",
+     "pricing_clarity": "Product pricing separate from tools"
+    },
+    "vs_target": "CostMyDish has comparable calculator/template pages but fewer niches and no Google Sheets landing"
+   },
+   {
+    "name": "Toast (pos.toasttab.com/blog)",
+    "observed": "Guides on food truck menu pricing, catering pricing, baked goods pricing, food cost % with benchmarks and formulas",
+    "dims": {
+     "landing_pages": "Dozens of segment guides",
+     "depth": "Long guides with formulas and ranges",
+     "proof": "Big-brand authority",
+     "schema": "not verified",
+     "tools_assets": "Some calculators",
+     "pricing_clarity": "n/a (POS)"
+    },
+    "vs_target": "CostMyDish has no segment guides (food truck, catering, bakery, cafe) -> largest gap"
+   },
+   {
+    "name": "Petpooja (blog.petpooja.com)",
+    "observed": "Free recipe costing, food cost and menu pricing calculators with India/INR examples and 28-35% benchmark",
+    "dims": {
+     "landing_pages": "Separate page per free tool",
+     "depth": "Medium",
+     "proof": "India restaurant POS brand",
+     "schema": "not verified",
+     "tools_assets": "Free no-sign-up calculators",
+     "pricing_clarity": "n/a"
+    },
+    "vs_target": "Owns India intent; CostMyDish only has /pricing/biryani"
+   }
+  ],
+  "enterprise_context": "meez, Apicbase, MarketMan, xtraCHEF appear mainly in Capterra/GetApp alternatives listings (aggregators), not first-party comparisons; CostMyDish /compare is only 279 words and has no per-competitor pages."
+ },
+ "content_gaps": [
+  {
+   "topic": "Food truck menu pricing guide + calculator",
+   "gap_type": "missing page (segment)",
+   "funnel_stage": "MOFU",
+   "why_it_matters": "Named audience; SERP led by Toast/Upmenu guides; no CostMyDish page",
+   "recommended_format": "Guide + embedded calculator, 25-35% benchmark, example menu",
+   "priority": "High",
+   "effort": "Medium",
+   "target_keyword": "food truck menu pricing",
+   "target_url": "https://www.costmydish.com/food-truck-menu-pricing"
+  },
+  {
+   "topic": "Catering pricing per person calculator",
+   "gap_type": "missing page (segment)",
+   "funnel_stage": "MOFU",
+   "why_it_matters": "Named audience; Toast/Thumbtack/FreshBooks rank; high-ticket users",
+   "recommended_format": "Calculator + per-person formula + ranges",
+   "priority": "High",
+   "effort": "Medium",
+   "target_keyword": "catering pricing per person",
+   "target_url": "https://www.costmydish.com/catering-pricing-calculator"
+  },
+  {
+   "topic": "Food cost percentage by restaurant type (benchmarks)",
+   "gap_type": "missing page (benchmark data)",
+   "funnel_stage": "TOFU",
+   "why_it_matters": "/food-cost-percentage has 2,958 impr but CTR 0.4%; benchmark table by concept is linkable and cited",
+   "recommended_format": "Benchmark table (bakery, cafe, pizzeria, food truck, catering, fine dining) with sources",
+   "priority": "High",
+   "effort": "Low",
+   "target_keyword": "ideal food cost percentage by restaurant type",
+   "target_url": "https://www.costmydish.com/food-cost-percentage-by-restaurant-type"
+  },
+  {
+   "topic": "Recipe costing Google Sheets template",
+   "gap_type": "missing page",
+   "funnel_stage": "Transactional",
+   "why_it_matters": "Existing template page ranks 22 for the query; Craftybase/Jotform/Etsy compete; sheet drives app trials",
+   "recommended_format": "Landing page with preview, copy-to-Sheets link, upsell to app",
+   "priority": "High",
+   "effort": "Low",
+   "target_keyword": "recipe costing google sheets template",
+   "target_url": "https://www.costmydish.com/google-sheets-recipe-costing-template"
+  },
+  {
+   "topic": "Restaurant menu costing / menu engineering page",
+   "gap_type": "missing page",
+   "funnel_stage": "MOFU",
+   "why_it_matters": "Existing /menu-pricing-calculator only 1,075 impr; restaurants are core audience",
+   "recommended_format": "Guide + calculator + menu-engineering matrix",
+   "priority": "High",
+   "effort": "Medium",
+   "target_keyword": "restaurant menu costing",
+   "target_url": "https://www.costmydish.com/restaurant-menu-costing"
+  },
+  {
+   "topic": "meez alternative (per-competitor vs pages)",
+   "gap_type": "comparison",
+   "funnel_stage": "BOFU",
+   "why_it_matters": "Only a thin /compare; capture BOFU alternative searches",
+   "recommended_format": "One page each: vs meez, vs MarketMan, vs Apicbase, vs spreadsheets, vs Craftybase; verified facts only",
+   "priority": "High",
+   "effort": "Medium",
+   "target_keyword": "meez alternative",
+   "target_url": "https://www.costmydish.com/compare/meez-alternative"
+  },
+  {
+   "topic": "Home baker / cottage food pricing guide",
+   "gap_type": "missing page (segment)",
+   "funnel_stage": "MOFU",
+   "why_it_matters": "Core audience (home bakers); cottage-food SERPs by Toast, UCANR, Findhomegrown",
+   "recommended_format": "Guide with formula and 30-40% targets (sourced)",
+   "priority": "Medium",
+   "effort": "Medium",
+   "target_keyword": "how to price baked goods for profit",
+   "target_url": "https://www.costmydish.com/how-to-price-baked-goods"
+  },
+  {
+   "topic": "India/INR food cost hub (biryani, thali, dosa etc.)",
+   "gap_type": "country-specific",
+   "funnel_stage": "MOFU",
+   "why_it_matters": "Petpooja owns the intent; /pricing/biryani already 2,888 impr",
+   "recommended_format": "Hub /in/ with INR examples, per-plate cost, GST note (verify)",
+   "priority": "Medium",
+   "effort": "Medium",
+   "target_keyword": "food cost calculator India",
+   "target_url": "https://www.costmydish.com/food-cost-calculator-india"
+  },
+  {
+   "topic": "UK/NZ/AU variants (GBP, NZD, AUD, metric units, VAT/GST)",
+   "gap_type": "country-specific",
+   "funnel_stage": "MOFU",
+   "why_it_matters": "Audience signals in UK/NZ/AU; localized units reduce friction",
+   "recommended_format": "/uk/, /nz/, /au/ variants with hreflang and local examples",
+   "priority": "Medium",
+   "effort": "High",
+   "target_keyword": "food cost calculator UK",
+   "target_url": "https://www.costmydish.com/uk/food-cost-calculator"
+  },
+  {
+   "topic": "More /pricing/* dishes with demand (cake, cheesecake exists; add banana bread-style: chocolate chip cookies, cinnamon rolls exist; add bagels, focaccia, lasagna, fried chicken, ramen, burritos, pancakes, waffles, croissant sandwich, cold brew exists)",
+   "gap_type": "programmatic content",
+   "funnel_stage": "TOFU",
+   "why_it_matters": "/pricing/* pages avg pos 4.4-7 with 2-6k impr each; template proven",
+   "recommended_format": "Reuse template but with buyer-intent answer first. Validate dish list against GSC/keyword tool before building",
+   "priority": "High",
+   "effort": "Low per page",
+   "target_keyword": "how much does [dish] cost to make",
+   "target_url": "https://www.costmydish.com/pricing/focaccia"
+  },
+  {
+   "topic": "Cost to make a cake / /pricing/cake page",
+   "gap_type": "missing page",
+   "funnel_stage": "TOFU",
+   "why_it_matters": "'cake cost' 1,375 impr pos 9.4",
+   "recommended_format": "Cost per cake by size table",
+   "priority": "High",
+   "effort": "Low",
+   "target_keyword": "how much does it cost to make a cake",
+   "target_url": "https://www.costmydish.com/pricing/cake"
+  },
+  {
+   "topic": "Food cost vs COGS / markup vs margin explainers",
+   "gap_type": "explainer",
+   "funnel_stage": "TOFU",
+   "why_it_matters": "Supports hub, captures definitional PAA",
+   "recommended_format": "Short explainers, 800-1200 words",
+   "priority": "Low",
+   "effort": "Low",
+   "target_keyword": "food cost vs cogs",
+   "target_url": "https://www.costmydish.com/food-cost-vs-cogs"
+  },
+  {
+   "topic": "Plate cost / portion cost calculator",
+   "gap_type": "tool",
+   "funnel_stage": "MOFU",
+   "why_it_matters": "Plate-cost searches seen (Toast, Petpooja)",
+   "recommended_format": "Calculator page",
+   "priority": "Medium",
+   "effort": "Medium",
+   "target_keyword": "plate cost calculator",
+   "target_url": "https://www.costmydish.com/plate-cost-calculator"
+  },
+  {
+   "topic": "Ingredient price per serving calculator",
+   "gap_type": "tool",
+   "funnel_stage": "MOFU",
+   "why_it_matters": "GSC: ingredient cost calculator 159 impr pos 8.9; price per serving calculator 77 pos 8.4",
+   "recommended_format": "Tool page",
+   "priority": "Medium",
+   "effort": "Low",
+   "target_keyword": "ingredient cost calculator",
+   "target_url": "https://www.costmydish.com/ingredient-cost-calculator"
+  },
+  {
+   "topic": "Compare/Proof: case studies + reviews",
+   "gap_type": "trust/E-E-A-T",
+   "funnel_stage": "BOFU",
+   "why_it_matters": "Brand demand tiny (~140 impr); app-store ratings/testimonials absent from crawl",
+   "recommended_format": "Case studies, testimonials",
+   "priority": "Medium",
+   "effort": "Medium",
+   "target_keyword": "costmydish reviews",
+   "target_url": "https://www.costmydish.com/case-studies"
+  }
+ ],
+ "ai_readiness": {
+  "summary": "Crawlers allowed, SSR, but weak authority/entity signals.",
+  "score": 58,
+  "citability_score": null,
+  "agentic_fraction": "Not measured (PSI 429)",
+  "llms_txt": "Missing",
+  "crawlers": {
+   "OAI-SearchBot": "allowed",
+   "Claude-SearchBot": "allowed",
+   "PerplexityBot": "allowed",
+   "Googlebot": "allowed",
+   "Applebot": "allowed",
+   "GPTBot": "allowed (training)",
+   "ClaudeBot": "allowed (training)",
+   "CCBot": "allowed",
+   "Google-Extended": "allowed (Gemini training/grounding)",
+   "Applebot-Extended": "allowed (training)",
+   "cohere-ai": "allowed"
+  }
+ },
+ "assistant_visibility": {
+  "label": "Search & Entity Grounding Check (WebSearch Proxy)",
+  "tested_date": "2026-12-04",
+  "recheck_date": "2027-01-03",
+  "disclaimer": "LLM/search answers vary by model, session, location; directional only.",
+  "queries": [
+   {
+    "query": "CostMyDish",
+    "query_type": "Brand",
+    "appeared": true,
+    "domain_cited": false,
+    "sources_cited": [
+     "mwm.ai/apps/costmydish/6780339569"
+    ],
+    "factual_errors": "Aggregator says 5 recipes free vs site 3 dishes"
+   },
+   {
+    "query": "CostMyDish app store reviews",
+    "query_type": "Brand",
+    "appeared": true,
+    "domain_cited": false,
+    "sources_cited": [
+     "mwm.ai"
+    ],
+    "factual_errors": "No rating surfaced; stale 5-recipe limit"
+   },
+   {
+    "query": "best food cost calculator app",
+    "query_type": "Category",
+    "appeared": false,
+    "domain_cited": false,
+    "sources_cited": [
+     "apps.apple.com",
+     "appshunter.io",
+     "gitnux.org",
+     "upmenu.com",
+     "alternativeto.net"
+    ],
+    "factual_errors": "None observed"
+   },
+   {
+    "query": "free recipe cost calculator",
+    "query_type": "Category",
+    "appeared": false,
+    "domain_cited": false,
+    "sources_cited": [
+     "recipal.com",
+     "jotform.com",
+     "lightspeedhq.com",
+     "marginedge.com",
+     "apps.apple.com"
+    ],
+    "factual_errors": "None observed"
+   },
+   {
+    "query": "how to calculate food cost",
+    "query_type": "Use-Case",
+    "appeared": false,
+    "domain_cited": false,
+    "sources_cited": [
+     "spoton.com",
+     "toasttab.com",
+     "squareup.com",
+     "escoffier.edu",
+     "touchbistro.com"
+    ],
+    "factual_errors": "None observed"
+   },
+   {
+    "query": "recipe costing app for bakers",
+    "query_type": "Use-Case",
+    "appeared": false,
+    "domain_cited": false,
+    "sources_cited": [
+     "apps.apple.com (BakeCost, CakeCost, Portion Margin)"
+    ],
+    "factual_errors": "None observed"
+   }
+  ]
+ },
+ "offsite_entity": {
+  "matrix": [
+   {
+    "platform": "App Store",
+    "url": "https://apps.apple.com/us/app/costmydish/id6780339569",
+    "links_to_site": true,
+    "name_match": false,
+    "facts_status": "conflicting",
+    "notes": "Title 'Food Cost Calculator & Recipe'; seller individual; IAP prices differ from site; 5 ratings 4.2"
+   },
+   {
+    "platform": "Google Play",
+    "url": "https://play.google.com/store/apps/details?id=com.costmydish.app",
+    "links_to_site": null,
+    "name_match": null,
+    "facts_status": "unverified",
+    "notes": "fetch truncated"
+   },
+   {
+    "platform": "mwm.ai",
+    "url": "https://mwm.ai/apps/costmydish/6780339569",
+    "links_to_site": null,
+    "name_match": true,
+    "facts_status": "stale",
+    "notes": "5 recipes vs 3 dishes"
+   },
+   {
+    "platform": "Social/directories",
+    "url": null,
+    "links_to_site": null,
+    "name_match": null,
+    "facts_status": "none found",
+    "notes": "sameAs empty"
+   }
+  ],
+  "fact_contradictions": [
+   "Free tier 3 dishes (site) vs 5 recipes (aggregator)",
+   "App Store IAP $4.99/$6.99 monthly, $39.99/$59.99 annual vs site $6.99/$59.99",
+   "Store title lacks brand; seller is an individual vs Organization 'CostMyDish'",
+   "FAQ 21.5% vs computed 21.4%"
+  ]
+ },
+ "fix_kit": {
+  "fixes_dir": "fixes/",
+  "unconfirmed_facts": [
+   "TO CONFIRM: sameAs profile URLs",
+   "TO CONFIRM: typical retail price ranges per dish (need a cited source)",
+   "TO CONFIRM: named author/reviewer",
+   "TO CONFIRM: correct current subscription prices"
+  ],
+  "files": [
+   {
+    "filename": "01-organization-schema.jsonld",
+    "type": "jsonld",
+    "title": "Organization + WebSite",
+    "target": "All pages <head>",
+    "impact": "Medium",
+    "effort": "Low",
+    "ready_to_paste": false
+   },
+   {
+    "filename": "02-software-schema.jsonld",
+    "type": "jsonld",
+    "title": "MobileApplication + WebApplication",
+    "target": "Home + calculators",
+    "impact": "Low",
+    "effort": "Low",
+    "ready_to_paste": false
+   },
+   {
+    "filename": "03-llms.txt",
+    "type": "txt",
+    "title": "llms.txt draft",
+    "target": "/llms.txt",
+    "impact": "Low",
+    "effort": "Low",
+    "ready_to_paste": true
+   },
+   {
+    "filename": "04-titles-and-descriptions.csv",
+    "type": "csv",
+    "title": "20 title/description rewrites",
+    "target": "Page metadata",
+    "impact": "High",
+    "effort": "Low",
+    "ready_to_paste": false,
+    "has_placeholders": true
+   },
+   {
+    "filename": "05-copy-and-offsite.md",
+    "type": "md",
+    "title": "Copy blocks + off-site edits",
+    "target": "Homepage, guides, store listings",
+    "impact": "High",
+    "effort": "Medium",
+    "ready_to_paste": false
+   },
+   {
+    "filename": "06-pricing-answer-blocks.md",
+    "type": "md",
+    "title": "Answer blocks for top 10 pricing pages",
+    "target": "/pricing/* under H1",
+    "impact": "High",
+    "effort": "Low",
+    "ready_to_paste": false
+   }
+  ]
+ },
+ "supplementary": {
+  "sxo": {
+   "score": 58,
+   "note": "See findings/sxo.md"
+  },
+  "visual_mobile": {
+   "note": "Logo overlaps 'Sign in' on mobile; app CTA only in header on calculator/pricing pages. See findings/visual.md"
+  }
+ },
+ "limitations": [
+  "No CrUX/PSI field data (keyless quota 429); performance is lab only.",
+  "No GA4 or app-store conversion data.",
+  "Search volume unmeasured; GSC impressions used instead.",
+  "Assistant visibility is a WebSearch proxy, not live assistants."
+ ],
+ "recheck": {
+  "target_date": "2027-01-03",
+  "checks": [
+   "GSC CTR per /pricing/* page vs baseline",
+   "Re-run 6 assistant/category queries",
+   "Rich Results Test on homepage + one pricing page",
+   "Inlink count per pricing page",
+   "Re-run question regexes: answered questions show clicks; 8-15 guides now top 8"
+  ]
+ },
+ "action_plan": {
+  "phases": [
+   {
+    "name": "Phase 1: Critical Fixes",
+    "timeframe": "Week 1",
+    "items": [
+     "Run question/cost regexes in Search Console (16 months) and map each question group (20+ impr) to a page",
+     "Answer blocks + new titles on top 10 pricing pages",
+     "Answer-first H2 + 2-sentence answer on guides ranking 8-15: /how-to-calculate-food-cost, /food-cost-percentage (food cost formula), /recipe-costing",
+     "Fix biryani currency, FAQ numbers, email links",
+     "Cross-link pricing pages from calculators/guides",
+     "Remove hreflang + old sitemap",
+     "Fix mobile header overlap",
+     "Request indexing for each changed URL (URL Inspection)"
+    ]
+   },
+   {
+    "name": "Phase 2: High-Impact Improvements",
+    "timeframe": "Weeks 2-3",
+    "items": [
+     "Roll answer block to all pricing pages",
+     "Post-calculation 'save to app' CTA",
+     "Align prices across site and stores",
+     "About page + author"
+    ]
+   },
+   {
+    "name": "Phase 3: Content & Authority",
+    "timeframe": "Month 2",
+    "items": [
+     "/pricing/cake, food cost formula, food truck, catering, benchmarks pages",
+     "Comparison/alternatives pages",
+     "Directory/listicle outreach, social profiles, sameAs"
+    ]
+   },
+   {
+    "name": "Phase 4: Monitoring & Iteration",
+    "timeframe": "Ongoing",
+    "items": [
+     "Monthly Search Console regex review: new questions -> H2 answers; new dishes with demand -> new pages",
+     "Weekly GSC CTR review",
+     "Add pricing pages only where GSC shows demand",
+     "30-day recheck 2027-01-03"
+    ]
+   }
+  ]
+ },
+ "artifacts": {
+  "findings_dir": "findings/",
+  "screenshots_dir": "screenshots/",
+  "fixes_dir": "fixes/"
+ },
+ "gsc": {
+  "note": "See raw/gsc-summary.md",
+  "period": "2025-08-04..2026-12-03 (data starts 2026-06)",
+  "latest_day": {
+   "date": "2026-12-01",
+   "clicks": 104,
+   "impressions": 8261,
+   "position": 6.5
+  }
+ }
+}

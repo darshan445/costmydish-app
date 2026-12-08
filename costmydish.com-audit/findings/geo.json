@@ -1,0 +1,18 @@
+{"geo_score":58,"score_type":"heuristic_checklist","dimensions":{"citability":15,"structural_readability":15,"multi_modal":6,"authority_brand":7,"technical_access":15},
+"ai_crawlers":{"OAI-SearchBot":"allowed","Claude-SearchBot":"allowed","PerplexityBot":"allowed","Googlebot":"allowed","Applebot":"allowed","GPTBot":"allowed (training)","ClaudeBot":"allowed (training)","CCBot":"allowed","Google-Extended":"allowed (Gemini training/grounding)","Applebot-Extended":"allowed (training)","cohere-ai":"allowed"},
+"llms_txt":"missing","rsl":"missing","ssr":true,
+"assistant_visibility":{"label":"Search & Entity Grounding Check (WebSearch Proxy)","tested_date":"2026-12-04","recheck_date":"2027-01-03","disclaimer":"LLM/search answers vary by model, session, location; directional only.",
+"queries":[
+{"query":"CostMyDish","query_type":"Brand","appeared":true,"domain_cited":false,"sources_cited":["mwm.ai/apps/costmydish/6780339569"],"factual_errors":"Aggregator says 5 recipes free vs site 3 dishes"},
+{"query":"CostMyDish app store reviews","query_type":"Brand","appeared":true,"domain_cited":false,"sources_cited":["mwm.ai"],"factual_errors":"No rating surfaced; stale 5-recipe limit"},
+{"query":"best food cost calculator app","query_type":"Category","appeared":false,"domain_cited":false,"sources_cited":["apps.apple.com","appshunter.io","gitnux.org","upmenu.com","alternativeto.net"],"factual_errors":"None observed"},
+{"query":"free recipe cost calculator","query_type":"Category","appeared":false,"domain_cited":false,"sources_cited":["recipal.com","jotform.com","lightspeedhq.com","marginedge.com","apps.apple.com"],"factual_errors":"None observed"},
+{"query":"how to calculate food cost","query_type":"Use-Case","appeared":false,"domain_cited":false,"sources_cited":["spoton.com","toasttab.com","squareup.com","escoffier.edu","touchbistro.com"],"factual_errors":"None observed"},
+{"query":"recipe costing app for bakers","query_type":"Use-Case","appeared":false,"domain_cited":false,"sources_cited":["apps.apple.com (BakeCost, CakeCost, Portion Margin)"],"factual_errors":"None observed"}]},
+"offsite_entity":{"matrix":[
+{"platform":"App Store","url":"https://apps.apple.com/us/app/costmydish/id6780339569","links_to_site":true,"name_match":false,"facts_status":"conflicting","notes":"Title 'Food Cost Calculator & Recipe'; seller individual; IAP prices differ from site; 5 ratings 4.2"},
+{"platform":"Google Play","url":"https://play.google.com/store/apps/details?id=com.costmydish.app","links_to_site":null,"name_match":null,"facts_status":"unverified","notes":"fetch truncated"},
+{"platform":"mwm.ai","url":"https://mwm.ai/apps/costmydish/6780339569","links_to_site":null,"name_match":true,"facts_status":"stale","notes":"5 recipes vs 3 dishes"},
+{"platform":"Social/directories","url":null,"links_to_site":null,"name_match":null,"facts_status":"none found","notes":"sameAs empty"}],
+"fact_contradictions":["Free tier 3 dishes (site) vs 5 recipes (aggregator)","App Store IAP $4.99/$6.99 monthly, $39.99/$59.99 annual vs site $6.99/$59.99","Store title lacks brand; seller is an individual vs Organization 'CostMyDish'","FAQ 21.5% vs computed 21.4%"]},
+"top_changes":["Populate sameAs + About page","Fix store titles/pricing consistency","Create directory/YouTube/PH profiles and pursue listicles","Add best-for answer block + COGS method + benchmarks","Author/reviewed date, fix email-protection 404s"]}

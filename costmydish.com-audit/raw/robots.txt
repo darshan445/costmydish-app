@@ -1,0 +1,12 @@
+User-Agent: *
+Allow: /
+Disallow: /confirm
+Disallow: /dashboard
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /update-password
+Disallow: /delete-account
+Disallow: /get
+
+Host: https://www.costmydish.com
+Sitemap: https://www.costmydish.com/sitemap.xml

@@ -1,0 +1,1462 @@
+{
+  "meta": {
+    "start_url": "https://www.costmydish.com/",
+    "canonical_host": "www.costmydish.com",
+    "pages_crawled": 45,
+    "max_pages": 200,
+    "robots_skipped": 0,
+    "robots_status": "ok",
+    "robots_http_status": 200,
+    "robots_error": null,
+    "crawl_blocked_reason": null,
+    "errors_count": 0,
+    "sitemap_urls_count": 42,
+    "depth_limited": false,
+    "rate_limited": false,
+    "truncated": false,
+    "crawl_complete": true
+  },
+  "summary": {
+    "status_counts": {
+      "200": 44,
+      "404": 1
+    },
+    "duplicate_titles": [],
+    "duplicate_descriptions": [],
+    "duplicate_h1s": [],
+    "missing_titles": [],
+    "missing_descriptions": [],
+    "thin_pages_under_300w": [
+      "https://www.costmydish.com/compare",
+      "https://www.costmydish.com/login",
+      "https://www.costmydish.com/refund-policy"
+    ],
+    "redirect_chains": [],
+    "broken_internal_links": [
+      {
+        "source_url": "https://www.costmydish.com/contact",
+        "target_url": "https://www.costmydish.com/cdn-cgi/l/email-protection",
+        "status": 404
+      },
+      {
+        "source_url": "https://www.costmydish.com/privacy",
+        "target_url": "https://www.costmydish.com/cdn-cgi/l/email-protection",
+        "status": 404
+      },
+      {
+        "source_url": "https://www.costmydish.com/refund-policy",
+        "target_url": "https://www.costmydish.com/cdn-cgi/l/email-protection",
+        "status": 404
+      },
+      {
+        "source_url": "https://www.costmydish.com/terms",
+        "target_url": "https://www.costmydish.com/cdn-cgi/l/email-protection",
+        "status": 404
+      }
+    ],
+    "orphan_urls": [],
+    "orphans_verified": true,
+    "unverified_orphan_candidates": [],
+    "uncrawled_sitemap_urls": [],
+    "ai_directive_pages": [],
+    "top_linked_pages": [
+      {
+        "url": "https://www.costmydish.com/",
+        "inlinks": 42
+      },
+      {
+        "url": "https://www.costmydish.com/bakery-pricing-calculator",
+        "inlinks": 42
+      },
+      {
+        "url": "https://www.costmydish.com/cake-pricing-calculator",
+        "inlinks": 42
+      },
+      {
+        "url": "https://www.costmydish.com/compare",
+        "inlinks": 42
+      },
+      {
+        "url": "https://www.costmydish.com/contact",
+        "inlinks": 42
+      },
+      {
+        "url": "https://www.costmydish.com/food-cost-calculator",
+        "inlinks": 42
+      },
+      {
+        "url": "https://www.costmydish.com/food-cost-percentage",
+        "inlinks": 42
+      },
+      {
+        "url": "https://www.costmydish.com/how-to-calculate-food-cost",
+        "inlinks": 42
+      },
+      {
+        "url": "https://www.costmydish.com/how-to-price-cakes",
+        "inlinks": 42
+      },
+      {
+        "url": "https://www.costmydish.com/login",
+        "inlinks": 42
+      }
+    ],
+    "least_linked_pages": [
+      {
+        "url": "https://www.costmydish.com/pricing/apple-pie",
+        "inlinks": 1
+      },
+      {
+        "url": "https://www.costmydish.com/pricing/cake-pops",
+        "inlinks": 1
+      },
+      {
+        "url": "https://www.costmydish.com/pricing/croissants",
+        "inlinks": 1
+      },
+      {
+        "url": "https://www.costmydish.com/pricing/donuts",
+        "inlinks": 1
+      },
+      {
+        "url": "https://www.costmydish.com/pricing/scones",
+        "inlinks": 1
+      },
+      {
+        "url": "https://www.costmydish.com/templates/recipe-costing-template.xlsx",
+        "inlinks": 1
+      },
+      {
+        "url": "https://www.costmydish.com/cdn-cgi/l/email-protection",
+        "inlinks": 4
+      },
+      {
+        "url": "https://www.costmydish.com/pricing/cold-brew",
+        "inlinks": 4
+      },
+      {
+        "url": "https://www.costmydish.com/pricing/latte",
+        "inlinks": 4
+      },
+      {
+        "url": "https://www.costmydish.com/pricing/lemonade",
+        "inlinks": 4
+      }
+    ]
+  },
+  "pages": [
+    {
+      "url": "https://www.costmydish.com/",
+      "final_url": "https://www.costmydish.com/",
+      "status": 200,
+      "depth": 0,
+      "redirect_hops": 0,
+      "title": "CostMyDish \u2013 Free Food Cost Calculator App for Chefs, Bakers & Restaurants",
+      "title_len": 74,
+      "meta_description": "Free food costing calculator for restaurants, bakeries, caterers and food trucks in the US, UK, Canada, Australia & India. Calculate food cost %, recipe cost, and profit on iOS and Android.",
+      "desc_len": 189,
+      "h1": [
+        "CostMyDish \u2013 Free Food Cost Calculator Appfor Chefs, Bakers & Restaurants"
+      ],
+      "h1_count": 1,
+      "word_count": 1159,
+      "canonical": "https://www.costmydish.com",
+      "inlinks": 42,
+      "outlinks": 17,
+      "images_total": 3,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/bakery-pricing-calculator",
+      "final_url": "https://www.costmydish.com/bakery-pricing-calculator",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "How to Price Baked Goods: Free Bakery Pricing Calculator",
+      "title_len": 56,
+      "meta_description": "How to price baked goods: cost your recipe with this free baking cost calculator, get cost per slice or cookie, add packaging and your time, and set a price that makes a profit.",
+      "desc_len": 177,
+      "h1": [
+        "How to price baked goods \u2014 free bakery pricing calculator"
+      ],
+      "h1_count": 1,
+      "word_count": 1175,
+      "canonical": "https://www.costmydish.com/bakery-pricing-calculator",
+      "inlinks": 42,
+      "outlinks": 17,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebApplication",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/cake-pricing-calculator",
+      "final_url": "https://www.costmydish.com/cake-pricing-calculator",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "Cake Pricing Calculator (Free): How Much to Charge for a Cake",
+      "title_len": 61,
+      "meta_description": "Free cake pricing calculator for home bakers and bakeries. Cost your ingredients, add packaging, your time, overheads and profit, and get a price for the whole cake and per slice.",
+      "desc_len": 179,
+      "h1": [
+        "Cake pricing calculator \u2014 what to charge for a cake"
+      ],
+      "h1_count": 1,
+      "word_count": 1279,
+      "canonical": "https://www.costmydish.com/cake-pricing-calculator",
+      "inlinks": 42,
+      "outlinks": 17,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebApplication",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/cdn-cgi/l/email-protection",
+      "final_url": "https://www.costmydish.com/cdn-cgi/l/email-protection",
+      "status": 404,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": null,
+      "title_len": 0,
+      "meta_description": null,
+      "desc_len": 0,
+      "h1": [],
+      "h1_count": 0,
+      "word_count": 0,
+      "canonical": null,
+      "inlinks": 4,
+      "outlinks": 0,
+      "images_total": 0,
+      "images_missing_alt": 0,
+      "schema_types": [],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/compare",
+      "final_url": "https://www.costmydish.com/compare",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "CostMyDish vs Spreadsheets & Enterprise Food Cost Software",
+      "title_len": 58,
+      "meta_description": "Compare CostMyDish to spreadsheets, meez, xtraCHEF, and other recipe costing tools. See why mobile-first food cost calculation wins for independent restaurants and bakers.",
+      "desc_len": 171,
+      "h1": [
+        "CostMyDish vs spreadsheets & other food cost tools"
+      ],
+      "h1_count": 1,
+      "word_count": 279,
+      "canonical": "https://www.costmydish.com/compare",
+      "inlinks": 42,
+      "outlinks": 17,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "BreadcrumbList",
+        "MobileApplication",
+        "Organization",
+        "WebPage",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/contact",
+      "final_url": "https://www.costmydish.com/contact",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "Contact & Support \u2014 CostMyDish Food Cost Calculator",
+      "title_len": 51,
+      "meta_description": "Get help with CostMyDish. Contact support for app bugs, billing, subscriptions, and privacy requests.",
+      "desc_len": 101,
+      "h1": [
+        "Contact & Support"
+      ],
+      "h1_count": 1,
+      "word_count": 610,
+      "canonical": "https://www.costmydish.com/contact",
+      "inlinks": 42,
+      "outlinks": 18,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/food-cost-calculator",
+      "final_url": "https://www.costmydish.com/food-cost-calculator",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "Free Food Cost Calculator \u2014 Cost Per Serving, Food Cost % & Price",
+      "title_len": 65,
+      "meta_description": "Free online food cost calculator. Enter what you paid for each ingredient and how much you use \u2014 get cost per serving, suggested price, food cost % and profit instantly. Any currency.",
+      "desc_len": 183,
+      "h1": [
+        "Free food cost calculator"
+      ],
+      "h1_count": 1,
+      "word_count": 1003,
+      "canonical": "https://www.costmydish.com/food-cost-calculator",
+      "inlinks": 42,
+      "outlinks": 17,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebApplication",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/food-cost-percentage",
+      "final_url": "https://www.costmydish.com/food-cost-percentage",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "Food Cost Formula & Food Cost Percentage: Calculator + Ideal %",
+      "title_len": 62,
+      "meta_description": "Food cost formula: food cost % = ingredient cost \u00f7 selling price \u00d7 100. See worked examples, how to calculate food cost percentage, the ideal food cost % for restaurants, caf\u00e9s and bakeries, and a free calculator.",
+      "desc_len": 213,
+      "h1": [
+        "Food cost formula and food cost percentage (with calculator)"
+      ],
+      "h1_count": 1,
+      "word_count": 1760,
+      "canonical": "https://www.costmydish.com/food-cost-percentage",
+      "inlinks": 42,
+      "outlinks": 17,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/how-to-calculate-food-cost",
+      "final_url": "https://www.costmydish.com/how-to-calculate-food-cost",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "How to Calculate Food Cost: Step-by-Step Formula + Free Calculator",
+      "title_len": 66,
+      "meta_description": "Learn how to calculate food cost per plate in 5 steps: ingredient cost, unit conversion, waste, cost per serving and selling price. Worked example and free food cost calculator.",
+      "desc_len": 177,
+      "h1": [
+        "How to calculate food cost (step by step, with examples)"
+      ],
+      "h1_count": 1,
+      "word_count": 1269,
+      "canonical": "https://www.costmydish.com/how-to-calculate-food-cost",
+      "inlinks": 42,
+      "outlinks": 17,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/how-to-price-cakes",
+      "final_url": "https://www.costmydish.com/how-to-price-cakes",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "How to Price Cakes: Simple Cake Pricing Formula + Free Calculator",
+      "title_len": 65,
+      "meta_description": "How much to charge for a cake: cost your ingredients, add packaging, pay yourself per hour, cover overheads and add profit. Worked example and free cake cost calculator for home bakers.",
+      "desc_len": 185,
+      "h1": [
+        "How to price cakes (including your time)"
+      ],
+      "h1_count": 1,
+      "word_count": 1383,
+      "canonical": "https://www.costmydish.com/how-to-price-cakes",
+      "inlinks": 42,
+      "outlinks": 17,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/login",
+      "final_url": "https://www.costmydish.com/login",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "Sign in \u2014 CostMyDish",
+      "title_len": 20,
+      "meta_description": "Sign in to CostMyDish on the web with the same email and password you use in the app.",
+      "desc_len": 85,
+      "h1": [
+        "Sign in to CostMyDish"
+      ],
+      "h1_count": 1,
+      "word_count": 8,
+      "canonical": "https://www.costmydish.com/login",
+      "inlinks": 42,
+      "outlinks": 17,
+      "images_total": 3,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/menu-pricing-calculator",
+      "final_url": "https://www.costmydish.com/menu-pricing-calculator",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "Menu Pricing Calculator (Free): How to Price Menu Items",
+      "title_len": 55,
+      "meta_description": "Free menu price calculator for restaurants, caf\u00e9s and food trucks. Get plate cost with waste, food cost % and the right menu price for every item \u2014 plus simple restaurant menu pricing strategies.",
+      "desc_len": 195,
+      "h1": [
+        "Menu pricing calculator: how to price menu items for profit"
+      ],
+      "h1_count": 1,
+      "word_count": 1150,
+      "canonical": "https://www.costmydish.com/menu-pricing-calculator",
+      "inlinks": 42,
+      "outlinks": 17,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebApplication",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing",
+      "final_url": "https://www.costmydish.com/pricing",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "How to Price Food: Pricing Guides for Baked Goods, Drinks & Dishes",
+      "title_len": 66,
+      "meta_description": "Free pricing guides with calculators: how to price cupcakes, cookies, brownies, sourdough, lattes, pizza, burgers, biryani and more. See cost per item and what to charge.",
+      "desc_len": 170,
+      "h1": [
+        "How to price food: guides for what you sell"
+      ],
+      "h1_count": 1,
+      "word_count": 488,
+      "canonical": "https://www.costmydish.com/pricing",
+      "inlinks": 42,
+      "outlinks": 42,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "BreadcrumbList",
+        "CollectionPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/apple-pie",
+      "final_url": "https://www.costmydish.com/pricing/apple-pie",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How to Price Apple Pie: Cost Per Slice + Free Calculator",
+      "title_len": 56,
+      "meta_description": "How much to charge for apple pie: our example costs $1.15 per slice in ingredients, so price at least $3.83 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 152,
+      "h1": [
+        "How to price apple pie: cost per slice and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1520,
+      "canonical": "https://www.costmydish.com/pricing/apple-pie",
+      "inlinks": 1,
+      "outlinks": 26,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/banana-bread",
+      "final_url": "https://www.costmydish.com/pricing/banana-bread",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How to Price Banana Bread: Cost Per Slice + Free Calculator",
+      "title_len": 59,
+      "meta_description": "How much to charge for banana bread: our example costs $0.41 per slice in ingredients, so price at least $1.38 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 155,
+      "h1": [
+        "How to price banana bread: cost per slice and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1468,
+      "canonical": "https://www.costmydish.com/pricing/banana-bread",
+      "inlinks": 14,
+      "outlinks": 26,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/biryani",
+      "final_url": "https://www.costmydish.com/pricing/biryani",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How to Price Biryani: Cost Per Plate + Free Calculator",
+      "title_len": 54,
+      "meta_description": "How much to charge for biryani: our example costs INR2.72 per plate in ingredients, so price at least INR9.06 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 154,
+      "h1": [
+        "How to price biryani: cost per plate and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1566,
+      "canonical": "https://www.costmydish.com/pricing/biryani",
+      "inlinks": 7,
+      "outlinks": 24,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/brownies",
+      "final_url": "https://www.costmydish.com/pricing/brownies",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How to Price Brownies: Cost Per Brownie + Free Calculator",
+      "title_len": 57,
+      "meta_description": "How much to charge for brownies: our example costs $0.32 per brownie in ingredients, so price at least $1.06 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 153,
+      "h1": [
+        "How to price brownies: cost per brownie and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1546,
+      "canonical": "https://www.costmydish.com/pricing/brownies",
+      "inlinks": 14,
+      "outlinks": 26,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/burgers",
+      "final_url": "https://www.costmydish.com/pricing/burgers",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How Much Does It Cost to Make a Burger? + Cost Calculator",
+      "title_len": 57,
+      "meta_description": "How much to charge for burgers: our example costs $2.66 per burger in ingredients, so price at least $8.88 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 151,
+      "h1": [
+        "How much does it cost to make a burger? Cost per burger and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1444,
+      "canonical": "https://www.costmydish.com/pricing/burgers",
+      "inlinks": 7,
+      "outlinks": 24,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/cake-pops",
+      "final_url": "https://www.costmydish.com/pricing/cake-pops",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How Much to Charge for Cake Pops + Free Cost Calculator",
+      "title_len": 55,
+      "meta_description": "How much to charge for cake pops: our example costs $0.53 per cake pop in ingredients, so price at least $1.78 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 155,
+      "h1": [
+        "How much to charge for cake pops: cost per pop and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1471,
+      "canonical": "https://www.costmydish.com/pricing/cake-pops",
+      "inlinks": 1,
+      "outlinks": 26,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/cheesecake",
+      "final_url": "https://www.costmydish.com/pricing/cheesecake",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How to Price Cheesecake: Cost Per Slice + Free Calculator",
+      "title_len": 57,
+      "meta_description": "How much to charge for cheesecake: our example costs $1.22 per slice in ingredients, so price at least $4.06 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 153,
+      "h1": [
+        "How to price cheesecake: cost per slice and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1472,
+      "canonical": "https://www.costmydish.com/pricing/cheesecake",
+      "inlinks": 14,
+      "outlinks": 26,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/cinnamon-rolls",
+      "final_url": "https://www.costmydish.com/pricing/cinnamon-rolls",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How to Price Cinnamon Rolls: Cost Per Roll + Free Calculator",
+      "title_len": 60,
+      "meta_description": "How much to charge for cinnamon rolls: our example costs $0.49 per roll in ingredients, so price at least $1.65 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 156,
+      "h1": [
+        "How to price cinnamon rolls: cost per roll and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1628,
+      "canonical": "https://www.costmydish.com/pricing/cinnamon-rolls",
+      "inlinks": 14,
+      "outlinks": 26,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/cold-brew",
+      "final_url": "https://www.costmydish.com/pricing/cold-brew",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How to Price Cold Brew: Cost Per Cup + Free Calculator",
+      "title_len": 54,
+      "meta_description": "How much to charge for cold brew: our example costs $0.81 per cup in ingredients, so price at least $4.07 at 20% food cost. Cost your own recipe free.",
+      "desc_len": 150,
+      "h1": [
+        "How to price cold brew: cost per cup and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1304,
+      "canonical": "https://www.costmydish.com/pricing/cold-brew",
+      "inlinks": 4,
+      "outlinks": 21,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/cookies",
+      "final_url": "https://www.costmydish.com/pricing/cookies",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How Much to Sell Cookies For (Per Dozen) + Free Calculator",
+      "title_len": 58,
+      "meta_description": "How much to charge for cookies: our example costs $0.19 per cookie in ingredients, so price at least $0.63 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 151,
+      "h1": [
+        "How much to sell cookies for: price per cookie and per dozen"
+      ],
+      "h1_count": 1,
+      "word_count": 1601,
+      "canonical": "https://www.costmydish.com/pricing/cookies",
+      "inlinks": 14,
+      "outlinks": 26,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/croissants",
+      "final_url": "https://www.costmydish.com/pricing/croissants",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How to Price Croissants: Cost Per Croissant + Free Calculator",
+      "title_len": 61,
+      "meta_description": "How much to charge for croissants: our example costs $0.45 per croissant in ingredients, so price at least $1.52 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 157,
+      "h1": [
+        "How to price croissants: cost per croissant and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1453,
+      "canonical": "https://www.costmydish.com/pricing/croissants",
+      "inlinks": 1,
+      "outlinks": 26,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/cupcakes",
+      "final_url": "https://www.costmydish.com/pricing/cupcakes",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How Much to Charge for Cupcakes (Per Dozen) + Free Calculator",
+      "title_len": 61,
+      "meta_description": "How much to charge for cupcakes: our example costs $0.47 per cupcake in ingredients, so price at least $1.56 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 153,
+      "h1": [
+        "How much to charge for cupcakes: price per cupcake and per dozen"
+      ],
+      "h1_count": 1,
+      "word_count": 1697,
+      "canonical": "https://www.costmydish.com/pricing/cupcakes",
+      "inlinks": 14,
+      "outlinks": 26,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/donuts",
+      "final_url": "https://www.costmydish.com/pricing/donuts",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How to Price Donuts: Cost Per Donut + Free Calculator",
+      "title_len": 53,
+      "meta_description": "How much to charge for donuts: our example costs $0.52 per donut in ingredients, so price at least $1.75 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 149,
+      "h1": [
+        "How to price donuts: cost per donut and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1521,
+      "canonical": "https://www.costmydish.com/pricing/donuts",
+      "inlinks": 1,
+      "outlinks": 26,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/latte",
+      "final_url": "https://www.costmydish.com/pricing/latte",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How to Price Latte: Cost Per Cup + Free Calculator",
+      "title_len": 50,
+      "meta_description": "How much to charge for a latte: our example costs $0.89 per cup in ingredients, so price at least $4.43 at 20% food cost. Cost your own recipe free.",
+      "desc_len": 148,
+      "h1": [
+        "How to price a latte: cost per cup and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1292,
+      "canonical": "https://www.costmydish.com/pricing/latte",
+      "inlinks": 4,
+      "outlinks": 21,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/lemonade",
+      "final_url": "https://www.costmydish.com/pricing/lemonade",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How to Price Lemonade: Cost Per Cup + Free Calculator",
+      "title_len": 53,
+      "meta_description": "How much to charge for lemonade: our example costs $0.80 per cup in ingredients, so price at least $4.02 at 20% food cost. Cost your own recipe free.",
+      "desc_len": 149,
+      "h1": [
+        "How to price lemonade: cost per cup and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1267,
+      "canonical": "https://www.costmydish.com/pricing/lemonade",
+      "inlinks": 4,
+      "outlinks": 21,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/macarons",
+      "final_url": "https://www.costmydish.com/pricing/macarons",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "Macaron Cost: How to Price Macarons + Free Calculator",
+      "title_len": 53,
+      "meta_description": "How much to charge for macarons: our example costs $0.30 per macaron in ingredients, so price at least $1.00 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 153,
+      "h1": [
+        "Macaron cost: how to price macarons per piece and per box"
+      ],
+      "h1_count": 1,
+      "word_count": 1446,
+      "canonical": "https://www.costmydish.com/pricing/macarons",
+      "inlinks": 14,
+      "outlinks": 26,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/meal-prep",
+      "final_url": "https://www.costmydish.com/pricing/meal-prep",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How to Price Meal Prep: Cost Per Meal + Free Calculator",
+      "title_len": 55,
+      "meta_description": "How much to charge for meal prep: our example costs $2.88 per meal in ingredients, so price at least $9.60 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 151,
+      "h1": [
+        "How to price meal prep: cost per meal and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1390,
+      "canonical": "https://www.costmydish.com/pricing/meal-prep",
+      "inlinks": 7,
+      "outlinks": 24,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/muffins",
+      "final_url": "https://www.costmydish.com/pricing/muffins",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How to Price Muffins: Cost Per Muffin + Free Calculator",
+      "title_len": 55,
+      "meta_description": "How much to charge for muffins: our example costs $0.38 per muffin in ingredients, so price at least $1.27 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 151,
+      "h1": [
+        "How to price muffins: cost per muffin and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1493,
+      "canonical": "https://www.costmydish.com/pricing/muffins",
+      "inlinks": 9,
+      "outlinks": 26,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/pasta",
+      "final_url": "https://www.costmydish.com/pricing/pasta",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How to Price Pasta: Cost Per Plate + Free Calculator",
+      "title_len": 52,
+      "meta_description": "How much to charge for pasta: our example costs $2.21 per plate in ingredients, so price at least $7.38 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 148,
+      "h1": [
+        "How to price pasta: cost per plate and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1416,
+      "canonical": "https://www.costmydish.com/pricing/pasta",
+      "inlinks": 7,
+      "outlinks": 24,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/pizza",
+      "final_url": "https://www.costmydish.com/pricing/pizza",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How Much Does It Cost to Make a Pizza? + Pizza Cost Calculator",
+      "title_len": 62,
+      "meta_description": "How much to charge for pizza: our example costs $4.29 per pizza in ingredients, so price at least $14.30 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 149,
+      "h1": [
+        "How much does it cost to make a pizza? Cost per pizza and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1454,
+      "canonical": "https://www.costmydish.com/pricing/pizza",
+      "inlinks": 7,
+      "outlinks": 24,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/sandwiches",
+      "final_url": "https://www.costmydish.com/pricing/sandwiches",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How to Price Sandwiches: Cost Per Sandwich + Free Calculator",
+      "title_len": 60,
+      "meta_description": "How much to charge for sandwiches: our example costs $2.26 per sandwich in ingredients, so price at least $7.54 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 156,
+      "h1": [
+        "How to price sandwiches: cost per sandwich and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1429,
+      "canonical": "https://www.costmydish.com/pricing/sandwiches",
+      "inlinks": 7,
+      "outlinks": 24,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/scones",
+      "final_url": "https://www.costmydish.com/pricing/scones",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How to Price Scones: Cost Per Scone + Free Calculator",
+      "title_len": 53,
+      "meta_description": "How much to charge for scones: our example costs $0.55 per scone in ingredients, so price at least $1.83 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 149,
+      "h1": [
+        "How to price scones: cost per scone and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1522,
+      "canonical": "https://www.costmydish.com/pricing/scones",
+      "inlinks": 1,
+      "outlinks": 26,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/smoothies",
+      "final_url": "https://www.costmydish.com/pricing/smoothies",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How to Price Smoothies: Cost Per Cup + Free Calculator",
+      "title_len": 54,
+      "meta_description": "How much to charge for smoothies: our example costs $2.58 per cup in ingredients, so price at least $8.60 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 150,
+      "h1": [
+        "How to price smoothies: cost per cup and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1377,
+      "canonical": "https://www.costmydish.com/pricing/smoothies",
+      "inlinks": 4,
+      "outlinks": 21,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/sourdough-bread",
+      "final_url": "https://www.costmydish.com/pricing/sourdough-bread",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How to Price Sourdough Bread: Cost Per Loaf + Free Calculator",
+      "title_len": 61,
+      "meta_description": "How much to charge for sourdough bread: our example costs $2.24 per loaf in ingredients, so price at least $7.47 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 157,
+      "h1": [
+        "How to price sourdough bread: cost per loaf and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1384,
+      "canonical": "https://www.costmydish.com/pricing/sourdough-bread",
+      "inlinks": 14,
+      "outlinks": 26,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/pricing/tacos",
+      "final_url": "https://www.costmydish.com/pricing/tacos",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": "How to Price Tacos: Cost Per Taco + Free Calculator",
+      "title_len": 51,
+      "meta_description": "How much to charge for tacos: our example costs $0.94 per taco in ingredients, so price at least $3.14 at 30% food cost. Cost your own recipe free.",
+      "desc_len": 147,
+      "h1": [
+        "How to price tacos: cost per taco and what to charge"
+      ],
+      "h1_count": 1,
+      "word_count": 1466,
+      "canonical": "https://www.costmydish.com/pricing/tacos",
+      "inlinks": 7,
+      "outlinks": 24,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/privacy",
+      "final_url": "https://www.costmydish.com/privacy",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "Privacy Policy \u2014 CostMyDish",
+      "title_len": 27,
+      "meta_description": "How CostMyDish collects, uses, and protects your personal information.",
+      "desc_len": 70,
+      "h1": [
+        "Privacy Policy"
+      ],
+      "h1_count": 1,
+      "word_count": 438,
+      "canonical": "https://www.costmydish.com/privacy",
+      "inlinks": 42,
+      "outlinks": 18,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/recipe-cost-calculator",
+      "final_url": "https://www.costmydish.com/recipe-cost-calculator",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "Recipe Cost Calculator (Free) \u2014 Cost Per Serving & Selling Price",
+      "title_len": 64,
+      "meta_description": "Free recipe cost calculator: enter ingredient prices and quantities in any unit, get total recipe cost, cost per serving and a suggested selling price. Works for bakers, caf\u00e9s and restaurants.",
+      "desc_len": 192,
+      "h1": [
+        "Recipe cost calculator \u2014 cost per serving in 2 minutes"
+      ],
+      "h1_count": 1,
+      "word_count": 1079,
+      "canonical": "https://www.costmydish.com/recipe-cost-calculator",
+      "inlinks": 42,
+      "outlinks": 17,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebApplication",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/recipe-costing",
+      "final_url": "https://www.costmydish.com/recipe-costing",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "Recipe Costing: How to Cost a Recipe Step by Step (Worked Example)",
+      "title_len": 66,
+      "meta_description": "How to cost a recipe: list ingredients, record purchase prices, convert units, set the yield and calculate cost per portion. Free recipe costing calculator and worked example.",
+      "desc_len": 175,
+      "h1": [
+        "Recipe costing: how to cost a recipe step by step"
+      ],
+      "h1_count": 1,
+      "word_count": 1377,
+      "canonical": "https://www.costmydish.com/recipe-costing",
+      "inlinks": 42,
+      "outlinks": 17,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/recipe-costing-template",
+      "final_url": "https://www.costmydish.com/recipe-costing-template",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "Free Recipe Costing Template & Food Cost Spreadsheet (Excel, Sheets)",
+      "title_len": 68,
+      "meta_description": "Download a free recipe costing template: a food cost spreadsheet and recipe cost card for Excel and Google Sheets with unit conversion, waste %, cost per portion, suggested price and food cost %.",
+      "desc_len": 195,
+      "h1": [
+        "Free recipe costing template (food cost spreadsheet)"
+      ],
+      "h1_count": 1,
+      "word_count": 1448,
+      "canonical": "https://www.costmydish.com/recipe-costing-template",
+      "inlinks": 42,
+      "outlinks": 18,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "Article",
+        "BreadcrumbList",
+        "FAQPage",
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/refund-policy",
+      "final_url": "https://www.costmydish.com/refund-policy",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "Refund Policy \u2014 CostMyDish",
+      "title_len": 26,
+      "meta_description": "How refunds work for CostMyDish Hobbyist subscriptions bought on the website, App Store, or Google Play.",
+      "desc_len": 104,
+      "h1": [
+        "Refund Policy"
+      ],
+      "h1_count": 1,
+      "word_count": 269,
+      "canonical": "https://www.costmydish.com/refund-policy",
+      "inlinks": 42,
+      "outlinks": 18,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/templates/recipe-costing-template.xlsx",
+      "final_url": "https://www.costmydish.com/templates/recipe-costing-template.xlsx",
+      "status": 200,
+      "depth": 2,
+      "redirect_hops": 0,
+      "title": null,
+      "title_len": 0,
+      "meta_description": null,
+      "desc_len": 0,
+      "h1": [],
+      "h1_count": 0,
+      "word_count": 0,
+      "canonical": null,
+      "inlinks": 1,
+      "outlinks": 0,
+      "images_total": 0,
+      "images_missing_alt": 0,
+      "schema_types": [],
+      "ai_directives_count": 0
+    },
+    {
+      "url": "https://www.costmydish.com/terms",
+      "final_url": "https://www.costmydish.com/terms",
+      "status": 200,
+      "depth": 1,
+      "redirect_hops": 0,
+      "title": "Terms & Conditions \u2014 CostMyDish",
+      "title_len": 31,
+      "meta_description": "Terms and conditions for using the CostMyDish mobile application and services.",
+      "desc_len": 78,
+      "h1": [
+        "Terms & Conditions"
+      ],
+      "h1_count": 1,
+      "word_count": 500,
+      "canonical": "https://www.costmydish.com/terms",
+      "inlinks": 42,
+      "outlinks": 18,
+      "images_total": 2,
+      "images_missing_alt": 0,
+      "schema_types": [
+        "MobileApplication",
+        "Organization",
+        "WebSite"
+      ],
+      "ai_directives_count": 0
+    }
+  ]
+}

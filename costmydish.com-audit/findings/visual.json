@@ -1,0 +1,10 @@
+{"screenshots":["screenshots/home_desktop.png","screenshots/home_mobile.png","screenshots/calc_desktop.png","screenshots/calc_mobile.png","screenshots/pricing_desktop.png","screenshots/pricing_mobile.png"],
+"supplementary":{"visual_mobile":{"home":{"h1_atf":true,"primary_cta_atf":true,"app_cta":"Download free (no store badges)"},"recipe-cost-calculator":{"h1_atf":true,"value_atf":"partial (result bar at fold)","app_cta":"header only"},"pricing/sourdough-bread":{"cost_answer_atf":true,"app_cta":"header only"},"horizontal_scroll":"not observed (not DOM-verified)","touch_targets":"measured from screenshots: Get the app ~125x36, CTAs ~44px high, Sign in overlapped"}},
+"findings":[
+{"severity":"high","issue":"Mobile header logo text overlaps Sign in link on all pages"},
+{"severity":"medium","issue":"No mobile navigation or hamburger menu"},
+{"severity":"medium","issue":"Calculator and pricing pages lack in-content app/sign-up CTA above the fold"},
+{"severity":"medium","issue":"Touch targets below the 44-48px guideline (header button ~36px, Sign in, select); all above the WCAG 2.2 AA 24px minimum except possibly Sign in"},
+{"severity":"low","issue":"Result bar overlaps the next input at the mobile fold on the calculator page"},
+{"severity":"low","issue":"Pricing page batch cost equals per-loaf cost (redundant)"},
+{"severity":"low","issue":"Grey hero text contrast should be verified"}]}

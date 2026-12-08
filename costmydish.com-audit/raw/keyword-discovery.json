@@ -1,0 +1,1834 @@
+{
+  "data_source": "unmeasured_discovery",
+  "note": "Free discovery (on-site n-grams + optional autocomplete). Search volume and difficulty are unmeasured; connect GSC, DataForSEO, or Ahrefs for measured metrics.",
+  "autocomplete_status": "disabled",
+  "keywords": [
+    {
+      "keyword": "cost per",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 52,
+      "doc_frequency": 29,
+      "relevance_score": 1093.12,
+      "cluster": "cost",
+      "urls": [
+        "https://www.costmydish.com/bakery-pricing-calculator",
+        "https://www.costmydish.com/food-cost-calculator",
+        "https://www.costmydish.com/how-to-calculate-food-cost",
+        "https://www.costmydish.com/pricing",
+        "https://www.costmydish.com/pricing/apple-pie",
+        "https://www.costmydish.com/pricing/banana-bread",
+        "https://www.costmydish.com/pricing/biryani",
+        "https://www.costmydish.com/pricing/brownies",
+        "https://www.costmydish.com/pricing/burgers",
+        "https://www.costmydish.com/pricing/cake-pops",
+        "https://www.costmydish.com/pricing/cheesecake",
+        "https://www.costmydish.com/pricing/cinnamon-rolls",
+        "https://www.costmydish.com/pricing/cold-brew",
+        "https://www.costmydish.com/pricing/croissants",
+        "https://www.costmydish.com/pricing/donuts",
+        "https://www.costmydish.com/pricing/latte",
+        "https://www.costmydish.com/pricing/lemonade",
+        "https://www.costmydish.com/pricing/meal-prep",
+        "https://www.costmydish.com/pricing/muffins",
+        "https://www.costmydish.com/pricing/pasta",
+        "https://www.costmydish.com/pricing/pizza",
+        "https://www.costmydish.com/pricing/sandwiches",
+        "https://www.costmydish.com/pricing/scones",
+        "https://www.costmydish.com/pricing/smoothies",
+        "https://www.costmydish.com/pricing/sourdough-bread",
+        "https://www.costmydish.com/pricing/tacos",
+        "https://www.costmydish.com/recipe-cost-calculator",
+        "https://www.costmydish.com/recipe-costing",
+        "https://www.costmydish.com/recipe-costing-template"
+      ]
+    },
+    {
+      "keyword": "food cost",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 57,
+      "doc_frequency": 33,
+      "relevance_score": 994.38,
+      "cluster": "cost",
+      "urls": [
+        "https://www.costmydish.com/",
+        "https://www.costmydish.com/compare",
+        "https://www.costmydish.com/contact",
+        "https://www.costmydish.com/food-cost-calculator",
+        "https://www.costmydish.com/food-cost-percentage",
+        "https://www.costmydish.com/how-to-calculate-food-cost",
+        "https://www.costmydish.com/menu-pricing-calculator",
+        "https://www.costmydish.com/pricing/apple-pie",
+        "https://www.costmydish.com/pricing/banana-bread",
+        "https://www.costmydish.com/pricing/biryani",
+        "https://www.costmydish.com/pricing/brownies",
+        "https://www.costmydish.com/pricing/burgers",
+        "https://www.costmydish.com/pricing/cake-pops",
+        "https://www.costmydish.com/pricing/cheesecake",
+        "https://www.costmydish.com/pricing/cinnamon-rolls",
+        "https://www.costmydish.com/pricing/cold-brew",
+        "https://www.costmydish.com/pricing/cookies",
+        "https://www.costmydish.com/pricing/croissants",
+        "https://www.costmydish.com/pricing/cupcakes",
+        "https://www.costmydish.com/pricing/donuts",
+        "https://www.costmydish.com/pricing/latte",
+        "https://www.costmydish.com/pricing/lemonade",
+        "https://www.costmydish.com/pricing/macarons",
+        "https://www.costmydish.com/pricing/meal-prep",
+        "https://www.costmydish.com/pricing/muffins",
+        "https://www.costmydish.com/pricing/pasta",
+        "https://www.costmydish.com/pricing/pizza",
+        "https://www.costmydish.com/pricing/sandwiches",
+        "https://www.costmydish.com/pricing/scones",
+        "https://www.costmydish.com/pricing/smoothies",
+        "https://www.costmydish.com/pricing/sourdough-bread",
+        "https://www.costmydish.com/pricing/tacos",
+        "https://www.costmydish.com/recipe-costing-template"
+      ]
+    },
+    {
+      "keyword": "free calculator",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 25,
+      "doc_frequency": 25,
+      "relevance_score": 532.88,
+      "cluster": "free",
+      "urls": [
+        "https://www.costmydish.com/food-cost-percentage",
+        "https://www.costmydish.com/how-to-calculate-food-cost",
+        "https://www.costmydish.com/how-to-price-cakes",
+        "https://www.costmydish.com/pricing/apple-pie",
+        "https://www.costmydish.com/pricing/banana-bread",
+        "https://www.costmydish.com/pricing/biryani",
+        "https://www.costmydish.com/pricing/brownies",
+        "https://www.costmydish.com/pricing/cheesecake",
+        "https://www.costmydish.com/pricing/cinnamon-rolls",
+        "https://www.costmydish.com/pricing/cold-brew",
+        "https://www.costmydish.com/pricing/cookies",
+        "https://www.costmydish.com/pricing/croissants",
+        "https://www.costmydish.com/pricing/cupcakes",
+        "https://www.costmydish.com/pricing/donuts",
+        "https://www.costmydish.com/pricing/latte",
+        "https://www.costmydish.com/pricing/lemonade",
+        "https://www.costmydish.com/pricing/macarons",
+        "https://www.costmydish.com/pricing/meal-prep",
+        "https://www.costmydish.com/pricing/muffins",
+        "https://www.costmydish.com/pricing/pasta",
+        "https://www.costmydish.com/pricing/sandwiches",
+        "https://www.costmydish.com/pricing/scones",
+        "https://www.costmydish.com/pricing/smoothies",
+        "https://www.costmydish.com/pricing/sourdough-bread",
+        "https://www.costmydish.com/pricing/tacos"
+      ]
+    },
+    {
+      "keyword": "much to charge",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 31,
+      "doc_frequency": 27,
+      "relevance_score": 472.36,
+      "cluster": "much",
+      "urls": [
+        "https://www.costmydish.com/cake-pricing-calculator",
+        "https://www.costmydish.com/how-to-price-cakes",
+        "https://www.costmydish.com/pricing/apple-pie",
+        "https://www.costmydish.com/pricing/banana-bread",
+        "https://www.costmydish.com/pricing/biryani",
+        "https://www.costmydish.com/pricing/brownies",
+        "https://www.costmydish.com/pricing/burgers",
+        "https://www.costmydish.com/pricing/cake-pops",
+        "https://www.costmydish.com/pricing/cheesecake",
+        "https://www.costmydish.com/pricing/cinnamon-rolls",
+        "https://www.costmydish.com/pricing/cold-brew",
+        "https://www.costmydish.com/pricing/cookies",
+        "https://www.costmydish.com/pricing/croissants",
+        "https://www.costmydish.com/pricing/cupcakes",
+        "https://www.costmydish.com/pricing/donuts",
+        "https://www.costmydish.com/pricing/latte",
+        "https://www.costmydish.com/pricing/lemonade",
+        "https://www.costmydish.com/pricing/macarons",
+        "https://www.costmydish.com/pricing/meal-prep",
+        "https://www.costmydish.com/pricing/muffins",
+        "https://www.costmydish.com/pricing/pasta",
+        "https://www.costmydish.com/pricing/pizza",
+        "https://www.costmydish.com/pricing/sandwiches",
+        "https://www.costmydish.com/pricing/scones",
+        "https://www.costmydish.com/pricing/smoothies",
+        "https://www.costmydish.com/pricing/sourdough-bread",
+        "https://www.costmydish.com/pricing/tacos"
+      ]
+    },
+    {
+      "keyword": "price at least",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 25,
+      "doc_frequency": 25,
+      "relevance_score": 312.66,
+      "cluster": "price",
+      "urls": [
+        "https://www.costmydish.com/pricing/apple-pie",
+        "https://www.costmydish.com/pricing/banana-bread",
+        "https://www.costmydish.com/pricing/biryani",
+        "https://www.costmydish.com/pricing/brownies",
+        "https://www.costmydish.com/pricing/burgers",
+        "https://www.costmydish.com/pricing/cake-pops",
+        "https://www.costmydish.com/pricing/cheesecake",
+        "https://www.costmydish.com/pricing/cinnamon-rolls",
+        "https://www.costmydish.com/pricing/cold-brew",
+        "https://www.costmydish.com/pricing/cookies",
+        "https://www.costmydish.com/pricing/croissants",
+        "https://www.costmydish.com/pricing/cupcakes",
+        "https://www.costmydish.com/pricing/donuts",
+        "https://www.costmydish.com/pricing/latte",
+        "https://www.costmydish.com/pricing/lemonade",
+        "https://www.costmydish.com/pricing/macarons",
+        "https://www.costmydish.com/pricing/meal-prep",
+        "https://www.costmydish.com/pricing/muffins",
+        "https://www.costmydish.com/pricing/pasta",
+        "https://www.costmydish.com/pricing/pizza",
+        "https://www.costmydish.com/pricing/sandwiches",
+        "https://www.costmydish.com/pricing/scones",
+        "https://www.costmydish.com/pricing/smoothies",
+        "https://www.costmydish.com/pricing/sourdough-bread",
+        "https://www.costmydish.com/pricing/tacos"
+      ]
+    },
+    {
+      "keyword": "example costs",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 25,
+      "doc_frequency": 25,
+      "relevance_score": 271.88,
+      "cluster": "example",
+      "urls": [
+        "https://www.costmydish.com/pricing/apple-pie",
+        "https://www.costmydish.com/pricing/banana-bread",
+        "https://www.costmydish.com/pricing/biryani",
+        "https://www.costmydish.com/pricing/brownies",
+        "https://www.costmydish.com/pricing/burgers",
+        "https://www.costmydish.com/pricing/cake-pops",
+        "https://www.costmydish.com/pricing/cheesecake",
+        "https://www.costmydish.com/pricing/cinnamon-rolls",
+        "https://www.costmydish.com/pricing/cold-brew",
+        "https://www.costmydish.com/pricing/cookies",
+        "https://www.costmydish.com/pricing/croissants",
+        "https://www.costmydish.com/pricing/cupcakes",
+        "https://www.costmydish.com/pricing/donuts",
+        "https://www.costmydish.com/pricing/latte",
+        "https://www.costmydish.com/pricing/lemonade",
+        "https://www.costmydish.com/pricing/macarons",
+        "https://www.costmydish.com/pricing/meal-prep",
+        "https://www.costmydish.com/pricing/muffins",
+        "https://www.costmydish.com/pricing/pasta",
+        "https://www.costmydish.com/pricing/pizza",
+        "https://www.costmydish.com/pricing/sandwiches",
+        "https://www.costmydish.com/pricing/scones",
+        "https://www.costmydish.com/pricing/smoothies",
+        "https://www.costmydish.com/pricing/sourdough-bread",
+        "https://www.costmydish.com/pricing/tacos"
+      ]
+    },
+    {
+      "keyword": "recipe free",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 25,
+      "doc_frequency": 25,
+      "relevance_score": 271.88,
+      "cluster": "free",
+      "urls": [
+        "https://www.costmydish.com/pricing/apple-pie",
+        "https://www.costmydish.com/pricing/banana-bread",
+        "https://www.costmydish.com/pricing/biryani",
+        "https://www.costmydish.com/pricing/brownies",
+        "https://www.costmydish.com/pricing/burgers",
+        "https://www.costmydish.com/pricing/cake-pops",
+        "https://www.costmydish.com/pricing/cheesecake",
+        "https://www.costmydish.com/pricing/cinnamon-rolls",
+        "https://www.costmydish.com/pricing/cold-brew",
+        "https://www.costmydish.com/pricing/cookies",
+        "https://www.costmydish.com/pricing/croissants",
+        "https://www.costmydish.com/pricing/cupcakes",
+        "https://www.costmydish.com/pricing/donuts",
+        "https://www.costmydish.com/pricing/latte",
+        "https://www.costmydish.com/pricing/lemonade",
+        "https://www.costmydish.com/pricing/macarons",
+        "https://www.costmydish.com/pricing/meal-prep",
+        "https://www.costmydish.com/pricing/muffins",
+        "https://www.costmydish.com/pricing/pasta",
+        "https://www.costmydish.com/pricing/pizza",
+        "https://www.costmydish.com/pricing/sandwiches",
+        "https://www.costmydish.com/pricing/scones",
+        "https://www.costmydish.com/pricing/smoothies",
+        "https://www.costmydish.com/pricing/sourdough-bread",
+        "https://www.costmydish.com/pricing/tacos"
+      ]
+    },
+    {
+      "keyword": "30 food cost",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 22,
+      "doc_frequency": 22,
+      "relevance_score": 246.68,
+      "cluster": "cost",
+      "urls": [
+        "https://www.costmydish.com/pricing/apple-pie",
+        "https://www.costmydish.com/pricing/banana-bread",
+        "https://www.costmydish.com/pricing/biryani",
+        "https://www.costmydish.com/pricing/brownies",
+        "https://www.costmydish.com/pricing/burgers",
+        "https://www.costmydish.com/pricing/cake-pops",
+        "https://www.costmydish.com/pricing/cheesecake",
+        "https://www.costmydish.com/pricing/cinnamon-rolls",
+        "https://www.costmydish.com/pricing/cookies",
+        "https://www.costmydish.com/pricing/croissants",
+        "https://www.costmydish.com/pricing/cupcakes",
+        "https://www.costmydish.com/pricing/donuts",
+        "https://www.costmydish.com/pricing/macarons",
+        "https://www.costmydish.com/pricing/meal-prep",
+        "https://www.costmydish.com/pricing/muffins",
+        "https://www.costmydish.com/pricing/pasta",
+        "https://www.costmydish.com/pricing/pizza",
+        "https://www.costmydish.com/pricing/sandwiches",
+        "https://www.costmydish.com/pricing/scones",
+        "https://www.costmydish.com/pricing/smoothies",
+        "https://www.costmydish.com/pricing/sourdough-bread",
+        "https://www.costmydish.com/pricing/tacos"
+      ]
+    },
+    {
+      "keyword": "30 food",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 22,
+      "doc_frequency": 22,
+      "relevance_score": 214.5,
+      "cluster": "food",
+      "urls": [
+        "https://www.costmydish.com/pricing/apple-pie",
+        "https://www.costmydish.com/pricing/banana-bread",
+        "https://www.costmydish.com/pricing/biryani",
+        "https://www.costmydish.com/pricing/brownies",
+        "https://www.costmydish.com/pricing/burgers",
+        "https://www.costmydish.com/pricing/cake-pops",
+        "https://www.costmydish.com/pricing/cheesecake",
+        "https://www.costmydish.com/pricing/cinnamon-rolls",
+        "https://www.costmydish.com/pricing/cookies",
+        "https://www.costmydish.com/pricing/croissants",
+        "https://www.costmydish.com/pricing/cupcakes",
+        "https://www.costmydish.com/pricing/donuts",
+        "https://www.costmydish.com/pricing/macarons",
+        "https://www.costmydish.com/pricing/meal-prep",
+        "https://www.costmydish.com/pricing/muffins",
+        "https://www.costmydish.com/pricing/pasta",
+        "https://www.costmydish.com/pricing/pizza",
+        "https://www.costmydish.com/pricing/sandwiches",
+        "https://www.costmydish.com/pricing/scones",
+        "https://www.costmydish.com/pricing/smoothies",
+        "https://www.costmydish.com/pricing/sourdough-bread",
+        "https://www.costmydish.com/pricing/tacos"
+      ]
+    },
+    {
+      "keyword": "cost calculator",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 17,
+      "doc_frequency": 10,
+      "relevance_score": 140.0,
+      "cluster": "cost",
+      "urls": [
+        "https://www.costmydish.com/",
+        "https://www.costmydish.com/bakery-pricing-calculator",
+        "https://www.costmydish.com/contact",
+        "https://www.costmydish.com/food-cost-calculator",
+        "https://www.costmydish.com/how-to-calculate-food-cost",
+        "https://www.costmydish.com/how-to-price-cakes",
+        "https://www.costmydish.com/pricing/burgers",
+        "https://www.costmydish.com/pricing/cake-pops",
+        "https://www.costmydish.com/pricing/pizza",
+        "https://www.costmydish.com/recipe-cost-calculator"
+      ]
+    },
+    {
+      "keyword": "per cup",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 12,
+      "doc_frequency": 4,
+      "relevance_score": 56.0,
+      "cluster": "per",
+      "urls": [
+        "https://www.costmydish.com/pricing/cold-brew",
+        "https://www.costmydish.com/pricing/latte",
+        "https://www.costmydish.com/pricing/lemonade",
+        "https://www.costmydish.com/pricing/smoothies"
+      ]
+    },
+    {
+      "keyword": "per slice",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 11,
+      "doc_frequency": 5,
+      "relevance_score": 54.0,
+      "cluster": "per",
+      "urls": [
+        "https://www.costmydish.com/bakery-pricing-calculator",
+        "https://www.costmydish.com/cake-pricing-calculator",
+        "https://www.costmydish.com/pricing/apple-pie",
+        "https://www.costmydish.com/pricing/banana-bread",
+        "https://www.costmydish.com/pricing/cheesecake"
+      ]
+    },
+    {
+      "keyword": "cost per cup",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 8,
+      "doc_frequency": 4,
+      "relevance_score": 50.6,
+      "cluster": "cost",
+      "urls": [
+        "https://www.costmydish.com/pricing/cold-brew",
+        "https://www.costmydish.com/pricing/latte",
+        "https://www.costmydish.com/pricing/lemonade",
+        "https://www.costmydish.com/pricing/smoothies"
+      ]
+    },
+    {
+      "keyword": "food cost calculator",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 8,
+      "doc_frequency": 4,
+      "relevance_score": 43.7,
+      "cluster": "cost",
+      "urls": [
+        "https://www.costmydish.com/",
+        "https://www.costmydish.com/contact",
+        "https://www.costmydish.com/food-cost-calculator",
+        "https://www.costmydish.com/how-to-calculate-food-cost"
+      ]
+    },
+    {
+      "keyword": "recipe costing",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 10,
+      "doc_frequency": 4,
+      "relevance_score": 43.0,
+      "cluster": "recipe",
+      "urls": [
+        "https://www.costmydish.com/compare",
+        "https://www.costmydish.com/recipe-costing",
+        "https://www.costmydish.com/recipe-costing-template",
+        "https://www.costmydish.com/templates/recipe-costing-template.xlsx"
+      ]
+    },
+    {
+      "keyword": "pricing calculator",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 10,
+      "doc_frequency": 3,
+      "relevance_score": 42.0,
+      "cluster": "calculator",
+      "urls": [
+        "https://www.costmydish.com/bakery-pricing-calculator",
+        "https://www.costmydish.com/cake-pricing-calculator",
+        "https://www.costmydish.com/menu-pricing-calculator"
+      ]
+    },
+    {
+      "keyword": "cost per slice",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 7,
+      "doc_frequency": 4,
+      "relevance_score": 41.4,
+      "cluster": "cost",
+      "urls": [
+        "https://www.costmydish.com/bakery-pricing-calculator",
+        "https://www.costmydish.com/pricing/apple-pie",
+        "https://www.costmydish.com/pricing/banana-bread",
+        "https://www.costmydish.com/pricing/cheesecake"
+      ]
+    },
+    {
+      "keyword": "charge for cake",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 6,
+      "doc_frequency": 3,
+      "relevance_score": 28.17,
+      "cluster": "charge",
+      "urls": [
+        "https://www.costmydish.com/cake-pricing-calculator",
+        "https://www.costmydish.com/how-to-price-cakes",
+        "https://www.costmydish.com/pricing/cake-pops"
+      ]
+    },
+    {
+      "keyword": "cup free calculator",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 4,
+      "doc_frequency": 4,
+      "relevance_score": 27.6,
+      "cluster": "free",
+      "urls": [
+        "https://www.costmydish.com/pricing/cold-brew",
+        "https://www.costmydish.com/pricing/latte",
+        "https://www.costmydish.com/pricing/lemonade",
+        "https://www.costmydish.com/pricing/smoothies"
+      ]
+    },
+    {
+      "keyword": "per cup free",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 4,
+      "doc_frequency": 4,
+      "relevance_score": 27.6,
+      "cluster": "free",
+      "urls": [
+        "https://www.costmydish.com/pricing/cold-brew",
+        "https://www.costmydish.com/pricing/latte",
+        "https://www.costmydish.com/pricing/lemonade",
+        "https://www.costmydish.com/pricing/smoothies"
+      ]
+    },
+    {
+      "keyword": "per plate",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 7,
+      "doc_frequency": 3,
+      "relevance_score": 27.12,
+      "cluster": "per",
+      "urls": [
+        "https://www.costmydish.com/how-to-calculate-food-cost",
+        "https://www.costmydish.com/pricing/biryani",
+        "https://www.costmydish.com/pricing/pasta"
+      ]
+    },
+    {
+      "keyword": "cost per serving",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 6,
+      "doc_frequency": 3,
+      "relevance_score": 26.16,
+      "cluster": "cost",
+      "urls": [
+        "https://www.costmydish.com/food-cost-calculator",
+        "https://www.costmydish.com/how-to-calculate-food-cost",
+        "https://www.costmydish.com/recipe-cost-calculator"
+      ]
+    },
+    {
+      "keyword": "cost per plate",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 5,
+      "doc_frequency": 3,
+      "relevance_score": 25.16,
+      "cluster": "cost",
+      "urls": [
+        "https://www.costmydish.com/how-to-calculate-food-cost",
+        "https://www.costmydish.com/pricing/biryani",
+        "https://www.costmydish.com/pricing/pasta"
+      ]
+    },
+    {
+      "keyword": "free food cost",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 5,
+      "doc_frequency": 3,
+      "relevance_score": 25.16,
+      "cluster": "cost",
+      "urls": [
+        "https://www.costmydish.com/",
+        "https://www.costmydish.com/food-cost-calculator",
+        "https://www.costmydish.com/how-to-calculate-food-cost"
+      ]
+    },
+    {
+      "keyword": "free food",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 6,
+      "doc_frequency": 3,
+      "relevance_score": 24.5,
+      "cluster": "free",
+      "urls": [
+        "https://www.costmydish.com/",
+        "https://www.costmydish.com/food-cost-calculator",
+        "https://www.costmydish.com/how-to-calculate-food-cost"
+      ]
+    },
+    {
+      "keyword": "calculate food cost",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 6,
+      "doc_frequency": 3,
+      "relevance_score": 24.15,
+      "cluster": "cost",
+      "urls": [
+        "https://www.costmydish.com/",
+        "https://www.costmydish.com/food-cost-percentage",
+        "https://www.costmydish.com/how-to-calculate-food-cost"
+      ]
+    },
+    {
+      "keyword": "cup free",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 4,
+      "doc_frequency": 4,
+      "relevance_score": 24.0,
+      "cluster": "free",
+      "urls": [
+        "https://www.costmydish.com/pricing/cold-brew",
+        "https://www.costmydish.com/pricing/latte",
+        "https://www.costmydish.com/pricing/lemonade",
+        "https://www.costmydish.com/pricing/smoothies"
+      ]
+    },
+    {
+      "keyword": "recipe cost",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 7,
+      "doc_frequency": 3,
+      "relevance_score": 23.62,
+      "cluster": "cost",
+      "urls": [
+        "https://www.costmydish.com/",
+        "https://www.costmydish.com/recipe-cost-calculator",
+        "https://www.costmydish.com/recipe-costing-template"
+      ]
+    },
+    {
+      "keyword": "per serving",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 6,
+      "doc_frequency": 3,
+      "relevance_score": 22.75,
+      "cluster": "per",
+      "urls": [
+        "https://www.costmydish.com/food-cost-calculator",
+        "https://www.costmydish.com/how-to-calculate-food-cost",
+        "https://www.costmydish.com/recipe-cost-calculator"
+      ]
+    },
+    {
+      "keyword": "calculate food",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 6,
+      "doc_frequency": 3,
+      "relevance_score": 21.0,
+      "cluster": "food",
+      "urls": [
+        "https://www.costmydish.com/",
+        "https://www.costmydish.com/food-cost-percentage",
+        "https://www.costmydish.com/how-to-calculate-food-cost"
+      ]
+    },
+    {
+      "keyword": "recipe costing template",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 5,
+      "doc_frequency": 2,
+      "relevance_score": 18.97,
+      "cluster": "recipe",
+      "urls": [
+        "https://www.costmydish.com/recipe-costing-template",
+        "https://www.costmydish.com/templates/recipe-costing-template.xlsx"
+      ]
+    },
+    {
+      "keyword": "cost to make",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 4,
+      "doc_frequency": 2,
+      "relevance_score": 18.97,
+      "cluster": "cost",
+      "urls": [
+        "https://www.costmydish.com/pricing/burgers",
+        "https://www.costmydish.com/pricing/pizza"
+      ]
+    },
+    {
+      "keyword": "step by step",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 4,
+      "doc_frequency": 2,
+      "relevance_score": 18.97,
+      "cluster": "step",
+      "urls": [
+        "https://www.costmydish.com/how-to-calculate-food-cost",
+        "https://www.costmydish.com/recipe-costing"
+      ]
+    },
+    {
+      "keyword": "per slice free",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 3,
+      "doc_frequency": 3,
+      "relevance_score": 18.11,
+      "cluster": "free",
+      "urls": [
+        "https://www.costmydish.com/pricing/apple-pie",
+        "https://www.costmydish.com/pricing/banana-bread",
+        "https://www.costmydish.com/pricing/cheesecake"
+      ]
+    },
+    {
+      "keyword": "slice free calculator",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 3,
+      "doc_frequency": 3,
+      "relevance_score": 18.11,
+      "cluster": "free",
+      "urls": [
+        "https://www.costmydish.com/pricing/apple-pie",
+        "https://www.costmydish.com/pricing/banana-bread",
+        "https://www.costmydish.com/pricing/cheesecake"
+      ]
+    },
+    {
+      "keyword": "cake pricing",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 5,
+      "doc_frequency": 2,
+      "relevance_score": 18.0,
+      "cluster": "pricing",
+      "urls": [
+        "https://www.costmydish.com/cake-pricing-calculator",
+        "https://www.costmydish.com/how-to-price-cakes"
+      ]
+    },
+    {
+      "keyword": "free recipe",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 5,
+      "doc_frequency": 3,
+      "relevance_score": 17.5,
+      "cluster": "free",
+      "urls": [
+        "https://www.costmydish.com/recipe-cost-calculator",
+        "https://www.costmydish.com/recipe-costing",
+        "https://www.costmydish.com/recipe-costing-template"
+      ]
+    },
+    {
+      "keyword": "costing template",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 5,
+      "doc_frequency": 2,
+      "relevance_score": 16.5,
+      "cluster": "costing",
+      "urls": [
+        "https://www.costmydish.com/recipe-costing-template",
+        "https://www.costmydish.com/templates/recipe-costing-template.xlsx"
+      ]
+    },
+    {
+      "keyword": "per dozen",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 4,
+      "doc_frequency": 2,
+      "relevance_score": 16.5,
+      "cluster": "per",
+      "urls": [
+        "https://www.costmydish.com/pricing/cookies",
+        "https://www.costmydish.com/pricing/cupcakes"
+      ]
+    },
+    {
+      "keyword": "calculator free",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 3,
+      "doc_frequency": 3,
+      "relevance_score": 15.75,
+      "cluster": "free",
+      "urls": [
+        "https://www.costmydish.com/cake-pricing-calculator",
+        "https://www.costmydish.com/menu-pricing-calculator",
+        "https://www.costmydish.com/recipe-cost-calculator"
+      ]
+    },
+    {
+      "keyword": "slice free",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 3,
+      "doc_frequency": 3,
+      "relevance_score": 15.75,
+      "cluster": "free",
+      "urls": [
+        "https://www.costmydish.com/pricing/apple-pie",
+        "https://www.costmydish.com/pricing/banana-bread",
+        "https://www.costmydish.com/pricing/cheesecake"
+      ]
+    },
+    {
+      "keyword": "baked goods",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 4,
+      "doc_frequency": 2,
+      "relevance_score": 15.0,
+      "cluster": "goods",
+      "urls": [
+        "https://www.costmydish.com/bakery-pricing-calculator",
+        "https://www.costmydish.com/pricing"
+      ]
+    },
+    {
+      "keyword": "free recipe costing",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 4,
+      "doc_frequency": 2,
+      "relevance_score": 14.66,
+      "cluster": "free",
+      "urls": [
+        "https://www.costmydish.com/recipe-costing",
+        "https://www.costmydish.com/recipe-costing-template"
+      ]
+    },
+    {
+      "keyword": "cup in ingredients",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 4,
+      "doc_frequency": 4,
+      "relevance_score": 13.8,
+      "cluster": "ingredients",
+      "urls": [
+        "https://www.costmydish.com/pricing/cold-brew",
+        "https://www.costmydish.com/pricing/latte",
+        "https://www.costmydish.com/pricing/lemonade",
+        "https://www.costmydish.com/pricing/smoothies"
+      ]
+    },
+    {
+      "keyword": "selling price",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 4,
+      "doc_frequency": 3,
+      "relevance_score": 13.12,
+      "cluster": "price",
+      "urls": [
+        "https://www.costmydish.com/food-cost-percentage",
+        "https://www.costmydish.com/how-to-calculate-food-cost",
+        "https://www.costmydish.com/recipe-cost-calculator"
+      ]
+    },
+    {
+      "keyword": "worked example",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 4,
+      "doc_frequency": 3,
+      "relevance_score": 13.12,
+      "cluster": "example",
+      "urls": [
+        "https://www.costmydish.com/how-to-calculate-food-cost",
+        "https://www.costmydish.com/how-to-price-cakes",
+        "https://www.costmydish.com/recipe-costing"
+      ]
+    },
+    {
+      "keyword": "cake pricing calculator",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 4,
+      "doc_frequency": 1,
+      "relevance_score": 12.94,
+      "cluster": "calculator",
+      "urls": [
+        "https://www.costmydish.com/cake-pricing-calculator"
+      ]
+    },
+    {
+      "keyword": "food cost percentage",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 4,
+      "doc_frequency": 1,
+      "relevance_score": 12.94,
+      "cluster": "cost",
+      "urls": [
+        "https://www.costmydish.com/food-cost-percentage"
+      ]
+    },
+    {
+      "keyword": "recipe cost calculator",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 4,
+      "doc_frequency": 1,
+      "relevance_score": 12.94,
+      "cluster": "cost",
+      "urls": [
+        "https://www.costmydish.com/recipe-cost-calculator"
+      ]
+    },
+    {
+      "keyword": "apple pie",
+      "data_source": "unmeasured_discovery",
+      "source_type": "onsite_ngram",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "frequency": 4,
+      "doc_frequency": 1,
+      "relevance_score": 11.25,
+      "cluster": "pie",
+      "urls": [
+        "https://www.costmydish.com/pricing/apple-pie"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "question": "How Much Does It Cost to Make a Burger? + Cost Calculator?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://www.costmydish.com/pricing/burgers"
+      ]
+    },
+    {
+      "question": "How much does it cost to make a burger? Cost per burger and what to charge?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://www.costmydish.com/pricing/burgers"
+      ]
+    },
+    {
+      "question": "How Much Does It Cost to Make a Pizza? + Pizza Cost Calculator?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://www.costmydish.com/pricing/pizza"
+      ]
+    },
+    {
+      "question": "How much does it cost to make a pizza? Cost per pizza and what to charge?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://www.costmydish.com/pricing/pizza"
+      ]
+    },
+    {
+      "question": "How Much to Charge for Cake Pops + Free Cost Calculator?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://www.costmydish.com/pricing/cake-pops"
+      ]
+    },
+    {
+      "question": "How much to charge for cake pops: cost per pop and what to charge?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://www.costmydish.com/pricing/cake-pops"
+      ]
+    },
+    {
+      "question": "How Much to Charge for Cupcakes (Per Dozen) + Free Calculator?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://www.costmydish.com/pricing/cupcakes"
+      ]
+    },
+    {
+      "question": "How much to charge for cupcakes: price per cupcake and per dozen?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://www.costmydish.com/pricing/cupcakes"
+      ]
+    },
+    {
+      "question": "How Much to Sell Cookies For (Per Dozen) + Free Calculator?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://www.costmydish.com/pricing/cookies"
+      ]
+    },
+    {
+      "question": "How much to sell cookies for: price per cookie and per dozen?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://www.costmydish.com/pricing/cookies"
+      ]
+    },
+    {
+      "question": "How to calculate food cost (step by step, with examples)?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://www.costmydish.com/how-to-calculate-food-cost"
+      ]
+    },
+    {
+      "question": "How to Calculate Food Cost: Step-by-Step Formula + Free Calculator?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://www.costmydish.com/how-to-calculate-food-cost"
+      ]
+    },
+    {
+      "question": "How to price a latte: cost per cup and what to charge?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://www.costmydish.com/pricing/latte"
+      ]
+    },
+    {
+      "question": "How to Price Apple Pie: Cost Per Slice + Free Calculator?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://www.costmydish.com/pricing/apple-pie"
+      ]
+    },
+    {
+      "question": "How to price apple pie: cost per slice and what to charge?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://www.costmydish.com/pricing/apple-pie"
+      ]
+    },
+    {
+      "question": "How to price baked goods \u2014 free bakery pricing calculator?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://www.costmydish.com/bakery-pricing-calculator"
+      ]
+    },
+    {
+      "question": "How to Price Baked Goods: Free Bakery Pricing Calculator?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://www.costmydish.com/bakery-pricing-calculator"
+      ]
+    },
+    {
+      "question": "How to Price Banana Bread: Cost Per Slice + Free Calculator?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://www.costmydish.com/pricing/banana-bread"
+      ]
+    },
+    {
+      "question": "How to price banana bread: cost per slice and what to charge?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://www.costmydish.com/pricing/banana-bread"
+      ]
+    },
+    {
+      "question": "How to Price Biryani: Cost Per Plate + Free Calculator?",
+      "data_source": "unmeasured_discovery",
+      "source_type": "inferred_question",
+      "related_urls": [
+        "https://www.costmydish.com/pricing/biryani"
+      ]
+    }
+  ],
+  "cannibalization_candidates": [
+    {
+      "phrase": "cost per",
+      "page_count": 24,
+      "urls": [
+        "https://www.costmydish.com/food-cost-calculator",
+        "https://www.costmydish.com/pricing/apple-pie",
+        "https://www.costmydish.com/pricing/banana-bread",
+        "https://www.costmydish.com/pricing/biryani",
+        "https://www.costmydish.com/pricing/brownies",
+        "https://www.costmydish.com/pricing/burgers",
+        "https://www.costmydish.com/pricing/cake-pops",
+        "https://www.costmydish.com/pricing/cheesecake",
+        "https://www.costmydish.com/pricing/cinnamon-rolls",
+        "https://www.costmydish.com/pricing/cold-brew",
+        "https://www.costmydish.com/pricing/croissants",
+        "https://www.costmydish.com/pricing/donuts",
+        "https://www.costmydish.com/pricing/latte",
+        "https://www.costmydish.com/pricing/lemonade",
+        "https://www.costmydish.com/pricing/meal-prep",
+        "https://www.costmydish.com/pricing/muffins",
+        "https://www.costmydish.com/pricing/pasta",
+        "https://www.costmydish.com/pricing/pizza",
+        "https://www.costmydish.com/pricing/sandwiches",
+        "https://www.costmydish.com/pricing/scones",
+        "https://www.costmydish.com/pricing/smoothies",
+        "https://www.costmydish.com/pricing/sourdough-bread",
+        "https://www.costmydish.com/pricing/tacos",
+        "https://www.costmydish.com/recipe-cost-calculator"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "free calculator",
+      "page_count": 24,
+      "urls": [
+        "https://www.costmydish.com/how-to-calculate-food-cost",
+        "https://www.costmydish.com/how-to-price-cakes",
+        "https://www.costmydish.com/pricing/apple-pie",
+        "https://www.costmydish.com/pricing/banana-bread",
+        "https://www.costmydish.com/pricing/biryani",
+        "https://www.costmydish.com/pricing/brownies",
+        "https://www.costmydish.com/pricing/cheesecake",
+        "https://www.costmydish.com/pricing/cinnamon-rolls",
+        "https://www.costmydish.com/pricing/cold-brew",
+        "https://www.costmydish.com/pricing/cookies",
+        "https://www.costmydish.com/pricing/croissants",
+        "https://www.costmydish.com/pricing/cupcakes",
+        "https://www.costmydish.com/pricing/donuts",
+        "https://www.costmydish.com/pricing/latte",
+        "https://www.costmydish.com/pricing/lemonade",
+        "https://www.costmydish.com/pricing/macarons",
+        "https://www.costmydish.com/pricing/meal-prep",
+        "https://www.costmydish.com/pricing/muffins",
+        "https://www.costmydish.com/pricing/pasta",
+        "https://www.costmydish.com/pricing/sandwiches",
+        "https://www.costmydish.com/pricing/scones",
+        "https://www.costmydish.com/pricing/smoothies",
+        "https://www.costmydish.com/pricing/sourdough-bread",
+        "https://www.costmydish.com/pricing/tacos"
+      ],
+      "matched_in": [
+        "title"
+      ]
+    },
+    {
+      "phrase": "cost calculator",
+      "page_count": 7,
+      "urls": [
+        "https://www.costmydish.com/",
+        "https://www.costmydish.com/contact",
+        "https://www.costmydish.com/food-cost-calculator",
+        "https://www.costmydish.com/pricing/burgers",
+        "https://www.costmydish.com/pricing/cake-pops",
+        "https://www.costmydish.com/pricing/pizza",
+        "https://www.costmydish.com/recipe-cost-calculator"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "food cost",
+      "page_count": 7,
+      "urls": [
+        "https://www.costmydish.com/",
+        "https://www.costmydish.com/compare",
+        "https://www.costmydish.com/contact",
+        "https://www.costmydish.com/food-cost-calculator",
+        "https://www.costmydish.com/food-cost-percentage",
+        "https://www.costmydish.com/how-to-calculate-food-cost",
+        "https://www.costmydish.com/recipe-costing-template"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "cost per cup",
+      "page_count": 4,
+      "urls": [
+        "https://www.costmydish.com/pricing/cold-brew",
+        "https://www.costmydish.com/pricing/latte",
+        "https://www.costmydish.com/pricing/lemonade",
+        "https://www.costmydish.com/pricing/smoothies"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "cup free",
+      "page_count": 4,
+      "urls": [
+        "https://www.costmydish.com/pricing/cold-brew",
+        "https://www.costmydish.com/pricing/latte",
+        "https://www.costmydish.com/pricing/lemonade",
+        "https://www.costmydish.com/pricing/smoothies"
+      ],
+      "matched_in": [
+        "title"
+      ]
+    },
+    {
+      "phrase": "cup free calculator",
+      "page_count": 4,
+      "urls": [
+        "https://www.costmydish.com/pricing/cold-brew",
+        "https://www.costmydish.com/pricing/latte",
+        "https://www.costmydish.com/pricing/lemonade",
+        "https://www.costmydish.com/pricing/smoothies"
+      ],
+      "matched_in": [
+        "title"
+      ]
+    },
+    {
+      "phrase": "per cup",
+      "page_count": 4,
+      "urls": [
+        "https://www.costmydish.com/pricing/cold-brew",
+        "https://www.costmydish.com/pricing/latte",
+        "https://www.costmydish.com/pricing/lemonade",
+        "https://www.costmydish.com/pricing/smoothies"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "per cup free",
+      "page_count": 4,
+      "urls": [
+        "https://www.costmydish.com/pricing/cold-brew",
+        "https://www.costmydish.com/pricing/latte",
+        "https://www.costmydish.com/pricing/lemonade",
+        "https://www.costmydish.com/pricing/smoothies"
+      ],
+      "matched_in": [
+        "title"
+      ]
+    },
+    {
+      "phrase": "calculator free",
+      "page_count": 3,
+      "urls": [
+        "https://www.costmydish.com/cake-pricing-calculator",
+        "https://www.costmydish.com/menu-pricing-calculator",
+        "https://www.costmydish.com/recipe-cost-calculator"
+      ],
+      "matched_in": [
+        "title"
+      ]
+    },
+    {
+      "phrase": "cost per slice",
+      "page_count": 3,
+      "urls": [
+        "https://www.costmydish.com/pricing/apple-pie",
+        "https://www.costmydish.com/pricing/banana-bread",
+        "https://www.costmydish.com/pricing/cheesecake"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "food cost calculator",
+      "page_count": 3,
+      "urls": [
+        "https://www.costmydish.com/",
+        "https://www.costmydish.com/contact",
+        "https://www.costmydish.com/food-cost-calculator"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "much to charge",
+      "page_count": 3,
+      "urls": [
+        "https://www.costmydish.com/cake-pricing-calculator",
+        "https://www.costmydish.com/pricing/cake-pops",
+        "https://www.costmydish.com/pricing/cupcakes"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "per slice",
+      "page_count": 3,
+      "urls": [
+        "https://www.costmydish.com/pricing/apple-pie",
+        "https://www.costmydish.com/pricing/banana-bread",
+        "https://www.costmydish.com/pricing/cheesecake"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "per slice free",
+      "page_count": 3,
+      "urls": [
+        "https://www.costmydish.com/pricing/apple-pie",
+        "https://www.costmydish.com/pricing/banana-bread",
+        "https://www.costmydish.com/pricing/cheesecake"
+      ],
+      "matched_in": [
+        "title"
+      ]
+    },
+    {
+      "phrase": "pricing calculator",
+      "page_count": 3,
+      "urls": [
+        "https://www.costmydish.com/bakery-pricing-calculator",
+        "https://www.costmydish.com/cake-pricing-calculator",
+        "https://www.costmydish.com/menu-pricing-calculator"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "slice free",
+      "page_count": 3,
+      "urls": [
+        "https://www.costmydish.com/pricing/apple-pie",
+        "https://www.costmydish.com/pricing/banana-bread",
+        "https://www.costmydish.com/pricing/cheesecake"
+      ],
+      "matched_in": [
+        "title"
+      ]
+    },
+    {
+      "phrase": "slice free calculator",
+      "page_count": 3,
+      "urls": [
+        "https://www.costmydish.com/pricing/apple-pie",
+        "https://www.costmydish.com/pricing/banana-bread",
+        "https://www.costmydish.com/pricing/cheesecake"
+      ],
+      "matched_in": [
+        "title"
+      ]
+    },
+    {
+      "phrase": "baked goods",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/bakery-pricing-calculator",
+        "https://www.costmydish.com/pricing"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "cake pricing",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/cake-pricing-calculator",
+        "https://www.costmydish.com/how-to-price-cakes"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "calculator cost",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/food-cost-calculator",
+        "https://www.costmydish.com/recipe-cost-calculator"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "calculator cost per",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/food-cost-calculator",
+        "https://www.costmydish.com/recipe-cost-calculator"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "charge for cake",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/cake-pricing-calculator",
+        "https://www.costmydish.com/pricing/cake-pops"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "cost calculator cost",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/food-cost-calculator",
+        "https://www.costmydish.com/recipe-cost-calculator"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "cost per plate",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/pricing/biryani",
+        "https://www.costmydish.com/pricing/pasta"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "cost per serving",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/food-cost-calculator",
+        "https://www.costmydish.com/recipe-cost-calculator"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "cost to make",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/pricing/burgers",
+        "https://www.costmydish.com/pricing/pizza"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "dozen free",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/pricing/cookies",
+        "https://www.costmydish.com/pricing/cupcakes"
+      ],
+      "matched_in": [
+        "title"
+      ]
+    },
+    {
+      "phrase": "dozen free calculator",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/pricing/cookies",
+        "https://www.costmydish.com/pricing/cupcakes"
+      ],
+      "matched_in": [
+        "title"
+      ]
+    },
+    {
+      "phrase": "formula free",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/how-to-calculate-food-cost",
+        "https://www.costmydish.com/how-to-price-cakes"
+      ],
+      "matched_in": [
+        "title"
+      ]
+    },
+    {
+      "phrase": "formula free calculator",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/how-to-calculate-food-cost",
+        "https://www.costmydish.com/how-to-price-cakes"
+      ],
+      "matched_in": [
+        "title"
+      ]
+    },
+    {
+      "phrase": "free cost",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/pricing/cake-pops",
+        "https://www.costmydish.com/recipe-cost-calculator"
+      ],
+      "matched_in": [
+        "title"
+      ]
+    },
+    {
+      "phrase": "free food",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/",
+        "https://www.costmydish.com/food-cost-calculator"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "free food cost",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/",
+        "https://www.costmydish.com/food-cost-calculator"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "per dozen",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/pricing/cookies",
+        "https://www.costmydish.com/pricing/cupcakes"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "per dozen free",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/pricing/cookies",
+        "https://www.costmydish.com/pricing/cupcakes"
+      ],
+      "matched_in": [
+        "title"
+      ]
+    },
+    {
+      "phrase": "per plate",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/pricing/biryani",
+        "https://www.costmydish.com/pricing/pasta"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "per plate free",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/pricing/biryani",
+        "https://www.costmydish.com/pricing/pasta"
+      ],
+      "matched_in": [
+        "title"
+      ]
+    },
+    {
+      "phrase": "per serving",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/food-cost-calculator",
+        "https://www.costmydish.com/recipe-cost-calculator"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "plate free",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/pricing/biryani",
+        "https://www.costmydish.com/pricing/pasta"
+      ],
+      "matched_in": [
+        "title"
+      ]
+    },
+    {
+      "phrase": "plate free calculator",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/pricing/biryani",
+        "https://www.costmydish.com/pricing/pasta"
+      ],
+      "matched_in": [
+        "title"
+      ]
+    },
+    {
+      "phrase": "policy costmydish",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/privacy",
+        "https://www.costmydish.com/refund-policy"
+      ],
+      "matched_in": [
+        "title"
+      ]
+    },
+    {
+      "phrase": "price per",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/pricing/cookies",
+        "https://www.costmydish.com/pricing/cupcakes"
+      ],
+      "matched_in": [
+        "h1"
+      ]
+    },
+    {
+      "phrase": "pricing calculator free",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/cake-pricing-calculator",
+        "https://www.costmydish.com/menu-pricing-calculator"
+      ],
+      "matched_in": [
+        "title"
+      ]
+    },
+    {
+      "phrase": "recipe costing",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/recipe-costing",
+        "https://www.costmydish.com/recipe-costing-template"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    },
+    {
+      "phrase": "step by step",
+      "page_count": 2,
+      "urls": [
+        "https://www.costmydish.com/how-to-calculate-food-cost",
+        "https://www.costmydish.com/recipe-costing"
+      ],
+      "matched_in": [
+        "h1",
+        "title"
+      ]
+    }
+  ]
+}

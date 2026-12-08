@@ -1,0 +1,14 @@
+{"sxo":{"sxo_gap_score":58,"mismatch":{"severity":"HIGH","primary":"/pricing/* pages are seller-framed ('how to price X') but searchers ask 'how much does X cost / cost to make X'. Sourdough: 2817 impr, 0 clicks, pos ~7. Question-style queries 8238 impr, 27 clicks.","critical_query":"how much does sourdough bread cost"},
+"queries":[
+{"q":"how much does sourdough bread cost","serp_type":"informational price-range + retail listings","features_inferred":["AI Overview","featured snippet","PAA"],"match":"no"},
+{"q":"how to calculate food cost","serp_type":"how-to guides from POS vendors","features_inferred":["AI Overview","featured snippet","PAA","video"],"match":"type yes, authority/position no (pos 11-34)"},
+{"q":"food cost calculator","serp_type":"vendor tool pages, templates, app listings","features_inferred":["PAA","app listings"],"match":"yes (pos 7-10, CTR 2.2%)"},
+{"q":"recipe cost calculator","serp_type":"tools, App Store, templates","features_inferred":["app listings","PAA"],"match":"yes (pos ~6, CTR 1.4%)"},
+{"q":"cake pricing calculator","serp_type":"calculators, Etsy sheets, how-to","features_inferred":["PAA"],"match":"mostly (pos 7.6, CTR 1.3%)"},
+{"q":"food cost formula","serp_type":"informational explainers","features_inferred":["AI Overview","featured snippet","PAA"],"match":"no dedicated page (pos 11.5)"}],
+"question_signals":{"label":"Question-mining fallback (live Google PAA box hidden in WebSearch)","questions":["Is it cheaper to make sourdough at home?","How much does a loaf of sourdough cost at a bakery?","What is a good food cost percentage?","How do I calculate recipe cost per serving?","How much should I charge for a cake per slice?"]},
+"dimension_scores":{"page_type":7,"content_depth":11,"ux":9,"schema":12,"media":6,"authority":5,"freshness":8},
+"personas":[{"name":"home baker","score":61},{"name":"cafe owner","score":61},{"name":"restaurant chef","score":51}],
+"conversion_path":{"store_links_tagged":true,"cta_position_pricing":"bottom","web_signup":"none found","gaps":["no post-calculation save/install prompt","no desktop-to-phone path","no on-site conversion data"]},
+"fixes":["Buyer-framed titles with price range","range table above calculator","dedicated food cost formula page","inline install CTA after result","pilot on 3 pages then roll out"],
+"limitations":["live SERP not observable","3 pages fetched statically","no analytics"]}}

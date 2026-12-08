@@ -1,0 +1,25 @@
+# CostMyDish – Free Food Cost Calculator App for Chefs, Bakers & Restaurants
+
+> Free food costing calculator for restaurants, bakeries, caterers and food trucks in the US, UK, Canada, Australia & India. Calculate food cost %, recipe cost, and profit on iOS and Android.
+
+## Pages
+
+- [CostMyDish](https://www.costmydish.com/)
+- [Free calculator](https://www.costmydish.com/food-cost-calculator)
+- [Support](https://www.costmydish.com/contact)
+- [Compare](https://www.costmydish.com/compare)
+- [Recipe cost calculator](https://www.costmydish.com/recipe-cost-calculator)
+- [Bakery pricing calculator](https://www.costmydish.com/bakery-pricing-calculator)
+- [Menu pricing calculator](https://www.costmydish.com/menu-pricing-calculator)
+- [Cake pricing calculator](https://www.costmydish.com/cake-pricing-calculator)
+- [Food cost formula & percentage](https://www.costmydish.com/food-cost-percentage)
+- [How to calculate food cost](https://www.costmydish.com/how-to-calculate-food-cost)
+- [Recipe costing guide](https://www.costmydish.com/recipe-costing)
+- [Recipe costing template](https://www.costmydish.com/recipe-costing-template)
+- [How to price cakes](https://www.costmydish.com/how-to-price-cakes)
+- [Pricing guides (cupcakes, pizza, lattes…)](https://www.costmydish.com/pricing)
+- [Terms & Conditions](https://www.costmydish.com/terms)
+- [Privacy Policy](https://www.costmydish.com/privacy)
+- [Refund Policy](https://www.costmydish.com/refund-policy)
+
+

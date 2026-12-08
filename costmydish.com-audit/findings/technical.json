@@ -1,0 +1,143 @@
+{
+ "site": "https://www.costmydish.com",
+ "technical_score": 78,
+ "categories": {
+  "crawlability": "pass",
+  "indexability": "pass with warnings",
+  "security": "warn",
+  "url_structure": "pass",
+  "mobile": "pass",
+  "cwv": "not measured",
+  "structured_data": "pass",
+  "js_rendering": "pass",
+  "indexnow": "not checked"
+ },
+ "findings": [
+  {
+   "id": "T1",
+   "severity": "High",
+   "category": "Internal linking",
+   "finding": "Pricing pages are a thin, uneven link graph: 5 /pricing/* pages (apple-pie, cake-pops, croissants, donuts, scones) have exactly 1 inlink (the hub); cold-brew/latte/lemonade/smoothies have 4; the rest 7-14. Related-links modules link only within small clusters. Pricing pages with GSC impressions but low CTR (apple-pie 5,111 impr, donuts 2,402) are the weakest linked.",
+   "evidence_source": "crawl-summary.json least_linked_pages; GSC",
+   "fix": "Add a 'related' module of 6-8 cross-cluster links to every pricing page; link pricing pages from relevant guides/calculators (cake-pricing-calculator -> cupcakes, cake-pops, cheesecake, etc.).",
+   "effort": "S"
+  },
+  {
+   "id": "T2",
+   "severity": "High",
+   "category": "Internal linking",
+   "finding": "Guides and calculators do not link to /pricing/* pages. /how-to-price-cakes has no links to any pricing page (only sitewide nav/footer). Pricing pages do link to calculators (food-cost-calculator x3, recipe-cost-calculator, cake/bakery/menu calculators, guides), so the flow is one-directional.",
+   "evidence_source": "curl of /how-to-price-cakes and /pricing/apple-pie",
+   "fix": "Add contextual in-body links from guides/calculators to the matching pricing pages with descriptive anchors.",
+   "effort": "S"
+  },
+  {
+   "id": "T3",
+   "severity": "High",
+   "category": "Templating / thin-duplicate",
+   "finding": "~30 /pricing/* pages share an identical template: same schema stack (Article, FAQPage, MobileApplication, Organization, BreadcrumbList), 1,270-1,700 words, near-identical meta desc length (147-157) and outlink count (21/24/26 by cluster). Titles/descriptions are unique (0 duplicates), so no hard duplicate, but GSC shows 4,000-6,700 impressions at pos 5-7 with 0.2-1.0% CTR, which suggests snippets and answers are not winning clicks. Note the 'how much does X cost' queries (e.g. sourdough 2,817 impr, 0 clicks).",
+   "evidence_source": "crawl-summary.json; gsc-summary.md",
+   "fix": "Audit for templated filler vs unique data (regional prices, ingredient-level costs). Put the direct price answer in title/meta/first paragraph. Consider noindex or merging low-value ones (pasta, donuts) if unique value cannot be added.",
+   "effort": "M"
+  },
+  {
+   "id": "T4",
+   "severity": "Medium",
+   "category": "Broken links",
+   "finding": "/cdn-cgi/l/email-protection returns 404 and is linked from /contact, /privacy, /refund-policy, /terms. This is Cloudflare email obfuscation href that is not rewritten for the crawler; likely harmless to users with JS, but it counts as a broken internal link in audits.",
+   "evidence_source": "crawl-summary.json broken_internal_links",
+   "fix": "Disable Cloudflare Email Address Obfuscation or use a plain mailto: link / contact form.",
+   "effort": "S"
+  },
+  {
+   "id": "T5",
+   "severity": "Medium",
+   "category": "Hreflang",
+   "finding": "Homepage and pricing pages declare 6 hreflang tags (en-US, en-GB, en-CA, en-AU, en-IN, x-default), all pointing to the SAME URL. This is a self-referencing no-op: there are no regional variants. It adds no value and can be misread as misconfiguration. Not found on sitemap. Defer detailed validation to seo-hreflang.",
+   "evidence_source": "homepage.html; curl /pricing/apple-pie",
+   "fix": "Remove the hreflang block unless real regional pages exist (single lang='en').",
+   "effort": "S"
+  },
+  {
+   "id": "T6",
+   "severity": "Medium",
+   "category": "Metadata",
+   "finding": "Homepage title 74 chars (limit ~60) and description 189 chars (~160) will truncate. Many other meta descriptions also exceed 160 (e.g. food-cost-percentage 213, menu-pricing-calculator 195, recipe-cost-calculator 192, recipe-costing-template 195, 183-185 on others). Titles: recipe-costing-template 68, how-to-calculate-food-cost 66, recipe-costing 66, pricing 66, food-cost-calculator 65. Legal pages have short titles/descriptions (privacy 27/70).",
+   "evidence_source": "page_checks.py; crawl-summary.json",
+   "fix": "Tighten homepage title to <=60 and descriptions to <=155 with the primary keyword up front.",
+   "effort": "S"
+  },
+  {
+   "id": "T7",
+   "severity": "Medium",
+   "category": "Security headers",
+   "finding": "HSTS present (max-age 63072000) but no includeSubDomains/preload. CSP, X-Content-Type-Options, X-Frame-Options/frame-ancestors, Referrer-Policy absent. TLS 1.3, cert valid (86 days, Google Trust Services, covers apex+wildcard).",
+   "evidence_source": "transport_check.py",
+   "fix": "Add the security headers via next.config headers() or the Vercel/Cloudflare layer; add includeSubDomains after verifying subdomains.",
+   "effort": "S"
+  },
+  {
+   "id": "T8",
+   "severity": "Low",
+   "category": "Redirects",
+   "finding": "http://costmydish.com -> https://costmydish.com -> https://www.costmydish.com is 2 hops (308 then 308); http://www and https://apex are 1 hop to final. Only the apex http variant is a 2-hop chain; all are permanent 308 and resolve to 200. Both Cloudflare and Vercel in the path (cf-cache-status DYNAMIC, x-vercel-cache HIT). GSC shows apex / still had 829 clicks, 15,888 impr (pos 8.8) historically, so equity is consolidating.",
+   "evidence_source": "curl -IL",
+   "fix": "Optional: redirect http apex straight to https www in one hop. Keep 308s; monitor GSC for apex consolidation.",
+   "effort": "S"
+  },
+  {
+   "id": "T9",
+   "severity": "Low",
+   "category": "Caching",
+   "finding": "Pages return cache-control: public, max-age=0, must-revalidate (Vercel default, x-vercel-cache HIT), OK but no browser caching of HTML; Cloudflare reports DYNAMIC (HTML not cached at edge).",
+   "evidence_source": "curl -I",
+   "fix": "Consider s-maxage/ISR on static pricing pages and a Cloudflare cache rule.",
+   "effort": "S"
+  },
+  {
+   "id": "T10",
+   "severity": "Low",
+   "category": "Thin/utility pages",
+   "finding": "/compare (279 words), /login (8), /refund-policy (269) under 300 words. /login and account paths: robots disallows /dashboard, /confirm etc., but /login itself is indexable and in nav with 42 inlinks. /compare is a commercial page that deserves more content.",
+   "evidence_source": "crawl-summary.json",
+   "fix": "noindex /login (do not block in robots if using noindex). Expand /compare with real comparison content.",
+   "effort": "S"
+  },
+  {
+   "id": "T11",
+   "severity": "Low",
+   "category": "Canonical / URLs",
+   "finding": "Canonicals are self-referencing and absolute; homepage canonical/hreflang lack trailing slash (https://www.costmydish.com) while final URL is /, which is equivalent. Template .xlsx (/templates/recipe-costing-template.xlsx) is crawlable with 1 inlink and is in neither robots nor sitemap issues. Sitemap: 42 URLs, all 200, all lastmod identical (2026-11-05T04:57:56Z), so lastmod is not informative; no orphans (orphans_verified true).",
+   "evidence_source": "crawl-summary.json; sitemap.xml",
+   "fix": "Emit real per-page lastmod. Remove Host: directive from robots.txt (non-standard, ignored by Google).",
+   "effort": "S"
+  },
+  {
+   "id": "T12",
+   "severity": "Low",
+   "category": "Robots/sitemap",
+   "finding": "robots.txt valid: Allow /, disallows account paths, declares sitemap (200, valid urlset). No AI crawler rules. Also 'Disallow: /get' \u2013 verify it is not a deep link/app-store redirect path that is linked from pages.",
+   "evidence_source": "robots.txt; sitemap-discovery.json",
+   "fix": "Add explicit AI-crawler policy if desired; confirm /get purpose.",
+   "effort": "S"
+  },
+  {
+   "id": "T13",
+   "severity": "Info",
+   "category": "JS rendering",
+   "finding": "Next.js (Turbopack) with server-rendered HTML: homepage 112KB, 1,170 words and 4 JSON-LD blocks in raw HTML, 1 H1, no heading skips. No CSR dependency for content. Calculator interactivity is client-side (ok). Schema is valid JSON (0 invalid); FAQPage rich results are restricted for most sites since 2023, so low value. Mobile: viewport present, images have alt and dimensions.",
+   "evidence_source": "page_checks.py; homepage.html",
+   "fix": "None needed.",
+   "effort": "-"
+  },
+  {
+   "id": "T14",
+   "severity": "Info",
+   "category": "CWV",
+   "finding": "Lab data unavailable: PSI returned HTTP 429 (quota). No CrUX field data collected; CWV not assessed beyond source (3 images, all sized, first image not lazy, DOM 393 nodes, small).",
+   "evidence_source": "lh_agentic.json",
+   "fix": "Re-run PSI with API key.",
+   "effort": "S"
+  }
+ ]
+}

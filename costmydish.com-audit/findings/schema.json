@@ -1,0 +1,11 @@
+{"pages_sampled":8,"detected":{"Organization":"all","WebSite":"all","MobileApplication":"all","BreadcrumbList":"7/8 (not home)","FAQPage":"7/8 (not /pricing)","WebApplication":2,"Article":4,"CollectionPage":1},
+"validation":"all blocks valid JSON, no required-property errors",
+"issues":[
+{"severity":"medium","issue":"Organization duplicated 3x per page without @id"},
+{"severity":"medium","issue":"Organization.sameAs empty array"},
+{"severity":"medium","issue":"logo is string, not ImageObject"},
+{"severity":"low","issue":"MobileApplication emitted site-wide on every page; WebApplication names are page titles"},
+{"severity":"info","issue":"FAQPage on 7 pages: no Google SERP benefit since 2026-05-07"},
+{"severity":"info","issue":"dateModified == datePublished; generic og-image on all Articles; author is Organization"}],
+"unconfirmed_facts":["sameAs social profiles","foundingDate","aggregateRating/store ratings","Person authors","app screenshots/version","address/contactPoint"],
+"fixes":["fixes/01-organization-schema.jsonld","fixes/02-software-schema.jsonld"]}
