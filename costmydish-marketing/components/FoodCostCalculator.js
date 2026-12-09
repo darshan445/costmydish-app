@@ -202,7 +202,8 @@ function CakePricingPanel({ currency, code, totalCost, makes, word }) {
   );
 }
 
-const BLANK_START = { dishName: '', makes: '', unitWord: 'piece', rows: [[]] };
+// Dashboard: a new dish starts with no ingredient cards; the user adds or suggests them
+const BLANK_START = { dishName: '', makes: '', unitWord: 'piece', rows: [] };
 
 /** True when every visible field is valid and at least one ingredient is complete. */
 function dishIsSaveable({ rows, lines, makes, target, sellingPrice }) {
@@ -303,7 +304,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
   const clearAll = () => {
     setDishName('');
     setSellingPrice('');
-    setEditedRows([makeRow()]);
+    setEditedRows(blank ? [] : [makeRow()]);
   };
 
   // AI ingredient suggestions (dashboard only): same Edge Function and stored-list rule as the app
@@ -436,6 +437,12 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
               setSuggestion(null);
             }}
           />
+        ) : null}
+
+        {rows.length === 0 ? (
+          <p className="mt-3 text-sm text-text-secondary">
+            {suggest ? 'No ingredients yet. Suggest a list from the dish name, or add one by one.' : 'No ingredients yet. Add one to start.'}
+          </p>
         ) : null}
 
         <div className="mt-3 space-y-3">
