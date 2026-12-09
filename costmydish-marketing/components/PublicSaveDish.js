@@ -3,8 +3,9 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
-import { hasSavedSession } from '@/components/HeaderAccountLink';
+import { useState, useSyncExternalStore } from 'react';
+import { AUTH_CHANGE_EVENT, hasSavedSession } from '@/components/HeaderAccountLink';
+import { pageKey } from '@/lib/analytics';
 import { saveDishDraft } from '@/lib/dish-draft';
 import { appStoreLink, playStoreLink } from '@/lib/site';
 
@@ -15,7 +16,7 @@ const storeClass =
 function StoreButtons({ campaign }) {
   return (
     <div className="mt-4 border-t border-primary/15 pt-4">
-      <p className="text-xs font-bold text-text">Keep this dish on your phone: CostMyDish is free on iPhone and Android</p>
+      <p className="text-xs font-bold text-text">Prefer your phone? CostMyDish is free on iPhone and Android</p>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <a href={appStoreLink(campaign)} target="_blank" rel="noopener noreferrer" className={storeClass}>
           <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 fill-current">
@@ -42,8 +43,6 @@ function StoreButtons({ campaign }) {
 
 const buttonClass =
   'block w-full rounded-full bg-primary px-5 py-3 text-center text-sm font-bold text-white shadow-md transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50';
-const secondaryClass =
-  'block w-full rounded-full border border-border bg-surface px-5 py-3 text-center text-sm font-bold text-text transition hover:border-primary/30';
 
 const AFTER_AUTH_PATH = '/dashboard/calculate';
 
@@ -57,25 +56,29 @@ const SaveDishPanel = dynamic(() => import('@/components/SaveDishPanel').then((m
   ),
 });
 
+function subscribeAuth(onChange) {
+  window.addEventListener('storage', onChange);
+  window.addEventListener(AUTH_CHANGE_EVENT, onChange);
+  return () => {
+    window.removeEventListener('storage', onChange);
+    window.removeEventListener(AUTH_CHANGE_EVENT, onChange);
+  };
+}
+
 /**
- * Save button for the public calculators. Signed in: saves to the account right here.
- * Signed out: keeps the dish in this browser and asks them to create an account or sign in;
- * /dashboard/calculate then opens the dish and saves it.
+ * Save panel under every public calculator result. Signed in: saves to the account right here.
+ * Signed out: "Save this recipe and track price changes" keeps the dish in this browser and sends
+ * them to sign-up; /dashboard/calculate then opens the dish and saves it.
  */
 export function PublicSaveDish({ canSave, dish, currencyCode }) {
   const pathname = usePathname();
+  const signedIn = useSyncExternalStore(subscribeAuth, hasSavedSession, () => false);
   const [mode, setMode] = useState('idle');
-  const [promptName, setPromptName] = useState('');
+  const next = encodeURIComponent(AFTER_AUTH_PATH);
+  const campaign = `calc-${pageKey(pathname)}`;
 
-  function askToSignIn() {
-    saveDishDraft(dish, currencyCode, pathname);
-    setPromptName(dish.name.trim());
-    setMode('prompt');
-  }
-
-  function handleSave() {
-    if (hasSavedSession()) setMode('account');
-    else askToSignIn();
+  function keepDraft() {
+    if (canSave) saveDishDraft(dish, currencyCode, pathname);
   }
 
   if (mode === 'account') {
@@ -85,50 +88,50 @@ export function PublicSaveDish({ canSave, dish, currencyCode }) {
         dish={dish}
         currencyCode={currencyCode}
         autoStart
-        onSignedOut={askToSignIn}
+        onSignedOut={() => setMode('idle')}
         onReset={() => setMode('idle')}
         resetLabel="Done"
       />
     );
   }
 
-  if (mode === 'prompt') {
-    const next = encodeURIComponent(AFTER_AUTH_PATH);
+  if (signedIn) {
     return (
-      <div className="mt-5 rounded-xl border border-primary/20 bg-surface p-4 shadow-sm" role="dialog" aria-labelledby="save-dish-title">
-        <p id="save-dish-title" className="text-sm font-bold text-text">
-          {promptName ? `Save “${promptName}” to a free account` : 'Save this dish to a free account'}
-        </p>
-        <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-          We’ll keep this dish on this device while you sign up, then save it for you. One account works on the web,
-          iPhone and Android.
-        </p>
-        <div className="mt-4 space-y-2">
-          <Link href={`/signup?next=${next}`} className={buttonClass}>
-            Create free account
-          </Link>
-          <Link href={`/login?next=${next}`} className={secondaryClass}>
-            I have an account — sign in
-          </Link>
-        </div>
-        <button type="button" onClick={() => setMode('idle')} className="mt-3 text-xs font-semibold text-text-secondary underline">
-          Not now
+      <div className="mt-5 rounded-xl bg-primary/5 p-4">
+        <button type="button" onClick={() => setMode('account')} disabled={!canSave} className={buttonClass}>
+          Save this dish
         </button>
+        <p className="mt-3 text-xs leading-relaxed text-text-secondary">
+          {canSave
+            ? 'Saves to your account: it shows on the web and in the app. When butter goes up, every dish that uses it updates.'
+            : 'Fill in the yield and every ingredient’s name, price, quantities and units to save.'}
+        </p>
+        <StoreButtons campaign={campaign} />
       </div>
     );
   }
 
   return (
-    <div className="mt-5 rounded-xl bg-primary/5 p-4">
-      <button type="button" onClick={handleSave} disabled={!canSave} className={buttonClass}>
-        Save this dish
-      </button>
-      <p className="mt-3 text-xs leading-relaxed text-text-secondary">
-        {canSave
-          ? 'Free account — your dishes are on the web and in the app. When butter goes up, every dish that uses it updates.'
-          : 'Fill in the yield and every ingredient’s name, price, quantities and units to save.'}
+    <div className="mt-5 rounded-xl border border-primary/25 bg-primary/5 p-4" data-cta-location="calculator-save">
+      <p className="text-sm font-bold text-primary-dark">Save this recipe and track price changes</p>
+      <p className="mt-1 text-xs leading-relaxed text-text-secondary">
+        Create a free account and we’ll save {dish.name.trim() ? `“${dish.name.trim()}”` : 'this recipe'} for you. When an
+        ingredient price changes, every recipe that uses it updates. Works on the web, iPhone and Android.
       </p>
-      <StoreButtons campaign={`calc-${(pathname || '/').replace(/^\/+/, '').replace(/\//g, '-') || 'home'}`} />
+      <div className="mt-4 space-y-2">
+        <Link href={`/signup?next=${next}`} onClick={keepDraft} className={buttonClass}>
+          Create a free account
+        </Link>
+        <Link href={`/login?next=${next}`} onClick={keepDraft} className="block text-center text-xs font-semibold text-text-secondary underline hover:text-primary">
+          I have an account: sign in and save
+        </Link>
+      </div>
+      {canSave ? null : (
+        <p className="mt-3 text-xs leading-relaxed text-text-secondary">
+          Tip: fill in the yield and each ingredient’s price and quantities so the whole recipe is saved.
+        </p>
+      )}
+      <StoreButtons campaign={campaign} />
     </div>
   );
 }

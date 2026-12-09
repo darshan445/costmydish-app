@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Byline } from '@/components/Byline';
+import { CostYourOwnCta } from '@/components/CostYourOwnCta';
 import { CtaSection } from '@/components/CtaSection';
 import { FoodCostCalculator } from '@/components/FoodCostCalculator';
 import { PricingAnswer, PricingFaqList, PricingStats, PricingWorkedExample } from '@/components/PricingItemExample';
@@ -27,7 +28,28 @@ export function pricingItemTitle(item) {
   return pricingQuestion(item);
 }
 
-const UPDATED = '2026-12-04';
+const UPDATED = '2026-12-09';
+
+/** Keyword anchors to the calculators and the food cost guide, on every pricing guide. */
+const CORE_LINKS = [
+  { href: '/food-cost-calculator', label: 'Food cost calculator' },
+  { href: '/recipe-cost-calculator', label: 'Recipe cost calculator' },
+  { href: '/menu-pricing-calculator', label: 'Menu price calculator' },
+  { href: '/profit-margin-calculator', label: 'Profit margin calculator' },
+  { href: '/how-to-calculate-food-cost', label: 'Food cost formula and food cost percentage' },
+  { href: '/catering-pricing-calculator', label: 'Catering calculator' },
+];
+
+/** Bakery guides link to each other and to the cake and bakery calculators. */
+const BAKERY_LINKS = [
+  { href: '/bakery-pricing-calculator', label: 'Bakery pricing calculator' },
+  { href: '/cake-pricing-calculator', label: 'Cake pricing calculator' },
+  { href: '/how-to-price-cakes', label: 'How to price cakes' },
+  { href: '/pricing/cupcakes', label: 'How much to charge for cupcakes' },
+  { href: '/pricing/cookies', label: 'How to price cookies' },
+  { href: '/recipe-cost-calculator', label: 'Recipe cost calculator' },
+  { href: '/how-to-calculate-food-cost', label: 'Food cost formula and food cost percentage' },
+];
 
 export function PricingItemPage({ item }) {
   const category = PRICING_CATEGORIES[item.category];
@@ -64,6 +86,14 @@ export function PricingItemPage({ item }) {
           <p className="mt-5 text-lg leading-relaxed text-text-secondary">{item.intro}</p>
 
           <PricingStats item={item} />
+
+          <CostYourOwnCta
+            recipe={recipe}
+            recipeCurrency={item.currency}
+            dishLabel={shortName(item)}
+            target={example.target}
+            variant="banner"
+          />
 
           <div className="mt-10">
             <FoodCostCalculator
@@ -116,15 +146,15 @@ export function PricingItemPage({ item }) {
           <div className="mt-12 rounded-2xl border border-border bg-surface p-6 sm:p-8">
             <h2 className="text-xl font-bold text-text">Keep your {shortName(item)} prices up to date</h2>
             <p className="mt-3 leading-relaxed text-text-secondary">
-              Save this recipe in the free CostMyDish app. Your ingredient prices live in one Library — when {example.lines[0]?.name.toLowerCase()} goes up,
+              Save this recipe in your free CostMyDish account (web, iPhone and Android). Your ingredient prices live in one Library — when {example.lines[0]?.name.toLowerCase()} goes up,
               every recipe that uses it recalculates, and you see which items need a new price.
             </p>
-            <a
-              href="#download"
-              className="mt-5 inline-block rounded-full bg-primary px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-primary-dark"
-            >
-              Get the free app
-            </a>
+            <div className="mt-5 flex flex-wrap items-center gap-4">
+              <CostYourOwnCta recipe={recipe} recipeCurrency={item.currency} dishLabel={shortName(item)} target={example.target} location="dish-bottom" />
+              <a href="#download" className="text-sm font-semibold text-primary underline">
+                or get the free app
+              </a>
+            </div>
           </div>
         </div>
       </section>
@@ -150,12 +180,13 @@ export function PricingItemPage({ item }) {
             </ul>
           </div>
           <div>
-            <h2 className="text-lg font-bold text-text">Food costing basics</h2>
+            <h2 className="text-lg font-bold text-text">Free food cost calculators</h2>
             <ul className="mt-3 space-y-2">
-              <li><Link href="/food-cost-percentage" className="text-sm text-primary underline">Food cost percentage</Link></li>
-              <li><Link href="/how-to-calculate-food-cost" className="text-sm text-primary underline">How to calculate food cost</Link></li>
-              <li><Link href="/recipe-costing" className="text-sm text-primary underline">Recipe costing guide</Link></li>
-              <li><Link href="/food-cost-calculator" className="text-sm text-primary underline">Free food cost calculator</Link></li>
+              {(item.category === 'bakery' ? BAKERY_LINKS : CORE_LINKS).filter((link) => link.href !== `/pricing/${item.slug}`).map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="text-sm text-primary underline">{link.label}</Link>
+                </li>
+              ))}
             </ul>
           </div>
         </div>

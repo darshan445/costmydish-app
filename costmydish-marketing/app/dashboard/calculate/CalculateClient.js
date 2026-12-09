@@ -26,6 +26,20 @@ async function loadSettings(userId) {
 
 function DraftNotice({ draft, accountCurrency, onDiscard }) {
   const otherCurrency = draft.currencyCode && draft.currencyCode !== accountCurrency;
+  if (draft.autoSave === false) {
+    return (
+      <div className="mb-4 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm">
+        <p className="font-bold text-primary-dark">Your {draft.dish?.name || 'recipe'} is ready to cost</p>
+        <p className="mt-1 text-xs leading-relaxed text-text-secondary">
+          We filled in the example recipe{otherCurrency ? ` (prices in ${draft.currencyCode}; your account uses ${accountCurrency})` : ''}.
+          Change the prices and amounts to what you pay and use, then tap Save dish.
+        </p>
+        <button type="button" onClick={onDiscard} className="mt-2 text-xs font-semibold text-text-secondary underline">
+          Start a blank dish instead
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="mb-4 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm">
       <p className="font-bold text-primary-dark">
@@ -81,7 +95,7 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
     setResetKey((key) => key + 1);
   };
 
-  const sameCurrencyDraft = draft && (!draft.currencyCode || draft.currencyCode === settings?.currency);
+  const sameCurrencyDraft = draft && draft.autoSave !== false && (!draft.currencyCode || draft.currencyCode === settings?.currency);
 
   return (
     <div className="px-4 py-8 sm:px-6 sm:py-10">

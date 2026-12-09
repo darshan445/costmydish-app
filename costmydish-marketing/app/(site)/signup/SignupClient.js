@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AuthButton,
   AuthField,
@@ -10,15 +10,21 @@ import {
   AuthMessage,
   AuthPasswordField,
   AuthShell,
+  GoogleAuthButton,
   SameAccountNote,
 } from '@/components/AuthShell';
+import { track } from '@/lib/analytics';
+import { takeSignupEmail } from '@/lib/signup-prefill';
 import { useCurrencyCode } from '@/lib/use-currency';
 import {
   MIN_PASSWORD_LENGTH,
   emailError,
+  GOOGLE_AUTH_ENABLED,
+  finishOAuthSignIn,
   friendlyAuthError,
   passwordError,
   safeNextPath,
+  signInWithGoogle,
   signUpWithEmail,
   useAuthSession,
 } from '@/lib/web-auth';
@@ -32,25 +38,75 @@ function nameError(name) {
   return null;
 }
 
+function withWelcome(next) {
+  const separator = next.includes('?') ? '&' : '?';
+  return `${next}${separator}welcome=1`;
+}
+
 export function SignupClient({ appStoreHref, playStoreHref }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = safeNextPath(searchParams.get('next'));
   const currencyCode = useCurrencyCode();
-  const { status } = useAuthSession();
+  const { status, user } = useAuthSession();
+  const oauthReturn = searchParams.get('oauth') === 'google';
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+
+  useEffect(() => {
+    const prefill = takeSignupEmail();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time prefill from the template page
+    if (prefill) setEmail(prefill);
+  }, []);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [confirmEmail, setConfirmEmail] = useState('');
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const startedTracked = useRef(false);
 
   useEffect(() => {
-    if (status === 'signedIn' && !submitting) router.replace(next);
-  }, [status, submitting, next, router]);
+    if (status !== 'signedIn' || submitting) return;
+    if (!oauthReturn) {
+      router.replace(next);
+      return;
+    }
+    // Back from Google: record the sign-up source and currency like an email sign-up, then continue
+    let active = true;
+    finishOAuthSignIn(user, currencyCode).finally(() => {
+      if (active) router.replace(withWelcome(next));
+    });
+    return () => {
+      active = false;
+    };
+  }, [status, submitting, next, router, oauthReturn, user, currencyCode]);
+
+  useEffect(() => {
+    if (oauthReturn && status === 'signedOut' && /error/.test(window.location.hash + window.location.search)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the OAuth error Supabase put in the URL once
+      setFormError('Google sign-in didn’t finish. Try again, or create your account with email.');
+    }
+  }, [oauthReturn, status]);
+
+  function markStarted() {
+    if (startedTracked.current) return;
+    startedTracked.current = true;
+    track('signup_started', { method: 'email', next });
+  }
+
+  async function handleGoogle() {
+    setFormError('');
+    setGoogleBusy(true);
+    try {
+      await signInWithGoogle({ returnPath: `/signup?next=${encodeURIComponent(next)}`, intent: 'signup' });
+    } catch (error) {
+      setFormError(friendlyAuthError(error));
+      setGoogleBusy(false);
+    }
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -71,8 +127,7 @@ export function SignupClient({ appStoreHref, playStoreHref }) {
         setSubmitting(false);
         return;
       }
-      const separator = next.includes('?') ? '&' : '?';
-      router.replace(next === '/dashboard' ? '/dashboard?welcome=1' : `${next}${separator}welcome=1`);
+      router.replace(withWelcome(next));
     } catch (error) {
       setFormError(friendlyAuthError(error));
       setSubmitting(false);
@@ -95,7 +150,7 @@ export function SignupClient({ appStoreHref, playStoreHref }) {
   if (status === 'loading' || (status === 'signedIn' && !submitting)) {
     return (
       <AuthShell title="Create your free account">
-        <AuthLoading label={status === 'signedIn' ? 'Opening your dashboard…' : 'Loading…'} />
+        <AuthLoading label={status === 'signedIn' ? (next.startsWith('/dashboard/calculate') ? 'Opening your recipe…' : 'Opening your dashboard…') : 'Loading…'} />
       </AuthShell>
     );
   }
@@ -107,7 +162,8 @@ export function SignupClient({ appStoreHref, playStoreHref }) {
       title="Create your free account"
       description="Cost your dishes on the web and in the app — one account for both."
     >
-      <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+      {GOOGLE_AUTH_ENABLED ? <GoogleAuthButton onClick={handleGoogle} busy={googleBusy} /> : null}
+      <form className="space-y-4" onSubmit={handleSubmit} onChange={markStarted} noValidate>
         <AuthField
           id="full-name"
           label="Your name"

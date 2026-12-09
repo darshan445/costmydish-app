@@ -93,6 +93,7 @@ export function DashboardHome() {
   const openGetApp = useGetApp();
   const searchParams = useSearchParams();
   const isWelcome = searchParams.get('welcome') === '1';
+  const wantsTemplate = searchParams.get('template') === '1';
 
   const [home, setHome] = useState(null);
   const [loadError, setLoadError] = useState(false);
@@ -129,6 +130,24 @@ export function DashboardHome() {
         </div>
         {hasDishes ? <Link href="/dashboard/calculate" className={primaryButtonClass}>Calculate food cost</Link> : null}
       </div>
+
+      {wantsTemplate ? (
+        <div className="mt-6 rounded-2xl border border-border bg-surface p-5 sm:flex sm:items-center sm:justify-between sm:gap-6">
+          <div>
+            <p className="font-bold text-text">Your recipe costing template</p>
+            <p className="mt-1 text-sm leading-relaxed text-text-secondary">
+              The Excel / Google Sheets template is here whenever you need it. Or cost the recipe right here: prices you
+              save update every dish that uses them.
+            </p>
+          </div>
+          <div className="mt-4 flex shrink-0 flex-wrap gap-2 sm:mt-0">
+            <a href="/templates/recipe-costing-template.xlsx" download className={primaryButtonClass}>Download template</a>
+            <Link href="/dashboard/calculate" className="inline-flex items-center rounded-full border border-border px-5 py-2.5 text-sm font-bold text-text transition hover:border-primary/30">
+              Cost a recipe online
+            </Link>
+          </div>
+        </div>
+      ) : null}
 
       {isWelcome ? (
         <div className="mt-6 rounded-2xl border border-primary/20 bg-primary/5 p-5 sm:flex sm:items-start sm:justify-between sm:gap-6">

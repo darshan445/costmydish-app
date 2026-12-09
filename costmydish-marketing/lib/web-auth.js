@@ -2,13 +2,18 @@
 
 import { useEffect, useState } from 'react';
 import { AUTH_CHANGE_EVENT } from '@/components/HeaderAccountLink';
+import { identifyUser, resetAnalytics, track } from '@/lib/analytics';
 import { getCurrency } from '@/lib/currency';
+import { signupSourceMetadata } from '@/lib/signup-source';
 import { siteConfig } from '@/lib/site';
 import { getSupabase } from '@/lib/supabase';
 
 export const MIN_PASSWORD_LENGTH = 6;
 export const DASHBOARD_PATH = '/dashboard';
 const EMAIL_PATTERN = /\S+@\S+\.\S+/;
+
+/** "Continue with Google" shows only when NEXT_PUBLIC_GOOGLE_AUTH=on (the provider must be enabled in Supabase first). */
+export const GOOGLE_AUTH_ENABLED = process.env.NEXT_PUBLIC_GOOGLE_AUTH === 'on';
 
 /** Only same-site paths, so `?next=` can't send people to another domain after sign-in. */
 export function safeNextPath(next) {
@@ -67,9 +72,28 @@ function unitSystemFor(currencyCode) {
   return !region || region.toUpperCase() === 'US' ? 'imperial' : 'metric';
 }
 
+/** Saves the visitor's currency to user_settings, as the app's signup does. Never blocks sign-up. */
+async function saveStartingSettings(supabase, userId, currencyCode) {
+  const currency = getCurrency(currencyCode);
+  try {
+    await supabase.from('user_settings').upsert(
+      {
+        user_id: userId,
+        currency: currency.code,
+        currency_symbol: currency.symbol,
+        unit_system: unitSystemFor(currency.code),
+      },
+      { onConflict: 'user_id' },
+    );
+  } catch {
+    // Settings default to USD; the user can change currency later
+  }
+}
+
 /**
  * Creates the account, signs in and saves the visitor's currency to user_settings — the same
  * steps the app's signup runs. Returns { needsConfirmation } when the project requires email confirmation.
+ * The first page they landed on, the referrer and UTM tags go into user metadata (signup_source…).
  */
 export async function signUpWithEmail({ fullName, email, password, currencyCode }) {
   const supabase = getSupabase();
@@ -77,7 +101,7 @@ export async function signUpWithEmail({ fullName, email, password, currencyCode 
     email: email.trim(),
     password,
     options: {
-      data: { full_name: fullName.trim(), signup_platform: 'web' },
+      data: { full_name: fullName.trim(), signup_platform: 'web', signup_method: 'email', ...signupSourceMetadata() },
       emailRedirectTo: `${siteConfig.url}/confirm`,
     },
   });
@@ -89,6 +113,7 @@ export async function signUpWithEmail({ fullName, email, password, currencyCode 
     if (signIn.error) {
       const code = String(signIn.error.code ?? '').toLowerCase();
       if (code === 'email_not_confirmed' || /not confirmed/i.test(signIn.error.message ?? '')) {
+        track('signup_completed', { method: 'email', needs_confirmation: true });
         return { needsConfirmation: true };
       }
       throw signIn.error;
@@ -97,27 +122,59 @@ export async function signUpWithEmail({ fullName, email, password, currencyCode 
   }
 
   if (user) {
-    const currency = getCurrency(currencyCode);
-    try {
-      await supabase.from('user_settings').upsert(
-        {
-          user_id: user.id,
-          currency: currency.code,
-          currency_symbol: currency.symbol,
-          unit_system: unitSystemFor(currency.code),
-        },
-        { onConflict: 'user_id' },
-      );
-    } catch {
-      // Settings default to USD; the user can change currency later
-    }
+    await saveStartingSettings(supabase, user.id, currencyCode);
+    identifyUser(user);
   }
+  track('signup_completed', { method: 'email', needs_confirmation: false });
   return { needsConfirmation: false };
 }
 
-export async function signInWithEmail({ email, password }) {
-  const { error } = await getSupabase().auth.signInWithPassword({ email: email.trim(), password });
+/**
+ * Sends the browser to Google; Supabase returns it to `returnPath` with the session in the URL hash.
+ * Both /signup and /login call this; finishOAuthSignIn runs when the browser is back.
+ */
+export async function signInWithGoogle({ returnPath, intent }) {
+  track(intent === 'signup' ? 'signup_started' : 'login_started', { method: 'google' });
+  const url = new URL(returnPath, window.location.origin);
+  url.searchParams.set('oauth', 'google');
+  const { error } = await getSupabase().auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: url.toString() },
+  });
   if (error) throw error;
+}
+
+const NEW_ACCOUNT_WINDOW_MS = 10 * 60 * 1000;
+
+/**
+ * After the Google redirect: a brand-new account gets the same metadata and settings as an
+ * email sign-up (signup source, platform, currency) and a signup_completed event.
+ */
+export async function finishOAuthSignIn(user, currencyCode) {
+  if (!user) return;
+  identifyUser(user);
+  const isNew = Date.now() - new Date(user.created_at).getTime() < NEW_ACCOUNT_WINDOW_MS;
+  if (!isNew || user.user_metadata?.signup_platform) {
+    track('login_completed', { method: 'google' });
+    return;
+  }
+  const supabase = getSupabase();
+  try {
+    await supabase.auth.updateUser({
+      data: { signup_platform: 'web', signup_method: 'google', ...signupSourceMetadata() },
+    });
+  } catch {
+    // Attribution is nice to have; the account works without it
+  }
+  await saveStartingSettings(supabase, user.id, currencyCode);
+  track('signup_completed', { method: 'google' });
+}
+
+export async function signInWithEmail({ email, password }) {
+  const { data, error } = await getSupabase().auth.signInWithPassword({ email: email.trim(), password });
+  if (error) throw error;
+  identifyUser(data.user);
+  track('login_completed', { method: 'email' });
 }
 
 export async function sendPasswordReset(email) {
@@ -129,6 +186,7 @@ export async function sendPasswordReset(email) {
 
 export async function signOut() {
   await getSupabase().auth.signOut();
+  resetAnalytics();
 }
 
 /** Current Supabase session: { status: 'loading' | 'signedIn' | 'signedOut', user }. */

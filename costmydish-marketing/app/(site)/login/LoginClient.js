@@ -10,12 +10,17 @@ import {
   AuthMessage,
   AuthPasswordField,
   AuthShell,
+  GoogleAuthButton,
   SameAccountNote,
 } from '@/components/AuthShell';
+import { useCurrencyCode } from '@/lib/use-currency';
 import {
   emailError,
+  GOOGLE_AUTH_ENABLED,
+  finishOAuthSignIn,
   friendlyAuthError,
   safeNextPath,
+  signInWithGoogle,
   signInWithEmail,
   useAuthSession,
 } from '@/lib/web-auth';
@@ -24,7 +29,9 @@ export function LoginClient({ appStoreHref, playStoreHref }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = safeNextPath(searchParams.get('next'));
-  const { status } = useAuthSession();
+  const { status, user } = useAuthSession();
+  const oauthReturn = searchParams.get('oauth') === 'google';
+  const currencyCode = useCurrencyCode();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -32,10 +39,41 @@ export function LoginClient({ appStoreHref, playStoreHref }) {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   useEffect(() => {
-    if (status === 'signedIn') router.replace(next);
-  }, [status, next, router]);
+    if (status !== 'signedIn') return;
+    if (!oauthReturn) {
+      router.replace(next);
+      return;
+    }
+    // Back from Google: a first-time Google user is a new sign-up, recorded like one
+    let active = true;
+    finishOAuthSignIn(user, currencyCode).finally(() => {
+      if (active) router.replace(next);
+    });
+    return () => {
+      active = false;
+    };
+  }, [status, next, router, oauthReturn, user, currencyCode]);
+
+  useEffect(() => {
+    if (oauthReturn && status === 'signedOut' && /error/.test(window.location.hash + window.location.search)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the OAuth error Supabase put in the URL once
+      setFormError('Google sign-in didn’t finish. Try again, or sign in with email.');
+    }
+  }, [oauthReturn, status]);
+
+  async function handleGoogle() {
+    setFormError('');
+    setGoogleBusy(true);
+    try {
+      await signInWithGoogle({ returnPath: `/login?next=${encodeURIComponent(next)}`, intent: 'login' });
+    } catch (error) {
+      setFormError(friendlyAuthError(error));
+      setGoogleBusy(false);
+    }
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -69,6 +107,7 @@ export function LoginClient({ appStoreHref, playStoreHref }) {
       title="Sign in to CostMyDish"
       description="Use the same email and password as the CostMyDish app."
     >
+      {GOOGLE_AUTH_ENABLED ? <GoogleAuthButton onClick={handleGoogle} busy={googleBusy} /> : null}
       <form className="space-y-4" onSubmit={handleSubmit} noValidate>
         <AuthField
           id="email"

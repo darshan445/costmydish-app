@@ -6,15 +6,19 @@
 const DRAFT_KEY = 'cmd-dish-draft';
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-export function saveDishDraft(dish, currencyCode, fromPath) {
+/**
+ * options.autoSave false: open the dish for editing after sign-in instead of saving it at once
+ * (used for example recipes from the pricing guides). options.source labels where it came from.
+ */
+export function saveDishDraft(dish, currencyCode, fromPath, { autoSave = true, source = 'calculator' } = {}) {
   try {
-    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ dish, currencyCode, fromPath, savedAt: Date.now() }));
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ dish, currencyCode, fromPath, autoSave, source, savedAt: Date.now() }));
   } catch {
     // Private mode or full storage: the dish just won't be waiting after sign-up
   }
 }
 
-/** Returns { dish, currencyCode, fromPath } or null when there is no recent, usable draft. */
+/** Returns { dish, currencyCode, fromPath, autoSave, source } or null when there is no recent, usable draft. */
 export function readDishDraft() {
   try {
     const draft = JSON.parse(window.localStorage.getItem(DRAFT_KEY) ?? 'null');

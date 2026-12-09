@@ -46,3 +46,34 @@ export function HeaderAccountLink() {
     </Link>
   );
 }
+
+/** Main header button: "Start free on web" for visitors, "Open dashboard" once signed in. */
+export function HeaderPrimaryCta() {
+  const signedIn = useSyncExternalStore(subscribe, hasSavedSession, () => false);
+  const className =
+    'whitespace-nowrap rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-dark';
+  if (signedIn) {
+    return (
+      <Link href="/dashboard" className={className}>
+        Dashboard
+      </Link>
+    );
+  }
+  return (
+    <Link href="/signup" className={className} data-cta-location="header">
+      <span className="sm:hidden">Start free</span>
+      <span className="hidden sm:inline">Start free on web</span>
+    </Link>
+  );
+}
+
+/** "Sign in" for visitors; hidden once signed in (the main button goes to the dashboard then). */
+export function HeaderSignInLink({ className = '' }) {
+  const signedIn = useSyncExternalStore(subscribe, hasSavedSession, () => false);
+  if (signedIn) return null;
+  return (
+    <Link href="/login" className={`whitespace-nowrap text-sm font-semibold text-text-secondary transition hover:text-primary ${className}`}>
+      Sign in
+    </Link>
+  );
+}
