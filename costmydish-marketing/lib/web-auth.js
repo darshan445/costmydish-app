@@ -184,7 +184,15 @@ export async function sendPasswordReset(email) {
   if (error) throw error;
 }
 
+// True from "Sign out" until the next sign-in, so the dashboard gate doesn't remember the page
+// the user signed out from and send them back there after their next sign-in.
+let signingOut = false;
+export function signOutInProgress() {
+  return signingOut;
+}
+
 export async function signOut() {
+  signingOut = true;
   await getSupabase().auth.signOut();
   resetAnalytics();
 }
@@ -201,6 +209,7 @@ export function useAuthSession() {
       try {
         const supabase = getSupabase();
         subscription = supabase.auth.onAuthStateChange((_event, session) => {
+          if (session) signingOut = false;
           if (active) setState({ status: session ? 'signedIn' : 'signedOut', user: session?.user ?? null });
           window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
         }).data.subscription;
