@@ -4,13 +4,10 @@ import { usePathname, useRouter } from 'next/navigation';
 import { createContext, use, useEffect } from 'react';
 import { AuthLoading } from '@/components/AuthShell';
 import { identifyUser } from '@/lib/analytics';
-import { signOutInProgress, useAuthSession } from '@/lib/web-auth';
+import { useAuthSession } from '@/lib/web-auth';
 import { DashboardShell } from './DashboardShell';
 
 const DashboardUserContext = createContext(null);
-
-/** Dashboard pages worth returning to after sign-in: a dish to save, a plan to pick, a shared dish link. */
-const RETURN_AFTER_SIGN_IN = /^\/dashboard\/(calculate|settings|dishes\/(view|edit))\/?$/;
 
 /** Signed-in Supabase user for pages inside /dashboard. */
 export function useDashboardUser() {
@@ -24,12 +21,8 @@ export function DashboardGate({ getApp, children }) {
   const { status, user } = useAuthSession();
 
   useEffect(() => {
-    if (status !== 'signedOut') return;
-    // Signing out: the shell sends them to /login itself, with no page to come back to
-    if (signOutInProgress()) return;
-    // Only links with a purpose come back after sign-in (with their query, e.g. /dashboard/settings?upgrade=hobbyist);
-    // everything else starts on the dashboard home
-    router.replace(RETURN_AFTER_SIGN_IN.test(pathname) ? `/login?next=${encodeURIComponent(pathname + window.location.search)}` : '/login');
+    // Keep the query too, so links like /dashboard/settings?upgrade=hobbyist still work after sign-in
+    if (status === 'signedOut') router.replace(`/login?next=${encodeURIComponent(pathname + window.location.search)}`);
   }, [status, pathname, router]);
 
   useEffect(() => {
