@@ -6,14 +6,20 @@ import { siteConfig } from '@/lib/site';
 const UPDATED = {
   default: '2026-11-05',
   content: '2026-12-04', // pricing guides, guides and calculators: answer-first rewrite
+  growth: '2026-12-09', // new titles, sign-up CTAs, merged food cost guide, comparison and tool pages
   legal: '2026-11-05',
 };
 
 /** @type {import('next').MetadataRoute.Sitemap} */
 export default function sitemap() {
   const staticPages = [
-    { path: '', priority: 1.0, changeFrequency: 'weekly', updated: UPDATED.content },
+    { path: '', priority: 1.0, changeFrequency: 'weekly', updated: UPDATED.growth },
     { path: '/compare', priority: 0.85, changeFrequency: 'monthly', updated: UPDATED.content },
+    { path: '/recipe-costing-software', priority: 0.9, changeFrequency: 'monthly', updated: UPDATED.growth },
+    { path: '/meez-alternative', priority: 0.8, changeFrequency: 'monthly', updated: UPDATED.growth },
+    { path: '/recipal-alternative', priority: 0.8, changeFrequency: 'monthly', updated: UPDATED.growth },
+    { path: '/profit-margin-calculator', priority: 0.95, changeFrequency: 'weekly', updated: UPDATED.growth },
+    { path: '/menu-engineering', priority: 0.85, changeFrequency: 'monthly', updated: UPDATED.growth },
     { path: '/about', priority: 0.6, changeFrequency: 'yearly', updated: UPDATED.content },
     { path: '/contact', priority: 0.6, changeFrequency: 'monthly' },
     { path: '/privacy', priority: 0.3, changeFrequency: 'yearly', updated: UPDATED.legal },
@@ -25,12 +31,12 @@ export default function sitemap() {
     path: `/${page.slug}`,
     priority: page.kind === 'tool' ? 0.95 : 0.85,
     changeFrequency: page.kind === 'tool' ? 'weekly' : 'monthly',
-    updated: page.dateModified ?? UPDATED.content,
+    updated: page.dateModified ?? UPDATED.growth,
   }));
 
   const pricingPages = [
     { path: '/pricing', priority: 0.85, changeFrequency: 'monthly', updated: UPDATED.content },
-    ...PRICING_ITEMS.map((item) => ({ path: `/pricing/${item.slug}`, priority: 0.8, changeFrequency: 'monthly', updated: UPDATED.content })),
+    ...PRICING_ITEMS.map((item) => ({ path: `/pricing/${item.slug}`, priority: 0.8, changeFrequency: 'monthly', updated: UPDATED.growth })),
   ];
 
   return [...staticPages, ...landingPages, ...pricingPages].map((page) => ({

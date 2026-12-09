@@ -14,7 +14,7 @@ export function Footer() {
               <span className="text-lg font-bold">CostMyDish</span>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-text-secondary">
-              Free food cost calculator for chefs, home bakers, caterers and food truck owners. Know your food cost %. Price with confidence.
+              Recipe costing app and free food cost calculators for chefs, home bakers, caterers and food truck owners. Know your food cost %. Price with confidence.
             </p>
           </div>
 
@@ -25,6 +25,10 @@ export function Footer() {
                 <li><Link href="/#features" className="text-text-secondary hover:text-primary">Features</Link></li>
                 <li><Link href="/#how-it-works" className="text-text-secondary hover:text-primary">How it works</Link></li>
                 <li><Link href="/#pricing" className="text-text-secondary hover:text-primary">Pricing</Link></li>
+                <li><Link href="/signup" className="font-semibold text-primary hover:text-primary-dark">Start free on web</Link></li>
+                <li><Link href="/recipe-costing-software" className="text-text-secondary hover:text-primary">Recipe costing software</Link></li>
+                <li><Link href="/meez-alternative" className="text-text-secondary hover:text-primary">meez alternative</Link></li>
+                <li><Link href="/recipal-alternative" className="text-text-secondary hover:text-primary">ReciPal alternative</Link></li>
                 <li><Link href="/compare" className="text-text-secondary hover:text-primary">Compare</Link></li>
                 <li><Link href="/about" className="text-text-secondary hover:text-primary">About us</Link></li>
               </ul>
@@ -37,6 +41,7 @@ export function Footer() {
                     <Link href={`/${page.slug}`} className="text-text-secondary hover:text-primary">{page.navLabel}</Link>
                   </li>
                 ))}
+                <li><Link href="/profit-margin-calculator" className="text-text-secondary hover:text-primary">Profit margin calculator</Link></li>
               </ul>
             </div>
             <div>
@@ -47,6 +52,7 @@ export function Footer() {
                     <Link href={`/${page.slug}`} className="text-text-secondary hover:text-primary">{page.navLabel}</Link>
                   </li>
                 ))}
+                <li><Link href="/menu-engineering" className="text-text-secondary hover:text-primary">Menu engineering</Link></li>
                 <li><Link href="/pricing" className="font-semibold text-text-secondary hover:text-primary">Pricing guides (cupcakes, pizza, lattes…)</Link></li>
               </ul>
             </div>

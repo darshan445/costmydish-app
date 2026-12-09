@@ -1,0 +1,139 @@
+import Link from 'next/link';
+import { Byline } from '@/components/Byline';
+import { CtaSection } from '@/components/CtaSection';
+import { JsonLd, articleJsonLd, breadcrumbJsonLd, faqJsonLd, webAppJsonLd } from '@/lib/seo';
+
+const RELATED = [
+  { href: '/food-cost-calculator', label: 'Food cost calculator' },
+  { href: '/recipe-cost-calculator', label: 'Recipe cost calculator' },
+  { href: '/menu-pricing-calculator', label: 'Menu price calculator' },
+  { href: '/profit-margin-calculator', label: 'Profit margin calculator' },
+  { href: '/menu-engineering', label: 'Menu engineering matrix' },
+  { href: '/catering-pricing-calculator', label: 'Catering calculator' },
+  { href: '/how-to-calculate-food-cost', label: 'Food cost formula guide' },
+  { href: '/recipe-costing-software', label: 'Recipe costing software compared' },
+];
+
+function Section({ section }) {
+  return (
+    <section className="mt-12">
+      <h2 className="text-2xl font-extrabold text-text">{section.h2}</h2>
+      {section.formula ? (
+        <p className="mt-4 rounded-xl border border-primary/20 bg-primary/5 px-5 py-4 font-semibold text-primary-dark">{section.formula}</p>
+      ) : null}
+      {section.body?.map((paragraph) => (
+        <p key={paragraph} className="mt-4 leading-relaxed text-text-secondary">{paragraph}</p>
+      ))}
+      {section.list ? (
+        <ul className="mt-4 space-y-2">
+          {section.list.map((item) => (
+            <li key={item} className="flex gap-3 leading-relaxed text-text-secondary">
+              <span className="mt-0.5 text-primary">•</span>
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {section.link ? (
+        <Link href={section.link.href} className="mt-4 inline-block font-semibold text-primary underline">{section.link.label}</Link>
+      ) : null}
+    </section>
+  );
+}
+
+/**
+ * Page shell for the new calculators and guides, in the same style as the /[slug] landing pages:
+ * breadcrumb, eyebrow, H1, answer-first box, the tool (or after the sections with toolLast), sections, sign-up panel, FAQ, related links, app CTA.
+ * kind 'tool' → WebApplication schema; 'guide' → Article schema. Both get FAQPage and BreadcrumbList.
+ */
+export function ToolArticle({ kind, path, crumb, eyebrow, h1, quickAnswer, intro, tool, toolLast = false, sections, faqs, metaDescription, updated, campaign }) {
+  const toolBlock = <div className="mt-10">{tool}</div>;
+  return (
+    <>
+      <section className="px-4 pb-12 pt-10 sm:px-6 sm:pt-14">
+        <div className="mx-auto max-w-5xl">
+          <nav className="text-sm text-text-secondary" aria-label="Breadcrumb">
+            <Link href="/" className="hover:text-primary">Home</Link>
+            <span className="mx-2">/</span>
+            <span className="text-text">{crumb}</span>
+          </nav>
+          <p className="mt-6 inline-block rounded-full bg-primary/10 px-4 py-1.5 text-sm font-semibold text-primary">{eyebrow}</p>
+          <h1 className="mt-4 text-3xl font-extrabold leading-tight text-text sm:text-4xl lg:text-5xl">{h1}</h1>
+          {kind === 'guide' ? <Byline updated={updated} /> : null}
+          <div className="mt-6 max-w-3xl rounded-2xl border border-primary/20 bg-primary/5 p-5 sm:p-6">
+            <h2 className="text-lg font-bold text-primary-dark">{quickAnswer.q}</h2>
+            <p className="mt-2 leading-relaxed text-text">{quickAnswer.a}</p>
+          </div>
+          {intro ? <p className="mt-5 max-w-3xl text-lg leading-relaxed text-text-secondary">{intro}</p> : null}
+
+          {toolLast ? null : toolBlock}
+
+          <div className="max-w-3xl">
+            {sections.map((section) => (
+              <Section key={section.h2} section={section} />
+            ))}
+          </div>
+          {toolLast ? toolBlock : null}
+
+          <div className="mt-12 max-w-3xl rounded-2xl border border-primary/25 bg-primary/5 p-6 sm:p-8" data-cta-location="article-signup">
+            <h2 className="text-xl font-bold text-primary-dark">Know these numbers for every dish</h2>
+            <p className="mt-3 leading-relaxed text-text-secondary">
+              CostMyDish costs each recipe from what you paid and keeps every dish’s food cost %, margin and price up to date when
+              ingredient prices change. Free on the web, iPhone and Android.
+            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-4">
+              <Link href="/signup" className="rounded-full bg-primary px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-primary-dark">
+                Start free on web
+              </Link>
+              <a href="#download" className="text-sm font-semibold text-primary underline">or get the app</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-surface-alt px-4 py-16 sm:px-6">
+        <div className="mx-auto max-w-3xl">
+          <h2 className="text-2xl font-extrabold text-text">Common questions</h2>
+          <div className="mt-8 space-y-4">
+            {faqs.map((faq) => (
+              <details key={faq.q} className="group rounded-xl border border-border bg-surface px-5 py-4">
+                <summary className="cursor-pointer list-none font-semibold text-text marker:hidden [&::-webkit-details-marker]:hidden">
+                  <span className="flex items-center justify-between gap-4">
+                    {faq.q}
+                    <span className="shrink-0 text-primary transition group-open:rotate-45">+</span>
+                  </span>
+                </summary>
+                <p className="mt-3 text-sm leading-relaxed text-text-secondary">{faq.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="px-4 py-12 sm:px-6">
+        <div className="mx-auto max-w-5xl rounded-2xl border border-border bg-surface p-8">
+          <h2 className="text-lg font-bold text-text">More free tools and guides</h2>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {RELATED.filter((link) => link.href !== path).map((link) => (
+              <li key={link.href}>
+                <Link href={link.href} className="text-sm text-primary underline">{link.label}</Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <CtaSection campaign={campaign} />
+
+      <JsonLd data={breadcrumbJsonLd([{ name: 'Home', href: '/' }, { name: crumb, href: path }])} />
+      <JsonLd data={faqJsonLd(faqs)} />
+      <JsonLd
+        data={
+          kind === 'guide'
+            ? articleJsonLd({ headline: h1, description: metaDescription, path, datePublished: updated, dateModified: updated })
+            : webAppJsonLd({ name: h1, description: metaDescription, path })
+        }
+      />
+    </>
+  );
+}
