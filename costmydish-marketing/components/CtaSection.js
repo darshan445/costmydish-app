@@ -41,7 +41,7 @@ export async function CtaSection({
           <p className="mt-4 text-xs text-white/75">Free plan: {FREE_PLAN_LIMITS}. No credit card.</p>
         </div>
 
-        <div className="hidden shrink-0 flex-col items-center md:flex">
+        <div className="hidden shrink-0 flex-col items-center lg:flex">
           <div
             className="rounded-2xl bg-white p-3 shadow-lg"
             role="img"

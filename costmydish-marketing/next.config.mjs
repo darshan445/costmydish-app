@@ -20,6 +20,8 @@ const nextConfig = {
   async redirects() {
     return [
       { source: '/restaurant-menu-costing', destination: '/menu-pricing-calculator', permanent: true },
+      // Merged into one guide (Dec 2026): the formula, food cost % and how-to now live on one page
+      { source: '/food-cost-percentage', destination: '/how-to-calculate-food-cost', permanent: true },
     ];
   },
 };

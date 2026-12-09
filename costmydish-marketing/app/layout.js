@@ -1,12 +1,6 @@
 import { Inter } from 'next/font/google';
 import { AnalyticsProvider } from '@/components/AnalyticsProvider';
-import {
-  JsonLd,
-  buildPageMetadata,
-  mobileAppJsonLd,
-  organizationJsonLd,
-  websiteJsonLd,
-} from '@/lib/seo';
+import { JsonLd, buildPageMetadata, organizationJsonLd, websiteJsonLd } from '@/lib/seo';
 import { siteConfig } from '@/lib/site';
 import './globals.css';
 
@@ -16,9 +10,9 @@ const inter = Inter({
 });
 
 const defaultMetadata = buildPageMetadata({
-  title: 'Food Cost Calculator App (Free): Recipe Costing | CostMyDish',
+  title: 'CostMyDish: Recipe Costing App for Chefs, Bakers & Restaurants',
   description:
-    'Free food costing app: add ingredients and what you paid, get cost per serving, food cost % and a selling price in about 2 minutes. iPhone, Android and web.',
+    'Recipe costing app for chefs, bakers, cafés and caterers: add ingredients with what you paid, get cost per serving, food cost % and a selling price. Free on web, iPhone and Android.',
   pathname: '/',
 });
 
@@ -28,9 +22,9 @@ export const metadata = {
   applicationName: 'CostMyDish',
   category: 'food & drink',
   keywords: [
-    'food cost calculator',
-    'recipe cost calculator',
+    'recipe costing app',
     'food costing app',
+    'recipe cost calculator',
     'restaurant food cost',
     'bakery pricing calculator',
     'menu costing',
@@ -64,7 +58,6 @@ export default function RootLayout({ children }) {
       <body className={`${inter.variable} font-sans antialiased`} suppressHydrationWarning>
         <JsonLd data={organizationJsonLd()} />
         <JsonLd data={websiteJsonLd()} />
-        <JsonLd data={mobileAppJsonLd()} />
         {children}
         <AnalyticsProvider />
       </body>

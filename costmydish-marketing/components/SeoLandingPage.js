@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import { Byline } from '@/components/Byline';
+import { CateringPlanner } from '@/components/CateringPlanner';
 import { CtaSection } from '@/components/CtaSection';
 import { FoodCostCalculator } from '@/components/FoodCostCalculator';
+import { TemplateSignup } from '@/components/TemplateSignup';
 import { GuideSection, LandingFaqList, QuickAnswer } from '@/components/LandingCopy';
 import { SEO_LANDING_PAGES, resolveFaqs } from '@/lib/landing-pages';
 import { popularPricingItems, pricingQuestion } from '@/lib/pricing-items';
-import { JsonLd, articleJsonLd, breadcrumbJsonLd, faqJsonLd, organizationRef } from '@/lib/seo';
-import { siteConfig } from '@/lib/site';
+import { JsonLd, articleJsonLd, breadcrumbJsonLd, faqJsonLd, webAppJsonLd } from '@/lib/seo';
 
 function Downloads({ downloads }) {
   return (
@@ -24,6 +25,7 @@ function Downloads({ downloads }) {
         ))}
       </div>
       {downloads.note ? <p className="mt-4 text-sm leading-relaxed text-text-secondary">{downloads.note}</p> : null}
+      {downloads.signup ? <TemplateSignup /> : null}
     </div>
   );
 }
@@ -48,9 +50,15 @@ function RelatedLinks({ currentSlug }) {
                 </li>
               ))}
               {group.title === 'Free calculators' ? (
-                <li><Link href="/compare" className="text-sm text-primary underline">CostMyDish vs alternatives</Link></li>
+                <>
+                  <li><Link href="/profit-margin-calculator" className="text-sm text-primary underline">Profit margin calculator</Link></li>
+                  <li><Link href="/recipe-costing-software" className="text-sm text-primary underline">Recipe costing software compared</Link></li>
+                </>
               ) : (
-                <li><Link href="/pricing" className="text-sm font-semibold text-primary underline">How to price cupcakes, pizza, lattes & more →</Link></li>
+                <>
+                  <li><Link href="/menu-engineering" className="text-sm text-primary underline">Menu engineering</Link></li>
+                  <li><Link href="/pricing" className="text-sm font-semibold text-primary underline">How to price cupcakes, pizza, lattes & more →</Link></li>
+                </>
               )}
             </ul>
           </div>
@@ -100,9 +108,16 @@ export function SeoLandingPage({ page }) {
           </h1>
           {isGuide ? <Byline updated={page.dateModified ?? '2026-12-04'} /> : null}
           <QuickAnswer slug={page.slug} />
-          <p className="mt-5 max-w-3xl text-lg leading-relaxed text-text-secondary">{page.subtitle}</p>
+          {/* compactIntro: the calculator starts in the first screen; the quick answer already says what the subtitle would */}
+          {page.compactIntro ? null : <p className="mt-5 max-w-3xl text-lg leading-relaxed text-text-secondary">{page.subtitle}</p>}
 
           {page.downloads ? <Downloads downloads={page.downloads} /> : null}
+
+          {page.planner === 'catering' ? (
+            <div className="mt-10">
+              <CateringPlanner />
+            </div>
+          ) : null}
 
           {calculatorAtTop ? calculator : null}
 
@@ -119,7 +134,7 @@ export function SeoLandingPage({ page }) {
             </div>
           ) : null}
 
-          <div className={`mt-12 rounded-2xl border border-border bg-surface p-6 sm:p-8 ${isGuide ? '' : 'max-w-4xl'}`}>
+          <div className={`mt-12 rounded-2xl border border-border bg-surface p-6 sm:p-8 ${isGuide ? '' : 'max-w-4xl'}`} data-cta-location="bullets">
             <h2 className="text-xl font-bold text-text">{page.bulletsTitle}</h2>
             <ul className="mt-5 space-y-3">
               {page.bullets.map((bullet) => (
@@ -130,18 +145,18 @@ export function SeoLandingPage({ page }) {
               ))}
             </ul>
             <div className="mt-6 flex flex-wrap gap-4">
+              <Link
+                href="/signup"
+                className="rounded-full bg-primary px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-primary-dark"
+              >
+                Start free on web
+              </Link>
               <a
                 href="#download"
-                className="rounded-full bg-primary px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-primary-dark"
+                className="rounded-full border border-border bg-surface px-6 py-3 text-sm font-bold text-text transition hover:border-primary/30"
               >
                 Get the free app
               </a>
-              <Link
-                href="/compare"
-                className="rounded-full border border-border bg-surface px-6 py-3 text-sm font-bold text-text transition hover:border-primary/30"
-              >
-                Compare vs spreadsheets
-              </Link>
             </div>
           </div>
         </div>
@@ -175,18 +190,7 @@ export function SeoLandingPage({ page }) {
                 datePublished: page.datePublished ?? '2026-10-28',
                 dateModified: page.dateModified ?? '2026-12-04',
               })
-            : {
-                '@context': 'https://schema.org',
-                '@type': 'WebApplication',
-                name: page.h1,
-                description: page.metaDescription,
-                url: `${siteConfig.url}${path}`,
-                applicationCategory: 'BusinessApplication',
-                operatingSystem: 'Any (web browser)',
-                offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-                provider: organizationRef(),
-                isPartOf: { '@type': 'WebSite', name: 'CostMyDish', url: siteConfig.url },
-              }
+            : webAppJsonLd({ name: page.h1, description: page.metaDescription, path })
         }
       />
     </>

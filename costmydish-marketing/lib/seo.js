@@ -106,7 +106,7 @@ export function websiteJsonLd() {
     name: 'CostMyDish',
     url: siteConfig.url,
     description:
-      'Free food cost calculator app for restaurants, bakeries, caterers, and food trucks.',
+      'Recipe costing app and free food cost calculators for restaurants, bakeries, cafés, caterers and food trucks.',
     publisher: organizationRef(),
   };
 }
@@ -129,6 +129,26 @@ export function mobileAppJsonLd(overrides = {}) {
     description:
       'Food cost calculator and recipe costing app for chefs, bakers, restaurants, and food businesses.',
     ...overrides,
+  };
+}
+
+/**
+ * Free online calculator (no install): WebApplication with a free offer. Used on calculator pages
+ * instead of the app's MobileApplication, which belongs on the homepage only.
+ */
+export function webAppJsonLd({ name, description, path }) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name,
+    description,
+    url: `${siteConfig.url}${path}`,
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Any (web browser)',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    provider: organizationRef(),
+    isPartOf: { '@id': WEBSITE_ID },
   };
 }
 

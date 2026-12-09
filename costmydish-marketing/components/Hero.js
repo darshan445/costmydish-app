@@ -11,29 +11,35 @@ export function Hero() {
       <div className="relative mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-2">
         <div>
           <p className="mb-4 inline-block rounded-full bg-primary/10 px-4 py-1.5 text-sm font-semibold tracking-wide text-primary">
-            The free food cost calculator for chefs, bakers and food businesses
+            Recipe costing on web, iPhone and Android
           </p>
           <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-text sm:text-4xl lg:text-[2.5rem]">
-            CostMyDish – Free Food Cost Calculator App
-            <span className="block text-primary">for Chefs, Bakers &amp; Restaurants</span>
+            CostMyDish: the recipe costing app
+            <span className="block text-primary">for chefs, bakers &amp; restaurants</span>
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-text-secondary">
             Type what you’re making, add ingredients with what you paid, and see your cost per serving and a selling price in about 2 minutes. For home bakers, cafés, caterers, food trucks and restaurants.
           </p>
-          <div className="mt-8 flex flex-wrap gap-4">
-            <a
-              href="#download"
+          <div className="mt-8 flex flex-wrap gap-4" data-cta-location="hero">
+            <Link
+              href="/signup"
               className="rounded-full bg-primary px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-primary-dark"
             >
-              Download free
-            </a>
-            <Link
-              href="/food-cost-calculator"
+              Start free on web
+            </Link>
+            <a
+              href="#download"
               className="rounded-full border border-border bg-surface px-6 py-3 text-sm font-bold text-text transition hover:border-primary/30"
             >
-              Try the calculator online
-            </Link>
+              Get the app
+            </a>
           </div>
+          <p className="mt-5 text-sm text-text-secondary">
+            Just need a quick number? Use the free{' '}
+            <Link href="/food-cost-calculator" className="font-semibold text-primary underline">food cost calculator</Link>,{' '}
+            <Link href="/recipe-cost-calculator" className="font-semibold text-primary underline">recipe cost calculator</Link> or{' '}
+            <Link href="/how-to-calculate-food-cost" className="font-semibold text-primary underline">food cost formula guide</Link>. No sign-up.
+          </p>
         </div>
 
         <div className="flex justify-center lg:justify-end">
