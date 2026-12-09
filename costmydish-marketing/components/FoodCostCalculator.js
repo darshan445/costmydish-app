@@ -28,8 +28,10 @@ import {
 import { CurrencySelect } from '@/components/CurrencySelect';
 import { IngredientNameInput } from '@/components/IngredientNameInput';
 import { PublicSaveDish } from '@/components/PublicSaveDish';
+import { SuggestIngredientsDialog } from '@/components/SuggestIngredientsDialog';
 import { track } from '@/lib/analytics';
 import { libraryRowFields, nameKey, sameAsLibrary } from '@/lib/library-match';
+import { findLibraryMatch, hasMoreStoredSuggestions, namesLooselyMatch, resolveSuggestedIngredientNames } from '@/lib/suggest-ingredients';
 import { BASE_CURRENCY, getCurrency, localPriceText, localizeRows } from '@/lib/currency';
 import { CAKE_EXTRAS, PRESETS } from '@/lib/presets';
 import { useCurrencyCode } from '@/lib/use-currency';
@@ -248,7 +250,7 @@ function LibraryNote({ row, item, currency, onUseLibrary }) {
   );
 }
 
-function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BASE_CURRENCY, defaultTarget, pricing, blank = false, initial, library, renderSave }) {
+function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BASE_CURRENCY, defaultTarget, pricing, blank = false, initial, library, renderSave, suggest }) {
   const [initialStart] = useState(() => (initial ? startFromDish(initial) : null));
   const start = initialStart ?? (blank ? BLANK_START : recipe ?? PRESETS[preset] ?? PRESETS.cookies);
   const fixedPrices = blank || Boolean(initialStart);
@@ -304,6 +306,54 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
     setEditedRows([makeRow()]);
   };
 
+  // AI ingredient suggestions (dashboard only): same Edge Function and stored-list rule as the app
+  const [suggestion, setSuggestion] = useState(null);
+  const existingNames = rows.map((row) => row.name).filter((name) => name.trim());
+  const canSuggestMore = Boolean(suggest) && existingNames.length > 0 && typeof window !== 'undefined'
+    && hasMoreStoredSuggestions({ userId: suggest.userId, dishName, existingNames });
+
+  async function openSuggest() {
+    const mode = existingNames.length > 0 ? 'more' : 'fill';
+    track('dish_auto_fill_tapped', { ingredient_count: existingNames.length, has_name: dishName.trim().length >= 2, mode });
+    if (dishName.trim().length < 2) {
+      setSuggestion({ mode, names: [], error: 'Enter a dish name first so we can suggest ingredients.' });
+      return;
+    }
+    setSuggestion({ mode, names: [], loading: true });
+    const result = await resolveSuggestedIngredientNames({
+      userId: suggest.userId,
+      dishName,
+      currency: suggest.currency,
+      unitSystem: suggest.unitSystem,
+      existingNames,
+      libraryNames: (library ?? []).map((item) => item.name),
+    });
+    if (result.error) {
+      track('dish_auto_fill_failed', { message: result.error, mode });
+      setSuggestion({ mode, names: [], error: result.error });
+      return;
+    }
+    track('dish_auto_fill_loaded', { count: result.names.length, exhausted: result.exhausted, mode, from_storage: Boolean(result.fromStorage) });
+    setSuggestion({ mode, names: result.names, exhausted: result.exhausted });
+  }
+
+  function confirmSuggest(selected) {
+    const picked = selected.filter((name) => !existingNames.some((existing) => namesLooselyMatch(existing, name)));
+    const newRows = picked.map((name) => {
+      const match = findLibraryMatch(name, library);
+      if (!match) return makeRow([name, '', '1', 'kg', '', 'g']);
+      const fields = libraryRowFields(match);
+      return { ...makeRow(), ...fields, useUnit: defaultUsedUnit(fields.buyUnit) };
+    });
+    track('dish_auto_fill_confirmed', {
+      selected_count: selected.length,
+      library_matches: newRows.filter((row) => row.buyPrice).length,
+      new_count: newRows.filter((row) => !row.buyPrice).length,
+    });
+    setSuggestion(null);
+    if (newRows.length) setRows((current) => [...current.filter((row) => row.name.trim() || row.buyPrice.trim() || row.useQty.trim()), ...newRows]);
+  }
+
   const { lines, totalCost } = useMemo(() => {
     const computed = rows.map((row) => ({ id: row.id, ...ingredientLineCost(row) }));
     const total = computed.reduce((sum, line) => sum + (line.cost ?? 0), 0);
@@ -356,6 +406,37 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
             {blank ? 'Clear all' : 'Clear and start my own'}
           </button>
         </div>
+
+        {suggest && existingNames.length === 0 ? (
+          <button
+            type="button"
+            onClick={openSuggest}
+            className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white shadow-md transition hover:bg-primary-dark"
+          >
+            <span aria-hidden="true">✨</span> Suggest ingredients
+          </button>
+        ) : null}
+        {canSuggestMore ? (
+          <button type="button" onClick={openSuggest} className="mt-2 text-xs font-semibold text-text-secondary underline hover:text-primary">
+            ✨ Add from suggestions
+          </button>
+        ) : null}
+        {suggestion ? (
+          <SuggestIngredientsDialog
+            key={`${suggestion.loading ? 'loading' : 'ready'}-${suggestion.names.join('|')}`}
+            mode={suggestion.mode}
+            loading={suggestion.loading}
+            error={suggestion.error}
+            exhausted={suggestion.exhausted}
+            names={suggestion.names}
+            onConfirm={confirmSuggest}
+            onRetry={openSuggest}
+            onClose={() => {
+              track('dish_auto_fill_dismissed', { had_names: suggestion.names.length > 0, loading: Boolean(suggestion.loading), mode: suggestion.mode });
+              setSuggestion(null);
+            }}
+          />
+        ) : null}
 
         <div className="mt-3 space-y-3">
           {rows.map((row) => {
@@ -567,6 +648,8 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
  *   replaces the public save button (sign-up prompt when signed out)
  * @param {object} [props.initial] a dish in the renderSave `dish` shape to start from, prices as typed
  * @param {Array} [props.library] the signed-in user's Library items: name suggestions and price checks
+ * @param {{ userId: string, currency: string, unitSystem: string }} [props.suggest] signed-in only: shows
+ *   "Suggest ingredients" (AI, through the suggest-ingredients Edge Function)
  */
 export function FoodCostCalculator({
   mode = 'recipe',
@@ -581,6 +664,7 @@ export function FoodCostCalculator({
   initial,
   library,
   renderSave,
+  suggest,
 }) {
   const visitorCode = useCurrencyCode();
   const code = currencyCode ?? visitorCode;
@@ -617,6 +701,7 @@ export function FoodCostCalculator({
           initial={initial}
           library={library}
           renderSave={renderSave}
+          suggest={suggest}
         />
       )}
     </section>

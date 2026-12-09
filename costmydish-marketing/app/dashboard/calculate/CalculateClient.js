@@ -13,7 +13,7 @@ import { useDashboardUser } from '../DashboardGate';
 async function loadSettings(userId) {
   const { data, error } = await getSupabase()
     .from('user_settings')
-    .select('currency, default_food_cost_percent')
+    .select('currency, default_food_cost_percent, unit_system')
     .eq('user_id', userId)
     .maybeSingle();
   if (error) throw error;
@@ -21,6 +21,7 @@ async function loadSettings(userId) {
   return {
     currency: isCurrencyCode(data?.currency) ? data.currency : 'USD',
     target: target > 0 && target <= 100 ? target : 30,
+    unitSystem: data?.unit_system === 'imperial' ? 'imperial' : 'metric',
   };
 }
 
@@ -124,6 +125,7 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
                 currencyCode={settings.currency}
                 defaultTarget={settings.target}
                 library={library}
+                suggest={{ userId: user.id, currency: settings.currency, unitSystem: settings.unitSystem }}
                 renderSave={({ canSave, dish }) => (
                   <SaveDishPanel
                     canSave={canSave}

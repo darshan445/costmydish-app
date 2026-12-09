@@ -103,6 +103,7 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
               title={state.dish.name}
               currencyCode={state.currency.code}
               library={library}
+              suggest={{ userId: user.id, currency: state.currency.code, unitSystem: state.currency.code === 'USD' ? 'imperial' : 'metric' }}
               renderSave={({ canSave, dish }) => (
                 <SaveDishPanel
                   key={panelKey}
