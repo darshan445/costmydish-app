@@ -58,8 +58,8 @@ export default function ContactPage() {
         <div className="mt-10 rounded-2xl bg-surface-alt p-6">
           <h2 className="text-lg font-bold text-text">Response time</h2>
           <p className="mt-2 text-sm leading-relaxed text-text-secondary">
-            We aim to reply within 1–2 business days. Include your account email and, if relevant,
-            your device (iOS/Android) and app version so we can help faster.
+            We&apos;re here 24/7. Include your account email and, if relevant, whether you use the web app
+            (and your browser) or the iPhone/Android app (and its version), so we can help faster.
           </p>
         </div>
 
