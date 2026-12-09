@@ -126,6 +126,7 @@ export function LoginClient({ appStoreHref, playStoreHref }) {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           autoComplete="current-password"
+          placeholder="Enter your password"
           error={errors.password}
           visible={showPassword}
           onToggle={() => setShowPassword((visible) => !visible)}

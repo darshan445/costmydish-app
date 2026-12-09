@@ -190,7 +190,7 @@ export function SignupClient({ appStoreHref, playStoreHref }) {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           autoComplete="new-password"
-          placeholder={`Min. ${MIN_PASSWORD_LENGTH} characters`}
+          placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
           error={errors.password}
           visible={showPassword}
           onToggle={() => setShowPassword((visible) => !visible)}

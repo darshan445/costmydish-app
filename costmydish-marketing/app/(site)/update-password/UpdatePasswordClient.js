@@ -139,6 +139,7 @@ export function UpdatePasswordClient() {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           autoComplete="new-password"
+          placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
         />
         <AuthField
           id="confirm-password"
@@ -147,6 +148,7 @@ export function UpdatePasswordClient() {
           value={confirmPassword}
           onChange={(event) => setConfirmPassword(event.target.value)}
           autoComplete="new-password"
+          placeholder="Confirm your password"
         />
 
         {formError ? <AuthMessage>{formError}</AuthMessage> : null}
