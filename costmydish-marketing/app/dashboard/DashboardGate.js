@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, use, useEffect } from 'react';
 import { AuthLoading } from '@/components/AuthShell';
+import { identifyUser } from '@/lib/analytics';
 import { useAuthSession } from '@/lib/web-auth';
 import { DashboardShell } from './DashboardShell';
 
@@ -23,6 +24,10 @@ export function DashboardGate({ getApp, children }) {
     // Keep the query too, so links like /dashboard/settings?upgrade=hobbyist still work after sign-in
     if (status === 'signedOut') router.replace(`/login?next=${encodeURIComponent(pathname + window.location.search)}`);
   }, [status, pathname, router]);
+
+  useEffect(() => {
+    if (status === 'signedIn') identifyUser(user);
+  }, [status, user]);
 
   if (status !== 'signedIn' || !user) {
     return (

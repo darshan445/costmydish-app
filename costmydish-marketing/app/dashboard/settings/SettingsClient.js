@@ -1,5 +1,6 @@
 'use client';
 
+import { track } from '@/lib/analytics';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { openBillingPortal, startCheckout, waitForPlan } from '@/lib/billing';
@@ -285,6 +286,7 @@ function UpgradeDialog({ currentTier, initialPlan, reason, onChanged, onClose })
   async function checkout() {
     setBusy(true);
     setError('');
+    track('checkout_started', { plan, period, current_plan: currentTier ?? 'free' });
     try {
       const result = await startCheckout(plan, period);
       if (result === 'changed') onChanged(plan);

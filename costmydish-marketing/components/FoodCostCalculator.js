@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { useMemo, useRef, useState } from 'react';
 import {
   MARGIN_LABELS,
   NAME_MAX_LENGTH,
@@ -27,6 +28,7 @@ import {
 import { CurrencySelect } from '@/components/CurrencySelect';
 import { IngredientNameInput } from '@/components/IngredientNameInput';
 import { PublicSaveDish } from '@/components/PublicSaveDish';
+import { track } from '@/lib/analytics';
 import { libraryRowFields, nameKey, sameAsLibrary } from '@/lib/library-match';
 import { BASE_CURRENCY, getCurrency, localPriceText, localizeRows } from '@/lib/currency';
 import { CAKE_EXTRAS, PRESETS } from '@/lib/presets';
@@ -583,11 +585,21 @@ export function FoodCostCalculator({
   const visitorCode = useCurrencyCode();
   const code = currencyCode ?? visitorCode;
   const currency = getCurrency(code).symbol;
+  const pathname = usePathname();
+  const used = useRef(false);
+  const heading = title ?? (mode === 'quick' ? 'Food cost % calculator' : 'Free recipe cost calculator');
+
+  // One calculator_used per calculator per page view, on the visitor's first edit
+  function markUsed() {
+    if (used.current) return;
+    used.current = true;
+    track('calculator_used', { calculator: pricing === 'cake' ? 'cake-pricing' : mode === 'quick' ? 'food-cost-percent' : 'recipe-cost', title: heading, page: pathname });
+  }
 
   return (
-    <section id="calculator" className="@container/calc scroll-mt-20 rounded-3xl border border-border bg-surface-alt p-4 sm:p-6">
+    <section id="calculator" onChangeCapture={markUsed} className="@container/calc scroll-mt-20 rounded-3xl border border-border bg-surface-alt p-4 sm:p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-extrabold text-text">{title ?? (mode === 'quick' ? 'Food cost % calculator' : 'Free recipe cost calculator')}</h2>
+        <h2 className="text-xl font-extrabold text-text">{heading}</h2>
         {currencyCode ? null : <CurrencySelect />}
       </div>
       {mode === 'quick' ? (

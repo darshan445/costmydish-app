@@ -1,4 +1,5 @@
 import { Inter } from 'next/font/google';
+import { AnalyticsProvider } from '@/components/AnalyticsProvider';
 import {
   JsonLd,
   buildPageMetadata,
@@ -65,6 +66,7 @@ export default function RootLayout({ children }) {
         <JsonLd data={websiteJsonLd()} />
         <JsonLd data={mobileAppJsonLd()} />
         {children}
+        <AnalyticsProvider />
       </body>
     </html>
   );
