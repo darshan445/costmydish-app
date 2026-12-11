@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   MARGIN_LABELS,
   NAME_MAX_LENGTH,
@@ -30,6 +30,7 @@ import { IngredientNameInput } from '@/components/IngredientNameInput';
 import { PublicSaveDish } from '@/components/PublicSaveDish';
 import { SuggestIngredientsDialog } from '@/components/SuggestIngredientsDialog';
 import { track } from '@/lib/analytics';
+import { canSaveEarly, isCostedRow, isFilledRow, unfinishedRowCount } from '@/lib/dish-save-rule';
 import { libraryRowFields, nameKey, sameAsLibrary } from '@/lib/library-match';
 import { findLibraryMatch, hasMoreStoredSuggestions, namesLooselyMatch, resolveSuggestedIngredientNames } from '@/lib/suggest-ingredients';
 import { BASE_CURRENCY, getCurrency, localPriceText, localizeRows } from '@/lib/currency';
@@ -118,6 +119,17 @@ function StatusPill({ status }) {
   return (
     <span className={`inline-block rounded-full border px-3 py-1 text-xs font-bold ${styles[status]}`}>
       {MARGIN_LABELS[status]}
+    </span>
+  );
+}
+
+/** Autosave state of the new-dish draft (dashboard). */
+function DraftStatus({ status }) {
+  if (!status) return null;
+  const label = status === 'saving' ? 'Saving…' : status === 'saved' ? '✓ Draft saved' : 'Couldn’t save draft in this browser';
+  return (
+    <span role="status" aria-live="polite" className={`text-xs ${status === 'failed' ? 'text-amber-700' : 'text-text-secondary'}`}>
+      {label}
     </span>
   );
 }
@@ -251,7 +263,7 @@ function LibraryNote({ row, item, currency, onUseLibrary }) {
   );
 }
 
-function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BASE_CURRENCY, defaultTarget, pricing, blank = false, initial, library, renderSave, suggest }) {
+function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BASE_CURRENCY, defaultTarget, pricing, blank = false, initial, library, renderSave, suggest, draftMode = false, onDraftChange, draftStatus }) {
   const [initialStart] = useState(() => (initial ? startFromDish(initial) : null));
   const start = initialStart ?? (blank ? BLANK_START : recipe ?? PRESETS[preset] ?? PRESETS.cookies);
   const fixedPrices = blank || Boolean(initialStart);
@@ -373,6 +385,34 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
   });
   const word = sellingUnitWord(yieldUnit);
 
+  const filledRows = rows.filter(isFilledRow);
+  const costedRows = rows.filter(isCostedRow);
+  const yieldSet = makes.trim() !== '' && !makesError;
+  const canSave = dishIsSaveable({ rows, lines, makes, target, sellingPrice })
+    || (draftMode && canSaveEarly({ dishName, makes, target, sellingPrice, rows }));
+
+  // Dashboard new dish: report every edit so the page can autosave the draft
+  const draftKey = draftMode
+    ? JSON.stringify({
+      name: dishName,
+      yieldQty: makes,
+      yieldUnit,
+      targetPercent: target,
+      sellingPrice,
+      ingredients: filledRows.map(({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent }) => ({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent })),
+    })
+    : '';
+  const onDraftChangeRef = useRef(onDraftChange);
+  const lastDraftKey = useRef(draftKey);
+  useEffect(() => {
+    onDraftChangeRef.current = onDraftChange;
+  });
+  useEffect(() => {
+    if (!draftMode || draftKey === lastDraftKey.current) return;
+    lastDraftKey.current = draftKey;
+    onDraftChangeRef.current?.(JSON.parse(draftKey));
+  }, [draftMode, draftKey]);
+
   return (
     <div className="grid gap-6 @4xl/calc:grid-cols-[1fr_340px]">
       <div className="@container">
@@ -401,8 +441,9 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
           </label>
         </div>
 
-        <div className="mt-6 flex items-center justify-between">
+        <div className="mt-6 flex items-center justify-between gap-3">
           <h3 className="text-base font-bold text-text">Ingredients</h3>
+          {draftMode ? <span className="ml-auto"><DraftStatus status={draftStatus} /></span> : null}
           <button type="button" onClick={clearAll} className="text-xs font-semibold text-text-secondary underline hover:text-primary">
             {blank ? 'Clear all' : 'Clear and start my own'}
           </button>
@@ -554,33 +595,66 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
           + Add ingredient
         </button>
 
-        <a
-          href="#calculator-result"
-          className="sticky bottom-3 z-10 mt-4 flex items-center justify-between gap-3 rounded-2xl bg-primary-dark px-5 py-3 text-white shadow-lg @4xl/calc:hidden"
-        >
-          <span>
-            <span className="block text-[11px] text-white/75">Cost per {word}</span>
-            <span className="block text-lg font-extrabold">{formatMoney(totalCost > 0 ? summary.costPerUnit : null, currency)}</span>
-          </span>
-          {pricing === 'cake' ? (
-            <span className="text-right">
-              <span className="block text-[11px] text-white/75">Ingredients total</span>
-              <span className="block text-lg font-extrabold">{formatMoney(totalCost, currency)}</span>
+        {draftMode ? (
+          costedRows.length > 0 ? (
+            <a
+              href="#calculator-result"
+              className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 mt-4 lg:bottom-3 flex items-center justify-between gap-3 rounded-2xl bg-primary-dark px-5 py-3 text-white shadow-lg @4xl/calc:hidden"
+            >
+              <span>
+                <span className="block text-[11px] text-white/75">
+                  Cost so far · {costedRows.length} {costedRows.length === 1 ? 'ingredient' : 'ingredients'}
+                </span>
+                <span className="block text-lg font-extrabold">{formatMoney(totalCost, currency)}</span>
+              </span>
+              {yieldSet ? (
+                <span className="text-right">
+                  <span className="block text-[11px] text-white/75">Cost per {word}</span>
+                  <span className="block text-lg font-extrabold">{formatMoney(summary.costPerUnit, currency)}</span>
+                </span>
+              ) : (
+                <span className="max-w-[10rem] text-right text-[11px] leading-snug text-white/75">Add a yield to see the cost per {word}</span>
+              )}
+            </a>
+          ) : null
+        ) : (
+          <a
+            href="#calculator-result"
+            className="sticky bottom-3 z-10 mt-4 flex items-center justify-between gap-3 rounded-2xl bg-primary-dark px-5 py-3 text-white shadow-lg @4xl/calc:hidden"
+          >
+            <span>
+              <span className="block text-[11px] text-white/75">Cost per {word}</span>
+              <span className="block text-lg font-extrabold">{formatMoney(totalCost > 0 ? summary.costPerUnit : null, currency)}</span>
             </span>
-          ) : (
-            <span className="text-right">
-              <span className="block text-[11px] text-white/75">Suggested per {word}</span>
-              <span className="block text-lg font-extrabold">{formatMoney(summary.suggestedPrice, currency)}</span>
-            </span>
-          )}
-        </a>
+            {pricing === 'cake' ? (
+              <span className="text-right">
+                <span className="block text-[11px] text-white/75">Ingredients total</span>
+                <span className="block text-lg font-extrabold">{formatMoney(totalCost, currency)}</span>
+              </span>
+            ) : (
+              <span className="text-right">
+                <span className="block text-[11px] text-white/75">Suggested per {word}</span>
+                <span className="block text-lg font-extrabold">{formatMoney(summary.suggestedPrice, currency)}</span>
+              </span>
+            )}
+          </a>
+        )}
       </div>
 
       <div id="calculator-result" className="scroll-mt-20 @4xl/calc:sticky @4xl/calc:top-24 @4xl/calc:self-start">
         <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
           <p className="text-xs font-bold uppercase tracking-wider text-primary">{dishName || 'Your dish'}</p>
-          <ResultRow label="Total ingredient cost" value={formatMoney(totalCost, currency)} />
-          <ResultRow label={`Cost per ${word}`} value={formatMoney(totalCost > 0 ? summary.costPerUnit : null, currency)} strong />
+          {draftMode ? (
+            <p className="mt-1 text-xs text-text-secondary">
+              {costedRows.length === 0
+                ? 'Costs appear as soon as an ingredient has its price and quantities.'
+                : `${costedRows.length} ${costedRows.length === 1 ? 'ingredient' : 'ingredients'} costed${yieldSet ? '' : ' · add a yield for the cost per ' + word}`}
+            </p>
+          ) : null}
+          <ResultRow label={draftMode ? 'Cost so far' : 'Total ingredient cost'} value={formatMoney(totalCost, currency)} strong={draftMode && !yieldSet} />
+          {draftMode && !yieldSet ? null : (
+            <ResultRow label={`Cost per ${word}`} value={formatMoney(totalCost > 0 ? summary.costPerUnit : null, currency)} strong />
+          )}
           {pricing === 'cake' ? (
             <CakePricingPanel currency={currency} code={code} totalCost={totalCost} makes={validMakes} word={word} />
           ) : (
@@ -621,7 +695,9 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
             </>
           )}
           {(renderSave ?? ((state) => <PublicSaveDish {...state} currencyCode={code} />))({
-            canSave: dishIsSaveable({ rows, lines, makes, target, sellingPrice }),
+            canSave,
+            // Started cards that can't be costed yet are left out of an early save
+            unfinishedCount: draftMode ? unfinishedRowCount(rows) : 0,
             dish: {
               name: dishName,
               yieldQty: makes,
@@ -629,8 +705,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
               targetPercent: validTarget,
               sellingPrice: sellingPriceError ? '' : sellingPrice,
               suggestedPrice: summary.suggestedPrice,
-              ingredients: rows
-                .filter((row) => row.name.trim() || row.buyPrice.trim() || row.useQty.trim())
+              ingredients: (draftMode ? costedRows : filledRows)
                 .map(({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent }) => ({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent })),
             },
           })}
@@ -657,6 +732,11 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
  * @param {Array} [props.library] the signed-in user's Library items: name suggestions and price checks
  * @param {{ userId: string, currency: string, unitSystem: string }} [props.suggest] signed-in only: shows
  *   "Suggest ingredients" (AI, through the suggest-ingredients Edge Function)
+ * @param {boolean} [props.draftMode] dashboard new dish: running "cost so far" bar, save as soon as the dish
+ *   has a name and one costed ingredient (unfinished cards are left out), and draft reporting
+ * @param {(dish: object) => void} [props.onDraftChange] draftMode: called after each edit with the dish
+ *   in the `initial` shape, including unfinished ingredient cards
+ * @param {'saving'|'saved'|'failed'|null} [props.draftStatus] draftMode: autosave state to show
  */
 export function FoodCostCalculator({
   mode = 'recipe',
@@ -672,6 +752,9 @@ export function FoodCostCalculator({
   library,
   renderSave,
   suggest,
+  draftMode = false,
+  onDraftChange,
+  draftStatus,
 }) {
   const visitorCode = useCurrencyCode();
   const code = currencyCode ?? visitorCode;
@@ -709,6 +792,9 @@ export function FoodCostCalculator({
           library={library}
           renderSave={renderSave}
           suggest={suggest}
+          draftMode={draftMode}
+          onDraftChange={onDraftChange}
+          draftStatus={draftStatus}
         />
       )}
     </section>

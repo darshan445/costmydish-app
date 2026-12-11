@@ -8,6 +8,8 @@ import { isCurrencyCode } from '@/lib/currency';
 import { loadLibrary } from '@/lib/dashboard-data';
 import { clearDishDraft, readDishDraft } from '@/lib/dish-draft';
 import { getSupabase } from '@/lib/supabase';
+import { useWizardAutosave } from '@/lib/use-wizard-autosave';
+import { readWizardDraft } from '@/lib/wizard-draft';
 import { useDashboardUser } from '../DashboardGate';
 
 async function loadSettings(userId) {
@@ -58,10 +60,37 @@ function DraftNotice({ draft, accountCurrency, onDiscard }) {
   );
 }
 
+function savedAgo(savedAt) {
+  const minutes = Math.round((Date.now() - savedAt) / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.round(hours / 24);
+  return days === 1 ? 'yesterday' : `${days} days ago`;
+}
+
+/** The unsaved dish from an earlier visit was put back. */
+function RestoredNotice({ restored, onDiscard }) {
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3">
+      <p className="text-xs leading-relaxed text-text-secondary">
+        <span className="font-bold text-primary-dark">Welcome back — we kept your {restored.dish.name.trim() || 'unsaved dish'}.</span>{' '}
+        Last edited {savedAgo(restored.savedAt)}.
+      </p>
+      <button type="button" onClick={onDiscard} className="text-xs font-semibold text-text-secondary underline">
+        Start a blank dish instead
+      </button>
+    </div>
+  );
+}
+
 export function CalculateClient({ appStoreHref, playStoreHref }) {
   const user = useDashboardUser();
   const [settings, setSettings] = useState(null);
   const [draft, setDraft] = useState(null);
+  const [restored, setRestored] = useState(null);
+  const autosave = useWizardAutosave(user.id);
   const [loadError, setLoadError] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const [library, setLibrary] = useState([]);
@@ -78,7 +107,10 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
     setLoadError(false);
     try {
       const [loaded] = await Promise.all([loadSettings(user.id), reloadLibrary()]);
-      setDraft(readDishDraft());
+      // A dish handed over from a public calculator wins; otherwise pick up this user's unsaved dish
+      const handoff = readDishDraft();
+      setDraft(handoff);
+      setRestored(handoff ? null : readWizardDraft(user.id));
       setSettings(loaded);
     } catch {
       setLoadError(true);
@@ -92,7 +124,9 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
 
   const startOver = () => {
     clearDishDraft();
+    autosave.clear();
     setDraft(null);
+    setRestored(null);
     setResetKey((key) => key + 1);
   };
 
@@ -117,23 +151,31 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
           ) : settings ? (
             <>
               {draft ? <DraftNotice draft={draft} accountCurrency={settings.currency} onDiscard={startOver} /> : null}
+              {restored ? <RestoredNotice restored={restored} onDiscard={startOver} /> : null}
               <FoodCostCalculator
                 key={resetKey}
                 blank
-                initial={draft?.dish}
+                initial={draft?.dish ?? restored?.dish}
                 title="New dish"
                 currencyCode={settings.currency}
                 defaultTarget={settings.target}
                 library={library}
                 suggest={{ userId: user.id, currency: settings.currency, unitSystem: settings.unitSystem }}
-                renderSave={({ canSave, dish }) => (
+                draftMode
+                onDraftChange={autosave.schedule}
+                draftStatus={autosave.status}
+                renderSave={({ canSave, dish, unfinishedCount }) => (
                   <SaveDishPanel
                     canSave={canSave}
                     dish={dish}
+                    unfinishedCount={unfinishedCount}
+                    cantSaveHint="Add a dish name and one ingredient with its price and quantities to save. You can finish the rest later."
                     autoStart={Boolean(sameCurrencyDraft)}
                     onSaved={() => {
                       clearDishDraft();
+                      autosave.pause();
                       setDraft(null);
+                      setRestored(null);
                       reloadLibrary();
                     }}
                     onReset={startOver}

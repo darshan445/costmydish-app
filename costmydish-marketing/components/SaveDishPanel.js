@@ -23,6 +23,8 @@ function limitMessage(code) {
  * currencyCode: currency the prices were typed in; the user is warned when the account uses another.
  * autoStart: start saving on mount (the visitor already tapped Save before signing in).
  * onSignedOut: called instead of showing an error when the saved session turns out to be gone.
+ * unfinishedCount: started ingredients that are left out of this save (new dish saved early).
+ * cantSaveHint: replaces the default "fill in everything" hint while saving isn't possible yet.
  */
 export function SaveDishPanel({
   canSave,
@@ -35,6 +37,8 @@ export function SaveDishPanel({
   resetLabel = 'Calculate another dish',
   recipeId = null,
   extraFormats = [],
+  unfinishedCount = 0,
+  cantSaveHint,
   appStoreHref,
   playStoreHref,
 }) {
@@ -244,9 +248,15 @@ export function SaveDishPanel({
             ? editing
               ? 'Updates this dish on the web and in the CostMyDish app.'
               : 'Saves to your account — it shows up in the CostMyDish app too.'
-            : 'Fill in the yield and every ingredient’s name, price, quantities and units to save.'}
+            : cantSaveHint ?? 'Fill in the yield and every ingredient’s name, price, quantities and units to save.'}
         </p>
       )}
+      {canSave && unfinishedCount > 0 && step !== 'error' ? (
+        <p className="mt-2 text-xs font-semibold leading-relaxed text-amber-700">
+          {unfinishedCount === 1 ? '1 unfinished ingredient isn’t' : `${unfinishedCount} unfinished ingredients aren’t`} costed yet
+          and won’t be saved. You can add {unfinishedCount === 1 ? 'it' : 'them'} to the dish later.
+        </p>
+      ) : null}
     </div>
   );
 }
