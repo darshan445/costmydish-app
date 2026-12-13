@@ -20,6 +20,7 @@ export const UNIT_LABELS = {
   piece: 'piece',
   each: 'each',
   dozen: 'dozen',
+  loaf: 'loaf',
   pack: 'pack',
   other: 'other',
 };
@@ -55,16 +56,25 @@ const COUNT_UNITS = [
   { value: 'each', label: 'each' },
 ];
 
+/**
+ * A loaf has no fixed size, so it never converts to piece, slices or weight.
+ * It sits in the COUNT picker group but is its own family: bought by the loaf → used by the loaf.
+ */
+const LOAF_UNITS = [{ value: 'loaf', label: 'loaf' }];
+
+/** What the COUNT group of a picker shows */
+const COUNT_GROUP_UNITS = [...COUNT_UNITS, ...LOAF_UNITS];
+
 export const UNIT_GROUPS_BY_SYSTEM = {
   metric: [
     { label: 'WEIGHT', units: METRIC_WEIGHT },
     { label: 'VOLUME', units: METRIC_VOLUME },
-    { label: 'COUNT', units: COUNT_UNITS },
+    { label: 'COUNT', units: COUNT_GROUP_UNITS },
   ],
   imperial: [
     { label: 'WEIGHT', units: IMPERIAL_WEIGHT },
     { label: 'VOLUME', units: IMPERIAL_VOLUME },
-    { label: 'COUNT', units: COUNT_UNITS },
+    { label: 'COUNT', units: COUNT_GROUP_UNITS },
   ],
 };
 
@@ -73,6 +83,7 @@ export const UNIT_FAMILIES = {
   weight: [...METRIC_WEIGHT, ...IMPERIAL_WEIGHT].map((u) => u.value),
   volume: [...METRIC_VOLUME, ...IMPERIAL_VOLUME].map((u) => u.value),
   count: COUNT_UNITS.map((u) => u.value),
+  loaf: LOAF_UNITS.map((u) => u.value),
 };
 
 export const ALL_UNITS = [
@@ -81,18 +92,19 @@ export const ALL_UNITS = [
   ...METRIC_VOLUME.map((u) => ({ ...u, family: 'volume' })),
   ...IMPERIAL_VOLUME.map((u) => ({ ...u, family: 'volume' })),
   ...COUNT_UNITS.map((u) => ({ ...u, family: 'count' })),
+  ...LOAF_UNITS.map((u) => ({ ...u, family: 'loaf' })),
 ];
 
 const UNITS_BY_SYSTEM = {
   metric: new Set([
     ...METRIC_WEIGHT.map((u) => u.value),
     ...METRIC_VOLUME.map((u) => u.value),
-    ...COUNT_UNITS.map((u) => u.value),
+    ...COUNT_GROUP_UNITS.map((u) => u.value),
   ]),
   imperial: new Set([
     ...IMPERIAL_WEIGHT.map((u) => u.value),
     ...IMPERIAL_VOLUME.map((u) => u.value),
-    ...COUNT_UNITS.map((u) => u.value),
+    ...COUNT_GROUP_UNITS.map((u) => u.value),
   ]),
 };
 
@@ -106,7 +118,7 @@ export function getUnitGroupsForSystem(unitSystem) {
 
 export function getFlatUnitsForSystem(unitSystem) {
   return getUnitGroupsForSystem(unitSystem).flatMap((group) =>
-    group.units.map((u) => ({ ...u, family: group.label.toLowerCase() }))
+    group.units.map((u) => ({ ...u, family: getUnitFamily(u.value) ?? group.label.toLowerCase() }))
   );
 }
 
@@ -125,6 +137,7 @@ const PLURAL_UNIT_LABELS = {
   quart: 'quarts',
   pint: 'pints',
   piece: 'pieces',
+  loaf: 'loaves',
   pack: 'packs',
 };
 
@@ -169,12 +182,11 @@ export function getCompatibleUnitsForIngredient(purchaseUnit, unitSystem) {
   const family = getUnitFamily(purchaseUnit);
   const groups = getUnitGroupsForSystem(system);
 
-  if (family === 'count') {
-    return (groups.find((g) => g.label === 'COUNT')?.units ?? COUNT_UNITS).map((u) => ({
-      value: u.value,
-      label: u.label,
-      family: 'count',
-    }));
+  if (family === 'count' || family === 'loaf') {
+    const countGroup = groups.find((g) => g.label === 'COUNT')?.units ?? COUNT_GROUP_UNITS;
+    return countGroup
+      .filter((u) => getUnitFamily(u.value) === family)
+      .map((u) => ({ value: u.value, label: u.label, family }));
   }
 
   if (family) {
@@ -213,6 +225,7 @@ const SMALLEST_USED_UNIT_BY_FAMILY = {
   weight: { metric: 'g', imperial: 'oz' },
   volume: { metric: 'ml', imperial: 'tsp' },
   count: { metric: 'piece', imperial: 'piece' },
+  loaf: { metric: 'loaf', imperial: 'loaf' },
 };
 
 /**

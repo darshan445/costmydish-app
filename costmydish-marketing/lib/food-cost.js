@@ -18,12 +18,15 @@ const TO_BASE = {
   piece: 1,
   each: 1,
   dozen: 12,
+  // A loaf only converts to itself (own family), so its factor is just 1 loaf
+  loaf: 1,
 };
 
 const UNIT_FAMILIES = {
   weight: ['kg', 'g', 'lb', 'oz'],
   volume: ['l', 'ml', 'fl_oz', 'cup', 'tbsp', 'tsp', 'gallon', 'quart', 'pint'],
   count: ['piece', 'each', 'dozen'],
+  loaf: ['loaf'],
 };
 
 export const UNIT_OPTIONS = [
@@ -32,7 +35,8 @@ export const UNIT_OPTIONS = [
     group: 'Volume',
     units: [['ml', 'ml'], ['l', 'L'], ['tsp', 'tsp'], ['tbsp', 'tbsp'], ['cup', 'cup'], ['fl_oz', 'fl oz'], ['pint', 'pint'], ['quart', 'quart'], ['gallon', 'gallon']],
   },
-  { group: 'Count', units: [['piece', 'piece'], ['each', 'each'], ['dozen', 'dozen']] },
+  // loaf shows under Count but is its own family: bought by the loaf → used by the loaf
+  { group: 'Count', units: [['piece', 'piece'], ['each', 'each'], ['dozen', 'dozen'], ['loaf', 'loaf']] },
 ];
 
 export const MARGIN_LABELS = {
@@ -83,6 +87,10 @@ export function unitFamily(unit) {
 /** Used-unit choices for a purchase unit: the same family only, as in the app's picker. */
 export function compatibleUnitOptions(purchaseUnit) {
   const family = unitFamily(purchaseUnit);
+  if (family === 'count' || family === 'loaf') {
+    const countGroup = UNIT_OPTIONS.find((g) => g.group === 'Count');
+    return [{ ...countGroup, units: countGroup.units.filter(([value]) => unitFamily(value) === family) }];
+  }
   const group = UNIT_OPTIONS.find((g) => g.group.toLowerCase() === family);
   return group ? [group] : UNIT_OPTIONS;
 }
@@ -210,7 +218,9 @@ export function ingredientLineCost({ buyPrice, buyQty, buyUnit, useQty, useUnit,
     return {
       cost: null,
       error:
-        buyFamily === 'count' || useFamily === 'count'
+        buyFamily === 'loaf' || useFamily === 'loaf'
+          ? 'A loaf only works with loaf. To cost slices, enter the purchase as the number of slices, e.g. 20 piece.'
+          : buyFamily === 'count' || useFamily === 'count'
           ? `Count units (${buyUnit}, ${useUnit}) must use the same count family — piece, each, or dozen.`
           : `Cannot convert between weight (${buyUnit}) and volume (${useUnit}). Use compatible units.`,
     };
