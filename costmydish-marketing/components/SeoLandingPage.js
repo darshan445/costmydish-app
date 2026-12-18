@@ -3,32 +3,11 @@ import { Byline } from '@/components/Byline';
 import { CateringPlanner } from '@/components/CateringPlanner';
 import { CtaSection } from '@/components/CtaSection';
 import { FoodCostCalculator } from '@/components/FoodCostCalculator';
-import { TemplateSignup } from '@/components/TemplateSignup';
+import { TemplateDownloads } from '@/components/TemplateDownloads';
 import { GuideSection, LandingFaqList, QuickAnswer } from '@/components/LandingCopy';
 import { SEO_LANDING_PAGES, resolveFaqs } from '@/lib/landing-pages';
 import { popularPricingItems, pricingQuestion } from '@/lib/pricing-items';
 import { JsonLd, articleJsonLd, breadcrumbJsonLd, faqJsonLd, webAppJsonLd } from '@/lib/seo';
-
-function Downloads({ downloads }) {
-  return (
-    <div className="mt-8 rounded-2xl border border-primary/20 bg-primary/5 p-6">
-      <div className="flex flex-wrap gap-3">
-        {downloads.files.map((file) => (
-          <a
-            key={file.href}
-            href={file.href}
-            download
-            className="rounded-full bg-primary px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-primary-dark"
-          >
-            {file.label}
-          </a>
-        ))}
-      </div>
-      {downloads.note ? <p className="mt-4 text-sm leading-relaxed text-text-secondary">{downloads.note}</p> : null}
-      {downloads.signup ? <TemplateSignup /> : null}
-    </div>
-  );
-}
 
 function RelatedLinks({ currentSlug }) {
   const others = SEO_LANDING_PAGES.filter((page) => page.slug !== currentSlug);
@@ -111,7 +90,7 @@ export function SeoLandingPage({ page }) {
           {/* compactIntro: the calculator starts in the first screen; the quick answer already says what the subtitle would */}
           {page.compactIntro ? null : <p className="mt-5 max-w-3xl text-lg leading-relaxed text-text-secondary">{page.subtitle}</p>}
 
-          {page.downloads ? <Downloads downloads={page.downloads} /> : null}
+          {page.downloads ? <TemplateDownloads downloads={page.downloads} /> : null}
 
           {page.planner === 'catering' ? (
             <div className="mt-10">
