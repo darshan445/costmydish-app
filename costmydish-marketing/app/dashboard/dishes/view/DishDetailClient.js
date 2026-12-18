@@ -3,15 +3,22 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { DashboardError, deleteDish, loadAccountCurrency, loadDish } from '@/lib/dashboard-data';
+import { track } from '@/lib/analytics';
+import { DashboardError, deleteDish, isPaidTier, loadAccountCurrency, loadDish, loadTier } from '@/lib/dashboard-data';
+import { downloadTextFile, printHtml } from '@/lib/download';
+import { dishSheetFilename, generateDishCsv, generateDishSheetHtml } from '@/lib/export-dish';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
+import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
 import { useDashboardUser } from '../../DashboardGate';
 import {
   ConfirmDialog,
+  DownloadIcon,
   ErrorState,
   ListSkeleton,
+  LockIcon,
   PageBody,
   StatusPill,
+  UpgradePrompt,
   primaryButtonClass,
   secondaryButtonClass,
   unitLabel,
@@ -34,12 +41,104 @@ function quantityText(quantity) {
   return Number.isInteger(quantity) ? String(quantity) : String(Number(quantity.toFixed(3)));
 }
 
-export function DishDetailClient() {
+/**
+ * Cost sheet downloads, as in the app's dish screen: paid plans get a PDF (through the print window)
+ * and a CSV; a free account sees the locked button, and tapping it shows the upgrade prompt.
+ */
+function CostSheetCard({ dish, symbol, canExport, appStoreHref, playStoreHref }) {
+  const [showUpgrade, setShowUpgrade] = useState(false);
+  const [busy, setBusy] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const ingredientCount = dish.cost.lines.length;
+  const formatCount = dish.cost.formats.length;
+  const empty = ingredientCount === 0;
+
+  function openUpgrade() {
+    track('dish_export_tapped', { can_export: false, ingredient_count: ingredientCount });
+    track('paywall_triggered', { reason: 'export', source: 'dish_detail' });
+    setShowUpgrade(true);
+  }
+
+  async function download(format) {
+    track('dish_export_tapped', { can_export: true, ingredient_count: ingredientCount, format });
+    setBusy(format);
+    setFailed(false);
+    try {
+      const payload = { dish, symbol, generatedAt: new Date() };
+      if (format === 'pdf') await printHtml(generateDishSheetHtml(payload), dishSheetFilename(dish));
+      else downloadTextFile(generateDishCsv(payload), dishSheetFilename(dish, 'csv'));
+      track('dish_export_completed', {
+        format,
+        method: format === 'pdf' ? 'print' : 'download',
+        ingredient_count: ingredientCount,
+        format_count: formatCount,
+      });
+    } catch (error) {
+      track('dish_export_failed', { format, message: error?.message ?? 'unknown' });
+      setFailed(true);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <section className="mt-6">
+      <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${canExport ? 'bg-primary/10 text-primary' : 'bg-surface-alt text-text-secondary'}`}>
+            {canExport ? <DownloadIcon size={18} /> : <LockIcon size={18} />}
+          </span>
+          <div className="min-w-0">
+            <p className="font-bold text-text">Cost sheet</p>
+            <p className="mt-0.5 text-xs text-text-secondary">
+              {empty
+                ? 'Add ingredients to this dish to download its cost sheet.'
+                : canExport
+                  ? 'Save a printable PDF (choose “Save as PDF” in the print window) or a spreadsheet for Excel and Google Sheets.'
+                  : 'Printable PDF and spreadsheet of this dish’s costs, prices and margins. Comes with Hobbyist and Business.'}
+            </p>
+          </div>
+        </div>
+        {canExport ? (
+          <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex">
+            <button type="button" onClick={() => download('pdf')} disabled={empty || busy !== null} className={`${primaryButtonClass} whitespace-nowrap px-3! sm:px-5!`}>
+              <DownloadIcon />{busy === 'pdf' ? 'Opening…' : 'Download PDF'}
+            </button>
+            <button type="button" onClick={() => download('csv')} disabled={empty || busy !== null} className={`${secondaryButtonClass} whitespace-nowrap px-3! sm:px-5!`}>
+              <DownloadIcon />{busy === 'csv' ? 'Downloading…' : 'Download CSV'}
+            </button>
+          </div>
+        ) : (
+          <button type="button" onClick={openUpgrade} disabled={empty} className={`${secondaryButtonClass} shrink-0`}>
+            <LockIcon />Download cost sheet · Upgrade
+          </button>
+        )}
+      </div>
+      {failed ? <p className="mt-2 text-xs font-semibold text-red-600" role="alert">Couldn’t download. Please try again.</p> : null}
+      {showUpgrade ? (
+        <div className="mt-3">
+          <UpgradePrompt
+            title="Downloads come with Hobbyist and Business"
+            message={PAID_FEATURE_COPY.export}
+            upgradeHref={upgradePathFor('export')}
+            billingEnabled={WEB_BILLING_ENABLED}
+            appStoreHref={appStoreHref}
+            playStoreHref={playStoreHref}
+            onDismiss={() => setShowUpgrade(false)}
+          />
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+export function DishDetailClient({ appStoreHref, playStoreHref }) {
   const user = useDashboardUser();
   const router = useRouter();
   const id = useSearchParams().get('id');
   const [dish, setDish] = useState(null);
   const [symbol, setSymbol] = useState('$');
+  const [tier, setTier] = useState(null);
   const [error, setError] = useState(null);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -52,8 +151,9 @@ export function DishDetailClient() {
       return;
     }
     try {
-      const [loaded, currency] = await Promise.all([loadDish(id), loadAccountCurrency(user.id)]);
+      const [loaded, currency, plan] = await Promise.all([loadDish(id), loadAccountCurrency(user.id), loadTier(user.id)]);
       setSymbol(currency.symbol);
+      setTier(plan);
       setDish(loaded);
     } catch (loadError) {
       setError({ code: loadError instanceof DashboardError ? loadError.code : 'failed' });
@@ -148,6 +248,14 @@ export function DishDetailClient() {
           hint={main.profit != null ? `Profit ${formatMoney(main.profit, symbol)} per ${word}` : 'Add a price to see profit'}
         />
       </div>
+
+      <CostSheetCard
+        dish={dish}
+        symbol={symbol}
+        canExport={isPaidTier(tier)}
+        appStoreHref={appStoreHref}
+        playStoreHref={playStoreHref}
+      />
 
       {cost.formats.length > 1 ? (
         <section className="mt-8">

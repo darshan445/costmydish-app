@@ -175,3 +175,41 @@ export function ConfirmDialog({ title, message, confirmLabel, busy, error, onCon
     </Dialog>
   );
 }
+
+export function DownloadIcon({ size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+    </svg>
+  );
+}
+
+export function LockIcon({ size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </svg>
+  );
+}
+
+/**
+ * Shown when a free account taps a paid feature (the web's version of the app's paywall).
+ * upgradeHref opens the plan picker; without web billing, the store links do the job.
+ */
+export function UpgradePrompt({ title, message, upgradeHref, billingEnabled, appStoreHref, playStoreHref, onDismiss }) {
+  return (
+    <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4" role="alert">
+      <p className="flex items-start gap-2 text-sm font-bold text-amber-800"><span className="mt-0.5 shrink-0"><LockIcon size={15} /></span>{title}</p>
+      <p className="mt-1 text-xs text-amber-800/90">{message} Your account is the same on web and app.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {billingEnabled ? (
+          <Link href={upgradeHref} className="rounded-full bg-primary px-4 py-2 text-xs font-bold text-white shadow-sm">Choose a plan</Link>
+        ) : null}
+        {appStoreHref ? <a href={appStoreHref} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white px-4 py-2 text-xs font-bold text-text shadow-sm">App Store</a> : null}
+        {playStoreHref ? <a href={playStoreHref} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white px-4 py-2 text-xs font-bold text-text shadow-sm">Google Play</a> : null}
+        {onDismiss ? <button type="button" onClick={onDismiss} className="px-2 text-xs font-semibold text-amber-800 underline">Dismiss</button> : null}
+      </div>
+    </div>
+  );
+}

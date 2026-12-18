@@ -10,22 +10,30 @@ import {
   loadLibrary,
   updateIngredient,
 } from '@/lib/dashboard-data';
+import { track } from '@/lib/analytics';
+import { downloadTextFile } from '@/lib/download';
+import { generateLibraryCsv, libraryFilename } from '@/lib/export-dish';
 import { formatMoney } from '@/lib/food-cost';
-import { UPGRADE_HINT, UPGRADE_PATH, WEB_BILLING_ENABLED } from '@/lib/plans';
+import { PAID_FEATURE_COPY, UPGRADE_HINT, UPGRADE_PATH, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
 import { FREE_INGREDIENT_LIMIT } from '@/lib/save-dish';
 import { useDashboardUser } from '../DashboardGate';
 import {
   ConfirmDialog,
+  DownloadIcon,
   EmptyState,
   ErrorState,
   ListSkeleton,
+  LockIcon,
   PageBody,
   PageHeader,
   SearchInput,
+  UpgradePrompt,
   primaryButtonClass,
+  secondaryButtonClass,
   unitLabel,
 } from '../ui';
 import { IngredientDialog } from './IngredientDialog';
+import { PriceHistoryDialog } from './PriceHistoryDialog';
 
 function quantityText(value) {
   const n = Number(value);
@@ -43,6 +51,10 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const [showLimit, setShowLimit] = useState(false);
+  // 'export' | 'priceHistory' when a free account taps a paid feature
+  const [lockedFeature, setLockedFeature] = useState(null);
+  const [historyFor, setHistoryFor] = useState(null);
+  const [downloadError, setDownloadError] = useState('');
 
   const refresh = useCallback(async () => {
     setLoadError(false);
@@ -66,6 +78,35 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
     return query ? items.filter((item) => item.name.toLowerCase().includes(query)) : items;
   }, [items, search]);
   const atLimit = Boolean(library?.isFree) && items.length >= FREE_INGREDIENT_LIMIT;
+  const canExport = Boolean(library?.isPaid);
+
+  function handleDownload() {
+    track('library_download_tapped', { can_export: canExport, ingredient_count: items.length });
+    setDownloadError('');
+    if (!canExport) {
+      track('paywall_triggered', { reason: 'export', source: 'library_tab' });
+      setLockedFeature('export');
+      return;
+    }
+    try {
+      downloadTextFile(generateLibraryCsv({ items, symbol, generatedAt: new Date() }), libraryFilename());
+      track('library_download_completed', { method: 'download', ingredient_count: items.length });
+    } catch (error) {
+      track('library_download_failed', { message: error?.message ?? 'unknown' });
+      setDownloadError('Couldn’t download your library. Please try again.');
+    }
+  }
+
+  function openPriceHistory(item) {
+    track('price_history_tapped', { can_view: canExport, source: 'library_edit' });
+    setEditing(null);
+    if (!canExport) {
+      track('paywall_triggered', { reason: 'priceHistory', source: 'library_edit' });
+      setLockedFeature('priceHistory');
+      return;
+    }
+    setHistoryFor(item);
+  }
 
   function startAdd() {
     if (atLimit) {
@@ -114,8 +155,39 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
       <PageHeader
         title="Library"
         subtitle={subtitle}
-        action={library ? <button type="button" onClick={startAdd} className={primaryButtonClass}>Add to library</button> : null}
+        action={library ? (
+          <div className="flex flex-wrap gap-2">
+            {items.length > 0 ? (
+              <button
+                type="button"
+                onClick={handleDownload}
+                className={secondaryButtonClass}
+                aria-label={canExport ? 'Download library as CSV' : 'Download library — upgrade to unlock'}
+              >
+                {canExport ? <DownloadIcon /> : <LockIcon />}
+                {canExport ? <>Download<span className="hidden sm:inline"> library</span></> : <>Download<span className="hidden sm:inline"> · Upgrade</span></>}
+              </button>
+            ) : null}
+            <button type="button" onClick={startAdd} className={primaryButtonClass}>Add to library</button>
+          </div>
+        ) : null}
       />
+
+      {downloadError ? <p className="mt-3 text-sm font-semibold text-red-600" role="alert">{downloadError}</p> : null}
+
+      {lockedFeature ? (
+        <div className="mt-6">
+          <UpgradePrompt
+            title={lockedFeature === 'export' ? 'Downloads come with Hobbyist and Business' : 'Price history comes with Hobbyist and Business'}
+            message={PAID_FEATURE_COPY[lockedFeature]}
+            upgradeHref={upgradePathFor(lockedFeature)}
+            billingEnabled={WEB_BILLING_ENABLED}
+            appStoreHref={appStoreHref}
+            playStoreHref={playStoreHref}
+            onDismiss={() => setLockedFeature(null)}
+          />
+        </div>
+      ) : null}
 
       {showLimit ? (
         <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4" role="alert">
@@ -194,9 +266,15 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
         <IngredientDialog
           ingredient={editing === 'new' ? null : editing}
           symbol={symbol}
+          canViewPriceHistory={canExport}
+          onPriceHistory={editing === 'new' ? null : () => openPriceHistory(editing)}
           onSave={handleSave}
           onClose={() => setEditing(null)}
         />
+      ) : null}
+
+      {historyFor ? (
+        <PriceHistoryDialog ingredient={historyFor} symbol={symbol} onClose={() => setHistoryFor(null)} />
       ) : null}
 
       {pendingDelete ? (

@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { appStoreLink, playStoreLink } from '@/lib/site';
 import { DishDetailClient } from './DishDetailClient';
 
 export const metadata = {
@@ -9,7 +10,7 @@ export const metadata = {
 export default function DishDetailPage() {
   return (
     <Suspense>
-      <DishDetailClient />
+      <DishDetailClient appStoreHref={appStoreLink('dashboard-export')} playStoreHref={playStoreLink('dashboard-export')} />
     </Suspense>
   );
 }

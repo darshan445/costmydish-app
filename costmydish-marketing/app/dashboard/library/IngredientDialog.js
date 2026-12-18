@@ -9,7 +9,7 @@ import {
   priceError,
   wastePercentError,
 } from '@/lib/food-cost';
-import { Dialog, primaryButtonClass, secondaryButtonClass, unitLabel } from '../ui';
+import { Dialog, LockIcon, primaryButtonClass, secondaryButtonClass, unitLabel } from '../ui';
 
 const NOTES_MAX_LENGTH = 200;
 const inputClass = 'w-full rounded-lg bg-transparent px-3 py-2.5 text-sm text-text outline-none';
@@ -37,7 +37,7 @@ function nameError(name) {
  * Add or edit a Library item. `ingredient` is null when adding.
  * onSave(values) must throw an Error with a user-friendly message on failure.
  */
-export function IngredientDialog({ ingredient, symbol, onSave, onClose }) {
+export function IngredientDialog({ ingredient, symbol, canViewPriceHistory = false, onPriceHistory = null, onSave, onClose }) {
   const [name, setName] = useState(ingredient?.name ?? '');
   const [price, setPrice] = useState(ingredient ? String(ingredient.purchase_price) : '');
   const [quantity, setQuantity] = useState(ingredient ? String(ingredient.purchase_quantity) : '1');
@@ -127,6 +127,29 @@ export function IngredientDialog({ ingredient, symbol, onSave, onClose }) {
         <Field label="Notes (optional)">
           <input className={inputClass} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Brand, supplier…" maxLength={NOTES_MAX_LENGTH} />
         </Field>
+        {ingredient && onPriceHistory ? (
+          <button
+            type="button"
+            onClick={onPriceHistory}
+            disabled={saving}
+            className="flex w-full items-center gap-3 rounded-xl border border-border px-3 py-2.5 text-left transition hover:border-primary/30 hover:bg-surface-alt disabled:opacity-50"
+          >
+            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${canViewPriceHistory ? 'bg-primary/10 text-primary' : 'bg-surface-alt text-text-secondary'}`}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />
+              </svg>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-text">Price history</span>
+              <span className="block text-xs text-text-secondary">See how this price has changed over time</span>
+            </span>
+            {canViewPriceHistory ? (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-text-secondary" aria-hidden><path d="m9 6 6 6-6 6" /></svg>
+            ) : (
+              <span className="text-text-secondary"><LockIcon /></span>
+            )}
+          </button>
+        ) : null}
         {ingredient?.dishCount > 0 ? (
           <p className="rounded-lg bg-primary/5 px-3 py-2 text-xs text-primary-dark">
             Used in {ingredient.dishCount} dish{ingredient.dishCount === 1 ? '' : 'es'} — they update with the new price.

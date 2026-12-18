@@ -63,3 +63,13 @@ export const UPGRADE_HINT = WEB_BILLING_ENABLED
   : 'Upgrade in the app for more dishes and ingredients.';
 /** "3 dishes and 20 ingredients" */
 export const FREE_PLAN_LIMITS = `${FREE_DISH_LIMIT} dishes and ${FREE_INGREDIENT_LIMIT} ingredients`;
+
+/** Paid-only features, with the same wording as the app's paywall (constants/copy.js → paywall). */
+export const PAID_FEATURE_COPY = {
+  export: 'Downloading cost sheets and your library is available on Hobbyist and Business.',
+  priceHistory: 'Price history is available on Hobbyist and Business.',
+};
+/** Opens the plan picker on Settings with the reason shown; free accounts start on Hobbyist, as in the app. */
+export function upgradePathFor(reason) {
+  return `/dashboard/settings?upgrade=${encodeURIComponent(reason)}`;
+}

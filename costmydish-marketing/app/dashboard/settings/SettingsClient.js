@@ -22,6 +22,7 @@ import {
   HOBBYIST_MONTHLY_PRICE,
   PAID_PLANS,
   WEB_BILLING_ENABLED,
+  PAID_FEATURE_COPY,
 } from '@/lib/plans';
 import { passwordError, signOut } from '@/lib/web-auth';
 import { useDashboardUser } from '../DashboardGate';
@@ -272,7 +273,7 @@ function PlanTab({ selected, children, onSelect }) {
   );
 }
 
-function UpgradeDialog({ currentTier, initialPlan, reason, onChanged, onClose }) {
+function UpgradeDialog({ currentTier, initialPlan, reason, trigger, onChanged, onClose }) {
   // Same as the app: open on Hobbyist; someone already on Hobbyist sees the step up to Business.
   const [plan, setPlan] = useState(initialPlan ?? (currentTier === 'hobbyist' ? 'business' : 'hobbyist'));
   const [period, setPeriod] = useState('monthly');
@@ -286,7 +287,7 @@ function UpgradeDialog({ currentTier, initialPlan, reason, onChanged, onClose })
   async function checkout() {
     setBusy(true);
     setError('');
-    track('checkout_started', { plan, period, current_plan: currentTier ?? 'free' });
+    track('checkout_started', { plan, period, current_plan: currentTier ?? 'free', trigger: trigger ?? 'settings' });
     try {
       const result = await startCheckout(plan, period);
       if (result === 'changed') onChanged(plan);
@@ -715,6 +716,7 @@ export function SettingsClient() {
   const [toast, setToast] = useState('');
   const [upgradeReason, setUpgradeReason] = useState('');
   const [upgradePlan, setUpgradePlan] = useState(null);
+  const [upgradeTrigger, setUpgradeTrigger] = useState(null);
 
   const refresh = useCallback(async () => {
     setLoadError(false);
@@ -759,7 +761,10 @@ export function SettingsClient() {
       if (upgrade === 'limit') {
         setUpgradeReason(`You’ve reached a limit on the ${tier === 'free' ? 'Free' : 'Hobbyist'} plan.`);
       }
+      // ?upgrade=export|priceHistory comes from a locked download or price history button
+      if (Object.hasOwn(PAID_FEATURE_COPY, upgrade)) setUpgradeReason(PAID_FEATURE_COPY[upgrade]);
       if (upgrade === 'hobbyist' || upgrade === 'business') setUpgradePlan(upgrade);
+      setUpgradeTrigger(upgrade);
       openUpgrade();
     }
     // handlePaid only reads stable setters and refresh
@@ -787,6 +792,7 @@ export function SettingsClient() {
     setDialog(null);
     setUpgradeReason('');
     setUpgradePlan(null);
+    setUpgradeTrigger(null);
   }, []);
 
   function done(message) {
@@ -878,7 +884,7 @@ export function SettingsClient() {
       </div>
 
       {dialog === 'upgrade' ? (
-        <UpgradeDialog currentTier={settings?.tier} initialPlan={upgradePlan} reason={upgradeReason} onChanged={handlePlanChanged} onClose={closeDialog} />
+        <UpgradeDialog currentTier={settings?.tier} initialPlan={upgradePlan} reason={upgradeReason} trigger={upgradeTrigger} onChanged={handlePlanChanged} onClose={closeDialog} />
       ) : null}
       {dialog === 'activating' ? <ActivatingDialog /> : null}
       {dialog === 'password' ? (

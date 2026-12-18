@@ -31,9 +31,15 @@ export async function loadAccountCurrency(userId) {
   return { code, symbol: getCurrency(code).symbol };
 }
 
-async function loadTier(userId) {
+/** 'free' | 'hobbyist' | 'business' — profiles.subscription_tier, the same field the app reads. */
+export async function loadTier(userId) {
   const { data } = await getSupabase().from('profiles').select('subscription_tier').eq('id', userId).maybeSingle();
   return data?.subscription_tier ?? 'free';
+}
+
+/** Same as the app's useSubscription isPaid: downloads and price history come with Hobbyist and Business. */
+export function isPaidTier(tier) {
+  return tier === 'hobbyist' || tier === 'business';
 }
 
 // ---- Cost maths (same as the app's calculateSellingFormatMetrics / calculateDishSummary) ----
@@ -253,7 +259,7 @@ export async function loadLibrary(userId) {
   const [items, uses, tier] = await Promise.all([
     supabase
       .from('ingredients')
-      .select('id, name, purchase_price, purchase_quantity, purchase_unit, waste_percent, notes, created_at')
+      .select('id, name, purchase_price, purchase_quantity, purchase_unit, waste_percent, notes, created_at, updated_at')
       .eq('is_archived', false)
       .order('created_at', { ascending: false }),
     supabase.from('recipe_ingredients').select('ingredient_id, recipe_id'),
@@ -268,8 +274,20 @@ export async function loadLibrary(userId) {
   }
   return {
     isFree: tier === 'free',
+    isPaid: isPaidTier(tier),
     items: library.map((item) => ({ ...item, dishCount: usage.get(item.id)?.size ?? 0 })),
   };
+}
+
+/** Buy price changes for one Library item, newest first. The database records one on every price change. */
+export async function loadPriceHistory(ingredientId) {
+  return ensure(
+    await getSupabase()
+      .from('ingredient_price_history')
+      .select('id, old_price, new_price, changed_at')
+      .eq('ingredient_id', ingredientId)
+      .order('changed_at', { ascending: false }),
+  ) ?? [];
 }
 
 function writeError(error, name, fallback) {
