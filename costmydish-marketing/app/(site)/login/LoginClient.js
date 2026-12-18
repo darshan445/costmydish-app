@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { PendingDishCard } from '@/components/PendingDishCard';
 import {
   AuthButton,
   AuthField,
@@ -107,6 +108,7 @@ export function LoginClient({ appStoreHref, playStoreHref }) {
       title="Sign in to CostMyDish"
       description="Use the same email and password as the CostMyDish app."
     >
+      <PendingDishCard page="login" />
       {GOOGLE_AUTH_ENABLED ? <GoogleAuthButton onClick={handleGoogle} busy={googleBusy} /> : null}
       <form className="space-y-4" onSubmit={handleSubmit} noValidate>
         <AuthField

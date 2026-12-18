@@ -1,31 +1,29 @@
 'use client';
 
-// A dish a signed-out visitor asked to save on a public calculator. It waits in this browser
-// while they sign up or sign in, then /dashboard/calculate picks it up and saves it.
+// A dish a signed-out visitor asked to save on a public calculator (or a pricing guide's example
+// recipe). It waits in this browser while they sign up or sign in, then /dashboard/calculate
+// opens it for them to check and save. The format lives in lib/pending-dish.js.
 
-const DRAFT_KEY = 'cmd-dish-draft';
-const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+import { parsePendingDish, serializePendingDish } from '@/lib/pending-dish';
 
-/**
- * options.autoSave false: open the dish for editing after sign-in instead of saving it at once
- * (used for example recipes from the pricing guides). options.source labels where it came from.
- */
-export function saveDishDraft(dish, currencyCode, fromPath, { autoSave = true, source = 'calculator' } = {}) {
+const DRAFT_KEY = 'cmd-pending-dish:v1';
+// Unversioned key used before; still read once so a dish stored just before a deploy isn't lost
+const LEGACY_KEY = 'cmd-dish-draft';
+
+/** options.source: 'calculator' (default) or 'example' (a pricing guide's example recipe to edit). */
+export function saveDishDraft(dish, currencyCode, fromPath, { source = 'calculator' } = {}) {
   try {
-    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ dish, currencyCode, fromPath, autoSave, source, savedAt: Date.now() }));
+    window.localStorage.setItem(DRAFT_KEY, serializePendingDish({ dish, currencyCode, fromPath, source }));
+    window.localStorage.removeItem(LEGACY_KEY);
   } catch {
     // Private mode or full storage: the dish just won't be waiting after sign-up
   }
 }
 
-/** Returns { dish, currencyCode, fromPath, autoSave, source } or null when there is no recent, usable draft. */
+/** Returns { dish, currencyCode, fromPath, source, savedAt } or null when there is no recent, usable draft. */
 export function readDishDraft() {
   try {
-    const draft = JSON.parse(window.localStorage.getItem(DRAFT_KEY) ?? 'null');
-    if (!draft?.dish || !Array.isArray(draft.dish.ingredients) || Date.now() - Number(draft.savedAt) > MAX_AGE_MS) {
-      return null;
-    }
-    return draft;
+    return parsePendingDish(window.localStorage.getItem(DRAFT_KEY)) ?? parsePendingDish(window.localStorage.getItem(LEGACY_KEY));
   } catch {
     return null;
   }
@@ -34,6 +32,7 @@ export function readDishDraft() {
 export function clearDishDraft() {
   try {
     window.localStorage.removeItem(DRAFT_KEY);
+    window.localStorage.removeItem(LEGACY_KEY);
   } catch {
     // Nothing to clear
   }

@@ -1,15 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AuthLoading } from '@/components/AuthShell';
 import { FoodCostCalculator } from '@/components/FoodCostCalculator';
 import { SaveDishPanel } from '@/components/SaveDishPanel';
+import { track } from '@/lib/analytics';
 import { isCurrencyCode } from '@/lib/currency';
 import { loadLibrary } from '@/lib/dashboard-data';
 import { clearDishDraft, readDishDraft } from '@/lib/dish-draft';
 import { getSupabase } from '@/lib/supabase';
 import { useWizardAutosave } from '@/lib/use-wizard-autosave';
-import { readWizardDraft } from '@/lib/wizard-draft';
+import { readWizardDraft, writeWizardDraft } from '@/lib/wizard-draft';
 import { useDashboardUser } from '../DashboardGate';
 
 async function loadSettings(userId) {
@@ -27,9 +28,13 @@ async function loadSettings(userId) {
   };
 }
 
+/** A dish brought over from a public calculator (or a pricing guide's example recipe). */
 function DraftNotice({ draft, accountCurrency, onDiscard }) {
   const otherCurrency = draft.currencyCode && draft.currencyCode !== accountCurrency;
-  if (draft.autoSave === false) {
+  const currencyNote = otherCurrency
+    ? ` You entered these prices in ${draft.currencyCode}, but your account uses ${accountCurrency}. Prices aren’t converted.`
+    : '';
+  if (draft.source === 'example') {
     return (
       <div className="mb-4 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm">
         <p className="font-bold text-primary-dark">Your {draft.dish?.name || 'recipe'} is ready to cost</p>
@@ -44,14 +49,10 @@ function DraftNotice({ draft, accountCurrency, onDiscard }) {
     );
   }
   return (
-    <div className="mb-4 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm">
-      <p className="font-bold text-primary-dark">
-        {otherCurrency ? 'Your dish is ready to save' : 'Saving the dish you calculated'}
-      </p>
+    <div className="mb-4 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm" role="status" data-testid="handoff-notice">
+      <p className="font-bold text-primary-dark">We brought over your dish from the calculator.</p>
       <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-        {otherCurrency
-          ? `You entered these prices in ${draft.currencyCode}, but your account uses ${accountCurrency}. Prices aren’t converted — check them, then tap Save dish.`
-          : 'We kept it while you signed in. You can change anything and save again.'}
+        Check the numbers and tap Save dish.{currencyNote}
       </p>
       <button type="button" onClick={onDiscard} className="mt-2 text-xs font-semibold text-text-secondary underline">
         Discard and start a new dish
@@ -94,6 +95,8 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
   const [loadError, setLoadError] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const [library, setLibrary] = useState([]);
+  // The calculator hand-off is taken out of storage once; kept here so a re-run of refresh still shows it
+  const handoffRef = useRef(undefined);
 
   const reloadLibrary = useCallback(async () => {
     try {
@@ -107,8 +110,23 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
     setLoadError(false);
     try {
       const [loaded] = await Promise.all([loadSettings(user.id), reloadLibrary()]);
-      // A dish handed over from a public calculator wins; otherwise pick up this user's unsaved dish
-      const handoff = readDishDraft();
+      // A dish handed over from a public calculator wins; otherwise pick up this user's unsaved dish.
+      // The hand-off moves into this user's autosaved draft (so a reload keeps it) and leaves storage;
+      // it is never saved to the account until they tap Save dish.
+      if (handoffRef.current === undefined) {
+        const handoff = readDishDraft();
+        handoffRef.current = handoff;
+        if (handoff) {
+          writeWizardDraft(user.id, handoff.dish);
+          clearDishDraft();
+          track('pending_dish_loaded', {
+            ingredient_count: handoff.dish.ingredients.filter((row) => row.name.trim()).length,
+            source: handoff.source,
+            from_page: handoff.fromPath,
+          });
+        }
+      }
+      const handoff = handoffRef.current;
       setDraft(handoff);
       setRestored(handoff ? null : readWizardDraft(user.id));
       setSettings(loaded);
@@ -124,13 +142,12 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
 
   const startOver = () => {
     clearDishDraft();
+    handoffRef.current = null;
     autosave.clear();
     setDraft(null);
     setRestored(null);
     setResetKey((key) => key + 1);
   };
-
-  const sameCurrencyDraft = draft && draft.autoSave !== false && (!draft.currencyCode || draft.currencyCode === settings?.currency);
 
   return (
     <div className="px-4 py-8 sm:px-6 sm:py-10">
@@ -170,9 +187,9 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
                     dish={dish}
                     unfinishedCount={unfinishedCount}
                     cantSaveHint="Add a dish name and one ingredient with its price and quantities to save. You can finish the rest later."
-                    autoStart={Boolean(sameCurrencyDraft)}
                     onSaved={() => {
                       clearDishDraft();
+                      handoffRef.current = null;
                       autosave.pause();
                       setDraft(null);
                       setRestored(null);

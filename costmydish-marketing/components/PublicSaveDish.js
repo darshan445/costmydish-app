@@ -5,8 +5,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useSyncExternalStore } from 'react';
 import { AUTH_CHANGE_EVENT, hasSavedSession } from '@/components/HeaderAccountLink';
-import { pageKey } from '@/lib/analytics';
+import { pageKey, track } from '@/lib/analytics';
 import { saveDishDraft } from '@/lib/dish-draft';
+import { costedIngredients, hasSaveableStart } from '@/lib/pending-dish';
 import { appStoreLink, playStoreLink } from '@/lib/site';
 
 const storeClass =
@@ -67,8 +68,8 @@ function subscribeAuth(onChange) {
 
 /**
  * Save panel under every public calculator result. Signed in: saves to the account right here.
- * Signed out: "Save this recipe and track price changes" keeps the dish in this browser and sends
- * them to sign-up; /dashboard/calculate then opens the dish and saves it.
+ * Signed out: "Save this dish (free)" keeps the dish in this browser and sends them to sign-up;
+ * /dashboard/calculate then opens the dish for them to check and save (nothing is saved for them).
  */
 export function PublicSaveDish({ canSave, dish, currencyCode }) {
   const pathname = usePathname();
@@ -76,9 +77,18 @@ export function PublicSaveDish({ canSave, dish, currencyCode }) {
   const [mode, setMode] = useState('idle');
   const next = encodeURIComponent(AFTER_AUTH_PATH);
   const campaign = `calc-${pageKey(pathname)}`;
+  const offerSave = hasSaveableStart(dish);
+  const dishName = dish.name.trim();
 
-  function keepDraft() {
-    if (canSave) saveDishDraft(dish, currencyCode, pathname);
+  function keepDraft(via) {
+    if (!offerSave) return;
+    saveDishDraft(dish, currencyCode, pathname);
+    track('save_dish_cta_clicked', {
+      page: pathname,
+      ingredient_count: dish.ingredients.filter((row) => row.name.trim()).length,
+      costed_count: costedIngredients(dish).length,
+      via,
+    });
   }
 
   if (mode === 'account') {
@@ -113,24 +123,32 @@ export function PublicSaveDish({ canSave, dish, currencyCode }) {
 
   return (
     <div className="mt-5 rounded-xl border border-primary/25 bg-primary/5 p-4" data-cta-location="calculator-save">
-      <p className="text-sm font-bold text-primary-dark">Save this recipe and track price changes</p>
+      <p className="text-sm font-bold text-primary-dark">
+        {offerSave ? `Keep ${dishName ? `“${dishName}”` : 'this dish'} and track price changes` : 'Save your dishes and track price changes'}
+      </p>
       <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-        Create a free account and we’ll save {dish.name.trim() ? `“${dish.name.trim()}”` : 'this recipe'} for you. When an
-        ingredient price changes, every recipe that uses it updates. Works on the web, iPhone and Android.
+        {offerSave
+          ? 'We’ll bring this dish into a free account so you don’t type it again. When an ingredient price changes, every dish that uses it updates. Works on the web, iPhone and Android.'
+          : 'Add a dish name or one ingredient with its price and quantities, then save it to a free account.'}
       </p>
       <div className="mt-4 space-y-2">
-        <Link href={`/signup?next=${next}`} onClick={keepDraft} className={buttonClass}>
-          Create a free account
-        </Link>
-        <Link href={`/login?next=${next}`} onClick={keepDraft} className="block text-center text-xs font-semibold text-text-secondary underline hover:text-primary">
+        {offerSave ? (
+          <Link href={`/signup?next=${next}&from=calculator`} onClick={() => keepDraft('signup')} className={buttonClass}>
+            Save this dish (free)
+          </Link>
+        ) : (
+          <Link href={`/signup?next=${next}&from=calculator`} className={buttonClass}>
+            Create a free account
+          </Link>
+        )}
+        <Link
+          href={`/login?next=${next}`}
+          onClick={() => keepDraft('login')}
+          className="block py-1 text-center text-xs font-semibold text-text-secondary underline hover:text-primary"
+        >
           I have an account: sign in and save
         </Link>
       </div>
-      {canSave ? null : (
-        <p className="mt-3 text-xs leading-relaxed text-text-secondary">
-          Tip: fill in the yield and each ingredient’s price and quantities so the whole recipe is saved.
-        </p>
-      )}
       <StoreButtons campaign={campaign} />
     </div>
   );

@@ -207,6 +207,8 @@ export function ingredientLineCost({ buyPrice, buyQty, buyUnit, useQty, useUnit,
     || wastePercentError(wastePercent)) {
     return { cost: null, error: null };
   }
+  // A unit that couldn't be carried over (e.g. from a saved calculator dish) waits for the user to pick it
+  if (!buyUnit || !useUnit) return { cost: null, error: null };
   const price = parseDecimal(buyPrice);
   const purchaseQty = parseDecimal(buyQty);
   const usedQty = parseDecimal(useQty);

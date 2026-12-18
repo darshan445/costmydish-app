@@ -4,6 +4,8 @@
 // Saved once per browser, then sent with sign-up as Supabase user metadata.
 
 const KEY = 'cmd-first-touch';
+// The sign-up entry point (?from= on /signup, e.g. "template" or "calculator"), kept for the session
+const FROM_KEY = 'cmd-signup-from';
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
 const MAX_LENGTH = 200;
 
@@ -69,11 +71,32 @@ function readFirstTouch() {
   }
 }
 
+/** Call on /signup with its ?from= value; the last one before signing up is kept. */
+export function rememberSignupFrom(from) {
+  const value = typeof from === 'string' ? from.trim().toLowerCase() : '';
+  if (!/^[a-z0-9-]{1,40}$/.test(value)) return;
+  try {
+    window.sessionStorage.setItem(FROM_KEY, value);
+  } catch {
+    // Private mode: no entry point recorded
+  }
+}
+
+function readSignupFrom() {
+  try {
+    return window.sessionStorage.getItem(FROM_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
 /** Fields added to Supabase user_metadata on sign-up. */
 export function signupSourceMetadata() {
+  const from = readSignupFrom();
   const touch = readFirstTouch();
-  if (!touch) return { signup_source: 'unknown' };
+  if (!touch) return { signup_source: 'unknown', ...(from ? { signup_from: from } : {}) };
   return {
+    ...(from ? { signup_from: from } : {}),
     signup_source: touch.source || 'direct',
     signup_landing_page: touch.landing_page || '/',
     signup_referrer: touch.referrer || null,

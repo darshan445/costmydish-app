@@ -13,7 +13,7 @@ const AFTER_AUTH_PATH = '/dashboard/calculate';
 /**
  * "Cost your own <dish> recipe in 2 minutes, free": opens the web app with this page's example
  * recipe preloaded (in the visitor's currency), through sign-up when they have no account yet.
- * The draft is marked preload-only, so it opens for editing instead of saving straight away.
+ * The draft is marked as an example, so the dashboard asks them to change the prices before saving.
  */
 export function CostYourOwnCta({ recipe, recipeCurrency = BASE_CURRENCY, dishLabel, target, location = 'dish-hero', variant = 'primary' }) {
   const router = useRouter();
@@ -35,7 +35,7 @@ export function CostYourOwnCta({ recipe, recipeCurrency = BASE_CURRENCY, dishLab
       },
       code,
       window.location.pathname,
-      { autoSave: false, source: 'example' },
+      { source: 'example' },
     );
     const signedIn = hasSavedSession();
     track('signup_cta_clicked', { location, page: window.location.pathname, label: 'cost-your-own', signed_in: signedIn });

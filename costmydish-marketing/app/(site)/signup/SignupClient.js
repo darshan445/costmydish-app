@@ -13,8 +13,10 @@ import {
   GoogleAuthButton,
   SameAccountNote,
 } from '@/components/AuthShell';
+import { PendingDishCard } from '@/components/PendingDishCard';
 import { track } from '@/lib/analytics';
 import { takeSignupEmail } from '@/lib/signup-prefill';
+import { rememberSignupFrom } from '@/lib/signup-source';
 import { useCurrencyCode } from '@/lib/use-currency';
 import {
   MIN_PASSWORD_LENGTH,
@@ -50,6 +52,12 @@ export function SignupClient({ appStoreHref, playStoreHref }) {
   const currencyCode = useCurrencyCode();
   const { status, user } = useAuthSession();
   const oauthReturn = searchParams.get('oauth') === 'google';
+  const from = searchParams.get('from');
+
+  useEffect(() => {
+    // Entry point such as ?from=template, sent with the sign-up as signup_from
+    if (from) rememberSignupFrom(from);
+  }, [from]);
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -162,6 +170,7 @@ export function SignupClient({ appStoreHref, playStoreHref }) {
       title="Create your free account"
       description="Cost your dishes on the web and in the app — one account for both."
     >
+      <PendingDishCard page="signup" />
       {GOOGLE_AUTH_ENABLED ? <GoogleAuthButton onClick={handleGoogle} busy={googleBusy} /> : null}
       <form className="space-y-4" onSubmit={handleSubmit} onChange={markStarted} noValidate>
         <AuthField

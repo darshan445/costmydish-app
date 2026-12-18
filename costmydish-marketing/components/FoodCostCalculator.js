@@ -87,6 +87,7 @@ function Field({ label, value, onChange, error, hint, placeholder, numeric = 'de
 function UnitSelect({ value, onChange, label, options = UNIT_OPTIONS }) {
   return (
     <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className={inputClass}>
+      {value ? null : <option value="" disabled>Choose unit</option>}
       {options.map((group) => (
         <optgroup key={group.group} label={group.group}>
           {group.units.map(([unitValue, unitLabel]) => (

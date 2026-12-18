@@ -64,6 +64,7 @@ export function identifyUser(user) {
       name: user.user_metadata?.full_name ?? undefined,
       signup_platform: user.user_metadata?.signup_platform ?? undefined,
       signup_source: user.user_metadata?.signup_source ?? undefined,
+      signup_from: user.user_metadata?.signup_from ?? undefined,
     });
   });
 }
