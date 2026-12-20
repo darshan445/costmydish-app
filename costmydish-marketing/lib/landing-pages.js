@@ -277,6 +277,7 @@ export const SEO_LANDING_PAGES = [
         body: [
           'Home bakers selling custom orders should use the second method — time is usually the biggest cost. Shops selling at volume often start from the food cost % method. Our cake pricing calculator does the time-based version for you.',
         ],
+        link: { href: '/bakery-ingredient-prices', label: 'What US bakers pay for butter, flour, sugar and eggs (2026 data) →' },
       },
       {
         h2: 'What a baking cost calculator should include',

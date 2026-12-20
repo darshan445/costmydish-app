@@ -53,6 +53,7 @@ export function Footer() {
                   </li>
                 ))}
                 <li><Link href="/menu-engineering" className="text-text-secondary hover:text-primary">Menu engineering</Link></li>
+                <li><Link href="/bakery-ingredient-prices" className="text-text-secondary hover:text-primary">Bakery ingredient prices 2026</Link></li>
                 <li><Link href="/pricing" className="font-semibold text-text-secondary hover:text-primary">Pricing guides (cupcakes, pizza, lattes…)</Link></li>
               </ul>
             </div>

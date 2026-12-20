@@ -20,6 +20,7 @@ export function GET() {
     ...tools.map((page) => `- [${page.navLabel}](${url(`/${page.slug}`)}): ${page.metaDescription}`),
     `- [Profit margin calculator](${url('/profit-margin-calculator')}): margin, markup and price from a target margin`,
     `- [Menu engineering matrix](${url('/menu-engineering')}): stars, plowhorses, puzzles and dogs from cost, price and sales`,
+    `- [What US bakers pay for ingredients (2026 data)](${url('/bakery-ingredient-prices')}): median prices for butter, flour, sugar, eggs and more from 466 bakers`,
     '',
     '## Guides',
     ...guides.map((page) => `- [${page.navLabel}](${url(`/${page.slug}`)}): ${page.metaDescription}`),

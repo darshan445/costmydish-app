@@ -6,7 +6,7 @@ import { siteConfig } from '@/lib/site';
 const UPDATED = {
   default: '2026-11-05',
   content: '2026-12-04', // pricing guides, guides and calculators: answer-first rewrite
-  growth: '2026-12-09', // new titles, sign-up CTAs, merged food cost guide, comparison and tool pages
+  growth: '2026-12-20', // seller titles on pricing guides, People-also-ask FAQs, trimmed descriptions
   legal: '2026-11-05',
 };
 
@@ -20,6 +20,7 @@ export default function sitemap() {
     { path: '/recipal-alternative', priority: 0.8, changeFrequency: 'monthly', updated: UPDATED.growth },
     { path: '/profit-margin-calculator', priority: 0.95, changeFrequency: 'weekly', updated: UPDATED.growth },
     { path: '/menu-engineering', priority: 0.85, changeFrequency: 'monthly', updated: UPDATED.growth },
+    { path: '/bakery-ingredient-prices', priority: 0.8, changeFrequency: 'monthly', updated: '2026-12-20' },
     { path: '/about', priority: 0.6, changeFrequency: 'yearly', updated: UPDATED.content },
     { path: '/contact', priority: 0.6, changeFrequency: 'monthly' },
     { path: '/privacy', priority: 0.3, changeFrequency: 'yearly', updated: UPDATED.legal },
