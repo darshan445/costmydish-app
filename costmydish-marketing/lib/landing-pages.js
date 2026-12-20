@@ -14,6 +14,16 @@ function plateExample(c) {
   return { cost, sell, percent: (cost / sell) * 100, profit: sell - cost, minimum: roundPriceUp(cost / 0.3) };
 }
 
+/** Stock-method example: 8,000 + 5,000 − 7,000 = 6,000 used on 20,000 sales = 30%. */
+function inventoryExample(c) {
+  const opening = c.p(8000);
+  const purchases = c.p(5000);
+  const closing = c.p(7000);
+  const sales = c.p(20000);
+  const used = opening + purchases - closing;
+  return { opening, purchases, closing, sales, used, percent: (used / sales) * 100 };
+}
+
 function cookieExample(c) {
   const cookies = presetExample('cookies', c.code);
   const perCookie = cookies.totalCost / Number(cookies.makes);
@@ -255,6 +265,159 @@ export const SEO_LANDING_PAGES = [
   },
   {
     kind: 'tool',
+    slug: 'food-cost-percentage-calculator',
+    eyebrow: 'Free · no sign-up',
+    navLabel: 'Food cost percentage calculator',
+    h1: 'Food cost percentage calculator: per dish, week or month',
+    subtitle:
+      'Work out food cost % for one dish from its plate cost and price, or for your whole kitchen from stock counts, purchases and sales.',
+    metaTitle: 'Food Cost Percentage Calculator (Free): Per Dish or Month',
+    compactIntro: true,
+    metaDescription:
+      'Free food cost percentage calculator: food cost % for one dish (plate cost ÷ price) or for a week or month (opening stock + purchases − closing stock ÷ sales).',
+    dateModified: '2026-12-20',
+    quickAnswer: {
+      q: 'How do you calculate food cost percentage?',
+      a: (c) => {
+        const plate = plateExample(c);
+        return `For one dish: plate cost ÷ selling price × 100. A ${c.m(plate.cost)} plate sold for ${c.w(plate.sell)} is a ${formatPercent(plate.percent)} food cost. For a week or month: (opening stock + purchases − closing stock) ÷ food sales × 100. Most restaurants aim for 28–35%.`;
+      },
+    },
+    calculator: { mode: 'quick', title: 'Food cost % for one dish' },
+    secondCalculator: { mode: 'inventory', title: 'Food cost % for a week or month (stock method)' },
+    sections: [
+      {
+        h2: 'Two food cost percentage formulas',
+        list: [
+          'Per dish (theoretical food cost): food cost % = ingredient cost per serving ÷ selling price × 100. Use it to price new dishes and check each item on the menu.',
+          'Per period (actual food cost): food cost % = (opening stock + purchases − closing stock) ÷ food sales × 100. Use it weekly or monthly to see what the kitchen really spent, including waste.',
+          'If actual food cost is well above the per-dish numbers, look for waste, over-portioning, theft or prices that have gone up.',
+        ],
+        link: { href: '/how-to-calculate-food-cost', label: 'The food cost formula explained, with worked examples →' },
+      },
+      {
+        h2: 'What is a good food cost percentage?',
+        list: [
+          'Full-service restaurants: usually 28–35%',
+          'Quick service and food trucks: around 25–32%',
+          'Pizzerias: often 20–30%',
+          'Cafés: drinks 15–25%, food 28–35%',
+          'Bakeries: 25–35%, lower on custom cakes where labour is the main cost',
+        ],
+        body: [
+          'A lower food cost % leaves more of each sale for labour, rent and profit. Don’t know your plate cost yet? Add up each ingredient with the food cost calculator.',
+        ],
+        link: { href: '/food-cost-calculator', label: 'Work out plate cost with the food cost calculator →' },
+      },
+    ],
+    bulletsTitle: 'Track food cost % for every dish with the free app:',
+    bullets: [
+      'Saves every ingredient price once and costs each recipe from it',
+      'Shows food cost % and profit for every dish against your target',
+      'Flags dishes that drift over target when an ingredient price goes up',
+      `Free plan: ${FREE_PLAN_LIMITS} — no credit card`,
+    ],
+    faqs: [
+      {
+        q: 'What does a 30% food cost percentage mean?',
+        a: (c) => `Ingredients take 30% of the selling price. A dish selling for ${c.w(c.p(15))} at 30% uses ${c.m(c.p(4.5))} of ingredients, leaving 70% for labour, rent, other costs and profit.`,
+      },
+      {
+        q: 'What is the difference between actual and theoretical food cost?',
+        a: 'Theoretical food cost is what dishes should cost when made exactly to the recipe (the per-dish formula). Actual food cost comes from stock counts and purchases over a period, so it includes waste, comps and over-portioning.',
+      },
+      {
+        q: 'How often should I calculate food cost percentage?',
+        a: 'Check each dish whenever an ingredient price changes, and calculate actual food cost weekly or monthly from stock counts so problems show up early.',
+      },
+      {
+        q: 'Should food cost include packaging?',
+        a: 'For takeaway and delivery, yes: boxes, cups and lids are part of every sale. Many operators track them as a separate packaging cost so food cost stays comparable.',
+      },
+    ],
+  },
+  {
+    kind: 'tool',
+    slug: 'portion-cost-calculator',
+    eyebrow: 'Free · no sign-up',
+    navLabel: 'Portion cost calculator',
+    h1: 'Portion cost calculator: cost per portion and per serving',
+    subtitle:
+      'Find what one portion costs from what you paid, the portion size and the trim, then the price to charge. Try it with the example steak plate.',
+    metaTitle: 'Portion Cost Calculator (Free): Cost Per Portion & Serving',
+    compactIntro: true,
+    metaDescription:
+      'Free portion cost calculator: enter what you paid, the portion size and trim waste to get cost per portion, cost per serving and a menu price. No sign-up.',
+    dateModified: '2026-12-20',
+    quickAnswer: {
+      q: 'How do you calculate portion cost?',
+      a: (c) => `Portion cost = price paid ÷ amount bought × portion size ÷ (1 − waste %). Sirloin at ${c.m(c.p(11.99))} a pound, an 8 oz portion and 10% trim: ${c.m(c.p(11.99))} ÷ 16 × 8 ÷ 0.90 = ${c.m((c.p(11.99) / 16) * 8 / 0.9)}. Add the sides for the plate cost, then divide by your target food cost % for the price.`,
+    },
+    calculator: {
+      mode: 'recipe',
+      title: 'Portion cost calculator: steak plate, 1 portion',
+      recipe: {
+        dishName: 'Sirloin steak plate',
+        makes: 1,
+        unitWord: 'plate',
+        rows: [
+          ['Sirloin steak', '11.99', '1', 'lb', '8', 'oz', '10'],
+          ['Potatoes', '4.99', '5', 'lb', '8', 'oz', '15'],
+          ['Green beans', '3.49', '1', 'lb', '4', 'oz', '5'],
+          ['Butter', '4.99', '1', 'lb', '1', 'oz'],
+          ['Garlic', '0.69', '2', 'oz', '0.25', 'oz', '10'],
+        ],
+      },
+    },
+    sections: [
+      {
+        h2: 'How to calculate cost per portion',
+        list: [
+          'Write down what you paid and the pack size (for example $11.99 for 1 lb of sirloin)',
+          'Decide the portion size (8 oz) and weigh it, rather than guessing',
+          'Add a waste % for trim, bones, peel or cooking loss: the cost is divided by the usable share',
+          'Cost each component of the plate the same way and add them up for the plate cost',
+          'Divide by your target food cost % (for example 0.30) to get the menu price',
+        ],
+        formula: 'Portion cost = price paid ÷ amount bought × portion size ÷ (1 − waste %)',
+      },
+      {
+        h2: 'Portion cost, cost per serving and plate cost',
+        list: [
+          'Portion cost: one component, such as an 8 oz steak or a 4 oz side',
+          'Cost per serving: a whole recipe divided by the servings it makes (a pot of soup ÷ 12 bowls)',
+          'Plate cost: every portion on the plate added together, including sauce and garnish',
+        ],
+        body: [
+          'Costing a batch recipe instead of a plate? Use the recipe cost calculator, which divides the batch by the number of servings.',
+        ],
+        link: { href: '/recipe-cost-calculator', label: 'Cost a batch recipe with the recipe cost calculator →' },
+      },
+    ],
+    bulletsTitle: 'Keep every portion cost up to date with the free app:',
+    bullets: [
+      'Saves each ingredient price once and reuses it on every plate',
+      'Recalculates every dish when a supplier price changes',
+      'Handles waste %, unit conversion and any currency',
+      `Free plan: ${FREE_PLAN_LIMITS} — no credit card`,
+    ],
+    faqs: [
+      {
+        q: 'Why does waste make the portion cost higher?',
+        a: 'If 10% of a steak is trimmed, you pay for 100% but serve 90%. Dividing by 0.90 charges the trim to the portions you actually serve.',
+      },
+      {
+        q: 'How does portion control affect food cost?',
+        a: 'Every extra ounce served is food cost without extra revenue. An 8 oz portion that is plated at 9 oz raises that item’s cost by 12.5%, so weigh portions and write the size on the recipe card.',
+      },
+      {
+        q: 'What is a standard portion size?',
+        a: 'It varies by menu, but common restaurant portions are 6–8 oz for steak and fish, 4–6 oz for chicken, 4 oz for vegetable sides and 2 oz of dry pasta per serving. Pick a size, cost it and keep it consistent.',
+      },
+    ],
+  },
+  {
+    kind: 'tool',
     slug: 'bakery-pricing-calculator',
     eyebrow: 'Bakery pricing calculator',
     navLabel: 'Bakery pricing calculator',
@@ -403,32 +566,35 @@ export const SEO_LANDING_PAGES = [
     navLabel: 'Food cost formula & percentage',
     h1: 'Food cost formula: how to calculate food cost and food cost percentage',
     subtitle:
-      'The food cost formula, how to calculate food cost per plate and food cost percentage, how to set a menu price from a target %, and the ideal food cost percentage for your type of business. Worked examples and a free calculator.',
+      'The food cost formula for a week or month (stock method) and for a single dish, with worked examples, how to set a menu price from a target %, and the ideal food cost percentage for your type of business.',
     metaTitle: 'Food Cost Formula: How to Calculate Food Cost Percentage',
     metaDescription:
-      'Food cost % = ingredient cost ÷ selling price × 100. How to calculate food cost per plate, ideal food cost % by restaurant type, plus a free calculator.',
+      'Food cost % = (opening stock + purchases − closing stock) ÷ food sales × 100. Per-dish formula, worked examples, ideal % and a free calculator.',
     datePublished: '2026-10-28',
-    dateModified: '2026-12-09',
+    dateModified: '2026-12-20',
     quickAnswer: {
       q: 'What is the food cost formula?',
       a: (c) => {
         const plate = plateExample(c);
-        return `Food cost % = ingredient cost per serving ÷ selling price × 100. Food cost per serving = the cost of every ingredient in the recipe ÷ the number of servings. A plate that costs ${c.m(plate.cost)} to make and sells for ${c.w(plate.sell)} has a ${formatPercent(plate.percent)} food cost. To set a price, flip it: price = cost per serving ÷ target % (${c.m(plate.cost)} ÷ 0.30 = ${c.m(plate.minimum)}). Most restaurants aim for 28–35%.`;
+        const inv = inventoryExample(c);
+        return `For a week or month: food cost % = (opening stock + purchases − closing stock) ÷ food sales × 100. For example (${c.w(inv.opening)} + ${c.w(inv.purchases)} − ${c.w(inv.closing)}) ÷ ${c.w(inv.sales)} × 100 = ${pct(inv.percent)}. For one dish: food cost % = ingredient cost per serving ÷ selling price × 100, so a ${c.m(plate.cost)} plate sold for ${c.w(plate.sell)} is a ${formatPercent(plate.percent)} food cost. Most restaurants aim for 28–35%.`;
       },
     },
-    calculator: { mode: 'quick', title: 'Food cost percentage calculator' },
+    calculator: { mode: 'inventory', title: 'Food cost percentage calculator (weekly or monthly)' },
     calculatorAfterSection: 0,
     secondCalculator: { mode: 'recipe', preset: 'pasta', title: 'Food cost per plate calculator: chicken alfredo, 4 plates' },
     sections: [
       {
         h2: 'The food cost formula',
-        formula: 'Food cost % = ingredient cost per serving ÷ selling price × 100',
+        formula: 'Food cost % = (opening stock + purchases − closing stock) ÷ food sales × 100',
         body: (c) => {
           const plate = plateExample(c);
+          const inv = inventoryExample(c);
           return [
-            `This is the food cost percentage formula for a single dish. A pasta dish costs ${c.m(plate.cost)} in ingredients and sells for ${c.m(plate.sell)}: ${c.m(plate.cost)} ÷ ${c.m(plate.sell)} × 100 = ${formatPercent(plate.percent)} food cost, leaving ${c.m(plate.profit)} gross profit per plate.`,
-            'The cost per serving comes from the recipe: for each ingredient, (price paid ÷ amount bought) × amount used ÷ (1 − waste %). Add the lines and divide by the number of servings.',
-            'For a whole restaurant over a week or month, use stock and purchases instead: (opening stock + purchases − closing stock) ÷ food sales × 100.',
+            `This is the standard formula for a restaurant’s food cost over a period, also called actual food cost or cost of goods sold (COGS) %. Count stock at cost at the start and end of the week or month, add what you bought in between, and divide the food you used by food sales.`,
+            `Worked example: opening stock ${c.w(inv.opening)} + purchases ${c.w(inv.purchases)} − closing stock ${c.w(inv.closing)} = ${c.w(inv.used)} of food used. Food sales were ${c.w(inv.sales)}, so food cost = ${c.w(inv.used)} ÷ ${c.w(inv.sales)} × 100 = ${pct(inv.percent)}.`,
+            `For a single dish, use the per-dish formula: food cost % = ingredient cost per serving ÷ selling price × 100. A pasta dish that costs ${c.m(plate.cost)} in ingredients and sells for ${c.m(plate.sell)} has a ${formatPercent(plate.percent)} food cost, leaving ${c.m(plate.profit)} gross profit per plate.`,
+            'Cost per serving comes from the recipe: for each ingredient, (price paid ÷ amount bought) × amount used ÷ (1 − waste %). Add the lines and divide by the number of servings.',
           ];
         },
       },

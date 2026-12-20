@@ -179,6 +179,64 @@ function QuickCalculator({ currency, code }) {
   );
 }
 
+/** Period (actual) food cost from stock counts: (opening + purchases − closing) ÷ food sales × 100. */
+function InventoryCalculator({ currency, code }) {
+  const [opening, setOpening] = useExampleValue('8000', code);
+  const [purchases, setPurchases] = useExampleValue('5000', code);
+  const [closing, setClosing] = useExampleValue('7000', code);
+  const [sales, setSales] = useExampleValue('20000', code);
+  const [target, setTarget] = useState('30');
+
+  // Stock can be 0 (a new kitchen), so these fields accept 0; sales must be above 0.
+  const amountError = (text) => {
+    const t = String(text ?? '').trim();
+    if (t === '') return 'Enter an amount (0 if none)';
+    if (t.includes(',')) return 'Remove the comma, e.g. 1500';
+    const n = Number(t);
+    if (!Number.isFinite(n)) return 'Enter a valid amount';
+    if (n < 0) return 'Amount can’t be below 0';
+    return null;
+  };
+  const errors = {
+    opening: amountError(opening),
+    purchases: amountError(purchases),
+    closing: amountError(closing),
+    sales: typedError(priceError, sales),
+  };
+  const o = errors.opening ? null : Number(String(opening).trim());
+  const p = errors.purchases ? null : Number(String(purchases).trim());
+  const c = errors.closing ? null : Number(String(closing).trim());
+  const used = o != null && p != null && c != null ? o + p - c : null;
+  const usedError = used != null && used < 0 ? 'Closing stock is more than opening stock plus purchases.' : null;
+  const summary = dishSummary({ totalCost: used != null && used > 0 ? used : 0, quantityMade: 1, targetPercent: target, sellingPrice: sales });
+
+  return (
+    <div className="grid gap-6 @4xl/calc:grid-cols-[1fr_320px]">
+      <div className="grid gap-4 @xl:grid-cols-2">
+        <Field label="Opening stock (start of period)" prefix={currency} value={opening} onChange={setOpening} error={errors.opening} placeholder="0.00" />
+        <Field label="Food purchases in the period" prefix={currency} value={purchases} onChange={setPurchases} error={errors.purchases} placeholder="0.00" />
+        <Field label="Closing stock (end of period)" prefix={currency} value={closing} onChange={setClosing} error={errors.closing ?? usedError} placeholder="0.00" />
+        <Field label="Food sales in the period" prefix={currency} value={sales} onChange={setSales} error={errors.sales} placeholder="0.00" />
+        <Field label="Food cost target" suffix="%" value={target} onChange={setTarget} error={typedError(foodCostPercentError, target)} placeholder="30" hint="Most restaurants aim for 28–35%." />
+        <p className="text-xs leading-relaxed text-text-secondary @xl:col-span-2">
+          Food cost % = (opening stock + purchases − closing stock) ÷ food sales × 100. Use the same period (a week or a month)
+          for every number, and count stock at cost price.
+        </p>
+      </div>
+      <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
+        <ResultRow label="Food used (cost of goods sold)" value={formatMoney(used != null && used >= 0 ? used : null, currency)} />
+        <ResultRow label="Food cost" value={formatPercent(usedError ? null : summary.foodCostPercent)} strong />
+        <ResultRow
+          label="Gross profit on food"
+          value={formatMoney(usedError ? null : summary.profit, currency)}
+          tone={summary.profit != null && !usedError ? (summary.profit < 0 ? 'bad' : 'good') : undefined}
+        />
+        <div className="mt-3"><StatusPill status={usedError ? null : summary.status} /></div>
+      </div>
+    </div>
+  );
+}
+
 function CakePricingPanel({ currency, code, totalCost, makes, word }) {
   const [packaging, setPackaging] = useExampleValue(CAKE_EXTRAS.packaging, code);
   const [hours, setHours] = useState(CAKE_EXTRAS.hours);
@@ -718,7 +776,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
 
 /**
  * @param {object} props
- * @param {'recipe'|'quick'} [props.mode]
+ * @param {'recipe'|'quick'|'inventory'} [props.mode]
  * @param {'cookies'|'cake'|'pasta'} [props.preset]
  * @param {{ dishName: string, makes: number|string, unitWord: string, rows: Array }} [props.recipe] overrides preset
  * @param {string} [props.recipeCurrency] currency code the recipe rows are priced in (default USD)
@@ -762,13 +820,13 @@ export function FoodCostCalculator({
   const currency = getCurrency(code).symbol;
   const pathname = usePathname();
   const used = useRef(false);
-  const heading = title ?? (mode === 'quick' ? 'Food cost % calculator' : 'Free recipe cost calculator');
+  const heading = title ?? (mode === 'quick' ? 'Food cost % calculator' : mode === 'inventory' ? 'Food cost % calculator (stock method)' : 'Free recipe cost calculator');
 
   // One calculator_used per calculator per page view, on the visitor's first edit
   function markUsed() {
     if (used.current) return;
     used.current = true;
-    track('calculator_used', { calculator: pricing === 'cake' ? 'cake-pricing' : mode === 'quick' ? 'food-cost-percent' : 'recipe-cost', title: heading, page: pathname });
+    track('calculator_used', { calculator: pricing === 'cake' ? 'cake-pricing' : mode === 'quick' ? 'food-cost-percent' : mode === 'inventory' ? 'food-cost-inventory' : 'recipe-cost', title: heading, page: pathname });
   }
 
   return (
@@ -779,6 +837,8 @@ export function FoodCostCalculator({
       </div>
       {mode === 'quick' ? (
         <QuickCalculator currency={currency} code={code} />
+      ) : mode === 'inventory' ? (
+        <InventoryCalculator currency={currency} code={code} />
       ) : (
         <RecipeCalculator
           currency={currency}
