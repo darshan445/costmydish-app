@@ -23,9 +23,25 @@ function cleanCampaign(campaign) {
   return String(campaign || 'website').toLowerCase().replace(/[^a-z0-9-_]/g, '-').slice(0, 40);
 }
 
+/**
+ * App Store Connect hides a campaign until 5 Apple accounts install from it, so per-page tags
+ * (`pricing-brownies`, `calc-food-cost-calculator`…) would mostly never show. Apple gets ~5 buckets;
+ * Play keeps the per-page tag.
+ */
+export function appleCampaignBucket(campaign = 'website') {
+  const c = cleanCampaign(campaign).replace(/-qr$/, '');
+  if (c.startsWith('dashboard')) return 'web-dashboard';
+  if (c === 'signup' || c === 'login') return 'web-signup';
+  if (c.startsWith('pricing-')) return 'web-pricing-guides';
+  if (c.startsWith('calc-') || c.includes('calculator') || c === 'menu-engineering' || c === 'recipe-costing-template') {
+    return 'web-calculators';
+  }
+  return 'web-guides';
+}
+
 /** App Store link that shows up under App Store Connect → Acquisition → Campaigns. */
 export function appStoreLink(campaign = 'website') {
-  const params = new URLSearchParams({ ct: cleanCampaign(campaign), mt: '8' });
+  const params = new URLSearchParams({ ct: appleCampaignBucket(campaign), mt: '8' });
   if (APPLE_PROVIDER_TOKEN) params.set('pt', APPLE_PROVIDER_TOKEN);
   return `${siteConfig.appStoreUrl}?${params.toString()}`;
 }
