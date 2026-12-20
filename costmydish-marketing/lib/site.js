@@ -16,7 +16,8 @@ export const siteConfig = {
 
 // App Store Connect only credits `ct` campaigns when the provider token (`pt`) is present.
 // Find it in App Store Connect → Analytics → Acquisition → Campaigns → "Generate a campaign link".
-const APPLE_PROVIDER_TOKEN = process.env.NEXT_PUBLIC_APPLE_PROVIDER_TOKEN ?? '';
+// Public value (it appears in every campaign link), so it has a default; the env var can still override it.
+const APPLE_PROVIDER_TOKEN = process.env.NEXT_PUBLIC_APPLE_PROVIDER_TOKEN || '129039537';
 
 function cleanCampaign(campaign) {
   return String(campaign || 'website').toLowerCase().replace(/[^a-z0-9-_]/g, '-').slice(0, 40);
