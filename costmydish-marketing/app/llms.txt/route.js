@@ -1,6 +1,6 @@
 import { SEO_LANDING_PAGES } from '@/lib/landing-pages';
 import { FREE_PLAN_LIMITS } from '@/lib/plans';
-import { PRICING_ITEMS, pricingQuestion } from '@/lib/pricing-items';
+import { PRICING_ITEMS, pricingSellerTitle } from '@/lib/pricing-items';
 import { siteConfig } from '@/lib/site';
 
 export const dynamic = 'force-static';
@@ -26,7 +26,7 @@ export function GET() {
     '',
     '## What it costs to make (pricing guides)',
     `- [All pricing guides](${url('/pricing')})`,
-    ...PRICING_ITEMS.map((item) => `- [${pricingQuestion(item)}](${url(`/pricing/${item.slug}`)})`),
+    ...PRICING_ITEMS.map((item) => `- [${pricingSellerTitle(item)}](${url(`/pricing/${item.slug}`)})`),
     '',
     '## App',
     `- [App Store](${siteConfig.appStoreUrl})`,

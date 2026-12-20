@@ -1,14 +1,14 @@
 import Link from 'next/link';
 import { CtaSection } from '@/components/CtaSection';
 import { PricingCardPrice } from '@/components/PricingItemExample';
-import { PRICING_CATEGORIES, PRICING_ITEMS, pricingItemHeading, pricingQuestion } from '@/lib/pricing-items';
+import { PRICING_CATEGORIES, PRICING_ITEMS, pricingItemHeading, pricingSellerTitle } from '@/lib/pricing-items';
 import { JsonLd, breadcrumbJsonLd, buildPageMetadata } from '@/lib/seo';
 import { siteConfig } from '@/lib/site';
 
 export const metadata = buildPageMetadata({
-  title: 'How Much Does It Cost to Make? Food Pricing Guides',
+  title: 'Food Pricing Calculators: What to Charge for 25 Foods',
   description:
-    'What cupcakes, brownies, sourdough, lattes, pizza, burgers, biryani and more cost to make, and what to charge. Real example recipes with free calculators.',
+    'Free cost calculators for bakers, cafés and food businesses: cupcakes, brownies, sourdough, lattes, pizza, burgers and more. Find your cost and what to charge.',
   pathname: '/pricing',
 });
 
@@ -48,7 +48,7 @@ export default function PricingHubPage() {
                       href={`/pricing/${item.slug}`}
                       className="rounded-2xl border border-border bg-surface p-5 transition hover:border-primary/30 hover:shadow-md"
                     >
-                      <p className="font-bold text-text">{pricingQuestion(item)}</p>
+                      <p className="font-bold text-text">{pricingSellerTitle(item)}</p>
                       <p className="mt-2 text-sm text-text-secondary">
                         <PricingCardPrice item={item} />
                       </p>

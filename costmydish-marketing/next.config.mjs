@@ -17,6 +17,14 @@ const nextConfig = {
       { source: '/ingest/:path*', destination: `${POSTHOG_HOST}/:path*` },
     ];
   },
+  // Share images and the manifest were showing up in Search Console as "crawled, not indexed".
+  // A noindex header keeps them out of the index while social crawlers (which honour robots.txt) can still fetch them.
+  async headers() {
+    return [
+      { source: '/og/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
+      { source: '/manifest.webmanifest', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
+    ];
+  },
   async redirects() {
     return [
       { source: '/restaurant-menu-costing', destination: '/menu-pricing-calculator', permanent: true },

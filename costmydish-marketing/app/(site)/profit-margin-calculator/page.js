@@ -6,7 +6,7 @@ import { buildPageMetadata } from '@/lib/seo';
 const PATH = '/profit-margin-calculator';
 const TITLE = 'Profit Margin Calculator (Free): Margin, Markup & Price';
 const DESCRIPTION =
-  'Free profit margin calculator for restaurants, bakeries and food businesses: find your margin and markup, or the selling price for a target margin. Works in any currency.';
+  'Free profit margin calculator for restaurants, bakeries and food businesses: find margin and markup, or the selling price for a target margin.';
 
 export const metadata = buildPageMetadata({ title: TITLE, description: DESCRIPTION, pathname: PATH, ogImage: ogImageUrl('profit-margin-calculator') });
 

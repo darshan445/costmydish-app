@@ -7,7 +7,7 @@ import { buildPageMetadata } from '@/lib/seo';
 const PATH = '/meez-alternative';
 const TITLE = 'meez Alternative: CostMyDish vs meez Pricing & Features';
 const DESCRIPTION =
-  'Looking for a meez alternative? An honest comparison of CostMyDish and meez: prices from meez’s pricing page, platforms, inventory and who each one suits.';
+  'Looking for a meez alternative? CostMyDish vs meez compared honestly: pricing, platforms, inventory and who each one suits.';
 
 export const metadata = buildPageMetadata({ title: TITLE, description: DESCRIPTION, pathname: PATH, ogImage: ogImageUrl('meez-alternative') });
 

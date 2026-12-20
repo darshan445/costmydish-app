@@ -7,7 +7,7 @@ import { buildPageMetadata } from '@/lib/seo';
 const PATH = '/recipe-costing-software';
 const TITLE = 'Recipe Costing Software Compared: Food Cost Software 2026';
 const DESCRIPTION =
-  'Food costing software compared: CostMyDish, meez, ReciPal, MarketMan, Apicbase, Galley and spreadsheets. Prices from each vendor’s site, platforms and who each one fits.';
+  'Recipe and food costing software compared: CostMyDish, meez, ReciPal, MarketMan, Apicbase, Galley and spreadsheets, with prices and who each fits.';
 
 export const metadata = buildPageMetadata({ title: TITLE, description: DESCRIPTION, pathname: PATH, ogImage: ogImageUrl('recipe-costing-software') });
 

@@ -11,6 +11,7 @@ import {
   pricingItemFaqs,
   pricingItemHeading,
   pricingQuestion,
+  pricingSellerTitle,
   relatedPricingItems,
 } from '@/lib/pricing-items';
 import { JsonLd, articleJsonLd, breadcrumbJsonLd, faqJsonLd } from '@/lib/seo';
@@ -25,7 +26,7 @@ function shortName(item) {
 
 /** Link text for a pricing guide, phrased the way people search. */
 export function pricingItemTitle(item) {
-  return pricingQuestion(item);
+  return pricingSellerTitle(item);
 }
 
 const UPDATED = '2026-12-09';
@@ -103,6 +104,17 @@ export function PricingItemPage({ item }) {
               title={`${capitalize(shortName(item))} cost calculator`}
             />
           </div>
+
+          <p className="mt-4 text-sm leading-relaxed text-text-secondary">
+            Costing a different recipe? Use the free{' '}
+            {item.category === 'bakery' ? (
+              <Link href="/bakery-pricing-calculator" className="font-semibold text-primary underline">bakery pricing calculator</Link>
+            ) : (
+              <Link href="/food-cost-calculator" className="font-semibold text-primary underline">food cost calculator</Link>
+            )}{' '}
+            or the{' '}
+            <Link href="/recipe-cost-calculator" className="font-semibold text-primary underline">recipe cost calculator</Link>.
+          </p>
 
           <PricingWorkedExample item={item} />
 

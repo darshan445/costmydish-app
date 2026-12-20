@@ -7,7 +7,7 @@ const PATH = '/menu-engineering';
 const UPDATED = '2026-12-09';
 const TITLE = 'Menu Engineering: Matrix, Formula & Free Calculator';
 const DESCRIPTION =
-  'Menu engineering explained: sort dishes into stars, plowhorses, puzzles and dogs by profit and popularity, with the formulas, what to do with each, and a free menu engineering matrix calculator.';
+  'Menu engineering explained: sort dishes into stars, plowhorses, puzzles and dogs, with the formulas and a free menu engineering matrix calculator.';
 
 export const metadata = buildPageMetadata({ title: TITLE, description: DESCRIPTION, pathname: PATH, ogImage: ogImageUrl('menu-engineering') });
 

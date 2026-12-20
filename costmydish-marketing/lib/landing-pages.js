@@ -128,7 +128,7 @@ export const SEO_LANDING_PAGES = [
     metaTitle: 'Food Cost Calculator (Free): Food Cost %, Plate & Menu Price',
     compactIntro: true,
     metaDescription:
-      'Free food cost calculator for restaurants, cafés and caterers: enter what you paid and how much you use to get plate cost, food cost %, a menu price and profit. No sign-up.',
+      'Free food cost calculator for restaurants, cafés and caterers: get plate cost, food cost %, a menu price and profit from what you paid. No sign-up.',
     quickAnswer: {
       q: 'How do you calculate food cost?',
       a: 'Food cost per plate = total ingredient cost ÷ number of plates. Food cost % = food cost per plate ÷ selling price × 100; most restaurants aim for 28–35%. The calculator below does both, with unit conversion and waste.',
@@ -196,7 +196,7 @@ export const SEO_LANDING_PAGES = [
       'Work out exactly what a recipe costs to make, what each serving costs, and what to charge. Try it with the example cookies or clear it and cost your own recipe.',
     metaTitle: 'Recipe Cost Calculator (Free): Cost Per Serving & Price',
     metaDescription:
-      'Free recipe cost calculator: enter what you paid for each ingredient in any unit and get the total recipe cost, cost per serving and a selling price. No sign-up.',
+      'Free recipe cost calculator: enter what you paid for each ingredient in any unit to get recipe cost, cost per serving and a selling price. No sign-up.',
     quickAnswer: {
       q: 'How do you calculate the cost of a recipe?',
       a: 'For each ingredient: price paid ÷ amount bought × amount used. Add the ingredients for the recipe cost, then divide by the number of servings for the cost per serving. Divide that by your target food cost (for example 0.30) for the selling price.',
@@ -243,7 +243,7 @@ export const SEO_LANDING_PAGES = [
       'A baking cost calculator for home bakers and bakeries: find what each slice, cookie or loaf really costs you, then the price that covers your time and hits your margin.',
     metaTitle: 'How to Price Baked Goods: Free Bakery Pricing Calculator',
     metaDescription:
-      'How to price baked goods: cost the recipe with this free baked goods pricing calculator, get cost per slice, cookie or loaf, add packaging and your time, and set a profitable price.',
+      'Free bakery pricing calculator: cost any recipe, get cost per slice, cookie or loaf, add packaging and your time, and set a profitable price.',
     calculator: { mode: 'recipe', preset: 'cake' },
     sections: [
       {
@@ -302,7 +302,7 @@ export const SEO_LANDING_PAGES = [
       'Cost a menu item from your supplier prices, including trim and waste, and get the menu price that hits your target food cost %. Built for restaurants, cafés and food trucks.',
     metaTitle: 'Menu Price Calculator (Free): How to Price a Menu',
     metaDescription:
-      'Free menu price calculator for restaurants, cafés and food trucks: plate cost with waste, food cost % and the right menu price for every item, plus how to price a menu.',
+      'Free menu price calculator for restaurants, cafés and food trucks: plate cost with waste, food cost % and the right menu price for every item.',
     calculator: { mode: 'recipe', preset: 'pasta' },
     sections: [
       {
@@ -372,7 +372,7 @@ export const SEO_LANDING_PAGES = [
       'The food cost formula, how to calculate food cost per plate and food cost percentage, how to set a menu price from a target %, and the ideal food cost percentage for your type of business. Worked examples and a free calculator.',
     metaTitle: 'Food Cost Formula: How to Calculate Food Cost Percentage',
     metaDescription:
-      'Food cost % = ingredient cost ÷ selling price × 100. How to calculate food cost per plate, menu price from a target %, ideal food cost % by restaurant type, and a free calculator.',
+      'Food cost % = ingredient cost ÷ selling price × 100. How to calculate food cost per plate, ideal food cost % by restaurant type, plus a free calculator.',
     datePublished: '2026-10-28',
     dateModified: '2026-12-09',
     quickAnswer: {
@@ -551,7 +551,7 @@ export const SEO_LANDING_PAGES = [
       'A practical recipe costing method for bakers, cafés and restaurants — what to record, how to handle units and yield, and how to keep costs up to date.',
     metaTitle: 'How to Cost Out a Recipe: Recipe Costing Step by Step',
     metaDescription:
-      'How to cost a recipe: list ingredients, record purchase prices, convert units, set the yield and calculate cost per portion. Free recipe costing calculator and worked example.',
+      'How to cost a recipe step by step: ingredient prices, unit conversion, yield and cost per portion, with a free recipe costing calculator and example.',
     quickAnswer: {
       q: 'How do you cost out a recipe?',
       a: 'List every ingredient with what you paid and the pack size, work out the cost of the amount each recipe uses, and add them up for the batch cost. Divide by the number of portions the batch makes for the cost per portion.',
@@ -718,7 +718,7 @@ export const SEO_LANDING_PAGES = [
       'A ready-made recipe cost card for Excel, Google Sheets and Numbers. Enter what you paid and how much you use — it converts units, adds waste, and works out cost per portion, a suggested price and your food cost %.',
     metaTitle: 'Free Recipe Costing Template & Food Cost Spreadsheet (Excel, Sheets)',
     metaDescription:
-      'Download a free recipe costing template: a food cost spreadsheet and recipe cost card for Excel and Google Sheets with unit conversion, waste %, cost per portion, suggested price and food cost %.',
+      'Free recipe costing template for Excel and Google Sheets: a food cost spreadsheet with unit conversion, waste %, cost per portion and suggested price.',
     downloads: {
       files: [{ href: '/templates/recipe-costing-template.xlsx', label: 'Download the template (.xlsx)' }],
       note: 'Works in Excel, Google Sheets (upload to Drive, then open with Sheets) and Apple Numbers. No sign-up. Includes a filled-in example (24 chocolate chip cookies) and a blank recipe sheet.',
@@ -804,7 +804,7 @@ export const SEO_LANDING_PAGES = [
       'A simple cake pricing formula for home bakers and bakeries: ingredients, packaging, your time, overheads and profit — with a free cake cost calculator.',
     metaTitle: 'How to Price Cakes: Free Cake Pricing Formula & Calculator',
     metaDescription:
-      'How much to charge for a cake: cost your ingredients, add packaging, pay yourself per hour, cover overheads and add profit. Worked example and free cake cost calculator for home bakers.',
+      'How much to charge for a cake: cost ingredients, add packaging, pay yourself per hour, cover overheads and add profit. Free cake cost calculator for home bakers.',
     calculator: { mode: 'recipe', preset: 'cake', title: 'Step 1: what your cake costs in ingredients' },
     calculatorAfterSection: 1,
     sections: [
@@ -978,7 +978,7 @@ export const SEO_LANDING_PAGES = [
       'Cost every item on your truck menu, set prices from a target food cost %, and make sure each sale also covers packaging, fuel, permits and event fees. With a free calculator.',
     metaTitle: 'Food Truck Menu Pricing: How to Price Your Menu (Free Calculator)',
     metaDescription:
-      'How to price a food truck menu: cost each item, include packaging, set prices from a 28–35% food cost target and cover event fees. Worked taco example and free calculator.',
+      'How to price a food truck menu: cost each item with packaging, set prices from a 28–35% food cost target and cover event fees. Free calculator included.',
     quickAnswer: {
       q: 'How do you price a food truck menu?',
       a: (c) => {

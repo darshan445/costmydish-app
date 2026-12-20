@@ -6,7 +6,7 @@ import { FoodCostCalculator } from '@/components/FoodCostCalculator';
 import { TemplateDownloads } from '@/components/TemplateDownloads';
 import { GuideSection, LandingFaqList, QuickAnswer } from '@/components/LandingCopy';
 import { SEO_LANDING_PAGES, resolveFaqs } from '@/lib/landing-pages';
-import { popularPricingItems, pricingQuestion } from '@/lib/pricing-items';
+import { popularPricingItems, pricingSellerTitle } from '@/lib/pricing-items';
 import { JsonLd, articleJsonLd, breadcrumbJsonLd, faqJsonLd, webAppJsonLd } from '@/lib/seo';
 
 function RelatedLinks({ currentSlug }) {
@@ -47,7 +47,7 @@ function RelatedLinks({ currentSlug }) {
           <ul className="mt-3 space-y-2">
             {popularPricingItems().map((item) => (
               <li key={item.slug}>
-                <Link href={`/pricing/${item.slug}`} className="text-sm text-primary underline">{pricingQuestion(item)}</Link>
+                <Link href={`/pricing/${item.slug}`} className="text-sm text-primary underline">{pricingSellerTitle(item)}</Link>
               </li>
             ))}
           </ul>

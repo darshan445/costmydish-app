@@ -22,7 +22,7 @@ export const PRICING_ITEMS = [
     slug: 'cupcakes',
     name: 'cupcakes',
     category: 'bakery',
-    metaTitle: 'How Much to Charge for Cupcakes (Per Dozen) + Free Calculator',
+    metaTitle: 'Cupcake Cost Calculator: What to Charge per Cupcake & Dozen',
     h1: 'How much to charge for cupcakes: price per cupcake and per dozen',
     recipe: {
       dishName: 'Vanilla cupcakes with buttercream',
@@ -64,7 +64,7 @@ export const PRICING_ITEMS = [
     slug: 'cookies',
     name: 'cookies',
     category: 'bakery',
-    metaTitle: 'How Much to Sell Cookies For (Per Dozen) + Free Calculator',
+    metaTitle: 'Cookie Cost Calculator: What to Charge per Cookie & Dozen',
     h1: 'How much to sell cookies for: price per cookie and per dozen',
     recipe: {
       dishName: 'Chocolate chip cookies',
@@ -367,7 +367,6 @@ export const PRICING_ITEMS = [
     slug: 'cake-pops',
     name: 'cake pops',
     category: 'bakery',
-    metaTitle: 'How Much to Charge for Cake Pops + Free Cost Calculator',
     h1: 'How much to charge for cake pops: cost per pop and what to charge',
     recipe: {
       dishName: 'Cake pops',
@@ -621,7 +620,6 @@ export const PRICING_ITEMS = [
     slug: 'pizza',
     name: 'pizza',
     category: 'dishes',
-    metaTitle: 'How Much Does It Cost to Make a Pizza? + Pizza Cost Calculator',
     h1: 'How much does it cost to make a pizza? Cost per pizza and what to charge',
     recipe: {
       dishName: 'Margherita pizza (12-inch)',
@@ -655,7 +653,6 @@ export const PRICING_ITEMS = [
     slug: 'burgers',
     name: 'burgers',
     category: 'dishes',
-    metaTitle: 'How Much Does It Cost to Make a Burger? + Cost Calculator',
     h1: 'How much does it cost to make a burger? Cost per burger and what to charge',
     recipe: {
       dishName: 'Cheeseburger (150 g patty)',
@@ -850,20 +847,66 @@ function titleCase(text) {
   return text.replace(/\b\w/g, (c) => c.toUpperCase()).replace(/ (A|An) /g, (m) => m.toLowerCase());
 }
 
-/** Page H1: answers the cost question first, then the seller's "what to charge". */
-export function pricingItemHeading(item) {
-  return item.h1 ?? `${pricingQuestion(item)} Cost per ${item.recipe.unitWord} and what to charge`;
+// Singular product name for calculator titles ("Cupcake cost calculator"), keyed by slug.
+const PRODUCT_NAMES = {
+  cupcakes: 'cupcake',
+  cookies: 'cookie',
+  brownies: 'brownie',
+  'cinnamon-rolls': 'cinnamon roll',
+  macarons: 'macaron',
+  muffins: 'muffin',
+  croissants: 'croissant',
+  'cake-pops': 'cake pop',
+  donuts: 'donut',
+  scones: 'scone',
+  smoothies: 'smoothie',
+  burgers: 'burger',
+  tacos: 'taco',
+  sandwiches: 'sandwich',
+};
+
+/** "cupcake", "sourdough bread", "latte": the product as a seller names it in a calculator title. */
+export function productName(item) {
+  return PRODUCT_NAMES[item.slug] ?? item.name.replace(/^an? /, '');
 }
 
 /**
- * Search title, written in USD (Google crawls from the US; visitors see their own currency on the page).
- * e.g. "How Much Do Brownies Cost? $0.32 per Brownie to Make"
+ * Link text for a pricing guide, in seller wording ("How much to charge for cupcakes").
+ * Search Console showed shopper questions ("how much does sourdough cost") bring impressions but no
+ * customers, so links and titles target people who sell the item.
  */
-export function pricingMetaTitle(item, perUnitText) {
+export function pricingSellerTitle(item) {
+  return `How much to charge for ${item.name}`;
+}
+
+/** Page H1: the calculator and the seller's "what to charge" first. */
+export function pricingItemHeading(item) {
+  if (item.h1) return item.h1;
+  const product = productName(item);
+  return `${product.charAt(0).toUpperCase()}${product.slice(1)} cost calculator: cost per ${item.recipe.unitWord} and what to charge`;
+}
+
+/**
+ * Search title for sellers, e.g. "Brownie Cost Calculator: What to Charge per Brownie".
+ * No price in the title: a price there answers shoppers in the results page and earns no click.
+ */
+export function pricingMetaTitle(item) {
   if (item.metaTitle) return item.metaTitle;
-  const unit = titleCase(item.recipe.unitWord);
-  const full = `${titleCase(pricingQuestion(item))} ${perUnitText} per ${unit} to Make`;
-  return full.length <= 62 ? full : `${titleCase(pricingQuestion(item))} Cost per ${unit} + Calculator`;
+  const product = titleCase(productName(item));
+  const full = `${product} Cost Calculator: What to Charge per ${titleCase(item.recipe.unitWord)}`;
+  return full.length <= 60 ? full : `${product} Cost Calculator: What to Charge`;
+}
+
+const SELLER_BY_CATEGORY = {
+  bakery: 'home bakers and bakeries',
+  cafe: 'cafés and drink stands',
+  dishes: 'restaurants, food trucks and caterers',
+};
+
+/** Meta description for sellers; no price, so the snippet invites the click instead of answering a shopper. */
+export function pricingMetaDescription(item) {
+  const seller = SELLER_BY_CATEGORY[item.category] ?? 'food businesses';
+  return `Free ${productName(item)} cost calculator for ${seller}. Enter your ingredient prices to get your cost per ${item.recipe.unitWord} and the price to charge.`;
 }
 
 /** Spread sibling links evenly: each page links to the next `count` items in its category, wrapping round. */

@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { SEO_LANDING_PAGES } from '@/lib/landing-pages';
-import { popularPricingItems, pricingQuestion } from '@/lib/pricing-items';
+import { popularPricingItems, pricingSellerTitle } from '@/lib/pricing-items';
 
 export function Footer() {
   return (
@@ -61,7 +61,7 @@ export function Footer() {
               <ul className="mt-3 space-y-2 text-sm">
                 {popularPricingItems().map((item) => (
                   <li key={item.slug}>
-                    <Link href={`/pricing/${item.slug}`} className="text-text-secondary hover:text-primary">{pricingQuestion(item)}</Link>
+                    <Link href={`/pricing/${item.slug}`} className="text-text-secondary hover:text-primary">{pricingSellerTitle(item)}</Link>
                   </li>
                 ))}
               </ul>

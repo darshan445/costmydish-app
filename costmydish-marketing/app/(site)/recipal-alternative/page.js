@@ -7,7 +7,7 @@ import { buildPageMetadata } from '@/lib/seo';
 const PATH = '/recipal-alternative';
 const TITLE = 'ReciPal Alternative: CostMyDish vs ReciPal Pricing';
 const DESCRIPTION =
-  'Looking for a ReciPal alternative? CostMyDish vs ReciPal compared honestly: prices from ReciPal’s pricing page, nutrition labels, recipe costing and who each one suits.';
+  'Looking for a ReciPal alternative? CostMyDish vs ReciPal compared honestly: pricing, nutrition labels, recipe costing and who each one suits.';
 
 export const metadata = buildPageMetadata({ title: TITLE, description: DESCRIPTION, pathname: PATH, ogImage: ogImageUrl('recipal-alternative') });
 
