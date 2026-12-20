@@ -169,6 +169,14 @@ export const SEO_LANDING_PAGES = [
     ],
     faqs: [
       {
+        q: 'What does a 30% food cost mean?',
+        a: (c) => `It means ingredients take 30% of the selling price. A dish that costs ${c.m(c.p(3))} to make and sells for ${c.m(c.p(10))} has a 30% food cost; the other 70% has to cover labour, rent, other costs and profit.`,
+      },
+      {
+        q: 'Is there a free app that calculates food cost?',
+        a: 'Yes. CostMyDish is free on the web, iPhone and Android: it saves your ingredient prices once, costs every recipe from them and updates all your dishes when a price changes. This calculator needs no account at all.',
+      },
+      {
         q: 'How does this food cost calculator work?',
         a: 'For each ingredient it divides what you paid by the amount you bought, converts units (kg to g, litres to ml, cups to ml and so on), multiplies by the amount you use, and adds waste. It adds the lines up, divides by how many servings the recipe makes, and divides that by your target food cost % to suggest a price.',
       },
@@ -211,6 +219,18 @@ export const SEO_LANDING_PAGES = [
       'Any currency: $, £, €, ₹, A$, C$ and more',
     ],
     faqs: [
+      {
+        q: 'How much should I sell a recipe for?',
+        a: (c) => `Divide the cost per serving by your target food cost %. With a 30% target, a serving that costs ${c.m(c.p(1.5))} should sell for at least ${c.m(c.p(5))} (cost ÷ 0.30). Bakers who make everything by hand usually add their time on top.`,
+      },
+      {
+        q: 'Is there an app that calculates the cost of a recipe?',
+        a: 'Yes. The free CostMyDish app (web, iPhone and Android) costs recipes from your saved ingredient prices and recalculates every recipe when a price changes.',
+      },
+      {
+        q: 'Can I download a free recipe cost calculator for Excel?',
+        a: 'Yes. The free recipe costing template works in Excel, Google Sheets and Numbers, with unit conversion, waste % and suggested price built in.',
+      },
       {
         q: 'How do I calculate the cost of a recipe?',
         a: 'For each ingredient: (price paid ÷ amount bought) × amount used. Add every ingredient together for the recipe cost, then divide by the number of servings for the cost per serving. The calculator above does all of this, including unit conversion.',
@@ -303,6 +323,10 @@ export const SEO_LANDING_PAGES = [
     metaTitle: 'Menu Price Calculator (Free): How to Price a Menu',
     metaDescription:
       'Free menu price calculator for restaurants, cafés and food trucks: plate cost with waste, food cost % and the right menu price for every item.',
+    quickAnswer: {
+      q: 'How do you calculate menu prices?',
+      a: (c) => `Menu price = plate cost ÷ target food cost %. With a 30% target, a dish that costs ${c.m(c.p(4.2))} to plate should sell for at least ${c.m(c.p(14))} (cost ÷ 0.30). Cost every ingredient with waste first, then round to a price that suits your menu.`,
+    },
     calculator: { mode: 'recipe', preset: 'pasta' },
     sections: [
       {
@@ -316,6 +340,7 @@ export const SEO_LANDING_PAGES = [
             `Round up to a menu-friendly price (${c.$(10.95)} or ${c.$(11.5)}) and check it against what nearby places charge`,
           ];
         },
+        link: { href: '/how-to-calculate-food-cost', label: 'How to calculate food cost percentage, with worked examples →' },
       },
       {
         h2: 'Restaurant menu pricing strategies',
@@ -340,6 +365,14 @@ export const SEO_LANDING_PAGES = [
       'Free to start; unlimited dishes on Business for $9.99/month',
     ],
     faqs: [
+      {
+        q: 'What is the 30% rule in restaurants?',
+        a: 'It is the rule of thumb that ingredients should cost about 30% of a dish’s menu price, leaving 70% for labour, rent, other costs and profit. Most restaurants land between 28% and 35%.',
+      },
+      {
+        q: 'How do I calculate the cost of a whole menu?',
+        a: 'Cost each dish separately (ingredients per plate, including waste), then compare each plate cost with its menu price. Price the menu dish by dish rather than averaging, so one cheap dish doesn’t hide an expensive one.',
+      },
       {
         q: 'How do you calculate a menu price?',
         a: (c) => {
@@ -503,6 +536,18 @@ export const SEO_LANDING_PAGES = [
     ],
     faqs: [
       {
+        q: 'What does a 28% food cost mean?',
+        a: (c) => `Ingredients take 28% of the selling price. A dish selling for ${c.m(c.p(15))} at a 28% food cost uses ${c.m(c.p(4.2))} of ingredients.`,
+      },
+      {
+        q: 'What is the 30/30/30 rule for restaurants?',
+        a: 'A budgeting rule of thumb: about 30% of sales on food cost, 30% on labour, and the rest on rent, other costs and profit. Treat it as a starting point; actual splits vary by concept.',
+      },
+      {
+        q: 'How do I calculate food cost for a day or a week?',
+        a: 'Use the inventory method: (opening stock + purchases − closing stock) ÷ food sales × 100. Compare that actual food cost % with the theoretical food cost from your recipe costs to spot waste or portioning problems.',
+      },
+      {
         q: 'What is the food cost formula?',
         a: 'Food cost % = ingredient cost per serving ÷ selling price × 100. For a whole business over a period: (opening stock + purchases − closing stock) ÷ food sales × 100.',
       },
@@ -564,6 +609,7 @@ export const SEO_LANDING_PAGES = [
         body: [
           'Recipe costing means working out exactly what one batch of a recipe — and one portion of it — costs in ingredients. It is the starting point for pricing, spotting dishes that lose money, and noticing when supplier price rises eat your margin.',
         ],
+        link: { href: '/how-to-calculate-food-cost', label: 'The food cost formula and food cost percentage, explained →' },
       },
       {
         h2: 'What you need for each recipe',
@@ -688,6 +734,14 @@ export const SEO_LANDING_PAGES = [
     ],
     faqs: [
       {
+        q: 'What is a normal price for a cake?',
+        a: 'Home bakers in the US commonly charge about $35–$60 for a plain 8-inch cake and $4–$8 per serving for decorated or custom cakes. Your price should start from your own ingredient cost plus your time, not from what others charge.',
+      },
+      {
+        q: 'How do you calculate a cake’s selling price?',
+        a: 'Add ingredient cost, packaging, your hours × hourly rate and an overhead percentage, then add profit. The calculator above does this and also shows the price per slice.',
+      },
+      {
         q: 'How much should I charge for a cake?',
         a: (c) => {
           const cake = cakeExample(c);
@@ -719,6 +773,10 @@ export const SEO_LANDING_PAGES = [
     metaTitle: 'Free Recipe Costing Template: Excel & Google Sheets',
     metaDescription:
       'Free recipe costing template for Excel and Google Sheets: a food cost spreadsheet with unit conversion, waste %, cost per portion and suggested price.',
+    quickAnswer: {
+      q: 'How do you make a recipe costing sheet?',
+      a: 'List each ingredient with the price you paid, the pack size and how much the recipe uses. Cost per ingredient = price ÷ pack size × amount used. Add them up, divide by the number of portions for cost per portion, and divide that by your target food cost % for the price.',
+    },
     downloads: {
       files: [{ href: '/templates/recipe-costing-template.xlsx', label: 'Download the template (.xlsx)' }],
       note: 'Works in Excel, Google Sheets (upload to Drive, then open with Sheets) and Apple Numbers. No sign-up. Includes a filled-in example (24 chocolate chip cookies) and a blank recipe sheet.',
@@ -736,6 +794,7 @@ export const SEO_LANDING_PAGES = [
           'Results: total batch cost, cost per portion, suggested price, food cost % and profit per portion',
           'Clear warnings when units can’t be converted (weight to volume) or a unit is misspelled',
         ],
+        link: { href: '/how-to-calculate-food-cost', label: 'How to calculate food cost percentage (the formula the template uses) →' },
       },
       {
         h2: 'How to use the food cost spreadsheet',
@@ -776,6 +835,14 @@ export const SEO_LANDING_PAGES = [
       `Free plan: ${FREE_PLAN_LIMITS}`,
     ],
     faqs: [
+      {
+        q: 'Is there a free food cost template for Excel or Google Sheets?',
+        a: 'Yes, this one. Download the .xlsx for Excel or Numbers, or make a copy in Google Sheets. It is free and needs no sign-up.',
+      },
+      {
+        q: 'What is the formula for costing a recipe?',
+        a: 'Ingredient cost = price paid ÷ amount bought × amount used. Recipe cost = the sum of every ingredient. Cost per portion = recipe cost ÷ portions. Selling price = cost per portion ÷ target food cost %.',
+      },
       {
         q: 'Is this recipe costing template free?',
         a: 'Yes. Download it, change it and use it in your business — no sign-up or email needed.',
