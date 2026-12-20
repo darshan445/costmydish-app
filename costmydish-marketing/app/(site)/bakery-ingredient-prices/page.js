@@ -54,7 +54,7 @@ function PriceTable() {
       <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
         <table className="w-full text-left text-sm">
           <caption className="px-5 pt-5 text-left text-base font-bold text-text">
-            Median price US bakers paid, 2026 (middle 50% in brackets)
+            Median price US bakers paid in 2026
           </caption>
           <thead>
             <tr className="border-b border-border text-text-secondary">
