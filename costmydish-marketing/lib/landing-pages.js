@@ -847,10 +847,10 @@ export const SEO_LANDING_PAGES = [
     slug: 'cake-pricing-calculator',
     eyebrow: 'Free tool · Cake pricing',
     navLabel: 'Cake pricing calculator',
-    h1: 'Cake pricing calculator: cake cost and what to charge',
+    h1: 'Cake pricing and cake cost calculator: what to charge for a cake',
     subtitle:
       'Add your ingredients, packaging and hours. The calculator adds overheads and profit and gives you a price for the whole cake and per slice — free, no sign-up.',
-    metaTitle: 'Cake Pricing Calculator (Free): Cake Cost & Price',
+    metaTitle: 'Cake Pricing & Cost Calculator (Free): What to Charge',
     metaDescription:
       'Free cake pricing and cake cost calculator: add ingredients, packaging, your hours and overheads to get the price to charge for a cake, whole and per slice.',
     quickAnswer: {
@@ -860,7 +860,7 @@ export const SEO_LANDING_PAGES = [
         return `Our example 12-slice layer cake costs ${c.m(cake.ingredients)} in ingredients, about ${c.m(cake.perSlice)} a slice. With a box, ${cake.hours} hours of your time, overheads and profit, a fair price is about ${c.m(cake.price)}. Put your own numbers in the calculator below.`;
       },
     },
-    calculator: { mode: 'recipe', preset: 'cake', pricing: 'cake', title: 'Cake pricing calculator' },
+    calculator: { mode: 'recipe', preset: 'cake', pricing: 'cake', title: 'Cake cost and pricing calculator' },
     sections: [
       {
         h2: 'How the cake pricing calculator works',

@@ -63,7 +63,9 @@ export function CompareSection() {
           <p className="mt-3 leading-relaxed text-text">
             For a single restaurant, café or food truck that wants to cost recipes, track food cost % and set menu prices, CostMyDish
             is free to start and works on your phone and the web. Restaurant groups that also need inventory, ordering and invoice
-            automation are better served by an enterprise platform such as meez or MarketMan.
+            automation are better served by an enterprise platform such as meez or MarketMan. Need one number without an account? Use
+            the free{' '}
+            <Link href="/food-cost-calculator" className="font-semibold text-primary underline">food cost calculator</Link>.
           </p>
           <Link href="/compare" className="mt-4 inline-block text-sm font-semibold text-primary underline">
             See which tool fits your business →

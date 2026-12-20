@@ -32,7 +32,7 @@ export const MARKETING_FAQ = [
     a: 'Most restaurants target 28–35% food cost. Cafés and bakeries often aim for 25–35%. CostMyDish lets you set your own target and shows green, yellow, or red status so you always know when a dish is off target.',
   },
   {
-    q: 'What is the best free food cost calculator app?',
+    q: 'What is the best free food costing app?',
     a: `CostMyDish offers a free plan with full food cost %, profit, and margin calculations for up to ${FREE_DISH_LIMIT} dishes. Unlike spreadsheets, it handles unit conversion and recalculates every dish when ingredient prices change.`,
   },
   {
@@ -45,7 +45,7 @@ export const MARKETING_FAQ = [
   },
   {
     q: 'How is CostMyDish different from meez or xtraCHEF?',
-    a: 'Enterprise tools like meez and xtraCHEF target larger operations with invoice scanning and integrations — often $75+/month. CostMyDish is a mobile-first food cost calculator: faster to start, free tier, and focused on recipe costing and margin math.',
+    a: 'Enterprise tools like meez and xtraCHEF target larger operations with invoice scanning and integrations — often $75+/month. CostMyDish is a mobile-first recipe costing app: faster to start, free tier, and focused on recipe costing and margin math.',
   },
   {
     q: 'Does CostMyDish work in the UK, Canada, Australia, and India?',

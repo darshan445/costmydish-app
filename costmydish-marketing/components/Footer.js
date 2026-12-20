@@ -42,6 +42,7 @@ export function Footer() {
                   </li>
                 ))}
                 <li><Link href="/profit-margin-calculator" className="text-text-secondary hover:text-primary">Profit margin calculator</Link></li>
+                <li><Link href="/product-pricing-calculator" className="text-text-secondary hover:text-primary">Product pricing calculator</Link></li>
               </ul>
             </div>
             <div>
@@ -54,6 +55,7 @@ export function Footer() {
                 ))}
                 <li><Link href="/menu-engineering" className="text-text-secondary hover:text-primary">Menu engineering</Link></li>
                 <li><Link href="/bakery-ingredient-prices" className="text-text-secondary hover:text-primary">Bakery ingredient prices 2026</Link></li>
+                <li><Link href="/cups-to-grams" className="text-text-secondary hover:text-primary">Cups to grams for baking</Link></li>
                 <li><Link href="/pricing" className="font-semibold text-text-secondary hover:text-primary">Pricing guides (cupcakes, pizza, lattes…)</Link></li>
               </ul>
             </div>

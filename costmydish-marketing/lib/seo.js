@@ -127,7 +127,7 @@ export function mobileAppJsonLd(overrides = {}) {
       priceCurrency: 'USD',
     },
     description:
-      'Food cost calculator and recipe costing app for chefs, bakers, restaurants, and food businesses.',
+      'Recipe costing and food cost app for chefs, bakers, restaurants, and food businesses.',
     ...overrides,
   };
 }
