@@ -716,7 +716,7 @@ export const SEO_LANDING_PAGES = [
     h1: 'Free recipe costing template (food cost spreadsheet)',
     subtitle:
       'A ready-made recipe cost card for Excel, Google Sheets and Numbers. Enter what you paid and how much you use — it converts units, adds waste, and works out cost per portion, a suggested price and your food cost %.',
-    metaTitle: 'Free Recipe Costing Template & Food Cost Spreadsheet (Excel, Sheets)',
+    metaTitle: 'Free Recipe Costing Template: Excel & Google Sheets',
     metaDescription:
       'Free recipe costing template for Excel and Google Sheets: a food cost spreadsheet with unit conversion, waste %, cost per portion and suggested price.',
     downloads: {

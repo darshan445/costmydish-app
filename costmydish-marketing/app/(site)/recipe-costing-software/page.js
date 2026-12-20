@@ -5,7 +5,7 @@ import { ogImageUrl } from '@/lib/og-pages';
 import { buildPageMetadata } from '@/lib/seo';
 
 const PATH = '/recipe-costing-software';
-const TITLE = 'Recipe Costing Software Compared: Food Cost Software 2026';
+const TITLE = 'Best Recipe Costing Software (2026): 7 Tools Compared';
 const DESCRIPTION =
   'Recipe and food costing software compared: CostMyDish, meez, ReciPal, MarketMan, Apicbase, Galley and spreadsheets, with prices and who each fits.';
 
@@ -39,7 +39,7 @@ export default function RecipeCostingSoftwarePage() {
     <ComparisonArticle
       path={PATH}
       crumb="Recipe costing software"
-      h1="Recipe costing software: food cost software compared"
+      h1="Best recipe costing software in 2026: 7 food cost tools compared"
       updated={CHECKED_ON}
       description={DESCRIPTION}
       campaign="recipe-costing-software"
