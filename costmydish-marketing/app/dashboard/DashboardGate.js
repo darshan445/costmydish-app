@@ -15,7 +15,7 @@ export function useDashboardUser() {
 }
 
 /** Sends signed-out visitors to /login and comes back here after they sign in. */
-export function DashboardGate({ getApp, children }) {
+export function DashboardGate({ children }) {
   const router = useRouter();
   const pathname = usePathname();
   const { status, user } = useAuthSession();
@@ -39,7 +39,7 @@ export function DashboardGate({ getApp, children }) {
 
   return (
     <DashboardUserContext value={user}>
-      <DashboardShell user={user} getApp={getApp}>{children}</DashboardShell>
+      <DashboardShell user={user}>{children}</DashboardShell>
     </DashboardUserContext>
   );
 }

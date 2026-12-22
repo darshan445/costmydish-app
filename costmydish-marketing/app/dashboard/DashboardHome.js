@@ -9,7 +9,6 @@ import { readDishDraft } from '@/lib/dish-draft';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
 import { FREE_DISH_LIMIT, FREE_INGREDIENT_LIMIT } from '@/lib/plans';
 import { useDashboardUser } from './DashboardGate';
-import { useGetApp } from './DashboardShell';
 import { DishRow } from './DishRow';
 import { ErrorState, ListSkeleton, PageBody, primaryButtonClass, secondaryButtonClass } from './ui';
 
@@ -92,7 +91,6 @@ function FirstDish({ emptyLibrary }) {
 export function DashboardHome() {
   const user = useDashboardUser();
   const router = useRouter();
-  const openGetApp = useGetApp();
   const searchParams = useSearchParams();
   const isWelcome = searchParams.get('welcome') === '1';
   const wantsTemplate = searchParams.get('template') === '1';
@@ -157,8 +155,7 @@ export function DashboardHome() {
             <p className="font-bold text-primary-dark">Your account is ready</p>
             <p className="mt-1 text-sm leading-relaxed text-text-secondary">
               Everything you save here also shows up in the CostMyDish app — sign in there with{' '}
-              <strong className="text-text">{user.email}</strong>.{' '}
-              <button type="button" onClick={openGetApp} className="font-semibold text-primary hover:underline">Get the app</button>
+              <strong className="text-text">{user.email}</strong>.
             </p>
           </div>
           <button

@@ -29,7 +29,6 @@ import {
 } from '@/lib/plans';
 import { passwordError, signOut } from '@/lib/web-auth';
 import { useDashboardUser } from '../DashboardGate';
-import { useGetApp } from '../DashboardShell';
 import {
   Dialog,
   ErrorState,
@@ -714,7 +713,6 @@ function ConfirmAction({ title, message, confirmLabel, busyLabel, cancelLabel = 
 
 export function SettingsClient() {
   const user = useDashboardUser();
-  const openGetApp = useGetApp();
   const [settings, setSettings] = useState(null);
   const [loadError, setLoadError] = useState(false);
   const [dialog, setDialog] = useState(null);
@@ -739,8 +737,8 @@ export function SettingsClient() {
 
   const openUpgrade = useCallback(() => {
     if (WEB_BILLING_ENABLED) setDialog('upgrade');
-    else openGetApp();
-  }, [openGetApp]);
+    else window.location.assign('/get?c=dashboard-upgrade');
+  }, []);
 
   const tier = settings?.tier;
 
@@ -866,7 +864,6 @@ export function SettingsClient() {
               <Card>
                 <Row label="Send feedback" description="Questions, bugs or ideas" onClick={() => setDialog('feedback')} />
                 <Row label="Help & FAQs" description="Answers to common questions" href="/contact" />
-                <Row label="Get the app" description="iPhone and Android, same account" onClick={openGetApp} />
               </Card>
             </Section>
 

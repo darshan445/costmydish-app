@@ -3,9 +3,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { createContext, use, useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { signOut } from '@/lib/web-auth';
-import { Dialog, primaryButtonClass, secondaryButtonClass } from './ui';
 
 const iconProps = {
   width: 20,
@@ -72,15 +71,6 @@ function SettingsIcon() {
   );
 }
 
-function PhoneIcon() {
-  return (
-    <svg {...iconProps}>
-      <rect x="6" y="2.5" width="12" height="19" rx="2" />
-      <path d="M11 18h2" />
-    </svg>
-  );
-}
-
 function HelpIcon() {
   return (
     <svg {...iconProps}>
@@ -107,46 +97,10 @@ const NAV = [
   { href: '/dashboard/settings', label: 'Settings', Icon: SettingsIcon },
 ];
 
-const GetAppContext = createContext(() => {});
-
-/** Opens the "Get the app" dialog (QR code and store links). */
-export function useGetApp() {
-  return use(GetAppContext);
-}
-
-function GetAppDialog({ getApp, email, onClose }) {
-  return (
-    <Dialog
-      title="Get CostMyDish on your phone"
-      onClose={onClose}
-      footer={<button type="button" onClick={onClose} className={secondaryButtonClass}>Close</button>}
-    >
-      <p className="text-sm leading-relaxed text-text-secondary">
-        Same account, same dishes. Sign in with <strong className="text-text">{email}</strong> and everything you save
-        here shows up in the app.
-      </p>
-      <div className="mt-6 flex flex-col items-center gap-6 sm:flex-row sm:items-center">
-        <div className="hidden flex-col items-center sm:flex">
-          <div
-            className="rounded-2xl border border-border bg-white p-2.5"
-            role="img"
-            aria-label="QR code to download CostMyDish"
-            dangerouslySetInnerHTML={{ __html: getApp.qrSvg }}
-          />
-          <p className="mt-2 text-xs font-semibold text-text-secondary">Scan with your phone camera</p>
-        </div>
-        <div className="flex w-full flex-col gap-3 sm:flex-1">
-          <a href={getApp.appStoreHref} target="_blank" rel="noopener noreferrer" className={primaryButtonClass}>
-            Download on the App Store
-          </a>
-          <a href={getApp.playStoreHref} target="_blank" rel="noopener noreferrer" className={primaryButtonClass}>
-            Get it on Google Play
-          </a>
-          <p className="text-center text-xs text-text-secondary">Free to download · iPhone and Android</p>
-        </div>
-      </div>
-    </Dialog>
-  );
+/** A small plain link: the website is the main place, the phone app is an extra. /get opens the phone's app store. */
+function GetAppLink({ className, ...props }) {
+  // eslint-disable-next-line @next/next/no-html-link-for-pages -- /get redirects outside the dashboard
+  return <a href="/get?c=dashboard-menu" className={`block px-3 py-2 text-xs text-text-secondary underline transition hover:text-text ${className ?? ''}`} {...props}>Get the phone app</a>;
 }
 
 function isActive(pathname, href) {
@@ -185,7 +139,6 @@ const secondaryLinkClass =
 
 function Sidebar({ user, pathname }) {
   const { signingOut, handleSignOut } = useSignOut();
-  const openGetApp = useGetApp();
   return (
     <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-border bg-surface lg:flex">
       <Link href="/dashboard" className="flex h-16 items-center gap-3 px-5">
@@ -213,10 +166,6 @@ function Sidebar({ user, pathname }) {
       </nav>
 
       <div className="mt-auto flex flex-col gap-1 px-3 pb-3">
-        <button type="button" onClick={openGetApp} className={`${secondaryLinkClass} w-full`}>
-          <PhoneIcon />
-          Get the app
-        </button>
         <Link href="/contact" className={secondaryLinkClass}>
           <HelpIcon />
           Help &amp; support
@@ -235,6 +184,7 @@ function Sidebar({ user, pathname }) {
           <SignOutIcon />
           {signingOut ? 'Signing out…' : 'Sign out'}
         </button>
+        <GetAppLink />
       </div>
     </aside>
   );
@@ -278,11 +228,6 @@ function MobileTopBar({ user }) {
               <p className="truncate text-xs text-text-secondary">{user.email}</p>
             </div>
             <div className="my-1 border-t border-border" />
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- /get redirects to the phone's app store */}
-            <a role="menuitem" href="/get?c=dashboard-menu" className={secondaryLinkClass}>
-              <PhoneIcon />
-              Get the app
-            </a>
             <Link role="menuitem" href="/contact" className={secondaryLinkClass}>
               <HelpIcon />
               Help &amp; support
@@ -291,6 +236,7 @@ function MobileTopBar({ user }) {
               <SignOutIcon />
               {signingOut ? 'Signing out…' : 'Sign out'}
             </button>
+            <GetAppLink role="menuitem" />
           </div>
         </>
       ) : null}
@@ -325,22 +271,16 @@ function MobileTabBar({ pathname }) {
 }
 
 /** App-style frame for signed-in pages: sidebar on desktop, top bar and bottom tabs on phones. */
-export function DashboardShell({ user, getApp, children }) {
+export function DashboardShell({ user, children }) {
   const pathname = usePathname();
-  const [showGetApp, setShowGetApp] = useState(false);
-  const openGetApp = useCallback(() => setShowGetApp(true), []);
-  const closeGetApp = useCallback(() => setShowGetApp(false), []);
   return (
-    <GetAppContext value={openGetApp}>
-      <div className="min-h-screen bg-background">
-        <Sidebar user={user} pathname={pathname} />
-        <div className="lg:pl-64">
-          <MobileTopBar user={user} />
-          <main className="pb-24 lg:pb-0">{children}</main>
-        </div>
-        <MobileTabBar pathname={pathname} />
+    <div className="min-h-screen bg-background">
+      <Sidebar user={user} pathname={pathname} />
+      <div className="lg:pl-64">
+        <MobileTopBar user={user} />
+        <main className="pb-24 lg:pb-0">{children}</main>
       </div>
-      {showGetApp ? <GetAppDialog getApp={getApp} email={user.email} onClose={closeGetApp} /> : null}
-    </GetAppContext>
+      <MobileTabBar pathname={pathname} />
+    </div>
   );
 }
