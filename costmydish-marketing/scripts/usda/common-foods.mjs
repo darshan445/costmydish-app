@@ -145,7 +145,7 @@ export const COMMON_FOODS = [
   ['Pork, cured, bacon, cooked, baked', 'Bacon, cooked', 'cooked bacon; crispy bacon'],
   ['Pork, cured, ham, whole, separable lean only, unheated', 'Ham', 'cooked ham; smoked ham; ham slice=28; deli ham'],
   ['Sausage, Italian, pork, mild, raw', 'Italian sausage, raw', 'italian sausage; pork sausage; sausage; sausage meat; mild italian sausage'],
-  ['Frankfurter, beef, unheated', 'Hot dog, beef', 'hot dog; hotdog; frankfurter; wiener', 57],
+  ['Frankfurter, beef, unheated', 'Hot dog, beef', 'hot dog; hotdog; frankfurter; wiener', 49],
   ['Pepperoni, beef and pork, sliced', 'Pepperoni', 'pepperoni slice=2'],
   ['Lamb, ground, raw', 'Ground lamb, raw', 'ground lamb; lamb mince; minced lamb'],
   ['Fish, salmon, Atlantic, farmed, raw', 'Salmon, raw', 'salmon; salmon fillet; atlantic salmon; raw salmon'],
