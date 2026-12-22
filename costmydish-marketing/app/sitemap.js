@@ -10,6 +10,7 @@ const UPDATED = {
   content: '2026-12-04', // pricing guides, guides and calculators: answer-first rewrite
   growth: '2026-12-20', // seller titles on pricing guides, People-also-ask FAQs, trimmed descriptions
   keywords: '2026-12-22', // keyword pass on the calculators and guides
+  webFirst: '2026-12-23', // software comparisons, optional full cost, web-first buttons
   legal: '2026-11-05',
 };
 
@@ -17,16 +18,16 @@ const UPDATED = {
 export default function sitemap() {
   const staticPages = [
     { path: '', priority: 1.0, changeFrequency: 'weekly', updated: UPDATED.keywords },
-    { path: '/compare', priority: 0.85, changeFrequency: 'monthly', updated: UPDATED.keywords },
-    { path: '/recipe-costing-software', priority: 0.9, changeFrequency: 'monthly', updated: UPDATED.keywords },
-    { path: '/meez-alternative', priority: 0.8, changeFrequency: 'monthly', updated: UPDATED.growth },
-    { path: '/recipal-alternative', priority: 0.8, changeFrequency: 'monthly', updated: UPDATED.growth },
-    { path: '/profit-margin-calculator', priority: 0.95, changeFrequency: 'weekly', updated: UPDATED.keywords },
-    { path: '/menu-engineering', priority: 0.85, changeFrequency: 'monthly', updated: UPDATED.keywords },
+    { path: '/compare', priority: 0.85, changeFrequency: 'monthly', updated: UPDATED.webFirst },
+    { path: '/recipe-costing-software', priority: 0.9, changeFrequency: 'monthly', updated: UPDATED.webFirst },
+    { path: '/meez-alternative', priority: 0.8, changeFrequency: 'monthly', updated: UPDATED.webFirst },
+    { path: '/recipal-alternative', priority: 0.8, changeFrequency: 'monthly', updated: UPDATED.webFirst },
+    { path: '/profit-margin-calculator', priority: 0.95, changeFrequency: 'weekly', updated: UPDATED.webFirst },
+    { path: '/menu-engineering', priority: 0.85, changeFrequency: 'monthly', updated: UPDATED.webFirst },
     { path: '/bakery-ingredient-prices', priority: 0.8, changeFrequency: 'monthly', updated: '2026-12-20' },
-    { path: '/product-pricing-calculator', priority: 0.9, changeFrequency: 'monthly', updated: UPDATED.keywords },
-    { path: '/cups-to-grams', priority: 0.8, changeFrequency: 'monthly', updated: UPDATED.keywords },
-    ...INGREDIENTS.map((item) => ({ path: `/cups-to-grams/${item.slug}`, priority: 0.6, changeFrequency: 'yearly', updated: '2026-12-20' })),
+    { path: '/product-pricing-calculator', priority: 0.9, changeFrequency: 'monthly', updated: UPDATED.webFirst },
+    { path: '/cups-to-grams', priority: 0.8, changeFrequency: 'monthly', updated: UPDATED.webFirst },
+    ...INGREDIENTS.map((item) => ({ path: `/cups-to-grams/${item.slug}`, priority: 0.6, changeFrequency: 'yearly', updated: UPDATED.webFirst })),
     ...TOOL_PAGES.map((page) => ({ path: `/${page.slug}`, priority: 0.9, changeFrequency: 'monthly', updated: page.updated })),
     { path: '/about', priority: 0.6, changeFrequency: 'yearly', updated: UPDATED.keywords },
     { path: '/contact', priority: 0.6, changeFrequency: 'monthly', updated: UPDATED.keywords },

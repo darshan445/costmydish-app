@@ -56,7 +56,7 @@ export default function FoodInventorySoftwarePage() {
       crumb="Food inventory software"
       eyebrow="Free · no sign-up"
       h1="Food inventory software for small kitchens: count your stock free"
-      updated="2026-12-22"
+      updated="2026-12-23"
       metaDescription={DESCRIPTION}
       campaign="food-inventory-software"
       quickAnswer={{

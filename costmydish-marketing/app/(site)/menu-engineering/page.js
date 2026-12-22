@@ -4,7 +4,7 @@ import { ogImageUrl } from '@/lib/og-pages';
 import { buildPageMetadata } from '@/lib/seo';
 
 const PATH = '/menu-engineering';
-const UPDATED = '2026-12-22';
+const UPDATED = '2026-12-23';
 const TITLE = 'Menu Engineering Matrix: Free Worksheet and Guide';
 const DESCRIPTION =
   'Fill in what each dish costs, its price and how many you sold. See your Stars, Plowhorses, Puzzles and Dogs, and what to do about each. Download it free.';

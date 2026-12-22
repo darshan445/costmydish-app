@@ -152,6 +152,61 @@ export const PAGE_NOTES = {
     note: ['Spoon weights for salt, baking powder, baking soda and yeast are King Arthur Baking’s. The others are our cup weights divided by 16. Oven temperatures follow the rounded pairs cookbooks print. Pan areas are plain geometry from the inside size.'],
     sources: [KING_ARTHUR],
   },
+  'cake-serving-chart': {
+    published: '2026-12-23',
+    h2: 'Where the serving numbers come from',
+    note: ['The servings and batter amounts are Wilton’s, for two-layer cakes. Suggested tiers come from a list of stacks that step down evenly, and the tool picks the one with the fewest servings left over. Pan volumes are plain geometry, filled to the brim. Real slices depend on who holds the knife.'],
+  },
+  'sheet-cake-sizes': {
+    published: '2026-12-23',
+    h2: 'How the pieces are counted',
+    note: ['The tool counts whole pieces from straight cuts and turns the piece whichever way gives more. Some charts divide the area instead and show a few pieces more, which you can’t cut in practice. Names and sizes follow what bakery suppliers sell, because no standard exists.'],
+  },
+  'how-much-rice-per-person': {
+    published: '2026-12-23',
+    h2: 'How the rice amounts are worked out',
+    note: ['The portion is in dry cups. USDA’s cups per pound turn it into weight, and USDA’s cooked yield into the size of the pot. The pounds are rounded up to the next quarter or half. Brands and pots differ, so note what your own rice gives.'],
+  },
+  'how-much-pasta-per-person': {
+    published: '2026-12-23',
+    h2: 'How the pasta amounts are worked out',
+    note: ['The tool works in ounces of dry pasta, because weight is the same for every shape. The cooked cups are USDA’s, for pasta cooked al dente. The three portion sizes are common kitchen practice, not nutrition advice.'],
+  },
+  'how-much-meat-per-person': {
+    published: '2026-12-23',
+    h2: 'How raw weight is worked out',
+    note: ['The cooked portion is divided by the share that is left after cooking. Those shares are USDA’s figures for kitchens that buy in bulk, except brisket, where we use a rounder half. Your oven, your trimming and the fat in the meat move them. Prices are US averages where we could cite one and examples elsewhere.'],
+  },
+  'how-much-brisket-per-person': {
+    published: '2026-12-23',
+    h2: 'How the brisket weight is worked out',
+    note: ['The whole packer uses 50%, the figure barbecue guides plan with. The lean-only, flat and corned lines are USDA’s. The price of $6 a pound is an example. We have not weighed briskets ourselves, so if you have, trust your own number.'],
+  },
+  'how-much-pulled-pork-per-person': {
+    published: '2026-12-23',
+    h2: 'How the pork and buns are worked out',
+    note: ['The cooked portion is divided by what is left after cooking, then rounded up to a weight a shop sells. Buns are one for each sandwich portion. Smoked pork uses half, on the safe side; the other lines are USDA’s. The price is an example.'],
+  },
+  'wedding-alcohol-calculator': {
+    published: '2026-12-23',
+    h2: 'What the drinks list counts',
+    note: ['One drink an hour is a planning rule from wedding and cooking guides, not a survey. Glasses per bottle follow the US standard drink. Water is one 8 oz glass an hour for every guest, and soft drinks are one an hour for guests who don’t drink alcohol: both are our own planning figures. Beer is priced by the full case.'],
+  },
+  'how-to-start-a-home-bakery': {
+    published: '2026-12-23',
+    h2: 'How this guide was put together',
+    note: ['The rules come from state and federal pages we read in December 2026, and each cost range links to its page. Lines marked as our example have no source we would trust. The worked prices are examples too. This is not legal or tax advice: your state’s own page has the last word.'],
+  },
+  'how-to-start-a-catering-business': {
+    published: '2026-12-23',
+    h2: 'How this guide was put together',
+    note: ['Cost ranges are from ZenBusiness and insurance medians from Insureon, read in December 2026. The 40-guest event is an invented example, priced with the same method as our catering calculator. Permits differ by county, so call before you spend.'],
+  },
+  'how-to-start-a-food-truck': {
+    published: '2026-12-23',
+    h2: 'How this guide was put together',
+    note: ['Cost ranges are from Square and ZenBusiness, insurance medians from Insureon, and permit examples from the offices that charge them, all read in December 2026. The taco plate and the 1,000 plates a month are invented to show the sum. Loan payments and your own pay are not in it.'],
+  },
 };
 
 export function pageNote(path) {
