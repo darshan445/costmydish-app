@@ -1,7 +1,7 @@
 // Matching calculator rows to Library items by name, shared by the editor UI and the save logic.
 // No Supabase here, so it can load on any page.
 
-import { parseDecimal, parsePositive } from '@/lib/food-cost';
+import { parseDecimal, parsePositive } from './food-cost.js';
 
 export const normalizeName = (name) => String(name ?? '').replace(/\s+/g, ' ').trim();
 export const nameKey = (name) => normalizeName(name).toLowerCase();

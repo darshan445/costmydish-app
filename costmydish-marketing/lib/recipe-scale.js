@@ -86,6 +86,21 @@ function readAmount(text) {
   return { qty, qtyMax, unit: unit?.unit ?? null, rest: unit ? rest.slice(unit.length) : rest };
 }
 
+// "Flour: 500 g", "Flour 500 g" or "Eggs x 3". Without a unit it needs the separator, so "Bake at 350" isn't an ingredient
+const TRAILING = new RegExp(`^(.{2,}?)(\\s*[:=×-]\\s*|\\s+x\\s*|,\\s+|\\s+)((?:${NUMBER})(?:\\s*(?:-|to|or)\\s*(?:${NUMBER}))?)\\s*(${UNIT_PATTERN})?\\.?$`, 'i');
+const NOT_AN_INGREDIENT = /^(serv|mak|yield|portion|prep|cook|bak(e|ing time)|total|time|step|oven|calorie|energy|fat\b|saturated|carb|protein|fib(re|er)|sodium|cholesterol|sugars\b)/i;
+
+/** An amount at the end of the line: { name, amount } or null. */
+function readTrailingAmount(text) {
+  const match = text.match(TRAILING);
+  if (!match) return null;
+  const [, name, separator, number, unit] = match;
+  if (!unit && !separator.trim()) return null;
+  if (!/[a-z]{2}/i.test(name) || name.trim().split(' ').length > 6 || NOT_AN_INGREDIENT.test(name.trim())) return null;
+  const amount = readAmount(`${number} ${unit ?? ''}`);
+  return amount ? { name: name.trim(), amount } : null;
+}
+
 // US volumes in teaspoons; the metric and weight units in their own smallest unit
 const TEASPOONS = { tsp: 1, tbsp: 3, fl_oz: 6, cup: 48, pint: 96, quart: 192, gallon: 768 };
 const FAMILY = { tsp: 'us', tbsp: 'us', fl_oz: 'us', cup: 'us', pint: 'us', quart: 'us', gallon: 'us', g: 'g', kg: 'g', ml: 'ml', l: 'ml', oz: 'oz', lb: 'oz' };
@@ -105,7 +120,12 @@ export function parseIngredientLine(raw) {
   if (/:$/.test(text)) return { raw: original, status: 'heading', name: text };
 
   const amount = readAmount(text);
-  if (!amount) return { raw: original, status: 'none', name: text };
+  if (!amount) {
+    const trailing = readTrailingAmount(text);
+    if (!trailing) return { raw: original, status: 'none', name: text };
+    const { qty, qtyMax, unit } = trailing.amount;
+    return { raw: original, status: 'ok', qty, qtyMax, unit, also: [], name: trailing.name };
+  }
   let { rest } = amount;
   // "9-inch pie crust": the number is a size, not a quantity
   if (!amount.unit && /^\s*-?\s*(?:inch|inches|in\.|cm|mm|"|″|%|°)/i.test(rest)) return { raw: original, status: 'none', name: text };
@@ -255,7 +275,7 @@ export function scaledLineCost(line, factor, price) {
 }
 
 // Everyday names for the ingredients in our cup weight chart
-const WEIGHT_NAMES = {
+export const WEIGHT_NAMES = {
   'all-purpose flour': ['flour', 'plain flour', 'all purpose flour', 'ap flour'],
   'granulated sugar': ['sugar', 'white sugar'],
   butter: ['unsalted butter', 'salted butter', 'melted butter', 'softened butter'],
@@ -265,10 +285,11 @@ const WEIGHT_NAMES = {
   'cocoa powder': ['unsweetened cocoa powder', 'cocoa'],
   'vegetable oil': ['canola oil', 'sunflower oil'],
   'rolled oats': ['oats'],
+  'chocolate chips': ['semi-sweet chocolate chips', 'semisweet chocolate chips', 'dark chocolate chips', 'milk chocolate chips'],
 };
 
 // Measured in spoons. Not kosher salt: its weight per spoon depends on the brand
-const SPOON_NAMES = { salt: ['salt', 'fine salt', 'fine sea salt', 'sea salt'], 'baking-soda': ['bicarbonate of soda'], yeast: ['instant dry yeast', 'yeast', 'active dry yeast', 'dry yeast'] };
+export const SPOON_NAMES = { salt: ['salt', 'fine salt', 'fine sea salt', 'sea salt'], 'baking-soda': ['bicarbonate of soda'], yeast: ['instant dry yeast', 'yeast', 'active dry yeast', 'dry yeast'] };
 
 /** Grams in a cup of this ingredient when its name is one we have a weight for, else null. */
 export function cupWeight(name) {
