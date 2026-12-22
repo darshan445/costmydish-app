@@ -13,7 +13,7 @@ export default function PrivacyPage() {
   return (
     <article className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
       <h1 className="text-3xl font-extrabold text-text">Privacy Policy</h1>
-      <p className="mt-2 text-sm text-text-secondary">Last updated: November 5, 2026</p>
+      <p className="mt-2 text-sm text-text-secondary">Last updated: December 23, 2026</p>
 
       <div className="prose-legal mt-8 space-y-4 text-sm">
         <p>
@@ -32,6 +32,12 @@ export default function PrivacyPage() {
         <ul>
           <li>Ingredients, recipes, selling formats, and settings (currency, food cost targets)</li>
           <li>Ingredient price history when prices change</li>
+          <li>Stock counts, nutrition and food label details you save on the website</li>
+          <li>
+            Receipts you scan on the website: we don&apos;t keep the picture or PDF. We record that a scan was made,
+            when, whether it worked, how many lines it had and how much AI processing it used. The prices you confirm
+            are saved in your library.
+          </li>
         </ul>
         <p><strong>Payment information</strong></p>
         <p>
@@ -62,6 +68,13 @@ export default function PrivacyPage() {
           <li><strong>RevenueCat</strong> — subscription management for purchases made in the app</li>
           <li><strong>Apple / Google</strong> — payment processing for subscriptions bought in the app</li>
           <li><strong>Dodo Payments</strong> — payment processing, tax, and invoicing for subscriptions bought on our website</li>
+          <li>
+            <strong>OpenAI</strong> — reads the receipts and invoices you choose to scan on our website, and suggests
+            ingredients when you ask for them in the app or on the website. For a scan it receives the picture or PDF,
+            so cover card numbers and other personal details first. For suggestions it receives the dish name and
+            category, ingredient names from your dish and library, and your country, currency and units. We don&apos;t send your
+            name, email or account ID.
+          </li>
         </ul>
         <p>Each provider has its own privacy policy governing their handling of data.</p>
 
