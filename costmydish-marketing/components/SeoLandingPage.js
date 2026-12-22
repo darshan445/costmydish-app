@@ -85,7 +85,7 @@ export function SeoLandingPage({ page }) {
           <h1 className="mt-4 text-3xl font-extrabold leading-tight text-text sm:text-4xl lg:text-5xl">
             {page.h1}
           </h1>
-          {isGuide ? <Byline updated={page.dateModified ?? '2026-12-04'} /> : null}
+          {isGuide || page.dateModified ? <Byline updated={page.dateModified ?? '2026-12-04'} /> : null}
           <QuickAnswer slug={page.slug} />
           {/* compactIntro: the calculator starts in the first screen; the quick answer already says what the subtitle would */}
           {page.compactIntro ? null : <p className="mt-5 max-w-3xl text-lg leading-relaxed text-text-secondary">{page.subtitle}</p>}
@@ -104,6 +104,11 @@ export function SeoLandingPage({ page }) {
             <div key={section.h2}>
               <GuideSection slug={page.slug} index={index} />
               {index === calculatorIndex ? calculator : null}
+              {(page.extraCalculators ?? []).filter((extra) => extra.afterSection === index).map(({ afterSection, ...extra }) => (
+                <div key={`${afterSection}-${extra.mode}`} className="mt-8">
+                  <FoodCostCalculator {...extra} />
+                </div>
+              ))}
             </div>
           ))}
 
@@ -169,7 +174,7 @@ export function SeoLandingPage({ page }) {
                 datePublished: page.datePublished ?? '2026-10-28',
                 dateModified: page.dateModified ?? '2026-12-04',
               })
-            : webAppJsonLd({ name: page.h1, description: page.metaDescription, path })
+            : webAppJsonLd({ name: page.h1, description: page.metaDescription, path, dateModified: page.dateModified })
         }
       />
     </>

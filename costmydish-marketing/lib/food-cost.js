@@ -234,6 +234,18 @@ export function ingredientLineCost({ buyPrice, buyQty, buyUnit, useQty, useUnit,
 }
 
 /**
+ * One ingredient portion: what it costs after trim, how many portions the pack gives, and the price at a target
+ * food cost %. Same line maths as ingredientLineCost.
+ */
+export function portionCost({ buyPrice, buyQty, buyUnit, portionQty, portionUnit, wastePercent, targetPercent }) {
+  const { cost, error } = ingredientLineCost({ buyPrice, buyQty, buyUnit, useQty: portionQty, useUnit: portionUnit, wastePercent });
+  if (cost == null) return { cost: null, portions: null, price: null, error };
+  const target = foodCostPercentError(targetPercent) ? 30 : parseDecimal(targetPercent);
+  // The small nudge keeps 16 oz ÷ 4 oz at 4 whole portions instead of 3.999…
+  return { cost, portions: Math.floor(parseDecimal(buyPrice) / cost + 1e-6), price: roundPriceUp(cost / (target / 100)), error: null };
+}
+
+/**
  * Dish summary for a total ingredient cost.
  * costPerUnit = total / quantityMade; suggestedPrice = costPerUnit / target (rounded up);
  * foodCostPercent = costPerUnit / sellingPrice × 100; profit = sellingPrice − costPerUnit.

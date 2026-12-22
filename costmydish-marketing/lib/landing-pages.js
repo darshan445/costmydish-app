@@ -125,6 +125,8 @@ export function resolveFaqs(faqs, code = BASE_CURRENCY) {
  * SEO pages served at /[slug].
  * kind 'tool'  — calculator-first landing pages (target "… calculator" searches)
  * kind 'guide' — how-to articles with an embedded calculator (target "how to …" searches)
+ * extraCalculators: [{ afterSection, mode, anchorId, … }] puts more calculators between the sections.
+ * Section extras: formula (string or list), table, items ([{ h3, body }]), sources (outside pages), link or links.
  */
 export const SEO_LANDING_PAGES = [
   {
@@ -260,79 +262,6 @@ export const SEO_LANDING_PAGES = [
       {
         q: 'Who uses a recipe cost calculator?',
         a: 'Home bakers selling cakes and cookies, cafés, food trucks, caterers, meal-prep businesses and independent restaurants — anyone who needs to price food so it makes a profit.',
-      },
-    ],
-  },
-  {
-    kind: 'tool',
-    slug: 'food-cost-percentage-calculator',
-    eyebrow: 'Free · no sign-up',
-    navLabel: 'Food cost percentage calculator',
-    h1: 'Food cost percentage calculator: per dish, week or month',
-    subtitle:
-      'Work out food cost % for one dish from its plate cost and price, or for your whole kitchen from stock counts, purchases and sales.',
-    metaTitle: 'Food Cost Percentage Calculator (Free): Per Dish or Month',
-    compactIntro: true,
-    metaDescription:
-      'Free food cost percentage calculator: food cost % for one dish (plate cost ÷ price) or for a week or month (opening stock + purchases − closing stock ÷ sales).',
-    dateModified: '2026-12-20',
-    quickAnswer: {
-      q: 'How do you calculate food cost percentage?',
-      a: (c) => {
-        const plate = plateExample(c);
-        return `For one dish: plate cost ÷ selling price × 100. A ${c.m(plate.cost)} plate sold for ${c.w(plate.sell)} is a ${formatPercent(plate.percent)} food cost. For a week or month: (opening stock + purchases − closing stock) ÷ food sales × 100. Most restaurants aim for 28–35%.`;
-      },
-    },
-    calculator: { mode: 'quick', title: 'Food cost % for one dish' },
-    secondCalculator: { mode: 'inventory', title: 'Food cost % for a week or month (stock method)' },
-    sections: [
-      {
-        h2: 'Two food cost percentage formulas',
-        list: [
-          'Per dish (theoretical food cost): food cost % = ingredient cost per serving ÷ selling price × 100. Use it to price new dishes and check each item on the menu.',
-          'Per period (actual food cost): food cost % = (opening stock + purchases − closing stock) ÷ food sales × 100. Use it weekly or monthly to see what the kitchen really spent, including waste.',
-          'If actual food cost is well above the per-dish numbers, look for waste, over-portioning, theft or prices that have gone up.',
-        ],
-        link: { href: '/how-to-calculate-food-cost', label: 'The food cost formula explained, with worked examples →' },
-      },
-      {
-        h2: 'What is a good food cost percentage?',
-        list: [
-          'Full-service restaurants: usually 28–35%',
-          'Quick service and food trucks: around 25–32%',
-          'Pizzerias: often 20–30%',
-          'Cafés: drinks 15–25%, food 28–35%',
-          'Bakeries: 25–35%, lower on custom cakes where labour is the main cost',
-        ],
-        body: [
-          'A lower food cost % leaves more of each sale for labour, rent and profit. Don’t know your plate cost yet? Add up each ingredient with the food cost calculator.',
-        ],
-        link: { href: '/food-cost-calculator', label: 'Work out plate cost with the food cost calculator →' },
-      },
-    ],
-    bulletsTitle: 'Track food cost % for every dish with the free app:',
-    bullets: [
-      'Saves every ingredient price once and costs each recipe from it',
-      'Shows food cost % and profit for every dish against your target',
-      'Flags dishes that drift over target when an ingredient price goes up',
-      `Free plan: ${FREE_PLAN_LIMITS} — no credit card`,
-    ],
-    faqs: [
-      {
-        q: 'What does a 30% food cost percentage mean?',
-        a: (c) => `Ingredients take 30% of the selling price. A dish selling for ${c.w(c.p(15))} at 30% uses ${c.m(c.p(4.5))} of ingredients, leaving 70% for labour, rent, other costs and profit.`,
-      },
-      {
-        q: 'What is the difference between actual and theoretical food cost?',
-        a: 'Theoretical food cost is what dishes should cost when made exactly to the recipe (the per-dish formula). Actual food cost comes from stock counts and purchases over a period, so it includes waste, comps and over-portioning.',
-      },
-      {
-        q: 'How often should I calculate food cost percentage?',
-        a: 'Check each dish whenever an ingredient price changes, and calculate actual food cost weekly or monthly from stock counts so problems show up early.',
-      },
-      {
-        q: 'Should food cost include packaging?',
-        a: 'For takeaway and delivery, yes: boxes, cups and lids are part of every sale. Many operators track them as a separate packaging cost so food cost stays comparable.',
       },
     ],
   },
@@ -564,39 +493,63 @@ export const SEO_LANDING_PAGES = [
     slug: 'how-to-calculate-food-cost',
     eyebrow: 'Guide · Food cost formula',
     navLabel: 'Food cost formula & percentage',
-    h1: 'Food cost formula: how to calculate food cost and food cost percentage',
+    h1: 'How to calculate food cost: formula, percentage and examples',
+    compactIntro: true,
     subtitle:
-      'The food cost formula for a week or month (stock method) and for a single dish, with worked examples, how to set a menu price from a target %, and the ideal food cost percentage for your type of business.',
+      'The food cost formula for one dish and for a week or month, with a calculator, worked examples and the food cost percentage to aim for.',
     metaTitle: 'Food Cost Formula: How to Calculate Food Cost Percentage',
     metaDescription:
-      'Food cost % = (opening stock + purchases − closing stock) ÷ food sales × 100. Per-dish formula, worked examples, ideal % and a free calculator.',
+      'Work out what a plate costs and the share of its price that goes on ingredients. Free calculator, worked examples, yield, variance and a good target to aim for.',
     datePublished: '2026-10-28',
-    dateModified: '2026-12-20',
+    dateModified: '2026-12-22',
     quickAnswer: {
       q: 'What is the food cost formula?',
       a: (c) => {
         const plate = plateExample(c);
-        const inv = inventoryExample(c);
-        return `For a week or month: food cost % = (opening stock + purchases − closing stock) ÷ food sales × 100. For example (${c.w(inv.opening)} + ${c.w(inv.purchases)} − ${c.w(inv.closing)}) ÷ ${c.w(inv.sales)} × 100 = ${pct(inv.percent)}. For one dish: food cost % = ingredient cost per serving ÷ selling price × 100, so a ${c.m(plate.cost)} plate sold for ${c.w(plate.sell)} is a ${formatPercent(plate.percent)} food cost. Most restaurants aim for 28–35%.`;
+        return `Food cost % = ingredient cost per serving ÷ selling price × 100. A plate with ${c.m(plate.cost)} of ingredients that sells for ${c.w(plate.sell)} has a ${formatPercent(plate.percent)} food cost. For a week or month, use (opening stock + purchases − closing stock) ÷ food sales × 100. Most restaurants aim for 28–35%.`;
       },
     },
-    calculator: { mode: 'inventory', title: 'Food cost percentage calculator (weekly or monthly)' },
-    calculatorAfterSection: 0,
-    secondCalculator: { mode: 'recipe', preset: 'pasta', title: 'Food cost per plate calculator: chicken alfredo, 4 plates' },
+    calculator: { mode: 'quick', title: 'Food cost percentage calculator' },
+    extraCalculators: [
+      { afterSection: 0, mode: 'inventory', anchorId: 'stock-method-calculator', title: 'Food cost percentage for a week or month (stock method)' },
+    ],
+    secondCalculator: { mode: 'recipe', preset: 'pasta', anchorId: 'plate-calculator', title: 'Food cost per plate: chicken alfredo, 4 plates' },
     sections: [
       {
-        h2: 'The food cost formula',
-        formula: 'Food cost % = (opening stock + purchases − closing stock) ÷ food sales × 100',
+        h2: 'The food cost percentage formula, for a dish and for a month',
+        formula: [
+          'One dish: food cost % = ingredient cost per serving ÷ selling price × 100',
+          'Week or month: food cost % = (opening stock + purchases − closing stock) ÷ food sales × 100',
+        ],
         body: (c) => {
           const plate = plateExample(c);
           const inv = inventoryExample(c);
           return [
-            `This is the standard formula for a restaurant’s food cost over a period, also called actual food cost or cost of goods sold (COGS) %. Count stock at cost at the start and end of the week or month, add what you bought in between, and divide the food you used by food sales.`,
-            `Worked example: opening stock ${c.w(inv.opening)} + purchases ${c.w(inv.purchases)} − closing stock ${c.w(inv.closing)} = ${c.w(inv.used)} of food used. Food sales were ${c.w(inv.sales)}, so food cost = ${c.w(inv.used)} ÷ ${c.w(inv.sales)} × 100 = ${pct(inv.percent)}.`,
-            `For a single dish, use the per-dish formula: food cost % = ingredient cost per serving ÷ selling price × 100. A pasta dish that costs ${c.m(plate.cost)} in ingredients and sells for ${c.m(plate.sell)} has a ${formatPercent(plate.percent)} food cost, leaving ${c.m(plate.profit)} gross profit per plate.`,
-            'Cost per serving comes from the recipe: for each ingredient, (price paid ÷ amount bought) × amount used ÷ (1 − waste %). Add the lines and divide by the number of servings.',
+            `Use the first formula when you set or check a price. A pasta dish that costs ${c.m(plate.cost)} in ingredients and sells for ${c.m(plate.sell)}: ${c.m(plate.cost)} ÷ ${c.m(plate.sell)} × 100 = ${formatPercent(plate.percent)}. The other ${c.m(plate.profit)} is gross profit.`,
+            `Use the second to see how the whole kitchen did. Opening stock ${c.w(inv.opening)} + purchases ${c.w(inv.purchases)} − closing stock ${c.w(inv.closing)} = ${c.w(inv.used)} of food used. On ${c.w(inv.sales)} of food sales that is ${c.w(inv.used)} ÷ ${c.w(inv.sales)} × 100 = ${pct(inv.percent)}. Accountants call the food used your cost of goods sold (COGS).`,
+            'The same food cost equation works in three directions. Know any two of the numbers and you can find the third:',
           ];
         },
+        table: (c) => {
+          const plate = plateExample(c);
+          return {
+            caption: 'One food costing formula, three uses',
+            head: ['You want', 'Formula', 'Example'],
+            rows: [
+              ['Food cost %', 'cost ÷ price × 100', `${c.m(plate.cost)} ÷ ${c.m(plate.sell)} = ${formatPercent(plate.percent)}`],
+              ['Selling price', 'cost ÷ target %', `${c.m(plate.cost)} ÷ 0.30 = ${c.m(plate.minimum)}`],
+              ['Most you can spend on ingredients', 'price × target %', `${c.m(plate.sell)} × 0.30 = ${c.m(plate.sell * 0.3)}`],
+            ],
+          };
+        },
+      },
+      {
+        h2: 'What is food cost?',
+        body: [
+          'Food cost is what you spend on the ingredients in the food you sell. It does not include labour, rent or energy.',
+          'What is food cost percentage, then? It is that spend as a share of the selling price. A percentage lets you compare a sandwich with a steak, or this month with last month.',
+          'Restaurant food cost is worth tracking both ways: per dish when you write the menu, and per week or month to check that the kitchen is hitting the numbers you planned.',
+        ],
       },
       {
         h2: 'How to calculate food cost percentage, step by step',
@@ -616,7 +569,7 @@ export const SEO_LANDING_PAGES = [
         },
       },
       {
-        h2: 'How to calculate food cost per plate (worked example)',
+        h2: 'Food costing example: one plate, line by line',
         list: (c) => {
           const pasta = pastaExample(c);
           return [
@@ -628,8 +581,23 @@ export const SEO_LANDING_PAGES = [
           ];
         },
         body: [
-          'Weight converts to weight and volume to volume. You can’t convert grams to cups without the ingredient’s density, so buy and use in the same kind of unit. The calculator at the bottom of this page follows this exact example.',
+          'Food costing goes wrong when units mix. Weight converts to weight and volume to volume, but you can’t turn grams into cups without knowing the ingredient’s density, so buy and use in the same kind of unit. The calculator at the bottom of this page follows this exact example.',
         ],
+        links: [
+          { href: '/food-cost-calculator', label: 'Cost your own plate with the food cost calculator →' },
+          { href: '/recipe-costing', label: 'Costing a batch? Read the recipe costing guide →' },
+        ],
+      },
+      {
+        h2: 'Yield percentage formula: cost the food you can use',
+        formula: 'Yield % = usable weight ÷ weight bought × 100 · Real cost = price paid ÷ yield %',
+        body: (c) => {
+          const price = c.p(9);
+          return [
+            `You pay for the trim, the peel and the bones too. Food yield percentage tells you how much of what you bought reaches the plate. Buy 2 kg of chicken, trim it to 1.8 kg, and the yield is 1.8 ÷ 2 × 100 = 90%.`,
+            `If that chicken cost ${c.m(price)} per kg, the usable meat really costs ${c.m(price)} ÷ 0.90 = ${c.m(price / 0.9)} per kg. Cost your recipes with that number. A 90% yield is the same as 10% waste in our calculators.`,
+          ];
+        },
       },
       {
         h2: 'How to calculate a menu price from a target food cost %',
@@ -637,61 +605,65 @@ export const SEO_LANDING_PAGES = [
         list: (c) => {
           const pasta = c.p(4.2);
           const item = c.p(2);
-          const plate = plateExample(c);
           const burger = c.p(5.5);
           return [
-            `A pasta dish costs ${c.m(pasta)} to produce and you want a 30% food cost. The lowest menu price is ${c.m(pasta)} ÷ 0.30 = ${c.m(pasta / 0.3)}.`,
-            `An item costs ${c.m(item)} and the desired food cost is 25%. Menu price = ${c.m(item)} ÷ 0.25 = ${c.m(item / 0.25)}.`,
-            `A plate costs ${c.m(plate.cost)} and sells for ${c.m(plate.sell)}. Food cost = ${c.m(plate.cost)} ÷ ${c.m(plate.sell)} × 100 = ${formatPercent(plate.percent)}, so 100 − ${formatPercent(plate.percent).replace('%', '')} = ${formatPercent(100 - plate.percent)} of the price is gross profit.`,
+            `A pasta dish costs ${c.m(pasta)} to make and you want a 30% food cost: ${c.m(pasta)} ÷ 0.30 = ${c.m(pasta / 0.3)}.`,
+            `An item costs ${c.m(item)} and the target is 25%: ${c.m(item)} ÷ 0.25 = ${c.m(item / 0.25)}.`,
             `A burger costs ${c.m(burger)} and the target is 32%: ${c.m(burger)} ÷ 0.32 = ${c.m(burger / 0.32)}. Round up to a menu-friendly price.`,
           ];
         },
         body: [
-          'Dividing by the target is not the same as adding the target as a markup: a 30% food cost means the price is 3.33 times the cost, not cost + 30%.',
+          'Dividing by the target is not the same as adding the target on top: a 30% food cost means the price is 3.33 times the cost, not cost + 30%.',
         ],
+        link: { href: '/menu-pricing-calculator', label: 'Compare the main ways to price a menu →' },
       },
       {
-        h2: 'What is the ideal food cost percentage?',
-        list: [
-          'Full-service restaurants: usually 28–35%',
-          'Quick service and food trucks: around 25–32%',
-          'Pizzerias: often 20–30%',
-          'Cafés and coffee shops: drinks often 15–25%, food 28–35%',
-          'Bakeries: often 25–35%; custom cakes much lower, because labour is the main cost',
-          'Fine dining, steakhouses and premium cuts: can run 35–40% when prices carry it',
-          'Caterers: often 25–35% of the food price, before staff and rentals',
-        ],
+        h2: 'What is a good food cost percentage?',
         body: [
-          'These are common industry ranges, not rules. A higher food cost % can work for a dish that sells in volume or needs little prep; a lower one is needed when labour, rent or delivery fees are high. Pick a target, then keep every dish close to it.',
+          'For most restaurants, a good food cost percentage is between 28% and 35%. There is no single ideal food cost percentage: a steakhouse normally runs higher than a pizza shop, and a kitchen with high rent or labour needs a lower number than one without.',
+          'Real results sit in the same range. In the National Restaurant Association’s 2024 data, food and non-alcoholic drinks took a median 31.0% of sales at full-service restaurants selling $2 million or more a year, and 33.7% at smaller ones.',
+          'If you are not sure where to start, set 30%, cost your five best sellers and see how far off they are. Count takeaway boxes and cups in the cost if every order leaves in one.',
+        ],
+        sources: [
+          { href: 'https://restaurant.org/research-and-media/research/restaurant-economic-insights/analysis-commentary/higher-volume-restaurants-reported-lower-food-cost-ratios-in-2024/', label: 'National Restaurant Association' },
+          { href: 'https://get.chownow.com/blog/restaurant-food-cost-percentage/', label: 'ChowNow' },
+          { href: 'https://www.spoton.com/blog/how-to-calculate-food-cost/', label: 'SpotOn' },
         ],
       },
       {
         h2: 'Actual vs theoretical food cost',
-        body: [
-          'Actual food cost for a period is (opening stock + purchases − closing stock) ÷ food sales × 100. It tells you how the business did, including waste and over-portioning.',
-          'Theoretical (per-dish) food cost is what this page calculates: what each dish should cost when it is made to the recipe. If your actual number is well above the theoretical one, look for waste, portion sizes or prices that have gone up.',
+        formula: 'Food cost variance = actual food cost % − theoretical food cost %',
+        body: (c) => {
+          const inv = inventoryExample(c);
+          const theoretical = 27;
+          return [
+            'Theoretical food cost is what your dishes should cost if every plate is made exactly to the recipe. Actual food cost comes from stock counts and purchases, so it also includes waste, spillage, staff meals and heavy portions.',
+            `The gap between them is your food cost variance. If stock counts say ${pct(inv.percent)} and your recipes say ${theoretical}%, the variance is ${Math.round(inv.percent) - theoretical} points. On ${c.w(inv.sales)} of food sales, that is ${c.w((inv.sales * (inv.percent - theoretical)) / 100)} of food you paid for and did not sell.`,
+            'A small gap is normal. A gap that grows from one month to the next is the thing to look into.',
+          ];
+        },
+      },
+      {
+        h2: 'How to control food cost',
+        body: ['Food cost control is mostly routine: the same few checks, done every week.'],
+        list: [
+          'Count stock on the same day each week, at cost price, and work out the actual percentage',
+          'Weigh portions and write the size on the recipe card',
+          'Check deliveries against the invoice, and note any price that has moved',
+          'Keep a waste sheet by the bin: what was thrown away, how much and why',
+          'Re-cost a dish as soon as one of its main ingredients changes price',
         ],
       },
       {
-        h2: 'Common mistakes',
+        h2: 'How to reduce food cost when it is too high',
         list: [
-          'Using old prices: re-cost when a supplier price changes',
-          'Forgetting oil, salt, garnish and sauces: small items add up across a menu',
-          'Ignoring waste on meat, fish and fresh produce',
-          'Mixing weight and volume (grams of flour vs cups of flour)',
-          'Treating the target % as a markup (cost + 30%) instead of dividing by it',
-        ],
-      },
-      {
-        h2: 'How to lower your food cost percentage',
-        list: [
-          'Re-cost dishes when supplier prices change: most margin loss comes from old prices',
-          'Account for trim and waste on meat, fish and vegetables',
-          'Standardise portions with scoops, scales and recipe cards',
+          'Fix old prices first: re-cost your menu at what you pay today',
           'Raise the price of dishes that are over target, or swap one expensive ingredient',
-          'Promote dishes with a low food cost % and high profit per plate',
+          'Use trim in stocks, soups and specials instead of throwing it out',
+          'Shorten the menu so you buy fewer ingredients that spoil',
+          'Promote dishes that earn the most per plate, not just the ones with a low percentage',
         ],
-        link: { href: '/menu-engineering', label: 'Find your most profitable dishes with menu engineering →' },
+        link: { href: '/menu-engineering', label: 'Find the dishes worth promoting with a menu engineering matrix →' },
       },
     ],
     bulletsTitle: 'Track food cost % for every dish with the free app:',
@@ -703,22 +675,6 @@ export const SEO_LANDING_PAGES = [
     ],
     faqs: [
       {
-        q: 'What does a 28% food cost mean?',
-        a: (c) => `Ingredients take 28% of the selling price. A dish selling for ${c.m(c.p(15))} at a 28% food cost uses ${c.m(c.p(4.2))} of ingredients.`,
-      },
-      {
-        q: 'What is the 30/30/30 rule for restaurants?',
-        a: 'A budgeting rule of thumb: about 30% of sales on food cost, 30% on labour, and the rest on rent, other costs and profit. Treat it as a starting point; actual splits vary by concept.',
-      },
-      {
-        q: 'How do I calculate food cost for a day or a week?',
-        a: 'Use the inventory method: (opening stock + purchases − closing stock) ÷ food sales × 100. Compare that actual food cost % with the theoretical food cost from your recipe costs to spot waste or portioning problems.',
-      },
-      {
-        q: 'What is the food cost formula?',
-        a: 'Food cost % = ingredient cost per serving ÷ selling price × 100. For a whole business over a period: (opening stock + purchases − closing stock) ÷ food sales × 100.',
-      },
-      {
         q: 'How do I calculate food cost percentage?',
         a: (c) => {
           const plate = plateExample(c);
@@ -726,7 +682,7 @@ export const SEO_LANDING_PAGES = [
         },
       },
       {
-        q: 'How do I calculate food cost per plate?',
+        q: 'How do I calculate food cost for one plate?',
         a: (c) => {
           const pasta = pastaExample(c);
           return `Cost each ingredient as (price paid ÷ amount bought) × amount used, add them up, and divide by the number of plates. A ${c.m(pasta.totalCost)} batch that makes ${pasta.makes} plates costs ${c.m(pasta.perPlate)} per plate.`;
@@ -741,7 +697,7 @@ export const SEO_LANDING_PAGES = [
       },
       {
         q: 'What is the ideal food cost percentage for a restaurant?',
-        a: 'Most full-service restaurants aim for 28–35%, quick service 25–32% and pizzerias 20–30%. The right target depends on your labour, rent and price level.',
+        a: 'Most restaurants aim for 28–35%. The right target for yours depends on your labour, rent and price level: a dish that needs little prep can carry a higher food cost than one that takes a cook half an hour.',
       },
       {
         q: 'Should food cost % include packaging?',
@@ -749,7 +705,19 @@ export const SEO_LANDING_PAGES = [
       },
       {
         q: 'How often should I recalculate food cost?',
-        a: 'Whenever a key supplier price changes, and at least every few months. An app that stores your prices makes this a one-minute job.',
+        a: 'Check a dish whenever one of its main ingredients changes price, and work out actual food cost weekly or monthly from stock counts so problems show up early.',
+      },
+      {
+        q: 'What does a 28% food cost mean?',
+        a: (c) => `Ingredients take 28% of the selling price. A dish selling for ${c.m(c.p(15))} at a 28% food cost uses ${c.m(c.p(15) * 0.28)} of ingredients.`,
+      },
+      {
+        q: 'What is the 30/30/30 rule for restaurants?',
+        a: 'A budgeting rule of thumb: about 30% of sales on food cost, 30% on labour, 30% on rent and other costs, and 10% left as profit. Treat it as a starting point; actual splits vary by concept.',
+      },
+      {
+        q: 'How do I calculate food cost for a day or a week?',
+        a: 'Use the stock method: (opening stock + purchases − closing stock) ÷ food sales × 100. Compare the result with the theoretical food cost from your recipes to spot waste or portioning problems.',
       },
     ],
   },

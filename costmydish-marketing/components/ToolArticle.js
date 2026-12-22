@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ArticleItems, ArticleLinks, ArticleSources, ArticleTable, FormulaBox } from '@/components/ArticleBlocks';
 import { Byline } from '@/components/Byline';
 import { CtaSection } from '@/components/CtaSection';
 import { JsonLd, articleJsonLd, breadcrumbJsonLd, faqJsonLd, webAppJsonLd } from '@/lib/seo';
@@ -18,9 +19,7 @@ function Section({ section }) {
   return (
     <section className="mt-12">
       <h2 className="text-2xl font-extrabold text-text">{section.h2}</h2>
-      {section.formula ? (
-        <p className="mt-4 rounded-xl border border-primary/20 bg-primary/5 px-5 py-4 font-semibold text-primary-dark">{section.formula}</p>
-      ) : null}
+      <FormulaBox formula={section.formula} />
       {section.body?.map((paragraph) => (
         <p key={paragraph} className="mt-4 leading-relaxed text-text-secondary">{paragraph}</p>
       ))}
@@ -34,9 +33,10 @@ function Section({ section }) {
           ))}
         </ul>
       ) : null}
-      {section.link ? (
-        <Link href={section.link.href} className="mt-4 inline-block font-semibold text-primary underline">{section.link.label}</Link>
-      ) : null}
+      <ArticleTable table={section.table} />
+      <ArticleItems items={section.items} />
+      <ArticleSources sources={section.sources} />
+      <ArticleLinks link={section.link} links={section.links} />
     </section>
   );
 }
@@ -45,6 +45,7 @@ function Section({ section }) {
  * Page shell for the new calculators and guides, in the same style as the /[slug] landing pages:
  * breadcrumb, eyebrow, H1, answer-first box, the tool (or after the sections with toolLast), sections, sign-up panel, FAQ, related links, app CTA.
  * kind 'tool' → WebApplication schema; 'guide' → Article schema. Both get FAQPage and BreadcrumbList.
+ * updated (ISO date) shows the author line and goes into the schema.
  */
 export function ToolArticle({ kind, path, crumb, eyebrow, h1, quickAnswer, intro, tool, toolLast = false, sections, faqs, metaDescription, updated, campaign }) {
   const toolBlock = <div className="mt-10">{tool}</div>;
@@ -59,7 +60,7 @@ export function ToolArticle({ kind, path, crumb, eyebrow, h1, quickAnswer, intro
           </nav>
           <p className="mt-6 inline-block rounded-full bg-primary/10 px-4 py-1.5 text-sm font-semibold text-primary">{eyebrow}</p>
           <h1 className="mt-4 text-3xl font-extrabold leading-tight text-text sm:text-4xl lg:text-5xl">{h1}</h1>
-          {kind === 'guide' ? <Byline updated={updated} /> : null}
+          {updated ? <Byline updated={updated} /> : null}
           <div className="mt-6 max-w-3xl rounded-2xl border border-primary/20 bg-primary/5 p-5 sm:p-6">
             <h2 className="text-lg font-bold text-primary-dark">{quickAnswer.q}</h2>
             <p className="mt-2 leading-relaxed text-text">{quickAnswer.a}</p>
@@ -131,7 +132,7 @@ export function ToolArticle({ kind, path, crumb, eyebrow, h1, quickAnswer, intro
         data={
           kind === 'guide'
             ? articleJsonLd({ headline: h1, description: metaDescription, path, datePublished: updated, dateModified: updated })
-            : webAppJsonLd({ name: h1, description: metaDescription, path })
+            : webAppJsonLd({ name: h1, description: metaDescription, path, dateModified: updated })
         }
       />
     </>

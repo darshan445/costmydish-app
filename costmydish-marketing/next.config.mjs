@@ -30,6 +30,7 @@ const nextConfig = {
       { source: '/restaurant-menu-costing', destination: '/menu-pricing-calculator', permanent: true },
       // Merged into one guide (Dec 2026): the formula, food cost % and how-to now live on one page
       { source: '/food-cost-percentage', destination: '/how-to-calculate-food-cost', permanent: true },
+      { source: '/food-cost-percentage-calculator', destination: '/how-to-calculate-food-cost', permanent: true },
     ];
   },
 };

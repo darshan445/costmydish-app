@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { ArticleItems, ArticleLinks, ArticleSources, ArticleTable, FormulaBox } from '@/components/ArticleBlocks';
 import { getLandingPage, resolveCopy, resolveFaqs } from '@/lib/landing-pages';
 import { useCurrencyCode } from '@/lib/use-currency';
 
@@ -15,11 +15,7 @@ export function GuideSection({ slug, index }) {
   return (
     <section className="mt-12">
       <h2 className="text-2xl font-extrabold text-text">{section.h2}</h2>
-      {section.formula ? (
-        <p className="mt-4 rounded-xl border border-primary/20 bg-primary/5 px-5 py-4 font-semibold text-primary-dark">
-          {section.formula}
-        </p>
-      ) : null}
+      <FormulaBox formula={section.formula} />
       {body?.map((paragraph) => (
         <p key={paragraph} className="mt-4 leading-relaxed text-text-secondary">{paragraph}</p>
       ))}
@@ -33,11 +29,10 @@ export function GuideSection({ slug, index }) {
           ))}
         </ul>
       ) : null}
-      {section.link ? (
-        <Link href={section.link.href} className="mt-4 inline-block font-semibold text-primary underline">
-          {section.link.label}
-        </Link>
-      ) : null}
+      <ArticleTable table={resolveCopy(section.table, code)} />
+      <ArticleItems items={resolveCopy(section.items, code)} />
+      <ArticleSources sources={section.sources} />
+      <ArticleLinks link={section.link} links={section.links} />
     </section>
   );
 }

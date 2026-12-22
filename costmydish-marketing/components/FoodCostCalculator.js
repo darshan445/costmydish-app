@@ -16,6 +16,7 @@ import {
   formatPercent,
   ingredientLineCost,
   parsePositive,
+  portionCost,
   positiveNumberError,
   priceError,
   sellingUnitWord,
@@ -159,7 +160,7 @@ function QuickCalculator({ currency, code }) {
       <div className="grid gap-4 @xl:grid-cols-3">
         <Field label="Cost per plate" prefix={currency} value={plateCost} onChange={setPlateCost} error={costError} placeholder="0.00" />
         <Field label="Your price per plate" prefix={currency} value={sellingPrice} onChange={setSellingPrice} error={typedError(priceError, sellingPrice)} placeholder="Optional" />
-        <Field label="Food cost target" suffix="%" value={target} onChange={setTarget} error={typedError(foodCostPercentError, target)} placeholder="30" hint="A common food cost target is 25–35%." />
+        <Field label="Food cost target" suffix="%" value={target} onChange={setTarget} error={typedError(foodCostPercentError, target)} placeholder="30" hint="Most restaurants aim for 28–35%." />
         <p className="text-xs leading-relaxed text-text-secondary @xl:col-span-3">
           Food cost % = ingredient cost ÷ selling price × 100. Don’t know your plate cost yet? Use the recipe calculator below
           to add up each ingredient.
@@ -236,6 +237,56 @@ function InventoryCalculator({ currency, code }) {
     </div>
   );
 }
+
+/** Portion cost of one ingredient: price paid ÷ pack × portion ÷ (1 − waste %), and the price at a target food cost %. */
+function PortionCalculator({ currency, code }) {
+  const [buyPrice, setBuyPrice] = useExampleValue('11.99', code);
+  const [buyQty, setBuyQty] = useState('1');
+  const [buyUnit, setBuyUnitValue] = useState('lb');
+  const [portionQty, setPortionQty] = useState('8');
+  const [portionUnit, setPortionUnit] = useState('oz');
+  const [wastePercent, setWastePercent] = useState('10');
+  const [target, setTarget] = useState('30');
+  const setBuyUnit = (unit) => {
+    setBuyUnitValue(unit);
+    if (unitFamily(unit) !== unitFamily(portionUnit)) setPortionUnit(defaultUsedUnit(unit));
+  };
+  const result = portionCost({ buyPrice, buyQty, buyUnit, portionQty, portionUnit, wastePercent, targetPercent: target });
+
+  return (
+    <div className="grid gap-6 @4xl/calc:grid-cols-[1fr_320px]">
+      <div className="grid grid-cols-2 content-start gap-4 @xl:grid-cols-3">
+        <Field label="Price paid for the pack" prefix={currency} value={buyPrice} onChange={setBuyPrice} error={typedError(priceError, buyPrice)} placeholder="0.00" className="col-span-2 @xl:col-span-1" />
+        <Field label="Pack size" value={buyQty} onChange={setBuyQty} error={typedError((v) => positiveNumberError(v, 'quantity'), buyQty)} placeholder="1" />
+        <label className="block">
+          <span className={labelClass}>Pack unit</span>
+          <UnitSelect label="Pack unit" value={buyUnit} onChange={setBuyUnit} />
+        </label>
+        <Field label="Portion size" value={portionQty} onChange={setPortionQty} error={typedError((v) => positiveNumberError(v, 'quantity'), portionQty)} placeholder="8" />
+        <label className="block">
+          <span className={labelClass}>Portion unit</span>
+          <UnitSelect label="Portion unit" value={portionUnit} onChange={setPortionUnit} options={compatibleUnitOptions(buyUnit)} />
+        </label>
+        <Field label="Trim or waste" suffix="%" value={wastePercent} onChange={setWastePercent} error={typedError(wastePercentError, wastePercent)} placeholder="0" />
+        <Field label="Food cost target" suffix="%" value={target} onChange={setTarget} error={typedError(foodCostPercentError, target)} placeholder="30" />
+        <p className="col-span-2 text-xs leading-relaxed text-text-secondary @xl:col-span-3">
+          Portion cost = price paid ÷ pack size × portion size ÷ (1 − waste %). The example is an 8 oz sirloin steak with 10% trim.
+        </p>
+      </div>
+      <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm" aria-live="polite">
+        <ResultRow label="Cost per portion" value={formatMoney(result.cost, currency)} strong />
+        <ResultRow label="Whole portions per pack" value={result.portions ?? '—'} />
+        <ResultRow label={`Price at ${foodCostPercentError(target) ? 30 : target}% food cost`} value={formatMoney(result.price, currency)} tone="good" />
+        <p className="mt-3 text-xs leading-relaxed text-text-secondary">
+          This is one item on the plate. Add the sides, sauce and garnish for the full plate cost.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** Analytics name of each calculator mode (calculator_used). */
+const CALCULATOR_NAMES = { quick: 'food-cost-percent', inventory: 'food-cost-inventory', portion: 'portion-cost' };
 
 function CakePricingPanel({ currency, code, totalCost, makes, word }) {
   const [packaging, setPackaging] = useExampleValue(CAKE_EXTRAS.packaging, code);
@@ -322,7 +373,7 @@ function LibraryNote({ row, item, currency, onUseLibrary }) {
   );
 }
 
-function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BASE_CURRENCY, defaultTarget, pricing, blank = false, initial, library, renderSave, suggest, draftMode = false, onDraftChange, draftStatus }) {
+function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BASE_CURRENCY, defaultTarget, pricing, costLabel, blank = false, initial, library, renderSave, suggest, draftMode = false, onDraftChange, draftStatus }) {
   const [initialStart] = useState(() => (initial ? startFromDish(initial) : null));
   const start = initialStart ?? (blank ? BLANK_START : recipe ?? PRESETS[preset] ?? PRESETS.cookies);
   const fixedPrices = blank || Boolean(initialStart);
@@ -712,7 +763,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
           ) : null}
           <ResultRow label={draftMode ? 'Cost so far' : 'Total ingredient cost'} value={formatMoney(totalCost, currency)} strong={draftMode && !yieldSet} />
           {draftMode && !yieldSet ? null : (
-            <ResultRow label={`Cost per ${word}`} value={formatMoney(totalCost > 0 ? summary.costPerUnit : null, currency)} strong />
+            <ResultRow label={costLabel && word !== 'serving' ? `${costLabel} (${word})` : `Cost per ${word}`} value={formatMoney(totalCost > 0 ? summary.costPerUnit : null, currency)} strong />
           )}
           {pricing === 'cake' ? (
             <CakePricingPanel currency={currency} code={code} totalCost={totalCost} makes={validMakes} word={word} />
@@ -776,7 +827,9 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
 
 /**
  * @param {object} props
- * @param {'recipe'|'quick'|'inventory'} [props.mode]
+ * @param {'recipe'|'quick'|'inventory'|'portion'} [props.mode]
+ * @param {string} [props.anchorId] id of the section, for pages with more than one calculator
+ * @param {string} [props.costLabel] what one unit of the yield is called in the results, e.g. 'Cost per serving'
  * @param {'cookies'|'cake'|'pasta'} [props.preset]
  * @param {{ dishName: string, makes: number|string, unitWord: string, rows: Array }} [props.recipe] overrides preset
  * @param {string} [props.recipeCurrency] currency code the recipe rows are priced in (default USD)
@@ -799,6 +852,8 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
  */
 export function FoodCostCalculator({
   mode = 'recipe',
+  anchorId = 'calculator',
+  costLabel,
   preset = 'cookies',
   recipe,
   recipeCurrency,
@@ -820,17 +875,17 @@ export function FoodCostCalculator({
   const currency = getCurrency(code).symbol;
   const pathname = usePathname();
   const used = useRef(false);
-  const heading = title ?? (mode === 'quick' ? 'Food cost % calculator' : mode === 'inventory' ? 'Food cost % calculator (stock method)' : 'Free recipe cost calculator');
+  const heading = title ?? (mode === 'quick' ? 'Food cost % calculator' : mode === 'inventory' ? 'Food cost % calculator (stock method)' : mode === 'portion' ? 'Portion cost calculator' : 'Free recipe cost calculator');
 
   // One calculator_used per calculator per page view, on the visitor's first edit
   function markUsed() {
     if (used.current) return;
     used.current = true;
-    track('calculator_used', { calculator: pricing === 'cake' ? 'cake-pricing' : mode === 'quick' ? 'food-cost-percent' : mode === 'inventory' ? 'food-cost-inventory' : 'recipe-cost', title: heading, page: pathname });
+    track('calculator_used', { calculator: pricing === 'cake' ? 'cake-pricing' : CALCULATOR_NAMES[mode] ?? 'recipe-cost', title: heading, page: pathname });
   }
 
   return (
-    <section id="calculator" onChangeCapture={markUsed} className="@container/calc scroll-mt-20 rounded-3xl border border-border bg-surface-alt p-4 sm:p-6">
+    <section id={anchorId} onChangeCapture={markUsed} className="@container/calc scroll-mt-20 rounded-3xl border border-border bg-surface-alt p-4 sm:p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-extrabold text-text">{heading}</h2>
         {currencyCode ? null : <CurrencySelect />}
@@ -839,6 +894,8 @@ export function FoodCostCalculator({
         <QuickCalculator currency={currency} code={code} />
       ) : mode === 'inventory' ? (
         <InventoryCalculator currency={currency} code={code} />
+      ) : mode === 'portion' ? (
+        <PortionCalculator currency={currency} code={code} />
       ) : (
         <RecipeCalculator
           currency={currency}
@@ -848,6 +905,7 @@ export function FoodCostCalculator({
           recipeCurrency={recipeCurrency}
           defaultTarget={defaultTarget}
           pricing={pricing}
+          costLabel={costLabel}
           blank={blank}
           initial={initial}
           library={library}

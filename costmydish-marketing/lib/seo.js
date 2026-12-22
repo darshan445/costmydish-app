@@ -136,7 +136,7 @@ export function mobileAppJsonLd(overrides = {}) {
  * Free online calculator (no install): WebApplication with a free offer. Used on calculator pages
  * instead of the app's MobileApplication, which belongs on the homepage only.
  */
-export function webAppJsonLd({ name, description, path }) {
+export function webAppJsonLd({ name, description, path, dateModified }) {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
@@ -149,6 +149,8 @@ export function webAppJsonLd({ name, description, path }) {
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     provider: organizationRef(),
     isPartOf: { '@id': WEBSITE_ID },
+    // Pages that show the author line also name the author here
+    ...(dateModified ? { dateModified, author: { '@type': 'Person', '@id': FOUNDER_ID, name: FOUNDER.name, url: `${siteConfig.url}${FOUNDER.path}` } } : {}),
   };
 }
 
