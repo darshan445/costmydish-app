@@ -5,7 +5,9 @@ import { useMemo, useRef, useState } from 'react';
 import { CurrencySelect } from '@/components/CurrencySelect';
 import { track } from '@/lib/analytics';
 import { getCurrency, localPriceText } from '@/lib/currency';
+import { downloadTextFile } from '@/lib/download';
 import { formatMoney } from '@/lib/food-cost';
+import { classifyMenu, menuCsv, topEarner } from '@/lib/menu-engineering';
 import { useCurrencyCode } from '@/lib/use-currency';
 
 // Example menu, US prices: [name, cost, price, sold]
@@ -20,10 +22,10 @@ const EXAMPLE = [
   ['Tiramisu', '1.60', '8.00', '90'],
 ];
 
-export const CLASS_INFO = {
-  star: { label: 'Star', tone: 'bg-emerald-50 text-emerald-800 border-emerald-200', advice: 'High profit, popular. Keep quality and position high on the menu; don’t discount.' },
+const CLASS_INFO = {
+  star: { label: 'Star', tone: 'bg-emerald-50 text-emerald-800 border-emerald-200', advice: 'High profit, popular. Keep the recipe consistent, give it a good spot and don’t discount.' },
   plowhorse: { label: 'Plowhorse', tone: 'bg-sky-50 text-sky-800 border-sky-200', advice: 'Popular, low profit. Raise the price a little, trim the portion or swap a costly ingredient.' },
-  puzzle: { label: 'Puzzle', tone: 'bg-amber-50 text-amber-800 border-amber-200', advice: 'High profit, few sales. Move it up the menu, rename or describe it better, have staff suggest it.' },
+  puzzle: { label: 'Puzzle', tone: 'bg-amber-50 text-amber-800 border-amber-200', advice: 'High profit, few sales. Give it a better spot, rename or describe it better, have staff suggest it.' },
   dog: { label: 'Dog', tone: 'bg-red-50 text-red-800 border-red-200', advice: 'Low profit, few sales. Rework it or take it off the menu.' },
 };
 
@@ -33,27 +35,6 @@ const nextId = () => `item-${(id += 1)}`;
 function num(text) {
   const value = Number(String(text ?? '').replace(',', '.').trim());
   return Number.isFinite(value) && value >= 0 ? value : null;
-}
-
-/**
- * Classic menu engineering (Kasavana & Smith): contribution margin = price − cost; an item is high-profit when its
- * margin is above the sales-weighted average, and popular when its share of sales is at least 70% of an equal share.
- */
-export function classifyMenu(items) {
-  const valid = items.filter((item) => item.cost != null && item.price != null && item.sold != null);
-  const totalSold = valid.reduce((sum, item) => sum + item.sold, 0);
-  const totalMargin = valid.reduce((sum, item) => sum + (item.price - item.cost) * item.sold, 0);
-  const avgMargin = totalSold > 0 ? totalMargin / totalSold : 0;
-  const popularityLine = valid.length > 0 ? (1 / valid.length) * 0.7 : 0;
-  const rows = valid.map((item) => {
-    const margin = item.price - item.cost;
-    const mix = totalSold > 0 ? item.sold / totalSold : 0;
-    const highProfit = margin >= avgMargin;
-    const popular = mix >= popularityLine;
-    const kind = highProfit ? (popular ? 'star' : 'puzzle') : popular ? 'plowhorse' : 'dog';
-    return { ...item, margin, mix, foodCostPct: item.price > 0 ? (item.cost / item.price) * 100 : null, kind };
-  });
-  return { rows, avgMargin, popularityLine, totalSold, totalMargin };
 }
 
 const cell = 'w-full min-w-0 rounded-lg border border-border bg-surface px-2.5 py-2 text-sm text-text outline-none focus:border-primary focus:ring-2 focus:ring-primary/15';
@@ -76,6 +57,7 @@ export function MenuEngineeringMatrix() {
     () => classifyMenu(rows.map((row) => ({ id: row.id, name: row.name || 'Unnamed item', cost: num(row.cost), price: num(row.price), sold: num(row.sold) }))),
     [rows],
   );
+  const best = topEarner(result.rows);
   const kindById = Object.fromEntries(result.rows.map((row) => [row.id, row]));
 
   function markUsed() {
@@ -84,17 +66,23 @@ export function MenuEngineeringMatrix() {
     track('calculator_used', { calculator: 'menu-engineering', title: 'Menu engineering matrix', page: pathname });
   }
 
+  function downloadCsv() {
+    const labels = Object.fromEntries(Object.entries(CLASS_INFO).map(([kind, info]) => [kind, info.label]));
+    downloadTextFile(menuCsv(result.rows, labels), 'menu-engineering-worksheet.csv');
+    markUsed();
+  }
+
   const update = (rowId, field, value) => setRows((current) => current.map((row) => (row.id === rowId ? { ...row, [field]: value } : row)));
 
   return (
     <section id="calculator" onChangeCapture={markUsed} className="scroll-mt-20 rounded-3xl border border-border bg-surface-alt p-4 sm:p-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-extrabold text-text">Menu engineering matrix calculator</h2>
+        <h2 className="text-xl font-extrabold text-text">Menu engineering worksheet</h2>
         <CurrencySelect />
       </div>
       <p className="mb-4 text-sm leading-relaxed text-text-secondary">
         Enter each item’s plate cost, menu price and how many you sold in the same period (a week or a month). The example is
-        a small restaurant menu: clear it and add yours.
+        a small restaurant menu: clear it and add yours. Compare like with like: mains with mains, desserts with desserts.
       </p>
 
       <div className="space-y-3">
@@ -120,7 +108,10 @@ export function MenuEngineeringMatrix() {
               </label>
               <span className="flex items-center">
                 {info ? (
-                  <span className={`inline-block rounded-full border px-3 py-1 text-xs font-bold ${CLASS_INFO[info.kind].tone}`}>{CLASS_INFO[info.kind].label}</span>
+                  <span>
+                    <span className={`inline-block rounded-full border px-3 py-1 text-xs font-bold ${CLASS_INFO[info.kind].tone}`}>{CLASS_INFO[info.kind].label}</span>
+                    <span className="mt-1 block text-xs text-text-secondary">{formatMoney(info.margin, symbol)} each · {(info.mix * 100).toFixed(1)}% of sales</span>
+                  </span>
                 ) : (
                   <span className="text-xs text-text-secondary">Fill in all 3</span>
                 )}
@@ -144,6 +135,9 @@ export function MenuEngineeringMatrix() {
         <button type="button" onClick={() => setEdited([{ id: nextId(), name: '', cost: '', price: '', sold: '' }])} className="text-xs font-semibold text-text-secondary underline hover:text-primary">
           Clear and enter my menu
         </button>
+        <button type="button" onClick={downloadCsv} disabled={result.rows.length === 0} className="text-xs font-semibold text-text-secondary underline hover:text-primary disabled:opacity-50">
+          Download worksheet (CSV for Excel or Google Sheets)
+        </button>
       </div>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -161,10 +155,11 @@ export function MenuEngineeringMatrix() {
         })}
       </div>
 
-      <div className="mt-4 grid gap-3 rounded-2xl border border-border bg-surface p-4 text-sm sm:grid-cols-3">
+      <div className="mt-4 grid gap-3 rounded-2xl border border-border bg-surface p-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
         <p><span className="block text-xs text-text-secondary">Average contribution margin</span><span className="font-extrabold text-text">{formatMoney(result.avgMargin, symbol)}</span></p>
         <p><span className="block text-xs text-text-secondary">Popular if share of sales ≥</span><span className="font-extrabold text-text">{(result.popularityLine * 100).toFixed(1)}%</span></p>
         <p><span className="block text-xs text-text-secondary">Total contribution margin</span><span className="font-extrabold text-text">{formatMoney(result.totalMargin, symbol)}</span></p>
+        <p><span className="block text-xs text-text-secondary">Earns the most in total</span><span className="font-extrabold text-text">{best ? `${best.name} (${formatMoney(best.margin * best.sold, symbol)})` : '—'}</span></p>
       </div>
     </section>
   );

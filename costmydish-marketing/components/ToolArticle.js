@@ -46,9 +46,10 @@ function Section({ section }) {
  * Page shell for the new calculators and guides, in the same style as the /[slug] landing pages:
  * breadcrumb, eyebrow, H1, answer-first box, the tool (or after the sections with toolLast), sections, sign-up panel, FAQ, related links, app CTA.
  * kind 'tool' → WebApplication schema; 'guide' → Article schema. Both get FAQPage and BreadcrumbList.
+ * published defaults to updated; pass it when a guide has been revised.
  * updated (ISO date) shows the author line and goes into the schema.
  */
-export function ToolArticle({ kind, path, crumb, eyebrow, h1, quickAnswer, intro, tool, toolLast = false, sections, faqs, metaDescription, updated, campaign }) {
+export function ToolArticle({ kind, path, crumb, eyebrow, h1, quickAnswer, intro, tool, toolLast = false, sections, faqs, metaDescription, updated, published = updated, campaign }) {
   const toolBlock = <div className="mt-10">{tool}</div>;
   return (
     <>
@@ -132,7 +133,7 @@ export function ToolArticle({ kind, path, crumb, eyebrow, h1, quickAnswer, intro
       <JsonLd
         data={
           kind === 'guide'
-            ? articleJsonLd({ headline: h1, description: metaDescription, path, datePublished: updated, dateModified: updated })
+            ? articleJsonLd({ headline: h1, description: metaDescription, path, datePublished: published, dateModified: updated })
             : webAppJsonLd({ name: h1, description: metaDescription, path, dateModified: updated })
         }
       />
