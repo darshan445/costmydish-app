@@ -96,6 +96,18 @@ function convertUse(name, useQty, useUnit, buyUnit) {
   return null;
 }
 
+/** { weight, unit, estimated } of a used amount, or null when we don't know what it weighs (an egg, a can). */
+export function usedWeight(name, quantity, unit) {
+  const family = unitFamily(unit);
+  if (!(quantity > 0)) return null;
+  if (family === 'weight') return { weight: String(Number(Number(quantity).toFixed(3))), unit, estimated: false };
+  if (family === 'volume') {
+    const converted = convertUse(name, quantity, unit, 'g');
+    return converted ? { weight: converted.useQty, unit: 'g', estimated: true } : null;
+  }
+  return null;
+}
+
 /** Row with a new pack unit. The used amount follows when it can; otherwise it stays as typed and the row asks for it. */
 export function withBuyUnit(row, buyUnit) {
   if (unitFamily(buyUnit) === unitFamily(row.useUnit)) return { ...row, buyUnit };

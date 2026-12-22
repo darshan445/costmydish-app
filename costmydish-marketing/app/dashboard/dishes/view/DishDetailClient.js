@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { track } from '@/lib/analytics';
 import { DashboardError, deleteDish, isPaidTier, loadAccountCurrency, loadDish, loadTier } from '@/lib/dashboard-data';
+import { recipeFingerprint } from '@/lib/dish-label';
+import { loadDishLabel } from '@/lib/dish-label-store';
 import { downloadTextFile, printHtml } from '@/lib/download';
 import { dishSheetFilename, generateDishCsv, generateDishSheetHtml } from '@/lib/export-dish';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
@@ -155,6 +157,39 @@ function LeftoverNotice({ dishId, count }) {
       </p>
       <Link href={`/dashboard/dishes/edit?id=${dishId}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-amber-900 underline">Finish {count === 1 ? 'it' : 'them'}</Link>
     </div>
+  );
+}
+
+/** Batch and label. The label's state is a bonus: when it can't be loaded, the buttons still work. */
+function UseDishSection({ dish }) {
+  const [label, setLabel] = useState(null);
+  useEffect(() => {
+    let current = true;
+    loadDishLabel(dish).then(({ record, madeOf }) => {
+      if (current && record) setLabel(record.checked_at && record.recipe_fingerprint !== recipeFingerprint(dish, madeOf) ? 'changed' : 'saved');
+    }).catch(() => {});
+    return () => { current = false; };
+  }, [dish]);
+  const card = 'flex flex-col items-start justify-between gap-3 rounded-2xl border border-border bg-surface p-4';
+  return (
+    <section className="mt-6 grid gap-3 sm:grid-cols-2" aria-label="Use this dish">
+      <div className={card}>
+        <div>
+          <h2 className="font-bold text-text">Make a batch</h2>
+          <p className="mt-0.5 text-xs leading-relaxed text-text-secondary">Choose how many to make. See the amounts and a shopping list.</p>
+        </div>
+        <Link href={`/dashboard/dishes/batch?dishes=${dish.id}`} className={secondaryButtonClass}>Make a batch</Link>
+      </div>
+      <div className={card}>
+        <div>
+          <h2 className="font-bold text-text">Food label</h2>
+          <p className={`mt-0.5 text-xs leading-relaxed ${label === 'changed' ? 'font-semibold text-amber-800' : 'text-text-secondary'}`} data-testid="label-state">
+            {label === 'changed' ? 'Your recipe changed. Check this label again.' : label === 'saved' ? 'Your label is saved with this dish.' : 'Ingredients, allergens and net weight, ready to print on stickers.'}
+          </p>
+        </div>
+        <Link href={`/dashboard/dishes/label?id=${dish.id}`} className={secondaryButtonClass}>{label === 'changed' ? 'Check the label' : label === 'saved' ? 'Open the label' : 'Make a label'}</Link>
+      </div>
+    </section>
   );
 }
 
@@ -350,6 +385,8 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
           hint={main.profit != null ? `${formatMoney(main.profit, symbol)} left per ${word} after ingredients` : 'Add a price to see profit'}
         />
       </div>
+
+      <UseDishSection dish={dish} />
 
       <FullCostSection dish={dish} symbol={symbol} word={word} />
 

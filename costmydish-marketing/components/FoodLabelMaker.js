@@ -17,6 +17,13 @@ const EXAMPLE_ROWS = [
   { id: 'label-5', name: 'Baking soda', weight: '5', unit: 'g', sub: '' },
 ];
 
+/** Under a dish's ingredient: the amount in the recipe, and where the weight comes from. */
+function usedNote({ used, weight, unit, estimated }) {
+  if (!weight.trim()) return `In the recipe: ${used}. Weigh that amount and type it here.`;
+  if (estimated) return `In the recipe: ${used}. This weight comes from our conversion chart.`;
+  return used === `${weight} ${unit}` ? '' : `In the recipe: ${used}.`;
+}
+
 /** The label at its real proportions: text size follows the width, so what fits here fits on paper. */
 function LabelPreview({ label, sheet, size, onOverflow }) {
   const watch = useCallback((box) => {
@@ -45,28 +52,40 @@ function LabelPreview({ label, sheet, size, onOverflow }) {
   );
 }
 
+const EXAMPLE = {
+  name: 'Brown sugar cookies', rows: EXAMPLE_ROWS, off: [], overrides: {}, details: {}, confirmed: false, weight: '12', weightUnit: 'oz',
+  business: '', dateLabel: 'Best by', price: '', homeKitchen: false, statement: HOME_KITCHEN_EXAMPLE, sheetId: '4x3.33',
+};
+const sheetCount = (id) => String(getSheet(id).cols * getSheet(id).rows);
+
+/** The public tool: starts with an example and keeps everything in the browser. */
 export function FoodLabelMaker() {
   const { markUsed, event } = useToolTracking('food-label-maker', 'Food label maker');
-  const [name, setName] = useState('Brown sugar cookies');
-  const [rows, setRows] = useState(EXAMPLE_ROWS);
-  const [overrides, setOverrides] = useState({});
-  const [details, setDetails] = useState({});
-  const [confirmed, setConfirmed] = useState(false);
-  const [weight, setWeight] = useState('12');
-  const [weightUnit, setWeightUnit] = useState('oz');
-  const [business, setBusiness] = useState('');
-  const [dateLabel, setDateLabel] = useState('Best by');
-  const [date, setDate] = useState('');
-  const [price, setPrice] = useState('');
-  const [homeKitchen, setHomeKitchen] = useState(false);
-  const [statement, setStatement] = useState(HOME_KITCHEN_EXAMPLE);
-  const [sheetId, setSheetId] = useState('4x3.33');
-  const [copies, setCopies] = useState('6');
-  const [overflow, setOverflow] = useState(false);
+  return <LabelForm start={EXAMPLE} markUsed={markUsed} event={event} />;
+}
 
+/**
+ * start: the form's values (see EXAMPLE).
+ * dish: only for a saved dish, { onChange(values), onPrint(values), status }. Its rows carry `ingredientId`, `used` (the amount in
+ * the recipe) and `estimated`; removing one moves it to `off`, so nothing of the recipe disappears without a trace.
+ */
+export function LabelForm({ start, markUsed, event, dish }) {
+  const [values, setValues] = useState(start);
+  const [date, setDate] = useState('');
+  const [copies, setCopies] = useState(() => sheetCount(start.sheetId));
+  const [overflow, setOverflow] = useState(false);
+  const { name, rows, off, overrides, details, confirmed, weight, weightUnit, business, dateLabel, price, homeKitchen, statement, sheetId } = values;
+
+  const change = (patch) => {
+    const next = { ...values, ...patch };
+    setValues(next);
+    dish?.onChange(next);
+  };
+  const set = (field) => (value) => change({ [field]: value });
   const weightRule = { optional: true, allowZero: false };
   // Changing an ingredient means the allergens need checking again
-  const changeRows = (next) => { setRows(next); setConfirmed(false); };
+  const changeRows = (next, patch) => change({ rows: next, confirmed: false, ...patch });
+  const removeRow = (row) => changeRows(rows.filter((item) => item.id !== row.id), row.ingredientId ? { off: [...off, row] } : undefined);
   const sorted = sortByWeight(rows.map((row) => ({ ...row, weight: readNumber(row.weight, weightRule) })));
   const unweighed = sorted.filter((row) => row.grams == null).length;
   const suggested = suggestAllergens(rows);
@@ -96,10 +115,10 @@ export function FoodLabelMaker() {
   const count = readNumber(copies, copyRule);
 
   return (
-    <ToolShell title="Make your label" onUse={markUsed}>
+    <ToolShell title={dish ? 'Your label' : 'Make your label'} onUse={markUsed}>
       <div className="grid gap-6 @3xl/calc:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
         <div className="min-w-0 space-y-5">
-          <Field label="Product name" type="text" value={name} onChange={setName} maxLength={80} />
+          <Field label="Product name" type="text" value={name} onChange={set('name')} maxLength={80} />
           <fieldset className="space-y-3">
             <legend className="mb-1 text-sm font-bold text-text">Ingredients and weights in the recipe</legend>
             <p className="text-xs text-text-secondary">Type them in any order. The label lists the heaviest first.</p>
@@ -111,15 +130,27 @@ export function FoodLabelMaker() {
                     <Field className="col-span-3 @md/calc:col-span-1" label="Ingredient" type="text" value={row.name} onChange={update('name')} />
                     <Field label="Weight" value={row.weight} onChange={update('weight')} />
                     <SelectField label="Unit" value={row.unit} onChange={update('unit')} options={WEIGHT_UNITS} />
-                    <RemoveButton label={`Remove ${row.name || `ingredient ${index + 1}`}`} onClick={() => changeRows(rows.filter((item) => item.id !== row.id))} />
+                    <RemoveButton label={`Remove ${row.name || `ingredient ${index + 1}`}`} onClick={() => removeRow(row)} />
                   </div>
                   {numberError(row.weight, weightRule) ? <p className="mt-1 text-xs font-semibold text-red-600">{numberError(row.weight, weightRule)}</p> : null}
-                  <Field className="mt-2" label="Made of (copy the sub-ingredients from the packet)" type="text" value={row.sub} onChange={update('sub')} />
+                  {row.used && usedNote(row) ? <p className={`mt-1 text-xs ${row.weight.trim() ? 'text-text-secondary' : 'font-semibold text-amber-700'}`}>{usedNote(row)}</p> : null}
+                  <Field className="mt-2" label="Made of (copy the sub-ingredients from the packet)" type="text" value={row.sub} onChange={update('sub')} maxLength={dish ? 2000 : undefined} hint={row.ingredientId && index === 0 ? 'Saved with the ingredient and used on every label.' : undefined} />
                 </div>
               );
             })}
             <button type="button" className={addButton} onClick={() => changeRows([...rows, { id: nextId('label'), name: '', weight: '', unit: 'g', sub: '' }])}>+ Add ingredient</button>
-            {unweighed ? <p className="text-xs font-semibold text-amber-700">{unweighed} {unweighed === 1 ? 'ingredient has' : 'ingredients have'} no weight, so we put {unweighed === 1 ? 'it' : 'them'} last. Add the weight to get the order right.</p> : null}
+            {off.length ? (
+              <ul className="space-y-1 rounded-lg bg-surface px-3 py-1 text-xs text-text-secondary">
+                {off.map((row) => (
+                  <li key={row.id} className="flex items-center justify-between gap-3">
+                    <span className="[overflow-wrap:anywhere]">Not on the label: <strong className="text-text">{row.name}</strong></span>
+                    <button type="button" className="min-h-11 shrink-0 font-semibold text-primary underline" onClick={() => changeRows([...rows, row], { off: off.filter((item) => item.id !== row.id) })}>Put back</button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {unweighed && dish ? <p className="text-xs font-semibold text-amber-700">Add the weight of {sorted.filter((row) => row.grams == null).map((row) => row.name.trim()).join(', ')} before you print. The list has to go from heaviest to lightest.</p> : null}
+            {unweighed && !dish ? <p className="text-xs font-semibold text-amber-700">{unweighed} {unweighed === 1 ? 'ingredient has' : 'ingredients have'} no weight, so we put {unweighed === 1 ? 'it' : 'them'} last. Add the weight to get the order right.</p> : null}
           </fieldset>
 
           <fieldset>
@@ -127,26 +158,26 @@ export function FoodLabelMaker() {
             <p className="mt-1 text-xs text-text-secondary">We tick what your ingredient names suggest. We can miss some, so check every packet.</p>
             <div className="mt-1 grid grid-cols-2 gap-x-3 @xl/calc:grid-cols-3">
               {ALLERGENS.map((item) => (
-                <CheckField key={item.id} label={item.label} checked={selected.includes(item.id)} onChange={(checked) => { setOverrides({ ...overrides, [item.id]: checked }); setConfirmed(false); }} hint={suggested.includes(item.id) ? 'suggested' : undefined} />
+                <CheckField key={item.id} label={item.label} checked={selected.includes(item.id)} onChange={(checked) => change({ overrides: { ...overrides, [item.id]: checked }, confirmed: false })} hint={suggested.includes(item.id) ? 'suggested' : undefined} />
               ))}
             </div>
             {needsDetail.map((item) => (
-              <Field key={item.id} className="mt-2" label={`Which ${item.label.toLowerCase()}? Name the type`} type="text" value={details[item.id] ?? ''} onChange={(value) => setDetails({ ...details, [item.id]: value })} placeholder={item.id === 'tree-nuts' ? 'almonds, pecans' : item.id === 'fish' ? 'cod' : 'shrimp'} />
+              <Field key={item.id} className="mt-2" label={`Which ${item.label.toLowerCase()}? Name the type`} type="text" value={details[item.id] ?? ''} onChange={(value) => change({ details: { ...details, [item.id]: value } })} placeholder={item.id === 'tree-nuts' ? 'almonds, pecans' : item.id === 'fish' ? 'cod' : 'shrimp'} />
             ))}
-            <CheckField label="I checked the allergens against every ingredient’s packaging" checked={confirmed} onChange={setConfirmed} />
+            <CheckField label="I checked the allergens against every ingredient’s packaging" checked={confirmed} onChange={set('confirmed')} />
           </fieldset>
 
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Net weight (food only)" value={weight} onChange={setWeight} error={numberError(weight, weightRule)} />
-            <SelectField label="Unit" value={weightUnit} onChange={setWeightUnit} options={WEIGHT_UNITS} />
-            <SelectField label="Date wording" value={dateLabel} onChange={setDateLabel} options={DATE_LABELS} />
+            <Field label="Net weight (food only)" value={weight} onChange={set('weight')} error={numberError(weight, weightRule)} />
+            <SelectField label="Unit" value={weightUnit} onChange={set('weightUnit')} options={WEIGHT_UNITS} />
+            <SelectField label="Date wording" value={dateLabel} onChange={set('dateLabel')} options={DATE_LABELS} />
             <Field label="Date (optional)" type="date" value={date} onChange={setDate} />
           </div>
-          <TextArea label="Business name and address" rows={3} value={business} onChange={setBusiness} placeholder={'Business name\nStreet, city, state, ZIP'} />
-          <Field label="Price (optional)" type="text" value={price} onChange={setPrice} placeholder="$6.00" maxLength={20} />
+          <TextArea label="Business name and address" rows={3} maxLength={dish ? 500 : undefined} value={business} onChange={set('business')} placeholder={'Business name\nStreet, city, state, ZIP'} />
+          <Field label="Price (optional)" type="text" value={price} onChange={set('price')} placeholder="$6.00" maxLength={20} />
           <div>
-            <CheckField label="Add a home-kitchen (cottage food) statement" checked={homeKitchen} onChange={setHomeKitchen} />
-            {homeKitchen ? <TextArea label="Statement: replace this example with your state’s exact words" rows={3} value={statement} onChange={setStatement} /> : null}
+            <CheckField label="Add a home-kitchen (cottage food) statement" checked={homeKitchen} onChange={set('homeKitchen')} />
+            {homeKitchen ? <TextArea label="Statement: replace this example with your state’s exact words" rows={3} maxLength={dish ? 1000 : undefined} value={statement} onChange={set('statement')} /> : null}
           </div>
         </div>
 
@@ -158,15 +189,16 @@ export function FoodLabelMaker() {
             {missing.length ? <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-800">Still missing: {missing.join(', ')}.</p> : null}
           </div>
           <div className="mt-4 grid grid-cols-[minmax(0,1fr)_5.5rem] gap-3">
-            <SelectField label="Label sheet" value={sheetId} onChange={(id) => { setSheetId(id); setCopies(String(getSheet(id).cols * getSheet(id).rows)); }} options={LABEL_SHEETS.map((item) => [item.id, item.label])} />
+            <SelectField label="Label sheet" value={sheetId} onChange={(id) => { change({ sheetId: id }); setCopies(sheetCount(id)); }} options={LABEL_SHEETS.map((item) => [item.id, item.label])} />
             <Field label="Labels" type="numeric" value={copies} onChange={setCopies} error={numberError(copies, copyRule)} />
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
-            <PrintButton build={() => labelSheetHtml(label, sheetId, count)} title={`${label.name || 'Food'} label`} event={event} disabled={!confirmed || overflow || !count || !label.name || !label.ingredients} />
-            <PrintButton quiet build={() => labelSheetHtml(null, sheetId)} title="Blank food labels" event={event}>Print blank labels</PrintButton>
+            <PrintButton build={() => labelSheetHtml(label, sheetId, count)} title={`${label.name || 'Food'} label`} event={event} onPrint={dish ? () => dish.onPrint(values) : undefined} disabled={!confirmed || overflow || !count || !label.name || !label.ingredients || Boolean(dish && unweighed)} />
+            {dish ? null : <PrintButton quiet build={() => labelSheetHtml(null, sheetId)} title="Blank food labels" event={event}>Print blank labels</PrintButton>}
           </div>
+          {dish?.status}
           <p className="mt-3 text-xs leading-relaxed text-text-secondary">
-            {confirmed ? 'In the print window set scale to 100% and margins to none. Try plain paper first and hold it against your label sheet.' : 'Tick “I checked the allergens” to print.'} Everything you type stays in your browser.
+            {confirmed ? 'In the print window set scale to 100% and margins to none. Try plain paper first and hold it against your label sheet.' : 'Tick “I checked the allergens” to print.'} {dish ? 'Rules differ by state, so check yours before you sell. This label has no Nutrition Facts panel.' : 'Everything you type stays in your browser.'}
           </p>
         </div>
       </div>

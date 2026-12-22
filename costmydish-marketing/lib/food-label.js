@@ -51,7 +51,7 @@ export function containsLine(ids, details = {}) {
   return names.length ? `Contains: ${names.join(', ')}` : '';
 }
 
-const GRAMS = { g: 1, kg: 1000, oz: 28.349523125, lb: 453.59237 };
+export const GRAMS = { g: 1, kg: 1000, oz: 28.349523125, lb: 453.59237 };
 
 /** Rows with a name, heaviest first. Rows without a weight keep their order and go last (`unweighed`). */
 export function sortByWeight(rows) {

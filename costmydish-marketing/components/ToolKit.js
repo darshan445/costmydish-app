@@ -88,11 +88,11 @@ export function Field({ label, value, onChange, prefix, suffix, hint, error, pla
   );
 }
 
-export function TextArea({ label, value, onChange, rows = 4, hint, placeholder, className = '' }) {
+export function TextArea({ label, value, onChange, rows = 4, hint, placeholder, className = '', maxLength }) {
   return (
     <label className={`block ${className}`}>
       <span className={labelClass}>{label}</span>
-      <textarea rows={rows} className={inputClass} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} />
+      <textarea rows={rows} className={inputClass} value={value} placeholder={placeholder} maxLength={maxLength} onChange={(event) => onChange(event.target.value)} />
       {hint ? <span className="mt-1 block text-xs text-text-secondary">{hint}</span> : null}
     </label>
   );
@@ -160,11 +160,12 @@ export function RemoveButton({ label, onClick, className = '' }) {
 }
 
 /** Opens the browser's print window for a document built by lib/print-doc.js ("Save as PDF" makes the PDF). */
-export function PrintButton({ build, title, event, children = 'Print or save as PDF', disabled = false, quiet = false }) {
+export function PrintButton({ build, title, event, children = 'Print or save as PDF', disabled = false, quiet = false, onPrint }) {
   const [failed, setFailed] = useState(false);
   async function print() {
     setFailed(false);
     event?.('tool_printed', { title });
+    onPrint?.();
     try {
       await printHtml(build(), title);
     } catch {
