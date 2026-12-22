@@ -239,6 +239,7 @@ export const SEO_LANDING_PAGES = [
         links: [
           { href: '/menu-pricing-calculator', label: 'Pricing a whole menu? Use the menu pricing calculator →' },
           { href: '/catering-pricing-calculator', label: 'Cooking for an event? Use the catering calculator →' },
+          { href: '/restaurant-inventory-template', label: 'Counting stock? Get the free inventory spreadsheet →' },
         ],
       },
       {
@@ -357,7 +358,10 @@ export const SEO_LANDING_PAGES = [
             'Recipe in cups, flour bought by the kilo? Turn the cups into grams first.',
           ];
         },
-        link: { href: '/cups-to-grams', label: 'Convert cups to grams for flour, sugar, butter and more →' },
+        links: [
+          { href: '/cups-to-grams', label: 'Convert cups to grams for flour, sugar, butter and more →' },
+          { href: '/recipe-converter', label: 'Scale the recipe to a bigger or smaller batch →' },
+        ],
       },
       {
         h2: 'How to calculate cost per serving and set a price',
@@ -450,7 +454,11 @@ export const SEO_LANDING_PAGES = [
         body: [
           'Home bakers selling custom orders should use the second method — time is usually the biggest cost. Shops selling at volume often start from the food cost % method. Our cake pricing calculator does the time-based version for you.',
         ],
-        link: { href: '/bakery-ingredient-prices', label: 'What US bakers pay for butter, flour, sugar and eggs (2026 data) →' },
+        links: [
+          { href: '/bakery-ingredient-prices', label: 'What US bakers pay for butter, flour, sugar and eggs (2026 data) →' },
+          { href: '/bakery-order-form', label: 'Take custom orders with a free order form and invoice →' },
+          { href: '/food-label-maker', label: 'Print ingredient and allergen labels →' },
+        ],
       },
       {
         h2: 'What a baking cost calculator should include',
@@ -1360,6 +1368,7 @@ export const SEO_LANDING_PAGES = [
         links: [
           { href: '/food-cost-calculator', label: 'Cost a single plate with the food cost calculator →' },
           { href: '/menu-pricing-calculator', label: 'Price a full menu with the menu pricing calculator →' },
+          { href: '/catering-invoice-template', label: 'Write the quote and the invoice with the free template →' },
           { href: '/how-to-calculate-food-cost', label: 'How to calculate food cost and food cost % →' },
         ],
       },
