@@ -1,3 +1,4 @@
+import { formatTotal, planFood, styleItems } from '@/lib/catering';
 import { BASE_CURRENCY, moneyFor } from '@/lib/currency';
 import { cakePrice, dishSummary, formatPercent, roundPriceUp } from '@/lib/food-cost';
 import { FREE_PLAN_LIMITS } from '@/lib/plans';
@@ -1177,56 +1178,113 @@ export const SEO_LANDING_PAGES = [
   {
     kind: 'tool',
     slug: 'catering-pricing-calculator',
-    eyebrow: 'Free tool · Catering calculator',
+    eyebrow: 'Free · no sign-up',
     navLabel: 'Catering pricing calculator',
-    h1: 'Catering calculator: food quantities and price per person',
+    h1: 'Catering calculator: how much food to make and what to charge',
     subtitle:
-      'Plan how much food to make for your guest count, cost the menu, and get a per-person price that covers ingredients, disposables and a healthy food cost %. Free, no sign-up.',
-    metaTitle: 'Catering Calculator (Free): Food Quantity & Price Per Person',
+      'Enter your guest count and meal style to see how much food to make, what it costs, and a price per person that covers staff and delivery.',
+    compactIntro: true,
+    metaTitle: 'Catering Calculator: Pricing, Cost per Person and Food',
     metaDescription:
-      'Free catering calculator: how much food per person for any guest count, food cost per person and a per-person price, with trays and disposables included.',
+      'Enter your guests and meal style. See how much of each food to make, what it costs you, and a price per person that covers staff, delivery and rentals.',
+    dateModified: '2026-12-22',
     quickAnswer: {
       q: 'How much should I charge per person for catering?',
       a: (c) => {
         const ex = cateringExample(c);
-        return `Work out the food and disposables cost per guest, then divide by your target food cost (usually 0.25–0.35). Our 25-guest chicken and rice example costs ${c.m(ex.perGuest)} per guest, so food should be priced at ${c.m(ex.foodPrice)} or more per person, before staff, delivery and rentals.`;
+        return `Divide your food and disposables cost per guest by your target food cost %, then add staff, delivery and rentals per guest. Our 25-guest chicken and rice example costs ${c.m(ex.perGuest)} a guest, so at 30% the food alone is ${c.m(ex.foodPrice)} per person. This catering calculator works out the food quantities too.`;
       },
     },
     planner: 'catering',
-    calculator: { mode: 'recipe', recipe: CATERING_TRAY, defaultTarget: 30, title: 'Cost your catering menu: example for 25 guests' },
+    extraCalculators: [{ afterSection: 1, mode: 'recipe', recipe: CATERING_TRAY, defaultTarget: 30, title: 'Cost your catering menu: example for 25 guests' }],
     sections: [
       {
-        h2: 'The catering pricing formula',
+        h2: 'How much food per person for catering',
+        body: ['These totals come from the food calculator above, at its starting portions, with 10% extra and no children. Change the portions there and you get your own version.'],
+        table: (c) => {
+          const row = (guests) => (style, id) => formatTotal(planFood({ items: styleItems(style, c.code === 'USD'), adults: guests }).lines.find((line) => line.id === id));
+          const [fifty, hundred] = [row(50), row(100)];
+          const per = (style, id) => {
+            const item = styleItems(style, c.code === 'USD').find((entry) => entry.id === id);
+            return item.kind === 'count' ? String(item.perAdult) : `${item.perAdult} ${item.perUnit}`;
+          };
+          return {
+            caption: 'How much food for 50 people and how much food for 100 people',
+            head: ['Food', 'How much food per person', '50 people', '100 people'],
+            rows: [
+              ['Buffet: cooked protein in total', 'buffet', 'protein'],
+              ['Buffet: rice, pasta or potatoes', 'buffet', 'starch'],
+              ['Buffet: vegetables', 'buffet', 'vegetables'],
+              ['Buffet: salads', 'buffet', 'salads'],
+              ['Buffet: bread rolls', 'buffet', 'rolls'],
+              ['BBQ: cooked meat', 'bbq', 'bbqMeat'],
+              ['BBQ: slaw, potato salad and beans', 'bbq', 'bbqSides'],
+              ['Taco bar: meat', 'taco', 'tacoMeat'],
+              ['Appetizers instead of dinner', 'appetizers', 'appetizers'],
+            ].map(([label, style, id]) => [label, per(style, id), fifty(style, id), hundred(style, id)]),
+          };
+        },
+      },
+      {
+        h2: 'How to price catering: the formula',
         formula: 'Price per person = (food + disposables per guest) ÷ target food cost % + staff, delivery and rentals per guest',
         body: (c) => {
           const ex = cateringExample(c);
+          const staff = 2 * 5 * c.p(20);
+          const delivery = c.p(60);
           return [
-            `The example menu for 25 guests (chicken and rice, salad, bread rolls, foil trays and plates) costs ${c.m(ex.totalCost)}, or ${c.m(ex.perGuest)} per guest. At a 30% food cost, the food part of the price is ${c.m(ex.foodPrice)} per person, about ${c.m(ex.eventFood)} for the event.`,
-            'Staff, delivery, equipment rentals and travel are not ingredients, so add them on top as their own lines instead of hiding them in the food cost %.',
+            `The example menu for 25 guests (chicken and rice, salad, bread rolls, foil trays and plates) costs ${c.m(ex.totalCost)}, or ${c.m(ex.perGuest)} per guest. At a 30% food cost, the food part of the price is ${c.m(ex.foodPrice)} per person.`,
+            `Now add the event. Two staff for 5 hours at ${c.m(c.p(20))} an hour is ${c.m(staff)}, and delivery is ${c.m(delivery)}. Shared across 25 guests that is ${c.m((staff + delivery) / 25)} each, so you would charge about ${c.m(roundPriceUp(ex.foodPrice + (staff + delivery) / 25))} per person.`,
+            'Keep staff, delivery and rentals on their own lines in the quote. If the guest list grows, the food cost grows with it, but a delivery run costs the same.',
           ];
         },
       },
       {
-        h2: 'What to include in a catering quote',
-        list: [
-          'Every ingredient at the quantity you will actually prepare, including extra for safety margin',
-          'Disposables: trays, lids, plates, cutlery, napkins, serving utensils',
-          'Staff hours for prep, cooking, service and clean-up, at your hourly rate',
-          'Delivery, mileage, and equipment you rent (chafing dishes, tables, linen)',
-          'A deposit and a minimum guest count so small events still pay for your time',
+        h2: 'Average catering cost per person',
+        body: ['Published catering prices per person vary a lot with the city, the menu and how much service is included. These are US figures from two event sites; use them to sanity-check your price, not to set it.'],
+        table: {
+          caption: 'Catering prices per person in the US, in dollars',
+          head: ['Service style', 'Giggster (events)', 'Zola (weddings)'],
+          rows: [
+            ['Buffet', '$15–$45', '$40–$65'],
+            ['Family style', '$25–$60', 'Not listed here'],
+            ['Plated', '$40–$80', '$65–$85'],
+            ['Cocktail and appetizers', '$12–$38', 'Not listed here'],
+          ],
+        },
+        sources: [
+          { href: 'https://giggster.com/guide/portions/catering-cost', label: 'Giggster: catering cost guide' },
+          { href: 'https://www.zola.com/expert-advice/cost-of-wedding-caterers', label: 'Zola: cost of wedding caterers' },
         ],
       },
       {
-        h2: 'How portion sizes change your price',
-        body: [
-          'Guests eat more at a buffet than at a plated meal, and more at dinner than at lunch. Set the quantities in the calculator to what you will cook, not what one plate holds, and the cost per guest updates.',
-          'Price each menu (lunch buffet, dinner buffet, plated) separately in the CostMyDish app, so you can quote any guest count in seconds.',
+        h2: 'How to charge for catering',
+        items: [
+          { h3: 'Per person', body: 'One price per guest. Easy for clients to compare and simple to update when the guest count changes. Set a minimum so small events still pay for your time.' },
+          { h3: 'Per tray or platter', body: 'A price for a tray that feeds a stated number, which suits drop-off orders with no staff. Cost the tray in the calculator above and divide by your target food cost %.' },
+          { h3: 'Tiered catering pricing', body: 'Two or three menus at set prices per person. Cost each one separately: a cheaper main can leave you more profit than the premium menu.' },
+          { h3: 'Custom quote', body: 'Food, staff, delivery and rentals listed line by line. Best for weddings and large events, where the service can cost more than the food.' },
+        ],
+      },
+      {
+        h2: 'What to include in a catering quote',
+        list: [
+          'Every ingredient at the quantity you will actually prepare, including the extra for safety',
+          'Disposables: trays, lids, plates, cutlery, napkins, serving utensils',
+          'Staff hours for prep, cooking, service and clean-up, at your hourly rate',
+          'Delivery, mileage, and equipment you rent (chafing dishes, tables, linen)',
+          'A deposit and a minimum guest count',
+        ],
+        links: [
+          { href: '/food-cost-calculator', label: 'Cost a single plate with the food cost calculator →' },
+          { href: '/menu-pricing-calculator', label: 'Price a full menu with the menu pricing calculator →' },
+          { href: '/how-to-calculate-food-cost', label: 'How to calculate food cost and food cost % →' },
         ],
       },
     ],
     bulletsTitle: 'Quote catering jobs faster with the free app:',
     bullets: [
-      'Save each catering menu once and scale it to any number of guests',
+      'Save each catering menu once and reuse it for the next event',
       'Ingredient prices live in one Library: update one, every menu recalculates',
       'See cost and profit per guest before you send the quote',
       `Free plan: ${FREE_PLAN_LIMITS}`,
@@ -1234,15 +1292,23 @@ export const SEO_LANDING_PAGES = [
     faqs: [
       {
         q: 'How much food do I need per person for catering?',
-        a: 'A common rule of thumb is about 6 oz (170 g) of cooked protein per guest with one main, or 4 oz (115 g) of each when you serve two or more, plus about 4 oz (115 g) of each side, 1–2 bread rolls and one dessert. Plan around 5 appetizer pieces per guest before a meal, or 12 if appetizers are the meal, and add 5–10% extra. The catering calculator above works out the totals for your guest count.',
+        a: 'For a buffet or plated dinner, plan 6–8 oz (170–230 g) of protein, ½ cup each of a starch and a vegetable, 1–1.5 bread rolls and dessert for each adult. Plan 12–15 appetizer pieces if they replace dinner. Then add a little extra, such as 10%. The catering food calculator above gives the totals for your guest count.',
       },
       {
-        q: 'What food cost percentage should caterers use?',
-        a: 'Many caterers aim for about 25–35% food cost on the food part of the price, then charge staff, delivery and rentals separately. Higher-end events often run a lower food cost % because more of the price pays for service.',
+        q: 'Does this work as a food calculator for party planning?',
+        a: 'Yes. Enter the adults and children, pick a style and read the “Total to make” column. As a party food calculator you can ignore step 2, which is for caterers setting a price.',
+      },
+      {
+        q: 'How do I count children?',
+        a: 'The calculator counts a child as half an adult. Change “A child eats” to 75% for teenagers with big appetites, or lower it for toddlers.',
       },
       {
         q: 'How do I calculate catering cost per person?',
-        a: 'Cost the full menu for the event, including disposables, then divide by the number of guests. The calculator above does this for you: set “It makes” to your guest count.',
+        a: 'Cost the full menu for the event, including disposables, then divide by the number of guests. That is your cost. The price per person is higher, because it also covers staff, delivery, overheads and profit.',
+      },
+      {
+        q: 'What food cost percentage should caterers use?',
+        a: 'The calculator starts at 30% as an example. Use a lower target when your price has to cover more kitchen labour and overheads, and check the profit left after staff, delivery and rentals before you send the quote.',
       },
       {
         q: 'Should I charge a minimum for small catering orders?',

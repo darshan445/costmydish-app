@@ -787,7 +787,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
                   placeholder="Optional"
                 />
               </div>
-              <p className="-mt-1 mb-2 text-xs text-text-secondary">A common food cost target is 25–35%. Leave the price empty to use the suggested price.</p>
+              <p className="-mt-1 mb-2 text-xs text-text-secondary">Leave the price empty to use the suggested price at your target food cost %. Not sure of a target? Start at 30%.</p>
               <ResultRow label={`Suggested per ${word}`} value={formatMoney(summary.suggestedPrice, currency)} strong tone="good" />
               {summary.foodCostPercent != null ? (
                 <>
