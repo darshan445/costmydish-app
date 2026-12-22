@@ -61,7 +61,7 @@ export default function HomeBakeryGuidePage() {
       tool={<StartupCostCalculator kind="home-bakery" />}
       sections={[
         {
-          h2: 'Starting a baking business: 8 steps',
+          h2: 'How to start a baking business from home in 8 steps',
           items: [
             { h3: '1. Read your state’s cottage food page', body: 'Look for five things: allowed foods, where you may sell, the yearly sales limit, the course or permit, and the label. Cream fillings, custard and cheesecake are the usual problem, because they need a fridge.' },
             { h3: '2. Check your address', body: 'City zoning, a lease or a homeowners’ association can say no even when the state says yes. Ask before you buy a mixer.' },

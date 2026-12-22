@@ -5,7 +5,7 @@ import { buildPageMetadata } from '@/lib/seo';
 import { startupSources } from '@/lib/startup-costs';
 
 const PATH = '/how-to-start-a-food-truck';
-const TITLE = 'How to Start a Food Truck: Costs, Permits, Break-Even';
+const TITLE = 'How to Start a Food Truck: Costs, Permits and Prices';
 const DESCRIPTION =
   'Food truck startup costs with sources, the permits to ask about, and the number of plates a day that pays for the truck. Type your own numbers.';
 

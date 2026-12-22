@@ -21,7 +21,7 @@ const FAQS = [
     a: `On their pricing pages (read 23 December 2026): meez starts at $24 a month ($19 billed yearly), Fillet at $29.99, ReciPal at $59 or $29 per recipe, and MarketMan at $249. Apicbase and Galley quote. CostMyDish has a free plan, and Business is ${BUSINESS_MONTHLY_PRICE} a month or ${BUSINESS_ANNUAL_PRICE} a year.`,
   },
   {
-    q: 'Is there food cost software for free?',
+    q: 'Is any food cost software free?',
     a: `Yes, with limits. CostMyDish’s free plan covers ${FREE_PLAN_LIMITS} with no card, and our online calculators need no account. A spreadsheet is free if you are happy to look after the formulas. Fillet has a 7-day trial.`,
   },
   {

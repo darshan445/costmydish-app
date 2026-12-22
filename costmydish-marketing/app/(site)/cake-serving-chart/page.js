@@ -93,7 +93,7 @@ export default function CakeServingChartPage() {
         },
         {
           h2: 'Wedding cake serving chart for tiers',
-          body: ['Add the servings of each tier. If the couple keeps the top tier, leave it out of the count: that is what the tick box in the calculator does.'],
+          body: ['To count wedding cake servings, add up the tiers. If the couple keeps the top tier, leave it out of the count: that is what the tick box in the calculator does.'],
           table: {
             caption: 'Tiered cake serving chart, round tiers',
             head: ['Tiers', 'Party servings', 'Wedding servings', 'Wedding servings without the top'],
@@ -118,7 +118,7 @@ export default function CakeServingChartPage() {
         {
           h2: 'Party slices and wedding slices',
           body: [
-            'A party slice is about 1½ × 2 inches and a wedding slice about 1 × 2 inches, both the full height of the cake. They look small on paper and normal on a plate, because the slice is 4 inches tall.',
+            'Every cake serving size chart depends on the slice behind it. A party slice is about 1½ × 2 inches and a wedding slice about 1 × 2 inches, both the full height of the cake. They look small on paper and normal on a plate, because the slice is 4 inches tall.',
             'Round cakes are cut in rings, not wedges: move in 2 inches from the edge, cut a circle, slice the ring, and repeat. If your guests will cut wedges themselves, our cautious guess is half the number in the chart.',
           ],
           sources: [WILTON],

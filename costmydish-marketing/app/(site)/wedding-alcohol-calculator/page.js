@@ -102,7 +102,7 @@ export default function WeddingAlcoholPage() {
         {
           h2: 'Alcohol calculator for a party of any kind',
           body: [
-            'The same sums work for a birthday, a retirement or an office party. Only the hours and the share of drinkers change. Example: 30 guests, 24 drinking, 3 hours, beer and wine. That is 72 drinks: 11 bottles of wine and 18 beers.',
+            'Looking for an alcohol calculator for party planning in general? The same sums work for a birthday, a retirement or an office do. Only the hours and the share of drinkers change. Example: 30 guests, 24 drinking, 3 hours, beer and wine. That is 72 drinks: 11 bottles of wine and 18 beers.',
             'As a party drink calculator, use the hours people will really be served. A bar that closes for dinner and speeches is not a five-hour bar.',
           ],
         },
