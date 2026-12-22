@@ -34,6 +34,7 @@ export default defineConfig({
         NEXT_PUBLIC_SUPABASE_ANON_KEY: 'mock',
         NEXT_PUBLIC_POSTHOG_KEY: 'phc_mock',
         NEXT_PUBLIC_POSTHOG_HOST: 'http://127.0.0.1:9',
+        NEXT_PUBLIC_GOOGLE_AUTH: 'on',
       },
     },
   ],

@@ -127,6 +127,10 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname.startsWith('/functions/v1/')) {
     return send(200, { names: ['All-purpose flour', 'Butter', 'Sugar', 'Eggs', 'Vanilla extract', 'Baking powder', 'Salt', 'Milk'] });
   }
+  if (name === 'delete_user_account') {
+    users.set(userId, { ...EMPTY(), deleted: true });
+    return send(200, null);
+  }
   if (url.pathname === '/rest/v1/rpc/save_recipe') db.saves.push(body);
   if (url.pathname === '/rest/v1/rpc/save_recipe') return send(200, saveRecipe(db, userId, body));
 
