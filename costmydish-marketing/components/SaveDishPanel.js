@@ -23,8 +23,11 @@ function limitMessage(code) {
  * currencyCode: currency the prices were typed in; the user is warned when the account uses another.
  * autoStart: start saving on mount (the visitor already tapped Save before signing in).
  * onSignedOut: called instead of showing an error when the saved session turns out to be gone.
- * unfinishedCount: started ingredients that are left out of this save (new dish saved early).
+ * leftNote: what is left out of this save (ingredients without a price yet, pasted lines to check).
  * cantSaveHint: replaces the default "fill in everything" hint while saving isn't possible yet.
+ * saveExtras: async (recipeId) => void, run after the dish is saved (packaging, labour and overhead). When it
+ *   fails the dish stays saved; the panel says so and lets the user try that part again.
+ * onSaved: ({ recipeId, extrasFailed }) => void, called after the save and again when a retry works.
  */
 export function SaveDishPanel({
   canSave,
@@ -37,8 +40,9 @@ export function SaveDishPanel({
   resetLabel = 'Calculate another dish',
   recipeId = null,
   extraFormats = [],
-  unfinishedCount = 0,
+  leftNote,
   cantSaveHint,
+  saveExtras,
   appStoreHref,
   playStoreHref,
 }) {
@@ -52,6 +56,7 @@ export function SaveDishPanel({
   const [limitCode, setLimitCode] = useState(null);
   const [savedName, setSavedName] = useState('');
   const [savedId, setSavedId] = useState(null);
+  const [extrasStep, setExtrasStep] = useState('done');
   const started = useRef(false);
 
   function handleError(error, fallback) {
@@ -68,14 +73,26 @@ export function SaveDishPanel({
     setStep('error');
   }
 
+  async function runExtras(recipeIdSaved) {
+    setExtrasStep('saving');
+    let failed = false;
+    try {
+      await saveExtras?.(recipeIdSaved);
+    } catch {
+      failed = true;
+    }
+    setExtrasStep(failed ? 'failed' : 'done');
+    onSaved?.({ recipeId: recipeIdSaved, extrasFailed: failed });
+  }
+
   async function runSave(current, ids) {
     setStep('saving');
     try {
       const saved = await saveDish(current, { updateLibrary: ids, recipeId, extraFormats });
       setSavedId(saved.recipeId ?? null);
       setSavedName(current.name.trim() || 'Your dish');
+      await runExtras(saved.recipeId);
       setStep('saved');
-      onSaved?.();
     } catch (error) {
       handleError(error, 'Couldn’t save this dish. Please try again.');
     }
@@ -125,6 +142,21 @@ export function SaveDishPanel({
 
   function toggleUpdate(id) {
     setUpdateIds((ids) => (ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]));
+  }
+
+  if (step === 'saved' && extrasStep !== 'done') {
+    return (
+      <div className="mt-5 rounded-xl border border-amber-300 bg-amber-50 p-4" role="alert">
+        <p className="text-sm font-bold text-amber-900">“{savedName}” is saved, but the packaging, labour and overhead are not</p>
+        <p className="mt-1 text-xs leading-relaxed text-amber-900">Something went wrong with that part. Keep this page open and try again.</p>
+        <div className="mt-4 space-y-2">
+          <button type="button" onClick={() => runExtras(savedId)} disabled={extrasStep === 'saving'} className={buttonClass}>
+            {extrasStep === 'saving' ? 'Saving…' : 'Try again'}
+          </button>
+          <Link href={`/dashboard/dishes/view?id=${savedId}`} className={secondaryClass}>View dish without them</Link>
+        </div>
+      </div>
+    );
   }
 
   if (step === 'saved') {
@@ -251,11 +283,8 @@ export function SaveDishPanel({
             : cantSaveHint ?? 'Fill in the yield and every ingredient’s name, price, quantities and units to save.'}
         </p>
       )}
-      {canSave && unfinishedCount > 0 && step !== 'error' ? (
-        <p className="mt-2 text-xs font-semibold leading-relaxed text-amber-700">
-          {unfinishedCount === 1 ? '1 unfinished ingredient isn’t' : `${unfinishedCount} unfinished ingredients aren’t`} costed yet
-          and won’t be saved. You can add {unfinishedCount === 1 ? 'it' : 'them'} to the dish later.
-        </p>
+      {canSave && leftNote && step !== 'error' ? (
+        <p className="mt-2 text-xs leading-relaxed text-amber-900">{leftNote}</p>
       ) : null}
     </div>
   );

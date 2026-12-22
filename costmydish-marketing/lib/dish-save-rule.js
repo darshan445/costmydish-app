@@ -29,3 +29,18 @@ export function canSaveEarly({ dishName, makes, target, sellingPrice, rows }) {
 export function unfinishedRowCount(rows) {
   return rows.filter((row) => isFilledRow(row) && !isCostedRow(row)).length;
 }
+
+/**
+ * What stops the dish from being saved, in plain words, or null. savedIds: rows that are already part of the saved
+ * dish; those must stay complete, so an edit never drops an ingredient by accident.
+ */
+export function saveBlocker({ dishName, makes, target, sellingPrice, rows, extrasValid = true, savedIds = null }) {
+  if (canSaveEarly({ dishName, makes, target, sellingPrice, rows }) && extrasValid && !rows.some((row) => savedIds?.has(row.id) && !isCostedRow(row))) return null;
+  if (!rows.some(isFilledRow)) return 'Add your ingredients to see the cost and save.';
+  if (!rows.some(isCostedRow)) return 'Add the price of at least one ingredient to save.';
+  if (!String(dishName ?? '').trim()) return 'Add a dish name to save.';
+  const broken = rows.find((row) => savedIds?.has(row.id) && !isCostedRow(row));
+  if (broken) return `Finish or remove “${broken.name.trim() || 'the unnamed ingredient'}” to save.`;
+  if (!extrasValid) return 'Fix the marked packaging, labour or overhead field to save.';
+  return 'Fix the marked field to save.';
+}

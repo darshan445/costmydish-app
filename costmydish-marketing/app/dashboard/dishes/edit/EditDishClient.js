@@ -1,17 +1,21 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
-import { FoodCostCalculator } from '@/components/FoodCostCalculator';
+import { DishEditor } from '@/components/dish-editor/DishEditor';
+import { leftNote } from '@/components/dish-editor/left-note';
 import { SaveDishPanel } from '@/components/SaveDishPanel';
 import { DashboardError, loadAccountCurrency, loadDish, loadLibrary } from '@/lib/dashboard-data';
 import { libraryRowFields } from '@/lib/library-match';
+import { loadExtraCosts, loadHourlyRate, saveExtraCosts } from '@/lib/extra-costs';
+import { noteSaved } from '@/lib/saved-notice';
+import { readLeftovers, writeLeftovers } from '@/lib/wizard-draft';
 import { useDashboardUser } from '../../DashboardGate';
 import { ErrorState, ListSkeleton, PageBody } from '../../ui';
 
 /** A saved dish in the calculator's start shape, plus the extra selling formats to keep. */
-function toEditorDish(dish) {
+function toEditorDish(dish, leftovers) {
   const [main, ...others] = dish.cost.formats;
   const rows = (dish.recipe_ingredients ?? []).filter((row) => row.ingredient);
   return {
@@ -21,12 +25,20 @@ function toEditorDish(dish) {
       yieldUnit: main?.unitName ?? 'piece',
       targetPercent: String(dish.cost.target),
       sellingPrice: main?.price != null ? String(main.price) : '',
-      ingredients: rows.map((row) => ({
-        ...libraryRowFields(row.ingredient),
-        useQty: String(Number(row.quantity)),
-        useUnit: row.unit,
-      })),
+      ingredients: [
+        ...rows.map((row) => ({
+          ...libraryRowFields(row.ingredient),
+          useQty: String(Number(row.quantity)),
+          useUnit: row.unit,
+        })),
+        // Ingredients that had no price when the dish was saved in this browser
+        ...leftovers.ingredients,
+      ],
+      unread: leftovers.unread,
+      extras: dish.extras ?? undefined,
     },
+    savedRowCount: rows.length,
+    leftoverCount: leftovers.ingredients.length,
     extraFormats: others.map((format) => ({ unitName: format.unitName, unitQuantity: format.quantity, sellingPrice: format.price })),
     droppedCount: (dish.recipe_ingredients ?? []).length - rows.length,
   };
@@ -34,15 +46,18 @@ function toEditorDish(dish) {
 
 export function EditDishClient({ appStoreHref, playStoreHref }) {
   const user = useDashboardUser();
+  const router = useRouter();
   const id = useSearchParams().get('id');
   const [state, setState] = useState(null);
   const [library, setLibrary] = useState([]);
   const [error, setError] = useState(null);
-  const [panelKey, setPanelKey] = useState(0);
+  const [plan, setPlan] = useState(null);
 
   const reloadLibrary = useCallback(async () => {
     try {
-      setLibrary((await loadLibrary(user.id)).items);
+      const loaded = await loadLibrary(user.id);
+      setLibrary(loaded.items);
+      setPlan({ isFree: loaded.isFree, libraryCount: loaded.items.length });
     } catch {
       // Suggestions are optional; saving still matches the Library by name
     }
@@ -55,8 +70,8 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
       return;
     }
     try {
-      const [dish, currency] = await Promise.all([loadDish(id), loadAccountCurrency(user.id), reloadLibrary()]);
-      setState({ dish, currency, ...toEditorDish(dish) });
+      const [dish, currency, hourlyRate] = await Promise.all([loadDish(id), loadAccountCurrency(user.id), loadHourlyRate(user.id), reloadLibrary()]);
+      setState({ dish, currency, hourlyRate, extrasFailed: dish.extrasFailed, ...toEditorDish(dish, readLeftovers(user.id, id)) });
     } catch (loadError) {
       setError(loadError instanceof DashboardError ? loadError.code : 'failed');
     }
@@ -67,6 +82,16 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
     refresh();
   }, [refresh]);
 
+  // Only the extra costs failed to load: fetch them again without losing edits elsewhere on the page
+  async function retryExtras() {
+    try {
+      const extras = await loadExtraCosts(id);
+      setState((current) => ({ ...current, extrasFailed: false, dish: { ...current.dish, extras } }));
+    } catch {
+      // The section keeps its message and its button
+    }
+  }
+
   const backHref = id ? `/dashboard/dishes/view?id=${id}` : '/dashboard/dishes';
 
   return (
@@ -75,7 +100,7 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
         ← Back to dish
       </Link>
       <h1 className="mt-1 text-2xl font-extrabold text-text sm:text-3xl">Edit dish</h1>
-      <p className="mt-1 text-sm text-text-secondary">Changes save to your account and show up in the app too.</p>
+      <p className="mt-1 text-sm text-text-secondary">Your changes show in the phone app too.</p>
 
       <div className="mt-6">
         {error === 'not_found' ? (
@@ -97,23 +122,41 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
                 {state.droppedCount === 1 ? ' it isn’t' : ' they aren’t'} shown. Saving removes {state.droppedCount === 1 ? 'it' : 'them'} from this dish.
               </p>
             ) : null}
-            <FoodCostCalculator
-              blank
+            {state.leftoverCount > 0 ? (
+              <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-xs text-amber-900" role="status">
+                {state.leftoverCount === 1 ? '1 ingredient still needs' : `${state.leftoverCount} ingredients still need`} a price. Add {state.leftoverCount === 1 ? 'it' : 'them'} below, then save.
+              </p>
+            ) : null}
+            <DishEditor
               initial={state.initial}
               title={state.dish.name}
               currencyCode={state.currency.code}
+              defaultRate={state.hourlyRate}
               library={library}
+              plan={plan}
+              savedRowCount={state.savedRowCount}
               suggest={{ userId: user.id, currency: state.currency.code, unitSystem: state.currency.code === 'USD' ? 'imperial' : 'metric' }}
-              renderSave={({ canSave, dish }) => (
+              extrasFailed={state.extrasFailed}
+              loadedExtras={state.dish.extras}
+              onRetryExtras={retryExtras}
+              openExtras={window.location.hash === '#extra-costs'}
+              renderSave={({ blocker, dish, extras, left }) => (
                 <SaveDishPanel
-                  key={panelKey}
-                  canSave={canSave}
+                  canSave={!blocker}
+                  cantSaveHint={blocker}
                   dish={dish}
+                  leftNote={leftNote(left)}
                   recipeId={state.dish.id}
                   extraFormats={state.extraFormats}
-                  onSaved={reloadLibrary}
-                  onReset={() => setPanelKey((key) => key + 1)}
-                  resetLabel="Keep editing"
+                  saveExtras={(recipeId) => (state.extrasFailed
+                    ? null
+                    : saveExtraCosts({ userId: user.id, recipeId, extras, saved: state.dish.extras, startRate: state.dish.extras?.labourRate || state.hourlyRate }))}
+                  onSaved={({ recipeId, extrasFailed }) => {
+                    writeLeftovers(user.id, recipeId, left);
+                    if (extrasFailed) return;
+                    noteSaved(recipeId, 'changes');
+                    router.push(`/dashboard/dishes/view?id=${recipeId}`);
+                  }}
                   appStoreHref={appStoreHref}
                   playStoreHref={playStoreHref}
                 />

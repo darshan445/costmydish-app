@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canSaveEarly, isCostedRow, isFilledRow, unfinishedRowCount } from '../lib/dish-save-rule.js';
+import { canSaveEarly, isCostedRow, isFilledRow, saveBlocker, unfinishedRowCount } from '../lib/dish-save-rule.js';
 
 const costed = { name: 'Butter', buyPrice: '4.50', buyQty: '1', buyUnit: 'kg', useQty: '200', useUnit: 'g', wastePercent: '' };
 const unfinished = { name: 'Sugar', buyPrice: '2', buyQty: '1', buyUnit: 'kg', useQty: '', useUnit: 'g', wastePercent: '' };
@@ -39,4 +39,17 @@ test('row helpers', () => {
   assert.equal(isCostedRow(costed), true);
   assert.equal(isCostedRow({ ...costed, name: '' }), false);
   assert.equal(isCostedRow({ ...costed, useUnit: 'ml' }), false);
+});
+
+test('says what stops a save', () => {
+  assert.equal(saveBlocker(base), null);
+  assert.match(saveBlocker({ ...base, rows: [] }), /Add your ingredients/);
+  assert.match(saveBlocker({ ...base, rows: [unfinished] }), /price of at least one/);
+  assert.match(saveBlocker({ ...base, dishName: '' }), /dish name/);
+  assert.match(saveBlocker({ ...base, makes: '1.5' }), /marked field/);
+  assert.match(saveBlocker({ ...base, extrasValid: false }), /packaging/);
+  // Editing: an ingredient already in the dish can't fall out because its price was cleared
+  const rows = [costed, { ...unfinished, id: 'a' }];
+  assert.equal(saveBlocker({ ...base, rows, savedIds: new Set() }), null);
+  assert.match(saveBlocker({ ...base, rows, savedIds: new Set(['a']) }), /Sugar/);
 });

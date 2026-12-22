@@ -3,6 +3,8 @@
 // Web only: the app's food_cost_drafts rows point at Library ingredient ids, which a web dish
 // doesn't have until it is saved, so the two formats can't be shared.
 
+import { hasExtras, normalizeExtras } from './full-cost.js';
+
 const KEY_PREFIX = 'cmd-wizard-draft:';
 const VERSION = 1;
 export const WIZARD_DRAFT_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -21,9 +23,16 @@ function pick(source, fields) {
 /** The dish in the calculator's `initial` shape, with only known string fields. */
 export function normalizeWizardDish(dish) {
   const ingredients = Array.isArray(dish?.ingredients) ? dish.ingredients : [];
+  const unread = (Array.isArray(dish?.unread) ? dish.unread : [])
+    .filter((line) => text(line?.text).trim()).map((line) => pick(line, ['text', 'reason']));
   return {
     ...pick(dish, DISH_FIELDS),
-    ingredients: ingredients.filter((row) => row && typeof row === 'object').map((row) => pick(row, ROW_FIELDS)),
+    ingredients: ingredients.filter((row) => row && typeof row === 'object')
+      // said: the recipe's own words for a pasted ingredient
+      .map((row) => ({ ...pick(row, ROW_FIELDS), ...(text(row.said) ? { said: row.said } : {}) })),
+    // Pasted lines still to fix or skip, and packaging, labour and overhead: only when there are any
+    ...(unread.length ? { unread } : {}),
+    ...(hasExtras(dish?.extras) ? { extras: normalizeExtras(dish.extras) } : {}),
   };
 }
 
@@ -31,7 +40,7 @@ export function normalizeWizardDish(dish) {
 export function isEmptyWizardDish(dish) {
   const d = normalizeWizardDish(dish);
   const started = d.ingredients.some((row) => row.name.trim() || row.buyPrice.trim() || row.useQty.trim());
-  return !(d.name.trim() || d.yieldQty.trim() || d.sellingPrice.trim() || started);
+  return !(d.name.trim() || d.yieldQty.trim() || d.sellingPrice.trim() || started || d.unread || d.extras);
 }
 
 export function serializeWizardDraft(dish, now = Date.now()) {
@@ -80,5 +89,30 @@ export function clearWizardDraft(userId) {
     window.localStorage.removeItem(keyFor(userId));
   } catch {
     // Nothing to clear
+  }
+}
+
+// ---- Ingredients left out of a saved dish because they had no price yet ----
+// The database needs a price for every ingredient, so they wait in this browser for the next edit.
+
+const leftoverKey = (userId, recipeId) => `cmd-dish-leftovers:${userId}:${recipeId}`;
+
+/** { ingredients, unread } still to finish for this dish; removes the record when both are empty. */
+export function writeLeftovers(userId, recipeId, { ingredients = [], unread = [] }) {
+  try {
+    const key = leftoverKey(userId, recipeId);
+    if (ingredients.length + unread.length === 0) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, serializeWizardDraft({ ingredients, unread }));
+  } catch {
+    // Storage unavailable: the save panel already said they are not part of the saved dish
+  }
+}
+
+export function readLeftovers(userId, recipeId) {
+  try {
+    const { ingredients = [], unread = [] } = parseWizardDraft(window.localStorage.getItem(leftoverKey(userId, recipeId)))?.dish ?? {};
+    return { ingredients, unread };
+  } catch {
+    return { ingredients: [], unread: [] };
   }
 }

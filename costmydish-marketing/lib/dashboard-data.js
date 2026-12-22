@@ -4,6 +4,7 @@
 // (stores/recipeStore.js, stores/ingredientStore.js, lib/calculations.js).
 
 import { getCurrency, isCurrencyCode } from '@/lib/currency';
+import { loadExtraCosts } from '@/lib/extra-costs';
 import { ingredientLineCost, roundPriceUp } from '@/lib/food-cost';
 import { UPGRADE_HINT } from '@/lib/plans';
 import { FREE_INGREDIENT_LIMIT } from '@/lib/save-dish';
@@ -132,12 +133,23 @@ export async function loadDishes() {
   return recipes.map((recipe) => ({ ...recipe, cost: dishCost(recipe, formats.filter((f) => f.recipe_id === recipe.id)) }));
 }
 
+/** One dish with its cost picture, plus its website-only extra costs (null when none, extrasFailed when they didn't load). */
 export async function loadDish(id) {
   const supabase = getSupabase();
   const recipe = ensure(await supabase.from('recipes').select(DISH_SELECT).eq('id', id).eq('is_archived', false).maybeSingle());
   if (!recipe) throw new DashboardError('not_found', 'This dish doesn’t exist or was deleted.');
-  const formats = ensure(await supabase.from('recipe_selling_formats').select(FORMAT_SELECT).eq('recipe_id', id).order('created_at')) ?? [];
-  return { ...recipe, cost: dishCost(recipe, formats) };
+  const [formats, extra] = await Promise.all([
+    supabase.from('recipe_selling_formats').select(FORMAT_SELECT).eq('recipe_id', id).order('created_at'),
+    loadExtraCosts(id).then((extras) => ({ extras, extrasFailed: false }), () => ({ extras: null, extrasFailed: true })),
+  ]);
+  return { ...recipe, cost: dishCost(recipe, ensure(formats) ?? []), ...extra };
+}
+
+/** How many dishes the account has, for the free-plan notice. */
+export async function loadDishCount() {
+  const result = await getSupabase().from('recipes').select('id', { count: 'exact', head: true }).eq('is_archived', false);
+  ensure(result);
+  return result.count ?? 0;
 }
 
 /** Same order as the app: formats, ingredient lines, then the dish. */

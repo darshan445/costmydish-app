@@ -5,10 +5,10 @@ import { Dialog, primaryButtonClass, secondaryButtonClass } from '@/app/dashboar
 
 /**
  * Checklist of AI-suggested ingredient names, same states and copy as the app's SuggestIngredientsModal:
- * loading | error (retry) | exhausted (nothing new) | checklist (all selected to start).
+ * loading | error (retry) | exhausted (nothing new) | checklist (preselected names ticked to start).
  */
-export function SuggestIngredientsDialog({ mode = 'fill', loading, error, exhausted, names, onConfirm, onRetry, onClose }) {
-  const [selected, setSelected] = useState(() => new Set(names));
+export function SuggestIngredientsDialog({ mode = 'fill', loading, error, exhausted, names, preselected = names, onConfirm, onRetry, onClose }) {
+  const [selected, setSelected] = useState(() => new Set(preselected));
   const isMore = mode === 'more';
   const allSelected = names.length > 0 && selected.size === names.length;
 
@@ -61,7 +61,7 @@ export function SuggestIngredientsDialog({ mode = 'fill', loading, error, exhaus
           <p className="text-sm leading-relaxed text-text-secondary">
             {isMore
               ? 'These were on your first suggestion and aren’t on the dish now. Add any you still want.'
-              : 'Uncheck anything you don’t use. You’ll still enter purchased cost and used quantity.'}
+              : 'Tick what goes into your dish. Next you add how much you use and what you paid. Ingredients from your Library are already ticked.'}
           </p>
           <button
             type="button"
