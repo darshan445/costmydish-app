@@ -38,3 +38,6 @@ verify_jwt = false
 
 [functions.suggest-ingredients]
 verify_jwt = true
+
+[functions.scan-receipt]
+verify_jwt = true
