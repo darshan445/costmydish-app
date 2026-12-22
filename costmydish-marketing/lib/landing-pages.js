@@ -297,43 +297,103 @@ export const SEO_LANDING_PAGES = [
   {
     kind: 'tool',
     slug: 'recipe-cost-calculator',
-    eyebrow: 'Recipe cost calculator',
+    eyebrow: 'Free · no sign-up',
     navLabel: 'Recipe cost calculator',
     h1: 'Free recipe cost calculator: cost per serving and selling price',
     subtitle:
       'Work out exactly what a recipe costs to make, what each serving costs, and what to charge. Try it with the example cookies or clear it and cost your own recipe.',
-    metaTitle: 'Recipe Cost Calculator (Free): Cost Per Serving & Price',
+    compactIntro: true,
+    metaTitle: 'Free Recipe Cost Calculator: Cost Any Recipe in Minutes',
     metaDescription:
-      'Free recipe cost calculator: enter what you paid for each ingredient in any unit to get recipe cost, cost per serving and a selling price. No sign-up.',
+      'Type what you paid and how much you use. See what the batch costs, what each cookie, slice or serving costs, and what to charge. Any unit, any currency.',
+    dateModified: '2026-12-22',
     quickAnswer: {
       q: 'How do you calculate the cost of a recipe?',
-      a: 'For each ingredient: price paid ÷ amount bought × amount used. Add the ingredients for the recipe cost, then divide by the number of servings for the cost per serving. Divide that by your target food cost (for example 0.30) for the selling price.',
+      a: 'For each ingredient: price paid ÷ amount bought × amount used. Add the ingredients for the recipe cost, then divide by the number of servings. The recipe cost calculator below does it for you: change the example cookies to your own recipe.',
     },
-    calculator: { mode: 'recipe', preset: 'cookies' },
+    calculator: { mode: 'recipe', preset: 'cookies', title: 'Recipe cost calculator' },
+    sections: [
+      {
+        h2: 'How to calculate food cost for a recipe',
+        list: [
+          'List every ingredient, including small ones like salt, oil and vanilla',
+          'Next to each, write what you paid and the pack size (for example 1 kg of butter)',
+          'Write how much the recipe uses, in the same kind of unit: weight with weight, volume with volume',
+          'Work out each line: price paid ÷ pack size × amount used',
+          'Add the lines for the batch cost, then divide by how many the recipe makes',
+        ],
+        formula: ['Ingredient cost = price paid ÷ amount bought × amount used', 'Cost per serving = total recipe cost ÷ number of servings'],
+        link: { href: '/recipe-costing', label: 'Read the full recipe costing guide: yield, waste and keeping prices up to date →' },
+      },
+      {
+        h2: 'Recipe costing example: 24 chocolate chip cookies',
+        body: (c) => {
+          const cookies = cookieExample(c);
+          return [
+            `This is the recipe the calculator opens with. The batch costs ${c.m(cookies.totalCost)} and makes ${cookies.makes}, so each cookie costs about ${c.m(cookies.perCookie)}. At a 30% food cost, the lowest price per cookie is ${c.m(cookies.minimum)}, before your time and packaging.`,
+          ];
+        },
+        table: (c) => {
+          const cookies = cookieExample(c);
+          return {
+            caption: 'What goes into the batch cost',
+            head: ['Ingredient', 'You paid', 'Used', 'Cost'],
+            rows: [
+              ...cookies.lines.map((line) => [line.name, `${c.m(line.price)} for ${line.buyQty} ${line.buyUnit}`, `${line.useQty} ${line.useUnit}`, c.m(line.cost)]),
+              ['Batch total', '', '', c.m(cookies.totalCost)],
+            ],
+          };
+        },
+      },
+      {
+        h2: 'How to calculate ingredient cost',
+        body: (c) => {
+          const cookies = cookieExample(c);
+          const butter = cookies.line('Butter');
+          return [
+            `Divide what you paid by the pack size to get a price per gram, ml or piece, then multiply by the amount used. Butter at ${c.m(butter.price)} for 1 kg is ${c.m(butter.price)} ÷ 1,000 per gram, so 150 g costs ${c.m(butter.cost)}.`,
+            'You can use this page as an ingredient cost calculator on its own: clear the example, add one ingredient and read the cost next to its name. Add a waste % for anything you peel, trim or bone, because you pay for the part you throw away.',
+            'Recipe in cups, flour bought by the kilo? Turn the cups into grams first.',
+          ];
+        },
+        link: { href: '/cups-to-grams', label: 'Convert cups to grams for flour, sugar, butter and more →' },
+      },
+      {
+        h2: 'How to calculate cost per serving and set a price',
+        body: (c) => [
+          `Put the number of servings, slices or pieces in “Yield”. A traybake with ${c.m(c.p(9.6))} of ingredients cut into 16 costs ${c.m(c.p(9.6) / 16)} a piece. Cut it into 12 and each piece costs ${c.m(c.p(9.6) / 12)}.`,
+          'To use it as a recipe price calculator, set your target food cost %. The suggested price is the cost per serving divided by that target. Type your own price instead and you see the food cost % and the profit.',
+        ],
+        link: { href: '/food-cost-calculator', label: 'Costing restaurant plates? Use the food cost calculator →' },
+      },
+      {
+        h2: 'Recipe cost calculator for baking',
+        body: [
+          'Bakers usually buy flour and sugar in big bags and use them in grams, so the unit conversion does most of the work. Add boxes, liners and labels as ingredients, bought by the pack and used by the piece.',
+          'As a cookie pricing calculator it gives you the ingredient cost per cookie and a price from your target %. That price does not pay you for your time. If you decorate by hand or sell custom orders, add your hours with one of these:',
+        ],
+        links: [
+          { href: '/bakery-pricing-calculator', label: 'Bakery pricing calculator →' },
+          { href: '/pricing/cookies', label: 'What to charge for cookies →' },
+        ],
+      },
+    ],
     bulletsTitle: 'Cost recipes on your phone with the free app:',
     bullets: [
       'Type what you’re making, add ingredients, and see the cost live as you go',
       'Ingredients you add are saved to your Library for the next recipe',
       'Per-ingredient breakdown shows which ingredient eats your margin',
-      'Mix kg, g, oz, lb, ml, cups and spoons — conversions are automatic',
+      'Mix kg, g, oz, lb, ml, cups and spoons: conversions are automatic',
       'Any currency: $, £, €, ₹, A$, C$ and more',
     ],
     faqs: [
       {
-        q: 'How much should I sell a recipe for?',
-        a: (c) => `Divide the cost per serving by your target food cost %. With a 30% target, a serving that costs ${c.m(c.p(1.5))} should sell for at least ${c.m(c.p(5))} (cost ÷ 0.30). Bakers who make everything by hand usually add their time on top.`,
+        q: 'Is the recipe cost calculator free?',
+        a: 'Yes. You can use the recipe cost calculator free, without an account or email. Create a free account only if you want to save the recipe.',
       },
       {
-        q: 'Is there an app that calculates the cost of a recipe?',
-        a: 'Yes. The free CostMyDish app (web, iPhone and Android) costs recipes from your saved ingredient prices and recalculates every recipe when a price changes.',
-      },
-      {
-        q: 'Can I download a free recipe cost calculator for Excel?',
-        a: 'Yes. The free recipe costing template works in Excel, Google Sheets and Numbers, with unit conversion, waste % and suggested price built in.',
-      },
-      {
-        q: 'How do I calculate the cost of a recipe?',
-        a: 'For each ingredient: (price paid ÷ amount bought) × amount used. Add every ingredient together for the recipe cost, then divide by the number of servings for the cost per serving. The calculator above does all of this, including unit conversion.',
+        q: 'How do you cost out a recipe quickly?',
+        a: 'Keep your receipts next to you, enter the most expensive ingredients first (butter, meat, cheese, chocolate), then fill in the small ones. If you want to learn how to cost out a recipe by hand, follow the steps and the worked example above.',
       },
       {
         q: 'How is recipe cost different from food cost %?',
@@ -344,12 +404,24 @@ export const SEO_LANDING_PAGES = [
         },
       },
       {
-        q: 'Can I cost a recipe that uses cups but I buy flour by the kg?',
-        a: 'Volume and weight can’t be converted without knowing the ingredient’s density, so buy and use in the same kind of unit (for example kg and g). For flour, weigh a cup once — about 120–130 g — and use grams.',
+        q: 'How much should I sell a recipe for?',
+        a: (c) => `Divide the cost per serving by your target food cost %. With a 30% target, a serving that costs ${c.m(c.p(1.5))} should sell for at least ${c.m(c.p(1.5) / 0.3)} (cost ÷ 0.30). Bakers who make everything by hand usually add their time on top.`,
       },
       {
-        q: 'Who uses a recipe cost calculator?',
-        a: 'Home bakers selling cakes and cookies, cafés, food trucks, caterers, meal-prep businesses and independent restaurants — anyone who needs to price food so it makes a profit.',
+        q: 'Can I cost a recipe that uses cups but I buy flour by the kg?',
+        a: 'Convert the cups to grams first, because volume and weight only convert if you know the ingredient. One US cup of all-purpose flour is about 120 g. Then buy in kg, use in grams, and the calculator does the rest.',
+      },
+      {
+        q: 'Is there an app that calculates the cost of a recipe?',
+        a: 'Yes. The CostMyDish app (web, iPhone and Android, with a free plan) costs recipes from your saved ingredient prices and recalculates every recipe when a price changes.',
+      },
+      {
+        q: 'Can I download a free recipe cost calculator for Excel?',
+        a: 'Yes. The free recipe costing template works in Excel, Google Sheets and Numbers, with unit conversion, waste % and suggested price built in.',
+      },
+      {
+        q: 'Who uses a recipe costing calculator?',
+        a: 'Home bakers selling cakes and cookies, cafés, food trucks, caterers, meal-prep businesses and independent restaurants: anyone who needs to price food so it makes a profit.',
       },
     ],
   },
