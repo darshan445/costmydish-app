@@ -12,6 +12,8 @@ import { useCurrencyCode } from '@/lib/use-currency';
 // Example month in US dollars, shown in the visitor's currency until typed over
 const EXAMPLE = { sales: '60000', opening: '6000', purchases: '18500', closing: '6500', labour: '19200', rent: '4800', utilities: '2100', otherFixed: '9600', fees: '1800' };
 const PERIODS = [['week', 'Week'], ['month', 'Month'], ['year', 'Year']];
+const OPEN_DAYS = 6;
+const WEEKS_PER_MONTH = 52 / 12;
 const formatPercent = (value) => `${value.toFixed(1)}%`;
 const FIELDS = {
   stock: [['opening', 'Stock at the start'], ['purchases', 'Food and drink bought'], ['closing', 'Stock at the end']],
@@ -58,12 +60,16 @@ export function RestaurantProfitCalculator() {
       <ToolGrid
         result={result ? (
           <>
+            <div className="mb-3 rounded-xl bg-primary/5 px-4 py-3" id="break-even">
+              <p className="text-sm font-bold text-text">Break-even sales per {period}</p>
+              <p className="text-2xl font-extrabold text-primary-dark">{result.breakEven == null ? 'None' : money(result.breakEven)}</p>
+              {result.breakEven == null || period === 'year' ? null : <p className="text-xs text-text-secondary">About {money(result.breakEven / (period === 'week' ? OPEN_DAYS : OPEN_DAYS * WEEKS_PER_MONTH))} a day if you open {OPEN_DAYS} days a week.</p>}
+            </div>
             <Row label={result.profit < 0 ? 'Loss before tax' : 'Profit before tax'} value={money(result.profit)} strong tone={result.profit < 0 ? 'bad' : 'good'} />
             <Row label="Profit margin" value={formatPercent(result.percent.profit)} strong tone={result.profit < 0 ? 'bad' : 'good'} />
             <Row label="Cost of goods sold" value={`${money(result.cogs)} · ${formatPercent(result.percent.cogs)}`} />
             <Row label="Labour" value={formatPercent(result.percent.labour)} />
             <Row label="Prime cost" value={`${money(result.prime)} · ${formatPercent(result.percent.prime)}`} />
-            <Row label={`Break-even sales per ${period}`} value={result.breakEven == null ? 'None' : money(result.breakEven)} strong />
             <p className="mt-3 text-xs leading-relaxed text-text-secondary">
               {result.breakEven == null
                 ? 'Food and fees cost more than you sell for, so more sales won’t help. Fix prices or food cost first.'

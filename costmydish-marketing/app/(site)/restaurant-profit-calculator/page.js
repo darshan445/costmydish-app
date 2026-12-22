@@ -40,7 +40,7 @@ export default function RestaurantProfitCalculatorPage() {
       crumb="Restaurant profit calculator"
       eyebrow="Free · no sign-up"
       h1="Restaurant profit calculator: margin, prime cost and break-even"
-      updated="2026-12-22"
+      updated="2026-12-23"
       metaDescription={DESCRIPTION}
       campaign="restaurant-profit-calculator"
       quickAnswer={{
@@ -49,6 +49,15 @@ export default function RestaurantProfitCalculatorPage() {
       }}
       tool={<RestaurantProfitCalculator />}
       sections={[
+        {
+          h2: 'Break even calculator: the sales you need',
+          formula: ['Break-even sales = fixed costs ÷ (1 − variable costs ÷ sales)'],
+          body: [
+            'The break even calculator is the first number in the result box. In the example month, food and card fees take 33% of each sale, so 67% is left to pay $35,700 of fixed costs: 35,700 ÷ 0.67 = $53,284.',
+            'Fixed costs stay the same on a quiet day: rent, insurance, salaries. Variable costs move with sales: food, card fees, delivery commission. This restaurant break even calculator treats all labour as fixed unless you enter the share that changes, which is the careful choice.',
+            'Divide the monthly number by your opening days for a daily target. $53,284 over 26 days is about $2,050 a day. The tool shows this for a kitchen open 6 days a week.',
+          ],
+        },
         {
           h2: 'Restaurant profit and loss statement: a worked month',
           table: {
@@ -96,14 +105,6 @@ export default function RestaurantProfitCalculatorPage() {
             'As a restaurant labor cost calculator, the tool shows this share next to food cost. Include managers, payroll taxes and your own pay. ChowNow gives 20–30% of revenue as typical, 25–30% for full service and 30–35% for fine dining.',
           ],
           sources: [{ href: 'https://get.chownow.com/blog/restaurant-industry-benchmarks/', label: 'ChowNow: restaurant industry benchmarks' }],
-        },
-        {
-          h2: 'Break even calculator: the sales you need',
-          formula: ['Break-even sales = fixed costs ÷ (1 − variable costs ÷ sales)'],
-          body: [
-            'Fixed costs stay the same on a quiet day: rent, insurance, salaries. Variable costs move with sales: food, card fees, delivery commission. This restaurant break even calculator treats all labour as fixed unless you enter the share that changes, which is the careful choice.',
-            'Divide the monthly number by your opening days for a daily target. $53,284 over 26 days is about $2,050 a day.',
-          ],
         },
         {
           h2: 'Average profit margins: restaurant, coffee shop, bakery, food truck and catering',
