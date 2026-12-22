@@ -571,6 +571,7 @@ export const SEO_LANDING_PAGES = [
         links: [
           { href: '/recipe-costing-template', label: 'Download the free Excel template with a menu costing sheet →' },
           { href: '/food-truck-menu-pricing', label: 'Pricing a food truck menu? Read the food truck guide →' },
+          { href: '/pour-cost-calculator', label: 'Selling drinks too? Work out the pour cost →' },
         ],
       },
       {
