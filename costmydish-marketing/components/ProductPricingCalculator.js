@@ -5,7 +5,8 @@ import { useRef, useState } from 'react';
 import { CurrencySelect } from '@/components/CurrencySelect';
 import { track } from '@/lib/analytics';
 import { getCurrency, localPriceText } from '@/lib/currency';
-import { formatMoney } from '@/lib/food-cost';
+import { formatMoney, formatPercent } from '@/lib/food-cost';
+import { buildUpPrice, priceResult, sellingPrice } from '@/lib/product-pricing';
 import { useCurrencyCode } from '@/lib/use-currency';
 
 function num(text) {
@@ -15,13 +16,14 @@ function num(text) {
   return Number.isFinite(value) && value >= 0 ? value : null;
 }
 
-function fieldError(text, { allowZero = true } = {}) {
+function fieldError(text, { allowZero = true, below } = {}) {
   const t = String(text ?? '').trim();
   if (t === '') return 'Enter a number (0 if none)';
   if (t.includes(',')) return 'Remove the comma, e.g. 1500';
   const value = Number(t);
   if (!Number.isFinite(value)) return 'Enter a valid number';
   if (value < 0 || (!allowZero && value === 0)) return allowZero ? 'Can’t be below 0' : 'Must be above 0';
+  if (below != null && value >= below) return `Must be below ${below}`;
   return null;
 }
 
@@ -48,9 +50,37 @@ function Row({ label, value, strong }) {
   );
 }
 
+function Choice({ legend, name, options, value, onChange }) {
+  return (
+    <fieldset>
+      <legend className="mb-1 block text-xs font-semibold text-text-secondary">{legend}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map(([id, label]) => (
+          <label
+            key={id}
+            className={`flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-bold transition focus-within:ring-2 focus-within:ring-primary/40 ${value === id ? 'border-primary bg-primary text-white' : 'border-border bg-surface text-text hover:border-primary/30'}`}
+          >
+            <input type="radio" name={name} value={id} checked={value === id} onChange={() => onChange(id)} className="sr-only" />
+            {label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+const MODES = [
+  ['build', 'Work out my cost first'],
+  ['cost', 'I know my cost'],
+];
+const METHODS = [
+  ['margin', 'Profit margin %'],
+  ['profit', 'Profit per item'],
+];
+
 /**
- * Product pricing for makers and home bakers: materials + labour + packaging, plus overheads,
- * then profit for the wholesale price and a retail multiplier on top. All in the browser.
+ * Product pricing for makers and home bakers, two ways: build the cost from materials, time and overheads,
+ * or start from a known cost and a margin. Both end in a wholesale and a retail price. All in the browser.
  */
 export function ProductPricingCalculator() {
   const code = useCurrencyCode();
@@ -58,36 +88,60 @@ export function ProductPricingCalculator() {
   const pathname = usePathname();
   const used = useRef(false);
 
+  const [mode, setMode] = useState('build');
   const [materials, setMaterials] = useState(null);
   const [packaging, setPackaging] = useState(null);
   const [minutes, setMinutes] = useState('10');
   const [rate, setRate] = useState(null);
   const [overhead, setOverhead] = useState('15');
   const [profit, setProfit] = useState('30');
+  const [knownCost, setKnownCost] = useState(null);
+  const [method, setMethod] = useState('margin');
+  const [margin, setMargin] = useState('20');
+  const [profitAmount, setProfitAmount] = useState(null);
   const [retailMultiplier, setRetailMultiplier] = useState('2');
 
   const materialsText = materials ?? localPriceText('1.20', code);
   const packagingText = packaging ?? localPriceText('0.40', code);
   const rateText = rate ?? localPriceText('18.00', code);
+  const costText = knownCost ?? localPriceText('8.00', code);
+  const profitText = profitAmount ?? localPriceText('2.00', code);
 
-  const errors = {
-    materials: fieldError(materialsText),
-    packaging: fieldError(packagingText),
-    minutes: fieldError(minutes),
-    rate: fieldError(rateText),
-    overhead: fieldError(overhead),
-    profit: fieldError(profit),
-    retail: fieldError(retailMultiplier, { allowZero: false }),
-  };
+  const retailError = fieldError(retailMultiplier, { allowZero: false });
+  const errors = mode === 'build'
+    ? {
+        materials: fieldError(materialsText),
+        packaging: fieldError(packagingText),
+        minutes: fieldError(minutes),
+        rate: fieldError(rateText),
+        overhead: fieldError(overhead),
+        profit: fieldError(profit),
+        retail: retailError,
+      }
+    : {
+        cost: fieldError(costText, { allowZero: false }),
+        margin: method === 'margin' ? fieldError(margin, { below: 100 }) : null,
+        profitAmount: method === 'profit' ? fieldError(profitText) : null,
+        retail: retailError,
+      };
   const ok = Object.values(errors).every((e) => !e);
 
-  const m = num(materialsText);
-  const p = num(packagingText);
-  const labour = ok ? (num(minutes) / 60) * num(rateText) : null;
-  const direct = ok ? m + p + labour : null;
-  const withOverhead = ok ? direct * (1 + num(overhead) / 100) : null;
-  const wholesale = ok ? withOverhead * (1 + num(profit) / 100) : null;
-  const retail = ok ? wholesale * num(retailMultiplier) : null;
+  let result = null;
+  if (ok && mode === 'build') {
+    result = buildUpPrice({
+      materials: num(materialsText),
+      packaging: num(packagingText),
+      minutes: num(minutes),
+      hourlyRate: num(rateText),
+      overheadPercent: num(overhead),
+      profitPercent: num(profit),
+      retailMultiplier: num(retailMultiplier),
+    });
+  } else if (ok) {
+    const cost = num(costText);
+    const price = sellingPrice({ cost, method, marginPercent: num(margin), profitAmount: num(profitText) });
+    result = { labour: null, cost, wholesale: priceResult(cost, price), retail: priceResult(cost, price * num(retailMultiplier)) };
+  }
 
   function markUsed() {
     if (used.current) return;
@@ -95,7 +149,7 @@ export function ProductPricingCalculator() {
     track('calculator_used', { calculator: 'product-pricing', title: 'Product pricing calculator', page: pathname });
   }
 
-  const money = (value) => formatMoney(value, symbol);
+  const money = (value) => formatMoney(value ?? null, symbol);
 
   return (
     <section id="calculator" onChangeCapture={markUsed} className="@container/calc scroll-mt-20 rounded-3xl border border-border bg-surface-alt p-4 sm:p-6">
@@ -104,22 +158,43 @@ export function ProductPricingCalculator() {
         <CurrencySelect />
       </div>
       <div className="grid gap-6 @4xl/calc:grid-cols-[1fr_320px]">
-        <div className="grid gap-4 @xl:grid-cols-2">
-          <Field label="Materials or ingredients per item" prefix={symbol} value={materialsText} onChange={setMaterials} error={errors.materials} />
-          <Field label="Packaging per item" prefix={symbol} value={packagingText} onChange={setPackaging} error={errors.packaging} hint="Box, bag, label, sticker" />
-          <Field label="Your time per item" suffix="min" value={minutes} onChange={setMinutes} error={errors.minutes} />
-          <Field label="Your hourly rate" prefix={symbol} value={rateText} onChange={setRate} error={errors.rate} hint="What you want to earn per hour" />
-          <Field label="Overheads" suffix="%" value={overhead} onChange={setOverhead} error={errors.overhead} hint="Power, equipment, fees: often 10–20%" />
-          <Field label="Profit on top" suffix="%" value={profit} onChange={setProfit} error={errors.profit} />
-          <Field label="Retail = wholesale ×" value={retailMultiplier} onChange={setRetailMultiplier} error={errors.retail} hint="Shops usually double the wholesale price" />
+        <div className="space-y-4">
+          <Choice legend="Start from" name="pricing-mode" options={MODES} value={mode} onChange={setMode} />
+          {mode === 'build' ? (
+            <div className="grid gap-4 @xl/calc:grid-cols-2">
+              <Field label="Materials or ingredients per item" prefix={symbol} value={materialsText} onChange={setMaterials} error={errors.materials} />
+              <Field label="Packaging per item" prefix={symbol} value={packagingText} onChange={setPackaging} error={errors.packaging} hint="Box, bag, label, sticker" />
+              <Field label="Your time per item" suffix="min" value={minutes} onChange={setMinutes} error={errors.minutes} />
+              <Field label="Your hourly rate" prefix={symbol} value={rateText} onChange={setRate} error={errors.rate} hint="What you want to earn per hour" />
+              <Field label="Overheads" suffix="%" value={overhead} onChange={setOverhead} error={errors.overhead} hint="Power, equipment, fees" />
+              <Field label="Profit on top" suffix="%" value={profit} onChange={setProfit} error={errors.profit} hint="Added to your cost" />
+              <Field label="Retail = wholesale ×" value={retailMultiplier} onChange={setRetailMultiplier} error={errors.retail} hint="2 = double the wholesale price" />
+            </div>
+          ) : (
+            <>
+              <Choice legend="Set the price by" name="pricing-method" options={METHODS} value={method} onChange={setMethod} />
+              <div className="grid gap-4 @xl/calc:grid-cols-2">
+                <Field label="Cost per item" prefix={symbol} value={costText} onChange={setKnownCost} error={errors.cost} hint="Everything it costs you to make or buy one" />
+                {method === 'margin' ? (
+                  <Field label="Profit margin you want" suffix="%" value={margin} onChange={setMargin} error={errors.margin} hint="Share of the selling price you keep" />
+                ) : (
+                  <Field label="Profit you want per item" prefix={symbol} value={profitText} onChange={setProfitAmount} error={errors.profitAmount} />
+                )}
+                <Field label="Retail = wholesale ×" value={retailMultiplier} onChange={setRetailMultiplier} error={errors.retail} hint="2 = double the wholesale price" />
+              </div>
+            </>
+          )}
         </div>
-        <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
-          <Row label="Labour per item" value={money(labour)} />
-          <Row label="Cost per item (with overheads)" value={money(withOverhead)} />
-          <Row label="Wholesale price" value={money(wholesale)} />
-          <Row label="Retail price" value={money(retail)} strong />
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm" aria-live="polite">
+          {mode === 'build' ? <Row label="Labour per item" value={money(result?.labour)} /> : null}
+          <Row label={mode === 'build' ? 'Cost per item (with overheads)' : 'Cost per item'} value={money(result?.cost)} />
+          <Row label={mode === 'build' ? 'Wholesale price' : 'Selling price (wholesale)'} value={money(result?.wholesale.price)} strong />
+          <Row label="Profit per item" value={money(result?.wholesale.profit)} />
+          <Row label="Profit margin" value={result?.wholesale.margin == null ? '—' : formatPercent(result.wholesale.margin)} />
+          <Row label="Retail price" value={money(result?.retail.price)} strong />
           <p className="mt-3 text-xs leading-relaxed text-text-secondary">
-            Profit per item at wholesale: {money(ok ? wholesale - withOverhead : null)}. At retail you also keep the shop’s share when you sell direct.
+            Selling direct at the retail price, you keep {money(result?.retail.profit)} per item before stall, card or website fees. If you
+            never sell to shops, the wholesale price is your lowest price, not your shop price.
           </p>
         </div>
       </div>

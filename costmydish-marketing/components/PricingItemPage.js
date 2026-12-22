@@ -35,7 +35,7 @@ const UPDATED = '2026-12-09';
 const CORE_LINKS = [
   { href: '/food-cost-calculator', label: 'Food cost calculator' },
   { href: '/recipe-cost-calculator', label: 'Recipe cost calculator' },
-  { href: '/menu-pricing-calculator', label: 'Menu price calculator' },
+  { href: '/menu-pricing-calculator', label: 'Menu pricing calculator' },
   { href: '/profit-margin-calculator', label: 'Profit margin calculator' },
   { href: '/how-to-calculate-food-cost', label: 'Food cost formula and food cost percentage' },
   { href: '/catering-pricing-calculator', label: 'Catering calculator' },

@@ -30,6 +30,7 @@ function RelatedLinks({ currentSlug }) {
               ))}
               {group.title === 'Free calculators' ? (
                 <>
+                  <li><Link href="/product-pricing-calculator" className="text-sm text-primary underline">Product pricing calculator</Link></li>
                   <li><Link href="/profit-margin-calculator" className="text-sm text-primary underline">Profit margin calculator</Link></li>
                   <li><Link href="/recipe-costing-software" className="text-sm text-primary underline">Recipe costing software compared</Link></li>
                 </>

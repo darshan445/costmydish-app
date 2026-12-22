@@ -7,7 +7,8 @@ import { JsonLd, articleJsonLd, breadcrumbJsonLd, faqJsonLd, webAppJsonLd } from
 const RELATED = [
   { href: '/food-cost-calculator', label: 'Food cost calculator' },
   { href: '/recipe-cost-calculator', label: 'Recipe cost calculator' },
-  { href: '/menu-pricing-calculator', label: 'Menu price calculator' },
+  { href: '/menu-pricing-calculator', label: 'Menu pricing calculator' },
+  { href: '/product-pricing-calculator', label: 'Product pricing calculator' },
   { href: '/profit-margin-calculator', label: 'Profit margin calculator' },
   { href: '/menu-engineering', label: 'Menu engineering matrix' },
   { href: '/catering-pricing-calculator', label: 'Catering calculator' },
