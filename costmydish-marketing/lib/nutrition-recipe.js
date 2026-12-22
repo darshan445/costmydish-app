@@ -4,6 +4,7 @@
  * A choice is what the person decided about one ingredient, and the only part that is saved:
  * { food: USDA id, packet: { per100, grams, typed }, typed: { cup, each, loaf }, off: true | false }. Everything else is looked up again.
  */
+import { jsonbSize, LABEL_MAX_BYTES } from './jsonb-size.js';
 import { quantityLabel } from './batch-plan.js';
 import { labelIngredients, hash, recipeChanges, recipeSource } from './dish-label.js';
 import { usedOfLine } from './dish-rows.js';
@@ -168,8 +169,8 @@ export function nutritionRecord(dish, { values, lines, finished, printed, savedR
   const checked = Boolean(printed && confirmed && addedConfirmed);
   const ids = (off) => [...new Set(lines.filter((line) => line.choice.off === off).map((line) => line.key))];
   const label = { ...texts, typed, off: ids(true), on: ids(false), source, ...(checked ? { facts: printed } : {}) };
-  // The table takes 16 KB: without the source only the wording of what changed is lost
-  if (new TextEncoder().encode(JSON.stringify(label)).length > 12000) delete label.source;
+  // Without the source only the wording of what changed is lost
+  if (jsonbSize(label) > LABEL_MAX_BYTES) delete label.source;
   return {
     rows: Object.fromEntries(Object.entries(decided).filter(([id]) => !same(id))),
     all,

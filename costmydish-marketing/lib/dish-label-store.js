@@ -11,6 +11,9 @@ function ensure({ data, error }) {
   return data;
 }
 
+/** The label holds more text than the table takes. */
+export class LabelTooLongError extends Error {}
+
 /** { record, madeOf } for one dish. Throws when they can't be loaded. */
 export async function loadDishLabel(dish) {
   const supabase = getSupabase();
@@ -34,6 +37,7 @@ export async function loadLabelSettings(userId) {
 export async function saveDishLabel({ userId, dish, values, before }) {
   const supabase = getSupabase();
   const next = labelRecord(dish, values);
+  if (next.tooLong) throw new LabelTooLongError();
   const info = Object.entries(next.madeOf).filter(([id, value]) => value !== (before.madeOf[id] ?? ''));
   if (info.length) {
     ensure(await supabase.from('ingredient_label_info').upsert(info.map(([id, value]) => ({ ingredient_id: id, user_id: userId, made_of: value })), { onConflict: 'ingredient_id' }));

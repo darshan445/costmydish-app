@@ -3,6 +3,7 @@
  * and what was saved before, and the record to save. The label keeps the recipe it was checked against (`source`),
  * so a later change, on the web or in the app, asks for a new check.
  */
+import { jsonbSize, LABEL_MAX_BYTES } from './jsonb-size.js';
 import { usedWeight } from './dish-rows.js';
 import { GRAMS, HOME_KITCHEN_EXAMPLE, LABEL_SHEETS } from './food-label.js';
 import { packagingIngredients } from './full-cost.js';
@@ -169,29 +170,33 @@ export function labelRecord(dish, values) {
     if (row.weight.trim() && (row.weight !== auto?.weight || row.unit !== auto?.unit)) weights[item.id] = { weight: row.weight, unit: row.unit, uses: usesKey(item.uses) };
     madeOf[item.id] = row.sub.trim();
   }
+  const label = {
+    v: 1,
+    dishName: dish.name,
+    name: values.name.trim(),
+    names,
+    weights,
+    off: values.off.map((row) => row.id),
+    on: values.rows.filter((row) => row.ingredientId && packaging.has(dishName(row, ingredients))).map((row) => row.id),
+    extra: values.rows.filter((row) => !row.ingredientId && row.name.trim()).map(({ name, weight, unit, sub }) => ({ name: name.trim(), weight, unit, sub: sub.trim() })),
+    allergens: values.overrides,
+    details: values.details,
+    weight: values.weight,
+    weightUnit: values.weightUnit,
+    dateLabel: values.dateLabel,
+    price: values.price.trim(),
+    sheetId: values.sheetId,
+    ...(values.nutrition ? { nutrition: true } : {}),
+    source: recipeSource(dish, madeOf),
+  };
+  // Without the source only the wording of what changed is lost, and unticked allergens come back to be checked
+  if (jsonbSize(label) > LABEL_MAX_BYTES) delete label.source;
   return {
-    label: {
-      v: 1,
-      dishName: dish.name,
-      name: values.name.trim(),
-      names,
-      weights,
-      off: values.off.map((row) => row.id),
-      on: values.rows.filter((row) => row.ingredientId && packaging.has(dishName(row, ingredients))).map((row) => row.id),
-      extra: values.rows.filter((row) => !row.ingredientId && row.name.trim()).map(({ name, weight, unit, sub }) => ({ name: name.trim(), weight, unit, sub: sub.trim() })),
-      allergens: values.overrides,
-      details: values.details,
-      weight: values.weight,
-      weightUnit: values.weightUnit,
-      dateLabel: values.dateLabel,
-      price: values.price.trim(),
-      sheetId: values.sheetId,
-      ...(values.nutrition ? { nutrition: true } : {}),
-      source: recipeSource(dish, madeOf),
-    },
+    label,
     madeOf,
     settings: { business: values.business.trim(), home_kitchen: values.homeKitchen, statement: values.statement.trim() === HOME_KITCHEN_EXAMPLE ? null : values.statement.trim() },
     confirmed: values.confirmed,
     fingerprint: recipeFingerprint(dish, madeOf),
+    tooLong: jsonbSize(label) > LABEL_MAX_BYTES,
   };
 }

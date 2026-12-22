@@ -7,7 +7,7 @@ import { LabelForm } from '@/components/FoodLabelMaker';
 import { useToolTracking } from '@/components/ToolKit';
 import { DashboardError, loadDish } from '@/lib/dashboard-data';
 import { labelRecord, labelStart } from '@/lib/dish-label';
-import { loadDishLabel, loadLabelSettings, saveDishLabel } from '@/lib/dish-label-store';
+import { LabelTooLongError, loadDishLabel, loadLabelSettings, saveDishLabel } from '@/lib/dish-label-store';
 import { currentLabel, loadDishNutrition, nutritionState } from '@/lib/dish-nutrition-store';
 import { readLeftovers } from '@/lib/wizard-draft';
 import { useDashboardUser } from '../../DashboardGate';
@@ -71,8 +71,8 @@ function DishLabel({ user, dish, loaded, nutrition, onReload }) {
       setStored(await saveDishLabel({ userId: user.id, dish, values: current, before: stored }));
       setHasSaved(true);
       setState('saved');
-    } catch {
-      setState('failed');
+    } catch (error) {
+      setState(error instanceof LabelTooLongError ? 'long' : 'failed');
     }
   }
 
@@ -80,8 +80,9 @@ function DishLabel({ user, dish, loaded, nutrition, onReload }) {
     <div className="mt-4 border-t border-border pt-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <button type="button" onClick={() => save(values)} disabled={state === 'saving' || (hasSaved && !dirty)} className={secondaryButtonClass}>{state === 'saving' ? 'Saving…' : 'Save label'}</button>
-        <span role="status" className="text-xs text-text-secondary">{state === 'saving' || state === 'failed' ? '' : dirty ? 'Changes not saved yet' : hasSaved ? 'Saved with this dish' : 'Printing saves it too'}</span>
+        <span role="status" className="text-xs text-text-secondary">{['saving', 'failed', 'long'].includes(state) ? '' : dirty ? 'Changes not saved yet' : hasSaved ? 'Saved with this dish' : 'Printing saves it too'}</span>
       </div>
+      {state === 'long' ? <p role="alert" className="mt-2 text-xs font-semibold text-red-600">This label has too much text to save. Shorten “Made of” on the ingredients you added here. You can still print it.</p> : null}
       {state === 'failed' ? <p role="alert" className="mt-2 text-xs font-semibold text-red-600">Your label wasn’t saved. You can still print it. Try saving again.</p> : null}
       <p className="mt-2 text-xs text-text-secondary">Your business details are used on new labels too. Pick the date again for each batch.</p>
     </div>

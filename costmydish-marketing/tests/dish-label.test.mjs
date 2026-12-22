@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { labelRecord, labelStart, recipeFingerprint } from '../lib/dish-label.js';
+import { jsonbSize, LABEL_MAX_BYTES } from '../lib/jsonb-size.js';
 import { sortByWeight } from '../lib/food-label.js';
 
 const ingredient = (id, name, price = 2) => ({ id, name, purchase_price: price, purchase_quantity: 1, purchase_unit: 'kg', waste_percent: 0 });
@@ -90,4 +91,21 @@ test('broken or empty saved data still opens', () => {
   assert.equal(odd.values.sheetId, '4x3.33');
   assert.deepEqual(odd.values.overrides, {});
   assert.equal(labelStart({ id: 'd', name: 'Empty', recipe_ingredients: [{ id: 'r', quantity: 1, unit: 'g', ingredient: null }] }).removed, 1);
+});
+
+test('a long label still fits the table: the list of what changed goes first, then it says so', () => {
+  const extra = (count, length) => Array.from({ length: count }, (_, index) => ({ id: `extra-${index}`, name: `Extra ${index}`, weight: '1', unit: 'g', sub: 'x'.repeat(length) }));
+  const items = Array.from({ length: 60 }, (_, index) => ingredient(`5f0c8a52-7f0e-4a35-9c1d-${String(index).padStart(12, '0')}`, `Ingredient number ${index}`));
+  const big = makeDish(items.map((item) => [item, 100, 'g']));
+  const values = labelStart(big).values;
+  assert.equal(labelRecord(big, values).label.source.length, 60);
+  const long = labelRecord(big, { ...values, rows: [...values.rows, ...extra(7, 1500)] });
+  assert.deepEqual([long.label.source, long.tooLong], [undefined, false]);
+  assert.ok(jsonbSize(long.label) <= LABEL_MAX_BYTES);
+  assert.equal(labelRecord(big, { ...values, rows: [...values.rows, ...extra(10, 1900)] }).tooLong, true);
+});
+
+test('the size estimate counts bytes, not letters', () => {
+  for (const value of [{ a: 1 }, ['x', 'é', '寿司'], { a: { b: [1.25, null, true] } }, {}]) assert.ok(jsonbSize(value) >= 8);
+  assert.ok(jsonbSize({ name: '寿司'.repeat(100) }) > 600);
 });
