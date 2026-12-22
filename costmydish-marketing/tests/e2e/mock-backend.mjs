@@ -13,10 +13,10 @@ const SELLING_UNITS = ['piece', 'slice', 'pack', 'box', 'jar', 'plate', 'serving
   .map((name) => ({ id: `unit-${name}`, name, label: name[0].toUpperCase() + name.slice(1) }));
 const EMPTY = () => ({
   profiles: [], user_settings: [], ingredients: [], recipes: [], recipe_ingredients: [], recipe_selling_formats: [],
-  recipe_extra_costs: [], web_cost_settings: [], recipe_labels: [], ingredient_label_info: [], web_label_settings: [], ingredient_nutrition: [], recipe_nutrition: [], app_feedback: [], ingredient_price_history: [], selling_units: SELLING_UNITS,
+  recipe_extra_costs: [], web_cost_settings: [], recipe_labels: [], ingredient_label_info: [], web_label_settings: [], ingredient_nutrition: [], recipe_nutrition: [], ingredient_stock: [], stock_counts: [], app_feedback: [], ingredient_price_history: [], selling_units: SELLING_UNITS,
   fails: [], calls: [], saves: [],
 });
-const KEYS = { user_settings: 'user_id', recipe_extra_costs: 'recipe_id', web_cost_settings: 'user_id', recipe_labels: 'recipe_id', ingredient_label_info: 'ingredient_id', web_label_settings: 'user_id', ingredient_nutrition: 'ingredient_id', recipe_nutrition: 'recipe_id' };
+const KEYS = { user_settings: 'user_id', recipe_extra_costs: 'recipe_id', web_cost_settings: 'user_id', recipe_labels: 'recipe_id', ingredient_label_info: 'ingredient_id', web_label_settings: 'user_id', ingredient_nutrition: 'ingredient_id', recipe_nutrition: 'recipe_id', ingredient_stock: 'ingredient_id', stock_counts: 'user_id,counted_on' };
 
 function dbFor(id) {
   if (!users.has(id)) users.set(id, { ...EMPTY(), profiles: [{ id, full_name: 'Test Cook', subscription_tier: 'free' }] });
@@ -141,12 +141,15 @@ const server = http.createServer(async (req, res) => {
     const now = new Date().toISOString();
     const out = [body].flat().map((item) => {
       const key = KEYS[name];
-      const row = { ...(key ? {} : { id: randomUUID(), is_archived: false, created_at: now }), user_id: userId, updated_at: now, ...item };
-      const existing = key && prefer.includes('merge-duplicates') ? table.find((r) => r[key] === row[key]) : null;
+      // Same as the policy on this table: only counts of the account's own ingredients
+      if (name === 'ingredient_stock' && !db.ingredients.some((r) => r.id === item.ingredient_id)) return null;
+      const row = { ...(key && !key.includes(',') ? {} : { id: randomUUID(), is_archived: false, created_at: now }), user_id: userId, updated_at: now, ...item };
+      const existing = key && prefer.includes('merge-duplicates') ? table.find((r) => key.split(',').every((column) => r[column] === row[column])) : null;
       if (existing) return Object.assign(existing, item);
       table.push(row);
       return row;
     });
+    if (out.includes(null)) return send(403, { message: 'new row violates row-level security policy', code: '42501' });
     return send(201, prefer.includes('return=representation') ? out : undefined);
   }
   if (req.method === 'PATCH') {
@@ -158,6 +161,7 @@ const server = http.createServer(async (req, res) => {
     db[name] = table.filter((row) => !gone.includes(row));
     // Same as ON DELETE CASCADE in the real database
     if (name === 'recipes') for (const child of ['recipe_extra_costs', 'recipe_labels', 'recipe_nutrition']) db[child] = db[child].filter((row) => !gone.some((r) => r.id === row.recipe_id));
+    if (name === 'ingredients') for (const child of ['ingredient_label_info', 'ingredient_nutrition', 'ingredient_stock']) db[child] = db[child].filter((row) => !gone.some((r) => r.id === row.ingredient_id));
     return send(204);
   }
   return send(405, {});
