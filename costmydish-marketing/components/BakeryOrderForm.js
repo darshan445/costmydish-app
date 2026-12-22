@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { OrderLines, printedLines, readLines } from '@/components/OrderLines';
+import { SavedFormNote } from '@/components/SavedFormNote';
 import { Choice, DownloadLinks, Field, PrintButton, Row, SelectField, TextArea, ToolGrid, ToolShell, useToolTracking } from '@/components/ToolKit';
 import { getCurrency } from '@/lib/currency';
 import { formatMoney } from '@/lib/food-cost';
@@ -9,6 +10,7 @@ import { labelDate } from '@/lib/food-label';
 import { orderDocumentHtml, orderTotals, sumRows } from '@/lib/order-doc';
 import { numberError, readNumber } from '@/lib/tool-number';
 import { useCurrencyCode } from '@/lib/use-currency';
+import { useSavedForm } from '@/lib/use-saved-form';
 
 const FILES = [{ href: '/templates/bakery-order-form-template.xlsx', label: 'Download the editable form (Excel)' }];
 const DEFAULT_TERMS = `Your date is booked once the deposit is paid.
@@ -35,6 +37,16 @@ export function BakeryOrderForm() {
   const [deposit, setDeposit] = useState('50');
   const [paid, setPaid] = useState('');
   const [terms, setTerms] = useState(DEFAULT_TERMS);
+  const { kept, clear } = useSavedForm('cmd-bakery-order:v1', { type, info, items, delivery, tax, deposit, paid, terms }, (stored) => {
+    setType(stored.type);
+    setInfo((current) => ({ ...current, ...stored.info }));
+    setItems(stored.items);
+    setDelivery(stored.delivery);
+    setTax(stored.tax);
+    setDeposit(stored.deposit);
+    setPaid(stored.paid);
+    setTerms(stored.terms);
+  });
   const set = (field) => (value) => setInfo((current) => ({ ...current, [field]: value }));
 
   const invoice = type === 'invoice';
@@ -90,7 +102,7 @@ export function BakeryOrderForm() {
                 <PrintButton build={() => build(false)} title={heading} event={event} />
                 <PrintButton quiet build={() => build(true)} title={`${heading} (blank)`} event={event}>Print a blank form</PrintButton>
               </div>
-              <p className="mt-3 text-xs leading-relaxed text-text-secondary">What you type stays in your browser and is gone when you close the page, so save the PDF.</p>
+              <SavedFormNote kept={kept} onClear={clear} />
             </>
           )}
         >

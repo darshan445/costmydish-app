@@ -40,7 +40,7 @@ export default function BakeryOrderFormPage() {
       crumb="Bakery order form"
       eyebrow="Free · fill in, print or download"
       h1="Bakery order form and invoice for custom cakes"
-      updated="2026-12-22"
+      updated="2026-12-23"
       metaDescription={DESCRIPTION}
       campaign="bakery-order-form"
       quickAnswer={{
@@ -68,7 +68,7 @@ export default function BakeryOrderFormPage() {
         {
           h2: 'Cake order form template: three ways to use it',
           items: [
-            { h3: 'On screen', body: 'Fill it in while you talk to the customer, then save the PDF and send it to them. The totals add up as you type.' },
+            { h3: 'On screen', body: 'Fill it in while you talk to the customer, then save the PDF and send it to them. The totals add up as you type, and the form is kept in this browser until you clear it.' },
             { h3: 'On paper', body: 'Print the blank cake order form for markets, phone orders and a shop counter.' },
             { h3: 'In Excel or Google Sheets', body: 'Download the file, add your bakery’s name once, and copy the sheet for each order. The deposit and balance are formulas.' },
           ],

@@ -40,7 +40,7 @@ export default function CateringInvoiceTemplatePage() {
       crumb="Catering invoice template"
       eyebrow="Free · fill in, print or download"
       h1="Catering invoice template and quote, priced per person"
-      updated="2026-12-22"
+      updated="2026-12-23"
       metaDescription={DESCRIPTION}
       campaign="catering-invoice-template"
       quickAnswer={{
@@ -86,7 +86,7 @@ export default function CateringInvoiceTemplatePage() {
             'Update the guests to the final number',
             'Switch to “Invoice”, enter the deposit under “Paid so far” and send the balance',
           ],
-          body: ['The page does not store your documents. Keep the PDF of every quote and invoice, or use the Excel file with one sheet per event.'],
+          body: ['The page keeps the document you are working on in this browser, one at a time, and nothing is sent to us. Save the PDF of every quote and invoice, or use the Excel file with one sheet per event.'],
         },
         {
           h2: 'Is your price per person high enough?',

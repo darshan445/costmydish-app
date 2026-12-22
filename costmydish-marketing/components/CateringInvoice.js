@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { OrderLines, printedLines, readLines } from '@/components/OrderLines';
+import { SavedFormNote } from '@/components/SavedFormNote';
 import { CheckField, Choice, DownloadLinks, Field, PrintButton, Row, TextArea, ToolGrid, ToolShell, useToolTracking } from '@/components/ToolKit';
 import { getCurrency } from '@/lib/currency';
 import { formatMoney } from '@/lib/food-cost';
@@ -9,6 +10,7 @@ import { labelDate } from '@/lib/food-label';
 import { orderDocumentHtml, orderTotals, sumRows } from '@/lib/order-doc';
 import { numberError, readNumber } from '@/lib/tool-number';
 import { useCurrencyCode } from '@/lib/use-currency';
+import { useSavedForm } from '@/lib/use-saved-form';
 
 const FILES = [{ href: '/templates/catering-invoice-template.xlsx', label: 'Download the Excel template' }];
 const NOTES = {
@@ -39,6 +41,22 @@ export function CateringInvoice() {
   const [deposit, setDeposit] = useState('50');
   const [paid, setPaid] = useState('');
   const [notes, setNotes] = useState(NOTES);
+  const { kept, clear } = useSavedForm('cmd-catering-invoice:v1', { type, info, guests, perPerson, menu, items, discount, service, delivery, tax, taxFees, deposit, paid, notes }, (stored) => {
+    setType(stored.type);
+    setInfo((current) => ({ ...current, ...stored.info }));
+    setGuests(stored.guests);
+    setPerPerson(stored.perPerson);
+    setMenu(stored.menu);
+    setItems(stored.items);
+    setDiscount(stored.discount);
+    setService(stored.service);
+    setDelivery(stored.delivery);
+    setTax(stored.tax);
+    setTaxFees(stored.taxFees);
+    setDeposit(stored.deposit);
+    setPaid(stored.paid);
+    setNotes(stored.notes);
+  });
   const set = (field) => (value) => setInfo((current) => ({ ...current, [field]: value }));
 
   const invoice = type === 'invoice';
@@ -99,7 +117,7 @@ export function CateringInvoice() {
                 <PrintButton build={() => build(false)} title={heading} event={event} />
                 <PrintButton quiet build={() => build(true)} title={`${heading} (blank)`} event={event}>Print it blank</PrintButton>
               </div>
-              <p className="mt-3 text-xs leading-relaxed text-text-secondary">What you type stays in your browser and is gone when you close the page, so save the PDF.</p>
+              <SavedFormNote kept={kept} onClear={clear} />
             </>
           )}
         >
