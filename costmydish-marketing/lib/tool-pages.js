@@ -3,6 +3,7 @@
  * links, sitemap and llms.txt. group: 'calculator', 'template' or 'kitchen'.
  */
 export const TOOL_PAGES = [
+  { slug: 'markup-calculator', label: 'Markup calculator', group: 'calculator', updated: '2026-12-22', summary: 'cost, price, profit and markup % from any two of them' },
   { slug: 'pour-cost-calculator', label: 'Pour cost calculator', group: 'calculator', updated: '2026-12-22', summary: 'cost per pour, pour cost % and price for spirits, wine, draft beer and cocktails' },
   { slug: 'restaurant-profit-calculator', label: 'Restaurant profit calculator', group: 'calculator', updated: '2026-12-22', summary: 'profit and loss with COGS, prime cost, labour %, profit margin and break-even sales' },
   { slug: 'unit-price-calculator', label: 'Unit price calculator', group: 'calculator', updated: '2026-12-22', summary: 'price per ounce, pound, gram, litre or piece, and the cheapest pack' },

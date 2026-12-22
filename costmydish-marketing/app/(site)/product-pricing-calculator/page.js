@@ -102,6 +102,7 @@ export default function ProductPricingCalculatorPage() {
             { h3: 'How to price products you resell', body: 'Your cost is the supplier price plus delivery to you. Pick “I know my cost”, set a margin that covers rent, fees and unsold stock, and use the first selling price.' },
           ],
           links: [
+            { href: '/markup-calculator', label: 'Only have a cost and a markup %? Use the markup calculator →' },
             { href: '/recipe-cost-calculator', label: 'Work out the ingredient cost with the recipe cost calculator →' },
             { href: '/bakery-pricing-calculator', label: 'Price baked goods with the bakery pricing calculator →' },
             { href: '/profit-margin-calculator', label: 'Check a price you already charge with the margin calculator →' },
