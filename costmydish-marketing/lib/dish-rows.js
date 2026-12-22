@@ -14,6 +14,8 @@ const KNOWN_UNITS = new Set(UNIT_OPTIONS.flatMap((group) => group.units.map(([va
 
 const SIZE_WORDS = 'extra|large|medium|small|big|jumbo';
 const PREP_WORDS = 'fresh|freshly|ripe|organic|softened|melted|chopped|finely|roughly|coarsely|thinly|sliced|diced|minced|grated|shredded|crushed|peeled|sifted|beaten|cold|warm|cooled|cubed|divided|packed|level|heaping';
+// "boneless, skinless chicken breasts": the name comes after the comma
+const CUT_WORDS = 'boneless|skinless|bone-in|skin-on|unsalted|salted|unsweetened|lean|raw|cooked|dried|frozen|canned';
 const COUNT_PREFIX = /^(?:pcs?|pieces?|ea|each|units?|nos?)\.?\s+(?:of\s+)?(?=\S)/i;
 // "3 cloves garlic" reads better, and matches the Library better, as "garlic cloves"
 const PART_PREFIX = /^(cloves?|sprigs?|stalks?|leaves|slices?|sticks?|heads?|bunch(?:es)?|cans?|tins?|jars?|packs?|packets?|bags?|bottles?)\s+(?:of\s+)?(.+)$/i;
@@ -26,7 +28,7 @@ export function tidyIngredientName(text) {
   if (size) name = size[2];
   name = name.replace(COUNT_PREFIX, '').replace(/\s*\([^)]*\)\s*$/, '');
   const [head, ...rest] = name.split(',');
-  const onlyWords = new RegExp(`^(?:(?:${SIZE_WORDS}|${PREP_WORDS})\\s*)+$`, 'i');
+  const onlyWords = new RegExp(`^(?:(?:${SIZE_WORDS}|${PREP_WORDS}|${CUT_WORDS})\\s*)+$`, 'i');
   name = onlyWords.test(head.trim()) ? [head, ...rest].join(' ') : head;
   name = normalizeName(name);
   const part = name.match(PART_PREFIX);
@@ -43,7 +45,11 @@ function singular(word) {
   if (/(oes|sses|shes|ches|xes)$/.test(word)) return word.slice(0, -2);
   return /[^s]s$/.test(word) ? word.slice(0, -1) : word;
 }
-const plainName = (name) => nameKey(name).replace(/\([^)]*\)/g, ' ').replace(DROP_WORDS, ' ').replace(/[^\p{L}\d%]+/gu, ' ').trim().split(' ').map(singular).join(' ');
+const words = (text) => text.replace(/[^\p{L}\d%]+/gu, ' ').trim().split(' ').map(singular).join(' ');
+/** The name in one form for comparing: no plurals, brackets or punctuation. "Chopped Tomatoes (14 oz)" → "chopped tomato" */
+export const wholeName = (name) => words(nameKey(name).replace(/\([^)]*\)/g, ' '));
+/** The same without size and preparation words: "tomato" */
+export const plainName = (name) => words(nameKey(name).replace(/\([^)]*\)/g, ' ').replace(DROP_WORDS, ' '));
 const ALIASES = new Map([...Object.entries(WEIGHT_NAMES), ...Object.entries(SPOON_NAMES).map(([id, names]) => [id.replace('-', ' '), names])]
   .flatMap(([main, names]) => [main, ...names].map((name) => [plainName(name), plainName(main)])));
 const canonicalName = (name) => ALIASES.get(plainName(name)) ?? plainName(name);
@@ -71,7 +77,7 @@ const SPICE_TSP_GRAMS = {
 };
 
 /** Grams in a 240 ml cup of the ingredient, or null when we have no weight for it. */
-function gramsPerCup(name) {
+export function gramsPerCup(name) {
   const known = cupWeight(name) ?? cupWeight(canonicalName(name));
   if (known) return known;
   const plain = plainName(name);
@@ -79,7 +85,7 @@ function gramsPerCup(name) {
   return tsp ? tsp * 48 : null;
 }
 
-const CUP_SHARE = { cup: 1, tbsp: 1 / 16, tsp: 1 / 48, fl_oz: 1 / 8, pint: 2, quart: 4, gallon: 16, ml: 1 / 240, l: 1000 / 240 };
+export const CUP_SHARE = { cup: 1, tbsp: 1 / 16, tsp: 1 / 48, fl_oz: 1 / 8, pint: 2, quart: 4, gallon: 16, ml: 1 / 240, l: 1000 / 240 };
 const GRAMS = { g: 1, kg: 1000, oz: 28.3495, lb: 453.592 };
 const numberText = (value) => String(Number(value.toFixed(value < 10 ? 2 : 1)));
 
