@@ -48,6 +48,11 @@ export default function PrivacyPage() {
         <p><strong>Technical data</strong></p>
         <ul>
           <li>Device type and app version for support and stability</li>
+          <li>
+            How the website is used: the pages you open, what you click, the site that sent you here and your kind of device
+            and browser. An ID stored in your browser joins these up. When you are signed in, they are linked to your
+            account ID, name and email.
+          </li>
           <li>Standard server logs from our hosting providers</li>
         </ul>
 
@@ -65,6 +70,8 @@ export default function PrivacyPage() {
         <p>We use trusted providers to operate CostMyDish:</p>
         <ul>
           <li><strong>Supabase</strong> — authentication, database, and file storage (data encrypted in transit)</li>
+          <li><strong>PostHog</strong> — website usage statistics, so we can see what works and fix what doesn&apos;t</li>
+          <li><strong>Vercel</strong> — hosts our website and keeps its server logs</li>
           <li><strong>RevenueCat</strong> — subscription management for purchases made in the app</li>
           <li><strong>Apple / Google</strong> — payment processing for subscriptions bought in the app</li>
           <li><strong>Dodo Payments</strong> — payment processing, tax, and invoicing for subscriptions bought on our website</li>
