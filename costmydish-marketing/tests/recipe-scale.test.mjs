@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buyUnitOptions, cupWeight, kitchenFraction, parseIngredientLine, parseRecipe, scaleRecipe, scaledLineCost, scalingNote, servingsFactor } from '../lib/recipe-scale.js';
+import { buyUnitOptions, convertLines, cupWeight, kitchenFraction, parseIngredientLine, parseRecipe, scaleRecipe, scaledLineCost, scalingNote, servingsFactor } from '../lib/recipe-scale.js';
 
 const scaled = (line, factor) => scaleRecipe([parseIngredientLine(line)], factor)[0].text;
 
@@ -85,4 +85,21 @@ test('cost follows the scaled amount', () => {
   assert.equal(cupWeight('kosher salt'), null);
   const firstUnit = (text) => buyUnitOptions(parseIngredientLine(text))[0].units.at(-1)[0];
   assert.deepEqual(['1 tsp salt', '1 cup flour', '1 cup milk', '2 tbsp vegetable oil'].map(firstUnit), ['lb', 'lb', 'gallon', 'gallon']);
+});
+
+test('shows amounts in grams and ml, or in cups and spoons', () => {
+  const convert = (line, system, factor = 1) => scaleRecipe(convertLines([parseIngredientLine(line)], system), factor)[0].text;
+  assert.equal(convert('2 1/4 cups all-purpose flour', 'metric'), '270 g all-purpose flour');
+  assert.equal(convert('1 cup sugar', 'metric', 2), '400 g sugar');
+  assert.equal(convert('1 lb beef mince', 'metric'), '454 g beef mince');
+  assert.equal(convert('2 cups chicken stock', 'metric'), '480 ml chicken stock');
+  // No weight for it and too little to measure in ml
+  assert.equal(convert('1 tsp vanilla paste', 'metric'), '1 tsp vanilla paste');
+  // The recipe's own gram figure wins over the chart
+  assert.equal(convert('2 cups (250 g) flour', 'metric'), '250 g flour');
+  assert.equal(convert('200 g sugar', 'us'), '1 cup sugar');
+  assert.equal(convert('240 ml stock', 'us', 2), '2 cups stock');
+  assert.equal(convert('300 g beef mince', 'us'), '10⅝ oz beef mince');
+  assert.equal(convert('3 eggs', 'us', 2), '6 eggs');
+  assert.equal(convert('2 cups flour', 'us'), '2 cups flour');
 });

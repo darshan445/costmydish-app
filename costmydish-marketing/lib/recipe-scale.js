@@ -252,6 +252,45 @@ export function scalingNote(name, factor) {
   return SENSITIVE.find(([pattern]) => pattern.test(name ?? ''))?.[1] ?? '';
 }
 
+// Units of the two "show amounts in" choices. Volumes become grams only for ingredients in our weight charts
+const ML = { ml: 1, l: 1000 };
+const OZ = { oz: 28.349523125, lb: 453.59237 };
+
+function convertedAmount({ qty, qtyMax, unit }, name, system) {
+  const by = (factor, to) => ({ qty: qty * factor, qtyMax: qtyMax == null ? null : qtyMax * factor, unit: to });
+  const family = FAMILY[unit];
+  const weight = cupWeight(name);
+  if (system === 'metric') {
+    if (family === 'oz') return by(OZ[unit], 'g');
+    if (family === 'us') {
+      const cups = TEASPOONS[unit] / 48;
+      // A teaspoon of vanilla is easier to measure as a teaspoon
+      if (!weight && qty * TEASPOONS[unit] < 6) return null;
+      return weight ? by(cups * weight, 'g') : by(cups * 240, 'ml');
+    }
+    return null;
+  }
+  if (family === 'ml') return by(ML[unit] / 240, 'cup');
+  if (family === 'g') return weight ? by(SIZE[unit] / weight, 'cup') : by(SIZE[unit] / OZ.oz, 'oz');
+  return null;
+}
+
+/**
+ * Lines with their amounts in grams and ml ('metric') or in cups, spoons and ounces ('us'). An amount the recipe already gives
+ * in that system is used as it is. Lines that can't be converted keep their unit.
+ */
+export function convertLines(lines, system) {
+  if (system !== 'metric' && system !== 'us') return lines;
+  const fits = (unit) => (system === 'metric' ? ['g', 'ml'].includes(FAMILY[unit]) : ['us', 'oz'].includes(FAMILY[unit]));
+  return lines.map((line) => {
+    if (line.qty == null || !line.unit) return line;
+    if (fits(line.unit)) return { ...line, also: [] };
+    const given = line.also.find((entry) => fits(entry.unit));
+    const amount = given ?? convertedAmount(line, line.name, system);
+    return amount ? { ...line, ...amount, also: [] } : line;
+  });
+}
+
 /** Lines ready to show: { ...line, amount, text, about, note }. */
 export function scaleRecipe(lines, factor) {
   return lines.map((line) => {

@@ -17,6 +17,7 @@ import { portions } from '@/lib/nutrition';
 import { LABEL_START } from '@/lib/nutrition-form';
 import { linesFromText } from '@/lib/nutrition-recipe';
 import { dropWork, keepWork, LABEL_KEY, readWork, SAVE_KEY } from '@/lib/pending-nutrition';
+import { takeRecipe } from '@/lib/recipe-handoff';
 import { UNREAD_REASONS } from '@/lib/recipe-paste';
 import { readNumber } from '@/lib/tool-number';
 import { useCurrencyCode } from '@/lib/use-currency';
@@ -85,6 +86,14 @@ export function RecipeNutritionCalculator({ start, foods }) {
   const router = useRouter();
   const state = usePastedRecipe(start, foods);
   const { work, set, recipe, counted, open, off, parts, finished } = state;
+
+  useEffect(() => {
+    // The scaled recipe from the recipe converter, handed over in this tab
+    const handed = takeRecipe();
+    if (handed) set({ ...handed, finished: '', choices: {} });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, []);
+
   return (
     <ToolShell title="Work out your recipe" onUse={markUsed}>
       <CalculatorLayout

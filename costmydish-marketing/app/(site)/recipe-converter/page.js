@@ -3,9 +3,9 @@ import { ToolArticle } from '@/components/ToolArticle';
 import { buildPageMetadata } from '@/lib/seo';
 
 const PATH = '/recipe-converter';
-const TITLE = 'Recipe Converter: Scale Any Recipe and See the Cost';
+const TITLE = 'Recipe Converter and Recipe Calculator with Cost';
 const DESCRIPTION =
-  'Paste your ingredients, pick the servings or multiplier you need and get tidy amounts to copy or print. Add pack prices for the cost of the new batch.';
+  'Paste your ingredients, tap ½×, 2× or 3× or type the servings you need, and get tidy amounts in cups or grams. Add pack prices for the cost of the new batch.';
 
 export const metadata = buildPageMetadata({ title: TITLE, description: DESCRIPTION, pathname: PATH });
 
@@ -28,7 +28,7 @@ const FAQS = [
   },
   {
     q: 'Does the recipe calculator also show the cost?',
-    a: 'Yes. Choose “Add prices”, enter what you paid for each pack, and you get the cost of the scaled batch and the cost per serving.',
+    a: 'Yes. Choose “Add prices”, enter what you paid for each pack next to the ingredient, and you get the cost of the scaled batch and the cost per serving. You can also print a shopping list with the packs to buy.',
   },
   {
     q: 'What happens to a line the converter can’t read?',
@@ -44,12 +44,12 @@ export default function RecipeConverterPage() {
       crumb="Recipe converter"
       eyebrow="Free · no sign-up"
       h1="Recipe converter: scale any recipe up or down"
-      updated="2026-12-22"
+      updated="2026-12-23"
       metaDescription={DESCRIPTION}
       campaign="recipe-converter"
       quickAnswer={{
         q: 'How do you scale a recipe?',
-        a: 'Divide the servings you want by the servings the recipe makes, then multiply every ingredient by the answer. This recipe converter does it from a pasted ingredient list, turns 6 teaspoons into 2 tablespoons for you, and shows what the new batch costs.',
+        a: 'Divide the servings you want by the servings the recipe makes, then multiply every ingredient by the answer. This recipe converter does it from a pasted ingredient list, turns 6 teaspoons into 2 tablespoons, changes cups to grams if you want, and shows what the new batch costs.',
       }}
       tool={<RecipeConverter />}
       sections={[
@@ -71,7 +71,7 @@ export default function RecipeConverterPage() {
         {
           h2: 'Recipe multiplier: half, double or triple a batch',
           body: [
-            'Choose “Multiplier” to use the tool as a recipe multiplier calculator: ½× for a test batch, 2× or 3× for an order, or your own number.',
+            'Tap ½×, 2× or 3× to use the tool as a recipe multiplier. “Other ×” takes any number, such as 1.5.',
             'Volumes get awkward when you multiply. This table shows where to switch to a bigger measure.',
           ],
           table: {
@@ -86,6 +86,22 @@ export default function RecipeConverterPage() {
               ['¾ cup', '6 tbsp', '1½ cups', '2¼ cups'],
             ],
           },
+        },
+        {
+          h2: 'Recipe doubler, tripler and half batches',
+          items: [
+            { h3: 'Double a recipe calculator (2×)', body: 'Every amount is multiplied by 2: 1¾ cups becomes 3½ cups and 3 eggs become 6. As a recipe doubler, also double the pan area or use two pans. Weigh the batter so both bake evenly.' },
+            { h3: 'Triple recipe calculator (3×)', body: 'Every amount is multiplied by 3. Teaspoons often turn into tablespoons, because 3 tsp is 1 tbsp. Check that your mixer bowl holds it: three small batches can be quicker than one that overflows.' },
+            { h3: 'Half a recipe calculator (½×)', body: 'Every amount is divided by 2. The awkward ones are ⅓ cup, which is 2 tbsp + 2 tsp, and one egg. A large egg out of its shell weighs about 50 g, so beat it and use 25 g.' },
+          ],
+          sources: [{ href: 'https://www.kingarthurbaking.com/learn/ingredient-weight-chart', label: 'King Arthur Baking: ingredient weight chart (egg, large)' }],
+        },
+        {
+          h2: 'Cups to grams for the whole recipe',
+          body: [
+            'Under “Show amounts in”, pick “Grams and ml” or “Cups and spoons”. The tool uses the same weights as our cups to grams chart, so 2 cups of flour shows as 240 g. If the recipe already gives a gram figure in brackets, that figure is used.',
+            'Ingredients we have no weight for go from cups to millilitres, not grams, and small spoon amounts stay in spoons.',
+          ],
         },
         {
           h2: 'What a recipe scaler can’t do for you',

@@ -1,14 +1,16 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { PublicSaveDish } from '@/components/PublicSaveDish';
 import {
   addButton, Choice, CopyButton, Field, PrintButton, RemoveButton, Row, SelectField, TextArea, ToolShell, nextId, useToolTracking,
 } from '@/components/ToolKit';
 import { getCurrency } from '@/lib/currency';
-import { formatMoney } from '@/lib/food-cost';
+import { formatMoney, ingredientLineCost } from '@/lib/food-cost';
 import { esc, printDocument } from '@/lib/print-doc';
-import { buyUnitOptions, costingRow, parseRecipe, scaleRecipe, scaledLineCost, servingsFactor } from '@/lib/recipe-scale';
+import { handOffRecipe } from '@/lib/recipe-handoff';
+import { buyUnitOptions, convertLines, costingRow, parseRecipe, scaleRecipe, scaledLineCost, servingsFactor } from '@/lib/recipe-scale';
 import { numberError, readNumber } from '@/lib/tool-number';
 import { useCurrencyCode } from '@/lib/use-currency';
 
@@ -21,7 +23,8 @@ const EXAMPLE = `2 1/4 cups all-purpose flour
 2 large eggs
 2 cups chocolate chips`;
 
-const MULTIPLIERS = [['0.5', '½×'], ['1', '1×'], ['2', '2×'], ['3', '3×'], ['custom', 'Custom']];
+const SCALES = [['0.5', '½×'], ['1', '1×'], ['2', '2×'], ['3', '3×'], ['servings', 'By servings'], ['custom', 'Other ×']];
+const SYSTEMS = [['', 'As written'], ['metric', 'Grams and ml'], ['us', 'Cups and spoons']];
 const ROW_UNITS = [['', 'no unit'], ['g', 'g'], ['kg', 'kg'], ['oz', 'oz'], ['lb', 'lb'], ['tsp', 'tsp'], ['tbsp', 'tbsp'], ['cup', 'cup'], ['fl oz', 'fl oz'], ['ml', 'ml'], ['l', 'L'], ['pint', 'pint'], ['quart', 'quart'], ['gallon', 'gallon']];
 const emptyRow = () => ({ id: nextId('ingredient'), amount: '', unit: '', name: '' });
 const STARTER_ROWS = [{ id: 'start-1', amount: '', unit: '', name: '' }, { id: 'start-2', amount: '', unit: '', name: '' }, { id: 'start-3', amount: '', unit: '', name: '' }];
@@ -39,10 +42,10 @@ export function RecipeConverter() {
   const [entry, setEntry] = useState('paste');
   const [text, setText] = useState(EXAMPLE);
   const [rows, setRows] = useState(STARTER_ROWS);
-  const [mode, setMode] = useState('servings');
+  const [scale, setScale] = useState('servings');
+  const [system, setSystem] = useState('');
   const [from, setFrom] = useState('24');
   const [to, setTo] = useState('60');
-  const [multiplier, setMultiplier] = useState('2');
   const [custom, setCustom] = useState('1.5');
   const [showCosts, setShowCosts] = useState(false);
   const [prices, setPrices] = useState({});
@@ -50,19 +53,22 @@ export function RecipeConverter() {
   const amountRule = { allowZero: false, max: 100000 };
   const makes = readNumber(from, amountRule);
   const wanted = readNumber(to, amountRule);
-  const factor = mode === 'servings' ? servingsFactor(makes, wanted) : readNumber(multiplier === 'custom' ? custom : multiplier, { allowZero: false, max: 1000 });
+  const factor = scale === 'servings' ? servingsFactor(makes, wanted) : readNumber(scale === 'custom' ? custom : scale, { allowZero: false, max: 1000 });
   const source = entry === 'paste' ? text : rows.filter((row) => row.name.trim() || row.amount.trim()).map((row) => `${row.amount} ${row.unit} ${row.name}`.trim()).join('\n');
   const parsed = parseRecipe(source);
-  const lines = factor ? scaleRecipe(parsed, factor) : [];
+  const scaled = factor ? scaleRecipe(parsed, factor) : [];
+  // What is shown can be in other units; costs always come from the amounts as written
+  const lines = factor && system ? scaleRecipe(convertLines(parsed, system), factor) : scaled;
   const flagged = lines.filter((line) => FLAGS[line.status]);
-  const servings = mode === 'servings' ? wanted : makes && factor ? makes * factor : null;
+  const servings = scale === 'servings' ? wanted : makes && factor ? makes * factor : null;
   const title = name.trim() || 'Scaled recipe';
 
   const priceKey = (line) => `${line.name.toLowerCase()}|${line.unit ?? 'each'}`;
   const priceOf = (line) => prices[priceKey(line)] ?? { buyPrice: '', buyQty: '1', buyUnit: buyUnitOptions(line)[0].units.at(-1)[0] };
   const setPrice = (line, field, value) => setPrices({ ...prices, [priceKey(line)]: { ...priceOf(line), [field]: value } });
-  const costable = lines.filter((line) => line.qty != null && line.name);
+  const costable = scaled.filter((line) => line.qty != null && line.name);
   const costs = costable.map((line) => scaledLineCost(line, factor, priceOf(line)).cost);
+  const costIndex = new Map(costable.map((line, index) => [scaled.indexOf(line), index]));
   const priced = costs.filter((cost) => cost != null).length;
   const total = costs.reduce((sum, cost) => sum + (cost ?? 0), 0);
 
@@ -78,6 +84,23 @@ ${priced ? `<p><strong>Ingredient cost: ${esc(formatMoney(total, symbol))}</stro
 <p class="muted">Baking time, pan size, raising agents and seasoning may need adjusting.</p>`,
     css: 'ul{padding-left:6mm}li{margin:1.5mm 0}',
   });
+
+  // Whole packs for the priced ingredients, plain amounts for the rest
+  const toBuy = () => costable.map((line, index) => {
+    const price = priceOf(line);
+    const packs = costs[index] == null ? null : ingredientLineCost({ ...costingRow(line, factor, price), buyPrice: '1' }).cost;
+    const unit = buyUnitOptions(line).flatMap((group) => group.units).find(([value]) => value === price.buyUnit)?.[1] ?? price.buyUnit;
+    return { name: line.name, need: lines[scaled.indexOf(line)].amount, buy: packs == null ? '' : `${Math.max(1, Math.ceil(packs - 1e-6))} × ${price.buyQty} ${unit}` };
+  });
+  const shoppingPrint = () => {
+    const items = toBuy();
+    const packs = items.some((item) => item.buy);
+    return printDocument({
+      title: `Shopping list: ${title}`,
+      body: `<h1>Shopping list</h1><p class="muted">${esc(heading)}</p><table><thead><tr><th class="box"></th><th>Item</th><th>Need</th>${packs ? '<th>Packs to buy</th>' : ''}</tr></thead><tbody>${items.map((item) => `<tr><td>☐</td><td>${esc(item.name)}</td><td>${esc(item.need)}</td>${packs ? `<td>${esc(item.buy || 'Check the pack')}</td>` : ''}</tr>`).join('')}</tbody></table>`,
+      css: '.box{width:9mm}',
+    });
+  };
 
   return (
     <ToolShell title="Scale your recipe" currency={showCosts} onUse={markUsed}>
@@ -103,90 +126,93 @@ ${priced ? `<p><strong>Ingredient cost: ${esc(formatMoney(total, symbol))}</stro
               <button type="button" className={addButton} onClick={() => setRows([...rows, emptyRow()])}>+ Add ingredient</button>
             </div>
           )}
-          <Choice legend="Scale by" name="recipe-scale" value={mode} onChange={setMode} options={[['servings', 'Servings'], ['multiplier', 'Multiplier']]} />
+          <Choice legend="How much do you want to make?" name="recipe-scale" value={scale} onChange={setScale} options={SCALES} />
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Recipe makes" value={from} onChange={setFrom} error={mode === 'servings' ? numberError(from, amountRule) : numberError(from, { ...amountRule, optional: true })} />
-            {mode === 'servings' ? <Field label="I want" value={to} onChange={setTo} error={numberError(to, amountRule)} /> : null}
+            <Field label="Recipe makes" value={from} onChange={setFrom} error={scale === 'servings' ? numberError(from, amountRule) : numberError(from, { ...amountRule, optional: true })} />
+            {scale === 'servings' ? <Field label="I want" value={to} onChange={setTo} error={numberError(to, amountRule)} /> : null}
+            {scale === 'custom' ? <Field label="Multiply by" value={custom} onChange={setCustom} error={numberError(custom, { allowZero: false, max: 1000 })} /> : null}
           </div>
-          {mode === 'multiplier' ? (
-            <>
-              <Choice legend="Multiply every amount by" name="recipe-multiplier" value={multiplier} onChange={setMultiplier} options={MULTIPLIERS} />
-              {multiplier === 'custom' ? <Field label="Custom multiplier" value={custom} onChange={setCustom} error={numberError(custom, { allowZero: false, max: 1000 })} /> : null}
-            </>
-          ) : null}
+          <Choice legend="Show amounts in" name="recipe-units" value={system} onChange={setSystem} options={SYSTEMS} />
         </div>
 
         <div className="min-w-0 self-start rounded-2xl border border-border bg-surface p-5 shadow-sm">
           <div aria-live="polite">
             <h3 className="text-lg font-bold text-text">{title}</h3>
             <p className="text-sm text-text-secondary">{factor ? [servingsText, `every amount ${factorText}`].filter(Boolean).join(' · ') : 'Enter the servings to see the new amounts.'}</p>
-            <ul className="mt-3 divide-y divide-border/70">
-              {lines.map((line, index) => (
+          </div>
+          <ul className="mt-3 divide-y divide-border/70">
+            {lines.map((line, index) => {
+              const at = costIndex.get(index);
+              const cost = showCosts && at !== undefined ? costs[at] : null;
+              const source = at === undefined ? null : costable[at];
+              return (
                 <li key={`${index}-${line.raw}`} className={`py-2.5 text-sm ${line.status === 'heading' ? 'font-bold text-text' : 'text-text'}`}>
-                  {line.amount ? <strong>{line.about ? 'about ' : ''}{line.amount}</strong> : null} {line.name}
+                  <span className="flex justify-between gap-3">
+                    <span>{line.amount ? <strong>{line.about ? 'about ' : ''}{line.amount}</strong> : null} {line.name}</span>
+                    {showCosts && source ? <strong className="shrink-0">{cost == null ? '—' : formatMoney(cost, symbol)}</strong> : null}
+                  </span>
                   {FLAGS[line.status] ? <span className="mt-0.5 block text-xs font-semibold text-amber-700">⚠ {FLAGS[line.status]}</span> : null}
                   {line.note ? <span className="mt-0.5 block text-xs text-text-secondary">{line.note}</span> : null}
+                  {showCosts && source ? (
+                    <span className="mt-2 grid grid-cols-3 gap-2">
+                      <Field label="Price paid" prefix={symbol} value={priceOf(source).buyPrice} onChange={(value) => setPrice(source, 'buyPrice', value)} error={numberError(priceOf(source).buyPrice, { optional: true })} />
+                      <Field label="Pack size" value={priceOf(source).buyQty} onChange={(value) => setPrice(source, 'buyQty', value)} error={numberError(priceOf(source).buyQty, { allowZero: false })} />
+                      <SelectField label="Pack unit" value={priceOf(source).buyUnit} onChange={(value) => setPrice(source, 'buyUnit', value)} options={buyUnitOptions(source)} />
+                    </span>
+                  ) : null}
                 </li>
-              ))}
-            </ul>
-            {factor && lines.length === 0 ? <p className="mt-3 text-sm text-text-secondary">Add at least one ingredient.</p> : null}
-            {flagged.length ? <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{flagged.length === 1 ? '1 line needs' : `${flagged.length} lines need`} a quick look. Nothing was left out.</p> : null}
-          </div>
-          {lines.length ? (
-            <div className="mt-5 flex flex-wrap items-start gap-2">
-              <CopyButton text={plainText} event={event}>Copy recipe</CopyButton>
-              <PrintButton build={printable} title={heading} event={event} />
-            </div>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="mt-6 border-t border-border pt-5">
-        {showCosts ? (
-          <div className="grid gap-6 @4xl/calc:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="min-w-0">
-              <h3 className="text-lg font-bold text-text">What did you pay?</h3>
-              <p className="mt-1 text-sm text-text-secondary">Enter the pack price and size. Leave out anything you don’t want to cost.</p>
-              <ul className="mt-4 space-y-4">
-                {costable.map((line, index) => {
-                  const price = priceOf(line);
-                  return (
-                    <li key={`${index}-${priceKey(line)}`} className="rounded-xl border border-border bg-surface p-3">
-                      <p className="mb-2 flex justify-between gap-3 text-sm font-semibold text-text"><span>{line.text}</span><span>{costs[index] == null ? '—' : formatMoney(costs[index], symbol)}</span></p>
-                      <div className="grid grid-cols-3 gap-2">
-                        <Field label="Price paid" prefix={symbol} value={price.buyPrice} onChange={(value) => setPrice(line, 'buyPrice', value)} error={numberError(price.buyPrice, { optional: true })} />
-                        <Field label="Pack size" value={price.buyQty} onChange={(value) => setPrice(line, 'buyQty', value)} error={numberError(price.buyQty, { allowZero: false })} />
-                        <SelectField label="Pack unit" value={price.buyUnit} onChange={(value) => setPrice(line, 'buyUnit', value)} options={buyUnitOptions(line)} />
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-            <div className="self-start rounded-2xl border border-border bg-surface p-5 shadow-sm">
-              <div aria-live="polite">
+              );
+            })}
+          </ul>
+          {factor && lines.length === 0 ? <p className="mt-3 text-sm text-text-secondary">Add at least one ingredient.</p> : null}
+          {flagged.length ? <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">{flagged.length === 1 ? '1 line needs' : `${flagged.length} lines need`} a quick look. Nothing was left out.</p> : null}
+          {costable.length ? (
+            showCosts ? (
+              <div className="mt-3 rounded-xl bg-surface-alt px-4 py-2" aria-live="polite">
                 <Row label="Cost of this batch" value={priced ? formatMoney(total, symbol) : '—'} strong />
                 <Row label="Cost per serving" value={priced && servings ? formatMoney(total / servings, symbol) : '—'} strong />
                 <Row label="Original recipe" value={priced && factor ? formatMoney(total / factor, symbol) : '—'} />
-                <p className="mt-3 text-xs text-text-secondary">{priced} of {costable.length} ingredients priced.{priced && priced < costable.length ? ' The rest are not in this total.' : ''}</p>
+                <p className="py-2 text-xs text-text-secondary">{priced} of {costable.length} ingredients priced.{priced && priced < costable.length ? ' The rest are not in this total.' : ''}</p>
               </div>
-              <PublicSaveDish
-                canSave={Boolean(name.trim() && priced === costable.length && priced > 0 && servings >= 1 && Number.isInteger(servings))}
-                currencyCode={code}
-                dish={{
-                  name,
-                  yieldQty: servings && Number.isInteger(servings) ? String(servings) : '',
-                  yieldUnit: 'serving',
-                  targetPercent: '30',
-                  sellingPrice: '',
-                  ingredients: costable.map((line) => costingRow(line, factor, priceOf(line))),
-                }}
-              />
-            </div>
-          </div>
-        ) : (
-          <button type="button" className={addButton} onClick={() => { markUsed(); setShowCosts(true); }}>+ Add prices to see the new batch cost</button>
-        )}
+            ) : (
+              <button type="button" className={`mt-4 w-full ${addButton}`} onClick={() => { markUsed(); setShowCosts(true); }}>+ Add prices to see the cost</button>
+            )
+          ) : null}
+          {lines.length ? (
+            <>
+              <div className="mt-5 flex flex-wrap items-start gap-2">
+                <CopyButton text={plainText} event={event}>Copy recipe</CopyButton>
+                <PrintButton quiet build={printable} title={heading} event={event}>Print recipe</PrintButton>
+                {costable.length ? <PrintButton quiet build={shoppingPrint} title={`Shopping list: ${title}`} event={event}>Print shopping list</PrintButton> : null}
+              </div>
+              {costable.length ? (
+                <p className="mt-3">
+                  <Link
+                    href="/recipe-nutrition-calculator"
+                    onClick={() => { handOffRecipe({ name: title, text: lines.filter((line) => line.status !== 'heading').map((line) => line.text).join('\n'), servings: servings ? String(Number(servings.toFixed(1))) : '' }); event('recipe_to_nutrition'); }}
+                    className="text-sm font-semibold text-primary underline"
+                  >
+                    See calories and macros for this batch
+                  </Link>
+                </p>
+              ) : null}
+              {costable.length ? (
+                <PublicSaveDish
+                  canSave={Boolean(name.trim() && priced === costable.length && priced > 0 && servings >= 1 && Number.isInteger(servings))}
+                  currencyCode={code}
+                  dish={{
+                    name,
+                    yieldQty: servings && Number.isInteger(servings) ? String(servings) : '',
+                    yieldUnit: 'serving',
+                    targetPercent: '30',
+                    sellingPrice: '',
+                    ingredients: costable.map((line) => costingRow(line, factor, priceOf(line))),
+                  }}
+                />
+              ) : null}
+            </>
+          ) : null}
+        </div>
       </div>
     </ToolShell>
   );

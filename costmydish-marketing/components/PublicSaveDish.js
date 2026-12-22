@@ -62,6 +62,15 @@ export function PublicSaveDish({ canSave, dish, currencyCode }) {
     );
   }
 
+  if (signedIn && !canSave && offerSave) {
+    return (
+      <div className="mt-5 rounded-xl bg-primary/5 p-4">
+        <Link href={AFTER_AUTH_PATH} onClick={() => keepDraft('account')} className={buttonClass}>Finish and save in my account</Link>
+        <p className="mt-3 text-xs leading-relaxed text-text-secondary">Opens this dish in your account with everything you typed. Fill in what is missing there, such as prices.</p>
+      </div>
+    );
+  }
+
   if (signedIn) {
     return (
       <div className="mt-5 rounded-xl bg-primary/5 p-4">
