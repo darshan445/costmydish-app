@@ -1169,7 +1169,7 @@ export const SEO_LANDING_PAGES = [
       'A simple cake pricing formula for home bakers and bakeries: ingredients, packaging, your time, overheads and profit — with a free cake cost calculator.',
     metaTitle: 'How to Price Cakes: Free Cake Pricing Formula & Calculator',
     metaDescription:
-      'How much to charge for a cake: cost ingredients, add packaging, pay yourself per hour, cover overheads and add profit. Free cake cost calculator for home bakers.',
+      'How much to charge for a cake: cost ingredients, add packaging, pay yourself per hour, cover overheads, add profit. Free cake cost calculator for home bakers.',
     calculator: { mode: 'recipe', preset: 'cake', title: 'Step 1: what your cake costs in ingredients' },
     calculatorAfterSection: 1,
     sections: [
@@ -1406,7 +1406,7 @@ export const SEO_LANDING_PAGES = [
     h1: 'Food truck menu pricing: how to price your menu for profit',
     subtitle:
       'Cost every item on your truck menu, set prices from a target food cost %, and make sure each sale also covers packaging, fuel, permits and event fees. With a free calculator.',
-    metaTitle: 'Food Truck Menu Pricing: How to Price Your Menu (Free Calculator)',
+    metaTitle: 'Food Truck Menu Pricing: How to Price Your Menu',
     metaDescription:
       'How to price a food truck menu: cost each item with packaging, set prices from a 28–35% food cost target and cover event fees. Free calculator included.',
     quickAnswer: {

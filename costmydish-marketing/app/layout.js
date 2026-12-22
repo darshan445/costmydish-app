@@ -10,9 +10,9 @@ const inter = Inter({
 });
 
 const defaultMetadata = buildPageMetadata({
-  title: 'CostMyDish: Recipe Costing App for Chefs, Bakers & Restaurants',
+  title: 'CostMyDish: Recipe Costing App for Bakers & Restaurants',
   description:
-    'Recipe costing app for chefs, bakers, cafés and caterers: add ingredients with what you paid, get cost per serving, food cost % and a selling price. Free on web, iPhone and Android.',
+    'Add ingredients with what you paid and get cost per serving, food cost % and a selling price. Recipe costing app for the web, iPhone and Android. Free to start.',
   pathname: '/',
 });
 

@@ -6,7 +6,7 @@ import { siteConfig } from '@/lib/site';
 export const metadata = buildPageMetadata({
   title: 'About CostMyDish: Built From a Restaurant and Bakery Family',
   description:
-    'CostMyDish was built by Darshan, a software engineer whose father runs a restaurant and mother runs a bakery, to make food costing simple for small food businesses.',
+    'CostMyDish was built by Darshan, a software engineer whose father runs a restaurant and mother runs a bakery, to make food costing simple for small businesses.',
   pathname: '/about',
 });
 
