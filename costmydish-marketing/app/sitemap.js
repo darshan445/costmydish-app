@@ -2,6 +2,7 @@ import { SEO_LANDING_PAGES } from '@/lib/landing-pages';
 import { PRICING_ITEMS } from '@/lib/pricing-items';
 import { INGREDIENTS } from '@/lib/baking-conversions';
 import { siteConfig } from '@/lib/site';
+import { TOOL_PAGES } from '@/lib/tool-pages';
 
 // Real content dates, so Google can tell which pages changed. Bump a date when you edit that page.
 const UPDATED = {
@@ -26,6 +27,7 @@ export default function sitemap() {
     { path: '/product-pricing-calculator', priority: 0.9, changeFrequency: 'monthly', updated: UPDATED.keywords },
     { path: '/cups-to-grams', priority: 0.8, changeFrequency: 'monthly', updated: UPDATED.keywords },
     ...INGREDIENTS.map((item) => ({ path: `/cups-to-grams/${item.slug}`, priority: 0.6, changeFrequency: 'yearly', updated: '2026-12-20' })),
+    ...TOOL_PAGES.map((page) => ({ path: `/${page.slug}`, priority: 0.9, changeFrequency: 'monthly', updated: page.updated })),
     { path: '/about', priority: 0.6, changeFrequency: 'yearly', updated: UPDATED.keywords },
     { path: '/contact', priority: 0.6, changeFrequency: 'monthly' },
     { path: '/privacy', priority: 0.3, changeFrequency: 'yearly', updated: UPDATED.legal },

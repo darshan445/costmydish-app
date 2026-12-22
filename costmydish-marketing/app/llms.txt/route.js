@@ -2,6 +2,7 @@ import { SEO_LANDING_PAGES } from '@/lib/landing-pages';
 import { FREE_PLAN_LIMITS } from '@/lib/plans';
 import { PRICING_ITEMS, pricingSellerTitle } from '@/lib/pricing-items';
 import { siteConfig } from '@/lib/site';
+import { TOOL_PAGES } from '@/lib/tool-pages';
 
 export const dynamic = 'force-static';
 
@@ -23,6 +24,7 @@ export function GET() {
     `- [Cups to grams converter](${url('/cups-to-grams')}): baking conversion chart for 29 ingredients`,
     `- [Menu engineering matrix](${url('/menu-engineering')}): stars, plowhorses, puzzles and dogs from cost, price and sales, with a worksheet to download`,
     `- [What US bakers pay for ingredients (2026 data)](${url('/bakery-ingredient-prices')}): median prices for butter, flour, sugar, eggs and more from 466 bakers`,
+    ...TOOL_PAGES.map((page) => `- [${page.label}](${url(`/${page.slug}`)}): ${page.summary}`),
     '',
     '## Guides',
     ...guides.map((page) => `- [${page.navLabel}](${url(`/${page.slug}`)}): ${page.metaDescription}`),

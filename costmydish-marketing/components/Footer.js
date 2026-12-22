@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { SEO_LANDING_PAGES } from '@/lib/landing-pages';
 import { popularPricingItems, pricingSellerTitle } from '@/lib/pricing-items';
+import { TOOL_GROUPS, toolPages } from '@/lib/tool-pages';
 
 export function Footer() {
   return (
@@ -45,6 +46,18 @@ export function Footer() {
                 <li><Link href="/product-pricing-calculator" className="text-text-secondary hover:text-primary">Product pricing calculator</Link></li>
               </ul>
             </div>
+            {TOOL_GROUPS.filter(([group]) => toolPages(group).length > 0).map(([group, title]) => (
+              <div key={group}>
+                <p className="text-xs font-bold uppercase tracking-wider text-text-secondary">{title}</p>
+                <ul className="mt-3 space-y-2 text-sm">
+                  {toolPages(group).map((page) => (
+                    <li key={page.slug}>
+                      <Link href={`/${page.slug}`} className="text-text-secondary hover:text-primary">{page.label}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-text-secondary">Guides</p>
               <ul className="mt-3 space-y-2 text-sm">

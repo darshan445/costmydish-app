@@ -3,6 +3,7 @@ import { ArticleItems, ArticleLinks, ArticleSources, ArticleTable, FormulaBox } 
 import { Byline } from '@/components/Byline';
 import { CtaSection } from '@/components/CtaSection';
 import { JsonLd, articleJsonLd, breadcrumbJsonLd, faqJsonLd, webAppJsonLd } from '@/lib/seo';
+import { TOOL_PAGES } from '@/lib/tool-pages';
 
 const RELATED = [
   { href: '/food-cost-calculator', label: 'Food cost calculator' },
@@ -14,6 +15,7 @@ const RELATED = [
   { href: '/catering-pricing-calculator', label: 'Catering calculator' },
   { href: '/how-to-calculate-food-cost', label: 'Food cost formula guide' },
   { href: '/recipe-costing-software', label: 'Recipe costing software compared' },
+  ...TOOL_PAGES.map((page) => ({ href: `/${page.slug}`, label: page.label })),
 ];
 
 function Section({ section }) {

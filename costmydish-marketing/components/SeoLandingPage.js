@@ -7,6 +7,7 @@ import { TemplateDownloads } from '@/components/TemplateDownloads';
 import { GuideSection, LandingFaqList, QuickAnswer } from '@/components/LandingCopy';
 import { SEO_LANDING_PAGES, resolveFaqs } from '@/lib/landing-pages';
 import { popularPricingItems, pricingSellerTitle } from '@/lib/pricing-items';
+import { TOOL_PAGES } from '@/lib/tool-pages';
 import { JsonLd, articleJsonLd, breadcrumbJsonLd, faqJsonLd, webAppJsonLd } from '@/lib/seo';
 
 function RelatedLinks({ currentSlug }) {
@@ -49,6 +50,16 @@ function RelatedLinks({ currentSlug }) {
             {popularPricingItems().map((item) => (
               <li key={item.slug}>
                 <Link href={`/pricing/${item.slug}`} className="text-sm text-primary underline">{pricingSellerTitle(item)}</Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="sm:col-span-2 lg:col-span-3">
+          <h2 className="text-lg font-bold text-text">Kitchen tools and templates</h2>
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+            {TOOL_PAGES.map((page) => (
+              <li key={page.slug}>
+                <Link href={`/${page.slug}`} className="text-sm text-primary underline">{page.label}</Link>
               </li>
             ))}
           </ul>
