@@ -5,6 +5,7 @@
 export const TOOL_PAGES = [
   { slug: 'food-label-maker', label: 'Food label maker', group: 'template', updated: '2026-12-22', summary: 'ingredient labels with allergens, net weight and best-by date, printed on common label sheets' },
   { slug: 'restaurant-inventory-template', label: 'Restaurant inventory template', group: 'template', updated: '2026-12-22', summary: 'free Excel count sheet with par levels, order sheet, waste log and prep list, plus a bakery version' },
+  { slug: 'bakery-order-form', label: 'Bakery order form and invoice', group: 'template', updated: '2026-12-22', summary: 'cake order form and invoice with deposit and balance, to fill in, print or edit in Excel' },
   { slug: 'recipe-converter', label: 'Recipe converter', group: 'kitchen', updated: '2026-12-22', summary: 'scale a pasted recipe by servings or a multiplier, with the new batch cost' },
 ];
 

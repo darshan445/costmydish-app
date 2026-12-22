@@ -242,7 +242,119 @@ def inventory():
                    [('Butter', 'lb', 115, 0.25, 2), ('Eggs', '15 dozen case', 4, 0.2, 2), ('Bread flour', '50 lb bag', 5, 0.2, 1)])
 
 
-BUILDERS = {'inventory': inventory}
+# ---------------------------------------------------------------- order forms, quotes and invoices
+
+def money_sheet(ws, heading, help_text, fields, first_item, qty_label, price_label, extras, notes, stage, sign=False, lines=12):
+    """One printable page. fields: pairs of labels per row; extras: 'service', 'delivery', 'discount' in total order."""
+    title(ws, heading, help_text, 4)
+    ws['A3'] = 'Your business name, address, phone and email'
+    ws['A3'].font = Font(color='475467', italic=True)
+    put(ws, 'A4', typed=True, wrap=True)
+    ws.merge_cells('A4:D4')
+    ws.row_dimensions[4].height = 48
+    row = 6
+    for left, right in fields:
+        for label_col, value_col, label in (('A', 'B', left), ('C', 'D', right)):
+            if label:
+                put(ws, f'{label_col}{row}', label, bold=True, wrap=True)
+                put(ws, f'{value_col}{row}', fmt=DATE if 'date' in label.lower() else None, typed=True, wrap=True)
+        row += 1
+    row += 1
+    head(ws, row, ['Item', qty_label, price_label, 'Total'])
+    first, last = row + 1, row + lines
+    for line in range(first, last + 1):
+        put(ws, f'A{line}', first_item if line == first else None, typed=True, wrap=True)
+        put(ws, f'B{line}', None, NUMBER, typed=True)
+        put(ws, f'C{line}', None, MONEY, typed=True)
+        put(ws, f'D{line}', f'=IF(OR(B{line}="",C{line}=""),"",ROUND(B{line}*C{line},2))', MONEY)
+    row = last + 2
+    items = row
+    refs = {}
+
+    def total_row(key, label, formula=None, rate=None, bold=False):
+        nonlocal row
+        put(ws, f'B{row}', label, bold=bold)
+        if rate is not None:
+            put(ws, f'C{row}', rate, '0.##%', typed=True)
+        else:
+            put(ws, f'C{row}')
+        cell = put(ws, f'D{row}', formula, MONEY, typed=formula is None, bold=bold)
+        if bold:
+            cell.fill = RESULT_FILL
+        refs[key] = row
+        row += 1
+
+    total_row('items', 'Items', f'=SUM(D{first}:D{last})')
+    if 'discount' in extras:
+        total_row('discount', 'Discount')
+    net = f'(D{items}-N(D{refs["discount"]}))' if 'discount' in refs else f'D{items}'
+    if 'service' in extras:
+        total_row('service', 'Service charge %', f'=ROUND({net}*N(C{row}),2)', rate=0)
+    total_row('delivery', 'Delivery and setup')
+    total_row('tax', 'Sales tax % (on items)', f'=ROUND({net}*N(C{row}),2)', rate=0)
+    parts = '+'.join(f'N(D{refs[key]})' for key in ('service', 'delivery', 'tax') if key in refs)
+    total_row('total', 'Total', f'={net}+{parts}', bold=True)
+    if stage == 'invoice':
+        total_row('paid', 'Paid so far')
+        total_row('balance', 'Balance due', f'=D{refs["total"]}-N(D{refs["paid"]})', bold=True)
+    else:
+        total_row('deposit', 'Deposit %', f'=ROUND(D{refs["total"]}*N(C{row}),2)', rate=0.5)
+        total_row('balance', 'Balance after deposit', f'=D{refs["total"]}-D{refs["deposit"]}', bold=True)
+    row += 1
+    put(ws, f'A{row}', notes, typed=True, wrap=True)
+    ws.merge_cells(f'A{row}:D{row}')
+    ws.row_dimensions[row].height = 16 * (notes.count('\n') + 2)
+    if sign:
+        row += 3
+        ws[f'A{row}'] = 'Customer signature: ______________________________'
+        ws[f'C{row}'] = 'Date: ____________________'
+    widths(ws, [44, 25, 24, 22])
+    page(ws, landscape=False)
+    ws.page_setup.fitToHeight = 1
+    ws.print_area = f'A1:D{row}'
+    return refs
+
+
+ORDER_TERMS = """Order terms (edit to match how you work; a starting point, not legal advice)
+Your date is booked once the deposit is paid.
+The balance is due before pickup or delivery.
+Changes: please tell us at least 7 days before the date.
+Cancellations: tell us as early as you can. The deposit covers time and ingredients already used.
+Tell us about any food allergies before you order."""
+
+
+def bakery_order():
+    book = Workbook()
+    order = book.active
+    order.title = 'Order form'
+    money_sheet(order, 'Cake and bakery order form', 'Type in the orange cells: totals, deposit and balance work themselves out. Duplicate this sheet for each order. To fill in by hand, print it empty.',
+                [('Order no.', 'Order date'), ('Customer', 'Phone or email'), ('Date needed', 'Time'), ('Pickup or delivery', 'Address'), ('Occasion', 'Servings'),
+                 ('Size and tiers', 'Cake flavour'), ('Filling', 'Frosting'), ('Colours and theme', 'Message on the cake'), ('Allergies', None)],
+                None, 'Quantity', 'Price each', (), ORDER_TERMS, 'before', sign=True, lines=8)
+    invoice = book.create_sheet('Invoice')
+    money_sheet(invoice, 'Bakery invoice', 'Type in the orange cells. Enter the deposit under Paid so far and the balance due updates.',
+                [('Invoice no.', 'Invoice date'), ('Customer', 'Phone or email'), ('Event or delivery date', 'Payment due date'), ('Address', None)],
+                None, 'Quantity', 'Price each', (), 'How to pay and other notes:\n', 'invoice')
+    book.save(OUT / 'bakery-order-form-template.xlsx')
+
+
+def catering_invoice():
+    book = Workbook()
+    quote = book.active
+    quote.title = 'Quote'
+    help_text = 'Type in the orange cells: totals, deposit and balance work themselves out. For a price per person, put guests under Guests or quantity. Duplicate this sheet for each event.'
+    money_sheet(quote, 'Catering quote', help_text,
+                [('Quote no.', 'Quote date'), ('Customer', 'Phone or email'), ('Event', 'Event date'), ('Venue', 'Guests'), ('Start time', 'Valid until date')],
+                'Menu per person', 'Guests or quantity', 'Price each', ('discount', 'service'),
+                'Notes: menu, what is included, when you need final guest numbers, how to accept\n', 'before', sign=True, lines=10)
+    invoice = book.create_sheet('Invoice')
+    money_sheet(invoice, 'Catering invoice', 'Type in the orange cells. Enter the deposit under Paid so far and the balance due updates.',
+                [('Invoice no.', 'Invoice date'), ('Customer', 'Phone or email'), ('Event', 'Event date'), ('Venue', 'Guests served'), ('Billing address', 'Payment due date')],
+                'Menu per person', 'Guests or quantity', 'Price each', ('discount', 'service'), 'How to pay and other notes:\n', 'invoice', lines=10)
+    book.save(OUT / 'catering-invoice-template.xlsx')
+
+
+BUILDERS = {'inventory': inventory, 'bakery-order': bakery_order, 'catering': catering_invoice}
 
 if __name__ == '__main__':
     for name in sys.argv[1:] or BUILDERS:
