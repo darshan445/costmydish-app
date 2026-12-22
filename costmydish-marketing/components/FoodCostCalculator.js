@@ -524,17 +524,17 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
           className="sticky bottom-3 z-10 mt-4 flex items-center justify-between gap-3 rounded-2xl bg-primary-dark px-5 py-3 text-white shadow-lg @4xl/calc:hidden"
         >
           <span>
-            <span className="block text-[11px] text-white/75">Cost per {word}</span>
+            <span className="block text-[11px] text-white/85">Cost per {word}</span>
             <span className="block text-lg font-extrabold">{formatMoney(totalCost > 0 ? summary.costPerUnit : null, currency)}</span>
           </span>
           {pricing === 'cake' ? (
             <span className="text-right">
-              <span className="block text-[11px] text-white/75">Ingredients total</span>
+              <span className="block text-[11px] text-white/85">Ingredients total</span>
               <span className="block text-lg font-extrabold">{formatMoney(totalCost, currency)}</span>
             </span>
           ) : (
             <span className="text-right">
-              <span className="block text-[11px] text-white/75">Suggested per {word}</span>
+              <span className="block text-[11px] text-white/85">Suggested per {word}</span>
               <span className="block text-lg font-extrabold">{formatMoney(summary.suggestedPrice, currency)}</span>
             </span>
           )}

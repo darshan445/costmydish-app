@@ -38,7 +38,7 @@ export async function CtaSection({
               Get it on Google Play
             </a>
           </div>
-          <p className="mt-4 text-xs text-white/75">Free plan: {FREE_PLAN_LIMITS}. No credit card.</p>
+          <p className="mt-4 text-xs text-white/85">Free plan: {FREE_PLAN_LIMITS}. No credit card.</p>
         </div>
 
         <div className="hidden shrink-0 flex-col items-center lg:flex">
