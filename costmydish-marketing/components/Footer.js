@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { AppLinks } from '@/components/AppLinks';
 import { SEO_LANDING_PAGES } from '@/lib/landing-pages';
 import { popularPricingItems, pricingSellerTitle } from '@/lib/pricing-items';
 import { TOOL_GROUPS, toolPages } from '@/lib/tool-pages';
@@ -17,6 +18,10 @@ export function Footer() {
             <p className="mt-3 text-sm leading-relaxed text-text-secondary">
               Recipe costing app and free food cost calculators for chefs, home bakers, caterers and food truck owners. Know your food cost %. Price with confidence.
             </p>
+            {/* /get sends computers to /#download */}
+            <p id="download" className="mt-3 scroll-mt-24 text-sm text-text-secondary">
+              Also on your phone: <AppLinks campaign="footer" />
+            </p>
           </div>
 
           <div className="flex flex-wrap gap-16 md:gap-12">
@@ -26,7 +31,7 @@ export function Footer() {
                 <li><Link href="/#features" className="text-text-secondary hover:text-primary">Features</Link></li>
                 <li><Link href="/#how-it-works" className="text-text-secondary hover:text-primary">How it works</Link></li>
                 <li><Link href="/#pricing" className="text-text-secondary hover:text-primary">Pricing</Link></li>
-                <li><Link href="/signup" className="font-semibold text-primary hover:text-primary-dark">Start free on web</Link></li>
+                <li><Link href="/signup" className="font-semibold text-primary hover:text-primary-dark">Start free</Link></li>
                 <li><Link href="/recipe-costing-software" className="text-text-secondary hover:text-primary">Recipe costing software</Link></li>
                 <li><Link href="/meez-alternative" className="text-text-secondary hover:text-primary">meez alternative</Link></li>
                 <li><Link href="/recipal-alternative" className="text-text-secondary hover:text-primary">ReciPal alternative</Link></li>

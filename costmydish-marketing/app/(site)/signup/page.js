@@ -1,7 +1,6 @@
 import { Suspense } from 'react';
 import { AuthLoading, AuthShell } from '@/components/AuthShell';
 import { buildPageMetadata } from '@/lib/seo';
-import { appStoreLink, playStoreLink } from '@/lib/site';
 import { SignupClient } from './SignupClient';
 
 export const metadata = buildPageMetadata({
@@ -20,7 +19,7 @@ export default function SignupPage() {
         </AuthShell>
       }
     >
-      <SignupClient appStoreHref={appStoreLink('signup')} playStoreHref={playStoreLink('signup')} />
+      <SignupClient />
     </Suspense>
   );
 }

@@ -5,42 +5,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { useSignedIn } from '@/components/HeaderAccountLink';
-import { pageKey, track } from '@/lib/analytics';
+import { track } from '@/lib/analytics';
 import { saveDishDraft } from '@/lib/dish-draft';
 import { costedIngredients, hasSaveableStart } from '@/lib/pending-dish';
-import { appStoreLink, playStoreLink } from '@/lib/site';
-
-const storeClass =
-  'flex items-center justify-center gap-2 rounded-xl bg-text px-4 py-2.5 text-white shadow-sm transition hover:opacity-90';
-
-/** App Store / Google Play buttons under a calculation, tagged with the page so installs are attributed. */
-function StoreButtons({ campaign }) {
-  return (
-    <div className="mt-4 border-t border-primary/15 pt-4">
-      <p className="text-xs font-bold text-text">Prefer your phone? CostMyDish is free on iPhone and Android</p>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <a href={appStoreLink(campaign)} target="_blank" rel="noopener noreferrer" className={storeClass}>
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 fill-current">
-            <path d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.86-.76-1.47.02-2.83.86-3.59 2.17-1.53 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.73 2.2 1.1-.04 1.51-.71 2.84-.71 1.32 0 1.7.71 2.85.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.41 1.2-2.47-.03-.01-2.3-.88-2.32-3.5zM14.2 6.13c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.65-1.05 1.69-.92 2.68.97.08 1.96-.49 2.56-1.23z" />
-          </svg>
-          <span className="text-left leading-tight">
-            <span className="block text-[10px]">Download on the</span>
-            <span className="block text-sm font-bold">App Store</span>
-          </span>
-        </a>
-        <a href={playStoreLink(campaign)} target="_blank" rel="noopener noreferrer" className={storeClass}>
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 fill-current">
-            <path d="M3.6 2.3c-.2.2-.3.6-.3 1v17.4c0 .4.1.8.3 1l9.7-9.7L3.6 2.3zm10.8 10.8 2.6 2.6-11.8 6.7 9.2-9.3zm3.9-3.9 3 1.7c.9.5.9 1.3 0 1.8l-3 1.7-2.8-2.6 2.8-2.6zM5.2 1.6 17 8.3l-2.6 2.6-9.2-9.3z" />
-          </svg>
-          <span className="text-left leading-tight">
-            <span className="block text-[10px]">Get it on</span>
-            <span className="block text-sm font-bold">Google Play</span>
-          </span>
-        </a>
-      </div>
-    </div>
-  );
-}
 
 const buttonClass =
   'block w-full rounded-full bg-primary px-5 py-3 text-center text-sm font-bold text-white shadow-md transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50';
@@ -59,7 +26,7 @@ const SaveDishPanel = dynamic(() => import('@/components/SaveDishPanel').then((m
 
 /**
  * Save panel under every public calculator result. Signed in: saves to the account right here.
- * Signed out: "Save this dish (free)" keeps the dish in this browser and sends them to sign-up;
+ * Signed out: "Save this free" keeps the dish in this browser and sends them to sign-up;
  * /dashboard/calculate then opens the dish for them to check and save (nothing is saved for them).
  */
 export function PublicSaveDish({ canSave, dish, currencyCode }) {
@@ -67,7 +34,6 @@ export function PublicSaveDish({ canSave, dish, currencyCode }) {
   const signedIn = useSignedIn();
   const [mode, setMode] = useState('idle');
   const next = encodeURIComponent(AFTER_AUTH_PATH);
-  const campaign = `calc-${pageKey(pathname)}`;
   const offerSave = hasSaveableStart(dish);
   const dishName = dish.name.trim();
 
@@ -107,7 +73,6 @@ export function PublicSaveDish({ canSave, dish, currencyCode }) {
             ? 'Saves to your account: it shows on the web and in the app. When butter goes up, every dish that uses it updates.'
             : 'Fill in the yield and every ingredient’s name, price, quantities and units to save.'}
         </p>
-        <StoreButtons campaign={campaign} />
       </div>
     );
   }
@@ -119,17 +84,17 @@ export function PublicSaveDish({ canSave, dish, currencyCode }) {
       </p>
       <p className="mt-1 text-xs leading-relaxed text-text-secondary">
         {offerSave
-          ? 'We’ll bring this dish into a free account so you don’t type it again. When an ingredient price changes, every dish that uses it updates. Works on the web, iPhone and Android.'
+          ? 'We’ll bring this dish into a free account so you don’t type it again. When an ingredient price changes, every dish that uses it updates.'
           : 'Add a dish name or one ingredient with its price and quantities, then save it to a free account.'}
       </p>
       <div className="mt-4 space-y-2">
         {offerSave ? (
           <Link href={`/signup?next=${next}&from=calculator`} onClick={() => keepDraft('signup')} className={buttonClass}>
-            Save this dish (free)
+            Save this free
           </Link>
         ) : (
           <Link href={`/signup?next=${next}&from=calculator`} className={buttonClass}>
-            Create a free account
+            Start free
           </Link>
         )}
         <Link
@@ -140,7 +105,6 @@ export function PublicSaveDish({ canSave, dish, currencyCode }) {
           I have an account: sign in and save
         </Link>
       </div>
-      <StoreButtons campaign={campaign} />
     </div>
   );
 }

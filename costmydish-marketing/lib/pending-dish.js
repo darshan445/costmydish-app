@@ -1,4 +1,4 @@
-// The dish a signed-out visitor asked to save on a public calculator ("Save this dish (free)"),
+// The dish a signed-out visitor asked to save on a public calculator ("Save this free"),
 // as stored in this browser while they sign up. Pure functions only, so they can be tested in Node;
 // lib/dish-draft.js does the localStorage side.
 
@@ -50,7 +50,7 @@ export function costedIngredients(dish) {
   return (dish?.ingredients ?? []).filter((row) => text(row.name).trim() && ingredientLineCost(row).cost != null);
 }
 
-/** Worth offering "Save this dish (free)": it has a name or at least one costed ingredient. */
+/** Worth offering "Save this free": it has a name or at least one costed ingredient. */
 export function hasSaveableStart(dish) {
   return Boolean(text(dish?.name).trim()) || costedIngredients(dish).length > 0;
 }

@@ -29,7 +29,7 @@ export function pricingItemTitle(item) {
   return pricingSellerTitle(item);
 }
 
-const UPDATED = '2026-12-09';
+const UPDATED = '2026-12-23';
 
 /** Keyword anchors to the calculators and the food cost guide, on every pricing guide. */
 const CORE_LINKS = [
@@ -158,14 +158,11 @@ export function PricingItemPage({ item }) {
           <div className="mt-12 rounded-2xl border border-border bg-surface p-6 sm:p-8">
             <h2 className="text-xl font-bold text-text">Keep your {shortName(item)} prices up to date</h2>
             <p className="mt-3 leading-relaxed text-text-secondary">
-              Save this recipe in your free CostMyDish account (web, iPhone and Android). Your ingredient prices live in one Library — when {example.lines[0]?.name.toLowerCase()} goes up,
+              Save this recipe in your free CostMyDish account. Your ingredient prices live in one Library — when {example.lines[0]?.name.toLowerCase()} goes up,
               every recipe that uses it recalculates, and you see which items need a new price.
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-4">
               <CostYourOwnCta recipe={recipe} recipeCurrency={item.currency} dishLabel={shortName(item)} target={example.target} location="dish-bottom" />
-              <a href="#download" className="text-sm font-semibold text-primary underline">
-                or get the free app
-              </a>
             </div>
           </div>
         </div>

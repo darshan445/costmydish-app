@@ -105,7 +105,7 @@ export function BusinessPlanPitch() {
       </p>
       <div className="mt-5 flex flex-wrap items-center gap-4">
         <Link href="/signup" className="rounded-full bg-primary px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-primary-dark">
-          Start free on web
+          Start free
         </Link>
         <Link href="/#pricing" className="text-sm font-semibold text-primary underline">See all plans</Link>
       </div>

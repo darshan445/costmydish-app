@@ -34,12 +34,6 @@ export function Header() {
 
         <div className="flex items-center gap-3 sm:gap-4">
           <HeaderSignInLink />
-          <a
-            href="#download"
-            className="hidden whitespace-nowrap text-sm font-semibold text-text-secondary transition hover:text-primary md:inline"
-          >
-            Get the app
-          </a>
           <HeaderPrimaryCta />
           <details className="group relative lg:hidden">
             <summary
@@ -55,7 +49,6 @@ export function Header() {
                 { href: '/profit-margin-calculator', label: 'Profit margin calculator' },
                 { href: '/menu-engineering', label: 'Menu engineering' },
                 { href: '/pricing', label: 'Pricing guides' },
-                { href: '#download', label: 'Get the app' },
               ].map((item) => (
                 <a
                   key={item.href}

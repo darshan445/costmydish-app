@@ -26,7 +26,7 @@ import {
   useAuthSession,
 } from '@/lib/web-auth';
 
-export function LoginClient({ appStoreHref, playStoreHref }) {
+export function LoginClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = safeNextPath(searchParams.get('next'));
@@ -153,7 +153,7 @@ export function LoginClient({ appStoreHref, playStoreHref }) {
         </Link>
       </p>
 
-      <SameAccountNote appStoreHref={appStoreHref} playStoreHref={playStoreHref} />
+      <SameAccountNote />
     </AuthShell>
   );
 }

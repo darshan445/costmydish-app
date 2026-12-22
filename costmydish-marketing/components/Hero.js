@@ -25,14 +25,14 @@ export function Hero() {
               href="/signup"
               className="rounded-full bg-primary px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-primary-dark"
             >
-              Start free on web
+              Start free
             </Link>
-            <a
-              href="#download"
+            <Link
+              href="/food-cost-calculator"
               className="rounded-full border border-border bg-surface px-6 py-3 text-sm font-bold text-text transition hover:border-primary/30"
             >
-              Get the app
-            </a>
+              Try the calculator
+            </Link>
           </div>
           <p className="mt-5 text-sm text-text-secondary">
             Just need a quick number? Use the free{' '}

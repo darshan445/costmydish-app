@@ -49,11 +49,11 @@ export function CostYourOwnCta({ recipe, recipeCurrency = BASE_CURRENCY, dishLab
         <div>
           <p className="text-lg font-extrabold text-primary-dark">Cost your own {dishLabel} recipe in 2 minutes, free</p>
           <p className="mt-1 text-sm leading-relaxed text-text-secondary">
-            We’ll open this recipe in the free web app. Swap in your prices and amounts, save it, and it updates when prices change.
+            We’ll open this recipe in a free account. Swap in your prices and amounts, save it, and it updates when prices change.
           </p>
         </div>
         <a href={href} onClick={open} className="shrink-0 rounded-full bg-primary px-6 py-3 text-center text-sm font-bold text-white shadow-md transition hover:bg-primary-dark">
-          Start free on web
+          Start free
         </a>
       </div>
     );

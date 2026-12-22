@@ -229,7 +229,7 @@ test('calculator to sign-up: the dish is brought over and saves', async ({ page 
   await page.goto('/recipe-cost-calculator');
   await page.getByLabel('What are you making?').fill('Handoff cookies');
   await fitsScreen(page);
-  await page.getByRole('link', { name: 'Save this dish (free)' }).click();
+  await page.getByRole('link', { name: 'Save this free' }).click();
   await page.getByLabel('Your name').fill('Test Cook');
   await page.getByLabel('Email').fill(`${user}@example.test`);
   await page.getByLabel('Password', { exact: true }).fill('test-only-123');

@@ -52,7 +52,7 @@ export function HeaderAccountLink() {
   );
 }
 
-/** Main header button: "Start free on web" for visitors, "Open dashboard" once signed in. */
+/** Main header button: "Start free" for visitors, "Dashboard" once signed in. */
 export function HeaderPrimaryCta() {
   const signedIn = useSignedIn();
   const className =
@@ -66,8 +66,7 @@ export function HeaderPrimaryCta() {
   }
   return (
     <Link href="/signup" className={className} data-cta-location="header">
-      <span className="sm:hidden">Start free</span>
-      <span className="hidden sm:inline">Start free on web</span>
+      Start free
     </Link>
   );
 }

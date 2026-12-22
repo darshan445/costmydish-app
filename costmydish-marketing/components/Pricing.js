@@ -1,3 +1,4 @@
+import { AppLinks } from '@/components/AppLinks';
 import {
   BUSINESS_ANNUAL_PER_MONTH_PRICE,
   BUSINESS_ANNUAL_PRICE,
@@ -29,7 +30,7 @@ const PLANS = [
       'Margin status badges',
       `${FREE_RECEIPT_SCANS} receipt scans to try, on the website`,
     ],
-    cta: 'Get started free',
+    cta: 'Start free',
     href: '/signup',
     highlighted: false,
   },
@@ -83,8 +84,8 @@ export function Pricing() {
             Start free. Upgrade when you need more.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-text-secondary">
-            Same plans on the web, iPhone and Android — one account unlocks all three. Prices in USD; subscribe here
-            with card checkout, or in the app through the App Store or Google Play, which may show your local currency.
+            Prices in USD, paid by card. One account and one plan for the website and the phone app
+            (<AppLinks campaign="pricing" />), where the store may show your local currency.
           </p>
         </div>
 

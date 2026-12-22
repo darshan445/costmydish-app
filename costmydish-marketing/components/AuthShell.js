@@ -116,31 +116,13 @@ export function AuthPasswordField({ visible, onToggle, ...props }) {
 }
 
 /** Tells people the web account and the phone app account are the same. */
-export function SameAccountNote({ appStoreHref, playStoreHref }) {
+export function SameAccountNote() {
   return (
     <div className="mt-6 rounded-2xl border border-primary/15 bg-primary/5 p-5 text-center">
       <p className="text-sm font-bold text-primary-dark">One account for web, iPhone and Android</p>
       <p className="mt-1.5 text-xs leading-relaxed text-text-secondary">
         Use the same email and password in the CostMyDish app. Your dishes and ingredients stay in sync.
       </p>
-      <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
-        <a
-          href={appStoreHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="rounded-full border border-border bg-surface px-4 py-2 text-xs font-bold text-text transition hover:border-primary/30"
-        >
-          App Store
-        </a>
-        <a
-          href={playStoreHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="rounded-full border border-border bg-surface px-4 py-2 text-xs font-bold text-text transition hover:border-primary/30"
-        >
-          Google Play
-        </a>
-      </div>
     </div>
   );
 }

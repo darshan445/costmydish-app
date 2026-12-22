@@ -45,7 +45,7 @@ function withWelcome(next) {
   return `${next}${separator}welcome=1`;
 }
 
-export function SignupClient({ appStoreHref, playStoreHref }) {
+export function SignupClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = safeNextPath(searchParams.get('next'));
@@ -231,7 +231,7 @@ export function SignupClient({ appStoreHref, playStoreHref }) {
         </Link>
       </p>
 
-      <SameAccountNote appStoreHref={appStoreHref} playStoreHref={playStoreHref} />
+      <SameAccountNote />
     </AuthShell>
   );
 }

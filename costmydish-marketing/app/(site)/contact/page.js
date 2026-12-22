@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AppLinks } from '@/components/AppLinks';
 import { FaqAnswerText } from '@/components/LocalMoney';
 import { MARKETING_FAQ, SUPPORT_FAQ } from '@/lib/faqs';
 import { buildPageMetadata } from '@/lib/seo';
@@ -58,8 +59,11 @@ export default function ContactPage() {
         <div className="mt-10 rounded-2xl bg-surface-alt p-6">
           <h2 className="text-lg font-bold text-text">Response time</h2>
           <p className="mt-2 text-sm leading-relaxed text-text-secondary">
-            We&apos;re here 24/7. Include your account email and, if relevant, whether you use the web app
+            We&apos;re here 24/7. Include your account email and, if relevant, whether you use the website
             (and your browser) or the iPhone/Android app (and its version), so we can help faster.
+          </p>
+          <p className="mt-2 text-sm leading-relaxed text-text-secondary">
+            Looking for the phone app? It’s on the <AppLinks campaign="support" />. The same login works in both.
           </p>
         </div>
 
