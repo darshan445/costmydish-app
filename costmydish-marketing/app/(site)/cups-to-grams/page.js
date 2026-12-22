@@ -131,6 +131,7 @@ export default function CupsToGramsPage() {
             { href: '/bakery-pricing-calculator', label: 'Price what you bake with the bakery pricing calculator →' },
             { href: '/bakery-ingredient-prices', label: 'See current bakery ingredient prices →' },
             { href: '/grams-to-cups', label: 'Recipe in grams? Convert it back to cups →' },
+            { href: '/kitchen-conversion-chart', label: 'Print a one-page chart for the kitchen →' },
           ],
         },
       ]}

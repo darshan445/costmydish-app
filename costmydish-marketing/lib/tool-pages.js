@@ -12,6 +12,7 @@ export const TOOL_PAGES = [
   { slug: 'restaurant-inventory-template', label: 'Restaurant inventory template', group: 'template', updated: '2026-12-22', summary: 'free Excel count sheet with par levels, order sheet, waste log and prep list, plus a bakery version' },
   { slug: 'bakery-order-form', label: 'Bakery order form and invoice', group: 'template', updated: '2026-12-22', summary: 'cake order form and invoice with deposit and balance, to fill in, print or edit in Excel' },
   { slug: 'catering-invoice-template', label: 'Catering invoice and quote template', group: 'template', updated: '2026-12-22', summary: 'invoice and quote priced per person, with service charge, tax, deposit and balance' },
+  { slug: 'kitchen-conversion-chart', label: 'Kitchen conversion chart', group: 'kitchen', updated: '2026-12-22', summary: 'printable page of spoons, cups, grams, oven temperatures and pan sizes, with a converter' },
   { slug: 'grams-to-cups', label: 'Grams to cups converter', group: 'kitchen', updated: '2026-12-22', summary: 'grams and ounces to cups and spoons for 21 baking ingredients' },
   { slug: 'pizza-dough-calculator', label: 'Pizza dough calculator', group: 'kitchen', updated: '2026-12-22', summary: 'pizza, sourdough and bread dough by baker’s percentage, with cost per dough ball' },
   { slug: 'recipe-converter', label: 'Recipe converter', group: 'kitchen', updated: '2026-12-22', summary: 'scale a pasted recipe by servings or a multiplier, with the new batch cost' },
