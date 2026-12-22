@@ -51,7 +51,7 @@ test('sign in: wrong password, right password, sign out', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\/library/);
   await settings(page);
-  await page.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).last().click();
+  await page.locator('main').getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/login/);
 });
