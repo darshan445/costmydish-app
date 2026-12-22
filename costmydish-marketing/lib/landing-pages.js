@@ -985,17 +985,18 @@ export const SEO_LANDING_PAGES = [
     navLabel: 'Recipe costing template',
     h1: 'Free recipe costing template (food cost spreadsheet)',
     subtitle:
-      'A ready-made recipe cost card for Excel, Google Sheets and Numbers. Enter what you paid and how much you use — it converts units, adds waste, and works out cost per portion, a suggested price and your food cost %.',
-    metaTitle: 'Free Recipe Costing Template: Excel & Google Sheets',
+      'A ready-made recipe costing template for Excel, Google Sheets and Numbers. Enter what you paid and how much you use: it converts units, adds waste, and works out cost per portion, a suggested price and your food cost %. A menu costing sheet compares all your dishes.',
+    metaTitle: 'Free Recipe Costing Template for Excel and Google Sheets',
     metaDescription:
-      'Free recipe costing template for Excel and Google Sheets: a food cost spreadsheet with unit conversion, waste %, cost per portion and suggested price.',
+      'Download a food cost spreadsheet that does the maths: unit conversion, waste, cost per portion and a suggested price, plus a sheet to cost your whole menu.',
+    dateModified: '2026-12-22',
     quickAnswer: {
       q: 'How do you make a recipe costing sheet?',
       a: 'List each ingredient with the price you paid, the pack size and how much the recipe uses. Cost per ingredient = price ÷ pack size × amount used. Add them up, divide by the number of portions for cost per portion, and divide that by your target food cost % for the price.',
     },
     downloads: {
       files: [{ href: '/templates/recipe-costing-template.xlsx', label: 'Download the template (.xlsx)' }],
-      note: 'Works in Excel, Google Sheets (upload to Drive, then open with Sheets) and Apple Numbers. No sign-up. Includes a filled-in example (24 chocolate chip cookies) and a blank recipe sheet.',
+      note: 'Works in Excel, Google Sheets (upload to Drive, then open with Sheets) and Apple Numbers. No sign-up. Includes a filled-in example (24 chocolate chip cookies), a blank recipe sheet and a menu costing sheet for 50 dishes.',
       signup: true,
     },
     calculator: { mode: 'recipe', preset: 'cookies', title: 'Prefer not to download? Use the online version' },
@@ -1009,6 +1010,7 @@ export const SEO_LANDING_PAGES = [
           'Automatic unit conversion: kg ↔ g ↔ oz ↔ lb, litres ↔ ml ↔ cups ↔ spoons, each ↔ dozen',
           'Results: total batch cost, cost per portion, suggested price, food cost % and profit per portion',
           'Clear warnings when units can’t be converted (weight to volume) or a unit is misspelled',
+          'Menu costing sheet: every dish with its food cost, menu price, food cost % and profit, and the price that would hit your target',
         ],
         link: { href: '/how-to-calculate-food-cost', label: 'How to calculate food cost percentage (the formula the template uses) →' },
       },
@@ -1018,18 +1020,43 @@ export const SEO_LANDING_PAGES = [
           'Open the “Your recipe” sheet and type the recipe name and how many portions it makes',
           `For each ingredient, enter what you paid and the pack size from your receipt (for example ${c.$(8)} for 1 kg butter)`,
           'Enter how much the recipe uses, picking the unit from the dropdown (for example 150 g)',
-          'Add a waste % for anything you trim — meat, fish, fruit and vegetables',
+          'Add a waste % for anything you trim, such as meat, fish, fruit and vegetables',
           'Read the cost per portion and suggested price at the top; add your selling price to see food cost % and profit',
         ],
         body: [
-          'Make one copy of the sheet per recipe. When an ingredient price changes, update it in every recipe that uses it — or use the free CostMyDish app, which updates every recipe at once.',
+          'Make one copy of the sheet per recipe. When an ingredient price changes, update it in every recipe that uses it, or use the free CostMyDish app, which updates every recipe at once.',
+        ],
+      },
+      {
+        h2: 'Menu costing template: every dish on one sheet',
+        body: [
+          'The “Menu costing” sheet lists up to 50 dishes, one per line. Type the food cost and the menu price, and it fills in the rest. To bring in a cost from a recipe sheet, type = in the Food cost cell and click that recipe’s “Cost per portion”, so the menu updates when the recipe does.',
+          'Dishes over your target food cost % turn red. These are the example rows in the file, at a 30% target:',
+        ],
+        table: {
+          caption: 'Menu costing example from the template',
+          head: ['Dish', 'Food cost', 'Menu price', 'Food cost %', 'Profit', 'Price at 30%'],
+          rows: [
+            ['Tomato soup', '1.20', '6.00', '20.0%', '4.80', '4.00'],
+            ['Chicken and rice bowl', '3.40', '11.00', '30.9%', '7.60', '11.34'],
+            ['Steak plate', '7.80', '22.00', '35.5%', '14.20', '26.00'],
+          ],
+        },
+        link: { href: '/menu-pricing-calculator', label: 'How to choose a menu price once you know the cost →' },
+      },
+      {
+        h2: 'Who uses this food costing template',
+        items: [
+          { h3: 'Restaurant food cost spreadsheet', body: 'Cost each plate on its own recipe sheet with trim counted as waste, then list the dishes on the menu costing sheet to see which ones are over target.' },
+          { h3: 'Bakery costing spreadsheet', body: 'Set “Batch makes” to the number of cookies, slices or loaves and count boxes and liners as ingredients. The cost per portion is then the cost per piece you sell.' },
+          { h3: 'Food cost sheet for caterers and meal prep', body: 'Enter the whole cook, set the portions to your guests or boxes, and use the suggested price as the food part of your quote.' },
         ],
       },
       {
         h2: 'What goes on a recipe cost card',
         body: [
           'A recipe cost card (or recipe costing sheet) records everything needed to cost one recipe: each ingredient, its purchase price and pack size, the amount used, waste, the yield and the resulting cost per portion. Kitchens keep one for every menu item so prices can be checked whenever supplier costs move.',
-          'The template follows the same method professional kitchens use: line cost = (price paid ÷ pack size) × amount used ÷ (1 − waste %). Cost per portion = total ÷ portions. Suggested price = cost per portion ÷ target food cost %.',
+          'This recipe cost template uses one formula per line: line cost = (price paid ÷ pack size) × amount used ÷ (1 − waste %). Cost per portion = total ÷ portions. Suggested price = cost per portion ÷ target food cost %.',
         ],
         link: { href: '/recipe-costing', label: 'Read the step-by-step recipe costing guide →' },
       },
@@ -1040,6 +1067,10 @@ export const SEO_LANDING_PAGES = [
           'Prices change often and you keep forgetting to update every sheet',
           'You want to cost on your phone while shopping or in the kitchen',
           'You sell one recipe several ways (by the slice and whole, single and box)',
+        ],
+        links: [
+          { href: '/recipe-cost-calculator', label: 'Cost one recipe online with the recipe cost calculator →' },
+          { href: '/recipe-costing-software', label: 'Compare recipe costing software →' },
         ],
       },
     ],
@@ -1053,7 +1084,15 @@ export const SEO_LANDING_PAGES = [
     faqs: [
       {
         q: 'Is there a free food cost template for Excel or Google Sheets?',
-        a: 'Yes, this one. Download the .xlsx for Excel or Numbers, or make a copy in Google Sheets. It is free and needs no sign-up.',
+        a: 'Yes, this food cost template. Download the .xlsx for Excel or Numbers, or upload it to Google Drive and open it with Google Sheets. It is free and needs no sign-up.',
+      },
+      {
+        q: 'Can I use it as a food cost calculator (Excel or Sheets)?',
+        a: 'Yes. Everything is a live formula, so the file works as a recipe cost calculator in Excel: change a price, an amount or your target % and the cost per portion and suggested price change with it. Nothing is locked, and there are no macros.',
+      },
+      {
+        q: 'What is the difference between a recipe costing sheet and a menu costing sheet?',
+        a: 'A recipe costing sheet works out what one recipe costs, ingredient by ingredient. A menu costing sheet takes those results and compares every dish: cost, price, food cost % and profit. This download has both.',
       },
       {
         q: 'What is the formula for costing a recipe?',
@@ -1061,19 +1100,19 @@ export const SEO_LANDING_PAGES = [
       },
       {
         q: 'Is this recipe costing template free?',
-        a: 'Yes. Download it, change it and use it in your business — no sign-up or email needed.',
+        a: 'Yes. Download it, change it and use it in your business. No sign-up or email needed.',
       },
       {
         q: 'Does it work in Google Sheets?',
-        a: 'Yes. Upload the .xlsx file to Google Drive and open it with Google Sheets — the formulas and unit dropdowns carry over. It also opens in Excel and Apple Numbers.',
+        a: 'Yes. Upload the .xlsx file to Google Drive and open it with Google Sheets. The formulas and unit dropdowns carry over. It also opens in Excel and Apple Numbers.',
       },
       {
         q: 'Can the template convert cups to grams?',
-        a: 'No — cups are volume and grams are weight, and converting between them needs each ingredient’s density. Buy and use in the same kind of unit (weigh flour in grams, measure milk in ml). The sheet warns you if units don’t match.',
+        a: 'No. Cups are volume and grams are weight, and converting between them needs each ingredient’s density. Buy and use in the same kind of unit (weigh flour in grams, measure milk in ml). The sheet warns you if units don’t match.',
       },
       {
         q: 'What is a good food cost percentage to put in the template?',
-        a: 'Most restaurants use 28–35%, cafés 15–25% for drinks, and bakeries 25–35%. The template starts at 30% — change it to your own target.',
+        a: 'Most restaurants aim for 28–35%, so the template starts at 30%. Change it to your own target; our food cost guide has the sources and explains when to go higher or lower.',
       },
     ],
   },
