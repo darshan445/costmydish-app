@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { SheetImport } from '@/components/SheetImport';
 import { TemplateSignup } from '@/components/TemplateSignup';
 
 const AFTER_DOWNLOAD_HREF = `/signup?from=template&next=${encodeURIComponent('/dashboard/calculate')}`;
@@ -38,18 +39,19 @@ export function TemplateDownloads({ downloads }) {
           <div>
             <p className="text-sm font-bold text-primary-dark">Downloaded. Want it to calculate itself?</p>
             <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-              Save your recipes free online: change an ingredient price once and every dish that uses it updates.
+              Fill it in, then come back and choose your file below: it opens in a free account, where one price change updates every dish.
             </p>
           </div>
           <Link
             href={AFTER_DOWNLOAD_HREF}
             className="shrink-0 rounded-full bg-primary px-5 py-2.5 text-center text-sm font-bold text-white shadow-md transition hover:bg-primary-dark"
           >
-            Save my recipes free
+            Start free
           </Link>
         </div>
       ) : null}
       {downloads.note ? <p className="mt-4 text-sm leading-relaxed text-text-secondary">{downloads.note}</p> : null}
+      {downloads.signup ? <SheetImport /> : null}
       {downloads.signup ? <TemplateSignup /> : null}
     </div>
   );
