@@ -106,6 +106,20 @@ function cateringExample(c) {
   return { totalCost, perGuest, foodPrice, eventFood: foodPrice * CATERING_TRAY.makes };
 }
 
+/** Steak plate on /food-cost-calculator (typical US prices): portion sizes in oz, trim and peel as waste %. */
+const STEAK_PLATE_ROWS = [
+  ['Sirloin steak', '11.99', '1', 'lb', '8', 'oz', '10'],
+  ['Potatoes', '4.99', '5', 'lb', '8', 'oz', '15'],
+  ['Green beans', '3.49', '1', 'lb', '4', 'oz', '5'],
+  ['Butter', '4.99', '1', 'lb', '1', 'oz'],
+  ['Garlic', '0.69', '2', 'oz', '0.25', 'oz', '10'],
+];
+
+function steakExample(c) {
+  const { lines, totalCost } = costRows(STEAK_PLATE_ROWS, c.code);
+  return { lines, total: totalCost, price: roundPriceUp(totalCost / 0.3) };
+}
+
 function truckExample(c) {
   const { totalCost } = costRows(TACOS_RECIPE.rows, c.code);
   const perTaco = totalCost / TACOS_RECIPE.makes;
@@ -140,12 +154,14 @@ export const SEO_LANDING_PAGES = [
     metaTitle: 'Food Cost Calculator (Free): Food Cost %, Plate & Menu Price',
     compactIntro: true,
     metaDescription:
-      'Free food cost calculator for restaurants, cafés and caterers: get plate cost, food cost %, a menu price and profit from what you paid. No sign-up.',
+      'Enter what you paid for each ingredient and see the cost per serving, food cost %, profit and a price to charge. For restaurants, cafés and caterers.',
+    dateModified: '2026-12-22',
     quickAnswer: {
       q: 'How do you calculate food cost?',
-      a: 'Food cost per plate = total ingredient cost ÷ number of plates. Food cost % = food cost per plate ÷ selling price × 100; most restaurants aim for 28–35%. The calculator below does both, with unit conversion and waste.',
+      a: 'Food cost per plate = total ingredient cost ÷ number of plates. Food cost % = food cost per plate ÷ selling price × 100; most restaurants aim for 28–35%. This free food cost calculator does both, with unit conversion and waste.',
     },
-    calculator: { mode: 'recipe', preset: 'pasta' },
+    calculator: { mode: 'recipe', preset: 'pasta', costLabel: 'Cost per serving' },
+    extraCalculators: [{ afterSection: 2, mode: 'portion', anchorId: 'portion-calculator', title: 'Portion cost calculator: one ingredient' }],
     sections: [
       {
         h2: 'How the food cost calculator works',
@@ -153,52 +169,124 @@ export const SEO_LANDING_PAGES = [
           'Name the dish and how many plates or portions the recipe makes',
           'For each ingredient, enter what you paid and the pack size, then how much the dish uses (any units: kg, g, oz, lb, l, ml, cups)',
           'Add a waste % for anything you trim: the cost is divided by the usable share',
-          'Read the plate cost, then set a target food cost % (most restaurants use 28–35%) to get the menu price, or type your own price to see food cost % and profit',
+          'Read the cost per serving, then set a target food cost % to get the menu price, or type your own price to see food cost % and profit',
         ],
         formula: 'Food cost % = plate cost ÷ menu price × 100 · Menu price = plate cost ÷ target %',
         link: { href: '/how-to-calculate-food-cost', label: 'Read the food cost formula guide, with worked examples →' },
       },
       {
-        h2: 'Food cost, plate cost and menu price: what each number means',
+        h2: 'How to calculate food cost per plate',
+        formula: 'Plate cost formula: plate cost = the cost of every portion on the plate added together',
+        body: (c) => {
+          const steak = steakExample(c);
+          return [
+            `Plate cost is every component a guest gets, including sauce and garnish. This example is a sirloin steak plate with trim and peel counted. The plate costs ${c.m(steak.total)}, so at a 30% food cost it should sell for at least ${c.m(steak.price)}.`,
+          ];
+        },
+        table: (c) => {
+          const steak = steakExample(c);
+          return {
+            caption: 'Plate cost example: sirloin steak plate',
+            head: ['On the plate', 'Portion', 'Waste', 'Cost'],
+            rows: [
+              ...steak.lines.map((line) => [line.name, `${line.useQty} ${line.useUnit}`, line.wastePercent ? `${line.wastePercent}%` : 'None', c.m(line.cost)]),
+              ['Plate cost', '', '', c.m(steak.total)],
+            ],
+          };
+        },
+      },
+      {
+        h2: 'Portion cost calculator: what one portion costs',
+        formula: 'Portion cost = price paid ÷ pack size × portion size ÷ (1 − waste %)',
+        body: (c) => {
+          const steak = steakExample(c);
+          const sirloin = steak.lines[0];
+          return [
+            `Use this one when you only need a single item: a steak, a fish fillet, a scoop of slaw. Sirloin at ${c.m(sirloin.price)} a pound, an 8 oz portion and 10% trim: ${c.m(sirloin.price)} ÷ 16 × 8 ÷ 0.90 = ${c.m(sirloin.cost)}.`,
+            'Waste pushes the cost up because you pay for 100% of the steak and serve 90% of it. Portion control matters for the same reason: an 8 oz portion plated at 9 oz costs 12.5% more, and the guest pays the same price.',
+          ];
+        },
+      },
+      {
+        h2: 'How to calculate food cost per serving for a batch',
+        body: (c) => [
+          `For soup, curry, pasta bake or anything made in one pot, cost the whole batch and divide by the servings you get out of it. A pot of soup with ${c.m(c.p(14.4))} of ingredients that fills 12 bowls has a cost per serving of ${c.m(c.p(14.4) / 12)}. In the calculator, put 12 in “Yield” and pick “Serving” as the unit, and it works as a cost per serving calculator.`,
+          'Count the servings you really get, after cooking and with your own ladle. A recipe that says 12 but fills 10 bowls costs 20% more per serving than you think.',
+        ],
+        link: { href: '/recipe-cost-calculator', label: 'Costing a batch of baked goods? Use the recipe cost calculator →' },
+      },
+      {
+        h2: 'What people use this food costing calculator for',
+        items: [
+          {
+            h3: 'Restaurant food cost calculator',
+            body: 'Cost each dish on the menu with its trim, then check which ones are over your target. It works as a restaurant cost calculator for ingredients only: labour, rent and energy have to come out of the profit it shows.',
+          },
+          {
+            h3: 'Plate cost calculator',
+            body: 'Set the yield to 1 plate and add every component, down to the lemon wedge. The result is what that plate costs you to send out.',
+          },
+          {
+            h3: 'Meal cost calculator for meal prep',
+            body: 'Enter the whole cook, set the yield to the number of boxes, and add the containers as an ingredient. The cost per meal is the batch divided by the boxes.',
+          },
+          {
+            h3: 'Food pricing calculator',
+            body: 'Already know what the dish costs? Change the target % and watch the suggested price move, or type the price you have in mind and see what is left as profit.',
+          },
+        ],
+        links: [
+          { href: '/menu-pricing-calculator', label: 'Pricing a whole menu? Use the menu pricing calculator →' },
+          { href: '/catering-pricing-calculator', label: 'Cooking for an event? Use the catering calculator →' },
+        ],
+      },
+      {
+        h2: 'Food cost, cost per serving and menu price: what each number means',
         list: [
-          'Plate cost (food cost per serving): what the ingredients on one plate cost you',
+          'Portion cost: one item on the plate, such as an 8 oz steak or a 4 oz side',
+          'Cost per serving (plate cost): all the ingredients one guest gets',
           'Food cost %: the share of the menu price that goes on ingredients',
           'Suggested menu price: the price that hits your target food cost %',
           'Profit per plate: menu price minus plate cost, before labour and overheads',
-        ],
-        body: [
-          'Costing a cake or bakery order with your time included? Use the cake pricing calculator. Pricing a whole menu or a catering job? Try the menu price calculator or the catering calculator.',
         ],
       },
     ],
     bulletsTitle: 'Want to keep your numbers? The free CostMyDish app also:',
     bullets: [
-      'Saves every ingredient price to your Library — reuse it in any dish',
+      'Saves every ingredient price to your Library, ready to reuse in any dish',
       'Updates every dish automatically when a buy price changes',
       'Lets you sell one recipe several ways (by the slice and whole) with profit for each',
       'Flags dishes that drift over your target food cost %',
-      `Free plan: ${FREE_PLAN_LIMITS} — no credit card`,
+      `Free plan: ${FREE_PLAN_LIMITS}, no credit card`,
     ],
     faqs: [
       {
-        q: 'What does a 30% food cost mean?',
-        a: (c) => `It means ingredients take 30% of the selling price. A dish that costs ${c.m(c.p(3))} to make and sells for ${c.m(c.p(10))} has a 30% food cost; the other 70% has to cover labour, rent, other costs and profit.`,
-      },
-      {
-        q: 'Is there a free app that calculates food cost?',
-        a: 'Yes. CostMyDish is free on the web, iPhone and Android: it saves your ingredient prices once, costs every recipe from them and updates all your dishes when a price changes. This calculator needs no account at all.',
+        q: 'Is this food cost calculator free?',
+        a: 'Yes. You can use the food cost calculator free, as often as you like, without an account. If you want to keep a dish, a free CostMyDish account saves it.',
       },
       {
         q: 'How does this food cost calculator work?',
         a: 'For each ingredient it divides what you paid by the amount you bought, converts units (kg to g, litres to ml, cups to ml and so on), multiplies by the amount you use, and adds waste. It adds the lines up, divides by how many servings the recipe makes, and divides that by your target food cost % to suggest a price.',
       },
       {
-        q: 'What is a good food cost percentage?',
-        a: 'Most restaurants aim for 28–35%. Bakeries and cafés often aim for 25–35%, and drinks are usually lower. Set your own target in the calculator — the suggested price updates instantly.',
+        q: 'Can I use it as a food price calculator for things I sell?',
+        a: 'Yes, for anything made from ingredients: plates, sandwiches, jars, boxes and drinks. Count the packaging as an ingredient, set your target food cost % and read the price per serving.',
+      },
+      {
+        q: 'What food cost percentage should I enter?',
+        a: 'Most restaurants aim for 28–35%, so the calculator starts at 30%. Our food cost formula guide lists the sources and explains when to go higher or lower.',
       },
       {
         q: 'Why does waste % make the cost go up?',
-        a: 'If 10% of a chicken breast is trimmed off, only 90% of what you paid for ends up on the plate. The calculator divides by the usable share (cost ÷ 0.9), which is the same method professional kitchens use.',
+        a: 'If 10% of a chicken breast is trimmed off, only 90% of what you paid for ends up on the plate. The calculator divides by the usable share (cost ÷ 0.9), so the trim is charged to the portions you serve.',
+      },
+      {
+        q: 'What does a 30% food cost mean?',
+        a: (c) => `It means ingredients take 30% of the selling price. A dish that costs ${c.m(c.p(3))} to make and sells for ${c.m(c.p(3) / 0.3)} has a 30% food cost; the other 70% has to cover labour, rent, other costs and profit.`,
+      },
+      {
+        q: 'Is there a free app that calculates food cost?',
+        a: 'Yes. CostMyDish has a free plan on the web, iPhone and Android: it saves your ingredient prices once, costs every recipe from them and updates all your dishes when a price changes. This calculator needs no account at all.',
       },
       {
         q: 'Is this the same maths as the CostMyDish app?',
@@ -262,86 +350,6 @@ export const SEO_LANDING_PAGES = [
       {
         q: 'Who uses a recipe cost calculator?',
         a: 'Home bakers selling cakes and cookies, cafés, food trucks, caterers, meal-prep businesses and independent restaurants — anyone who needs to price food so it makes a profit.',
-      },
-    ],
-  },
-  {
-    kind: 'tool',
-    slug: 'portion-cost-calculator',
-    eyebrow: 'Free · no sign-up',
-    navLabel: 'Portion cost calculator',
-    h1: 'Portion cost calculator: cost per portion and per serving',
-    subtitle:
-      'Find what one portion costs from what you paid, the portion size and the trim, then the price to charge. Try it with the example steak plate.',
-    metaTitle: 'Portion Cost Calculator (Free): Cost Per Portion & Serving',
-    compactIntro: true,
-    metaDescription:
-      'Free portion cost calculator: enter what you paid, the portion size and trim waste to get cost per portion, cost per serving and a menu price. No sign-up.',
-    dateModified: '2026-12-20',
-    quickAnswer: {
-      q: 'How do you calculate portion cost?',
-      a: (c) => `Portion cost = price paid ÷ amount bought × portion size ÷ (1 − waste %). Sirloin at ${c.m(c.p(11.99))} a pound, an 8 oz portion and 10% trim: ${c.m(c.p(11.99))} ÷ 16 × 8 ÷ 0.90 = ${c.m((c.p(11.99) / 16) * 8 / 0.9)}. Add the sides for the plate cost, then divide by your target food cost % for the price.`,
-    },
-    calculator: {
-      mode: 'recipe',
-      title: 'Portion cost calculator: steak plate, 1 portion',
-      recipe: {
-        dishName: 'Sirloin steak plate',
-        makes: 1,
-        unitWord: 'plate',
-        rows: [
-          ['Sirloin steak', '11.99', '1', 'lb', '8', 'oz', '10'],
-          ['Potatoes', '4.99', '5', 'lb', '8', 'oz', '15'],
-          ['Green beans', '3.49', '1', 'lb', '4', 'oz', '5'],
-          ['Butter', '4.99', '1', 'lb', '1', 'oz'],
-          ['Garlic', '0.69', '2', 'oz', '0.25', 'oz', '10'],
-        ],
-      },
-    },
-    sections: [
-      {
-        h2: 'How to calculate cost per portion',
-        list: [
-          'Write down what you paid and the pack size (for example $11.99 for 1 lb of sirloin)',
-          'Decide the portion size (8 oz) and weigh it, rather than guessing',
-          'Add a waste % for trim, bones, peel or cooking loss: the cost is divided by the usable share',
-          'Cost each component of the plate the same way and add them up for the plate cost',
-          'Divide by your target food cost % (for example 0.30) to get the menu price',
-        ],
-        formula: 'Portion cost = price paid ÷ amount bought × portion size ÷ (1 − waste %)',
-      },
-      {
-        h2: 'Portion cost, cost per serving and plate cost',
-        list: [
-          'Portion cost: one component, such as an 8 oz steak or a 4 oz side',
-          'Cost per serving: a whole recipe divided by the servings it makes (a pot of soup ÷ 12 bowls)',
-          'Plate cost: every portion on the plate added together, including sauce and garnish',
-        ],
-        body: [
-          'Costing a batch recipe instead of a plate? Use the recipe cost calculator, which divides the batch by the number of servings.',
-        ],
-        link: { href: '/recipe-cost-calculator', label: 'Cost a batch recipe with the recipe cost calculator →' },
-      },
-    ],
-    bulletsTitle: 'Keep every portion cost up to date with the free app:',
-    bullets: [
-      'Saves each ingredient price once and reuses it on every plate',
-      'Recalculates every dish when a supplier price changes',
-      'Handles waste %, unit conversion and any currency',
-      `Free plan: ${FREE_PLAN_LIMITS} — no credit card`,
-    ],
-    faqs: [
-      {
-        q: 'Why does waste make the portion cost higher?',
-        a: 'If 10% of a steak is trimmed, you pay for 100% but serve 90%. Dividing by 0.90 charges the trim to the portions you actually serve.',
-      },
-      {
-        q: 'How does portion control affect food cost?',
-        a: 'Every extra ounce served is food cost without extra revenue. An 8 oz portion that is plated at 9 oz raises that item’s cost by 12.5%, so weigh portions and write the size on the recipe card.',
-      },
-      {
-        q: 'What is a standard portion size?',
-        a: 'It varies by menu, but common restaurant portions are 6–8 oz for steak and fish, 4–6 oz for chicken, 4 oz for vegetable sides and 2 oz of dry pasta per serving. Pick a size, cost it and keep it consistent.',
       },
     ],
   },
