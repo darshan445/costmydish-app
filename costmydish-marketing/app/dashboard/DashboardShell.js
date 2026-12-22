@@ -54,6 +54,15 @@ function LibraryIcon() {
   );
 }
 
+function StockIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M4 8.5 12 4l8 4.5v8L12 21l-8-4.5z" />
+      <path d="m4 8.5 8 4.5 8-4.5M12 13v8" />
+    </svg>
+  );
+}
+
 function SettingsIcon() {
   return (
     <svg {...iconProps}>
@@ -94,6 +103,7 @@ const NAV = [
   { href: '/dashboard/dishes', label: 'Dishes', Icon: DishesIcon },
   { href: '/dashboard/calculate', label: 'Calculate', Icon: CalculatorIcon },
   { href: '/dashboard/library', label: 'Library', Icon: LibraryIcon },
+  { href: '/dashboard/stock', label: 'Stock', Icon: StockIcon },
   { href: '/dashboard/settings', label: 'Settings', Icon: SettingsIcon },
 ];
 
@@ -301,7 +311,7 @@ function MobileTabBar({ pathname }) {
             key={href}
             href={href}
             aria-current={active ? 'page' : undefined}
-            className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition ${
+            className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition ${
               active ? 'text-primary' : 'text-text-secondary'
             }`}
           >
