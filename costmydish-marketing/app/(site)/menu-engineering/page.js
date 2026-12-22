@@ -120,6 +120,7 @@ export default function MenuEngineeringPage() {
           links: [
             { href: '/food-cost-calculator', label: 'Cost each dish with the free food cost calculator →' },
             { href: '/menu-pricing-calculator', label: 'Set a new price with the menu pricing calculator →' },
+            { href: '/restaurant-profit-calculator', label: 'See what the change does to monthly profit →' },
           ],
         },
         {

@@ -106,6 +106,7 @@ export default function ProfitMarginCalculatorPage() {
           links: [
             { href: '/menu-pricing-calculator', label: 'Price a dish with the menu pricing calculator →' },
             { href: '/product-pricing-calculator', label: 'Selling products? Use the product pricing calculator →' },
+            { href: '/restaurant-profit-calculator', label: 'Whole business? Work out profit, prime cost and break-even →' },
           ],
         },
       ]}

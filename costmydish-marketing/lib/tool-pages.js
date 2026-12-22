@@ -3,6 +3,7 @@
  * links, sitemap and llms.txt. group: 'calculator', 'template' or 'kitchen'.
  */
 export const TOOL_PAGES = [
+  { slug: 'restaurant-profit-calculator', label: 'Restaurant profit calculator', group: 'calculator', updated: '2026-12-22', summary: 'profit and loss with COGS, prime cost, labour %, profit margin and break-even sales' },
   { slug: 'unit-price-calculator', label: 'Unit price calculator', group: 'calculator', updated: '2026-12-22', summary: 'price per ounce, pound, gram, litre or piece, and the cheapest pack' },
   { slug: 'food-label-maker', label: 'Food label maker', group: 'template', updated: '2026-12-22', summary: 'ingredient labels with allergens, net weight and best-by date, printed on common label sheets' },
   { slug: 'restaurant-inventory-template', label: 'Restaurant inventory template', group: 'template', updated: '2026-12-22', summary: 'free Excel count sheet with par levels, order sheet, waste log and prep list, plus a bakery version' },
