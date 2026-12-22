@@ -107,6 +107,7 @@ export default function RestaurantInventoryTemplatePage() {
           ],
           links: [
             { href: '/food-cost-calculator', label: 'Work out food cost % from your stock counts' },
+            { href: '/food-inventory-software', label: 'Count stock online instead of in a sheet' },
             { href: '/recipe-cost-calculator', label: 'Cost one recipe, with waste' },
             { href: '/menu-engineering', label: 'See which dishes earn their place on the menu' },
             { href: '/how-to-calculate-food-cost', label: 'Food cost formulas with examples' },

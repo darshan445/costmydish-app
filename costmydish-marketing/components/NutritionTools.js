@@ -4,8 +4,8 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { AUTH_CHANGE_EVENT, hasSavedSession } from '@/components/HeaderAccountLink';
+import { useEffect, useMemo, useState } from 'react';
+import { useSignedIn } from '@/components/HeaderAccountLink';
 import { NutritionLabelForm } from '@/components/NutritionLabelForm';
 import { CalculatorLayout, finishedGrams, IngredientCheck, NutritionResult, PortionFields, useNutrition } from '@/components/NutritionParts';
 import { Choice, Field, primaryButton, quietButton, TextArea, ToolShell, useToolTracking } from '@/components/ToolKit';
@@ -52,20 +52,11 @@ function RecipeInput({ state, rows = 9 }) {
   );
 }
 
-function subscribeAuth(onChange) {
-  window.addEventListener('storage', onChange);
-  window.addEventListener(AUTH_CHANGE_EVENT, onChange);
-  return () => {
-    window.removeEventListener('storage', onChange);
-    window.removeEventListener(AUTH_CHANGE_EVENT, onChange);
-  };
-}
-
 /** Takes the recipe into an account as a new dish: prices are added there. The food choices follow to the dish's nutrition page. */
 function SaveRecipe({ state, label }) {
   const pathname = usePathname();
   const currencyCode = useCurrencyCode();
-  const signedIn = useSyncExternalStore(subscribeAuth, hasSavedSession, () => false);
+  const signedIn = useSignedIn();
   const { work, recipe, lines } = state;
   if (!recipe.lines.length) return null;
   const next = '/dashboard/calculate';

@@ -8,6 +8,7 @@ export const TOOL_PAGES = [
   { slug: 'pour-cost-calculator', label: 'Pour cost calculator', group: 'calculator', updated: '2026-12-22', summary: 'cost per pour, pour cost % and price for spirits, wine, draft beer and cocktails' },
   { slug: 'restaurant-profit-calculator', label: 'Restaurant profit calculator', group: 'calculator', updated: '2026-12-22', summary: 'profit and loss with COGS, prime cost, labour %, profit margin and break-even sales' },
   { slug: 'unit-price-calculator', label: 'Unit price calculator', group: 'calculator', updated: '2026-12-22', summary: 'price per ounce, pound, gram, litre or piece, and the cheapest pack' },
+  { slug: 'food-inventory-software', label: 'Food inventory software', group: 'calculator', updated: '2026-12-22', summary: 'free online stock count with values, low levels and packs to buy, and what bigger inventory systems cost' },
   { slug: 'food-label-maker', label: 'Food label maker', group: 'template', updated: '2026-12-22', summary: 'ingredient labels with allergens, net weight and best-by date, printed on common label sheets' },
   { slug: 'nutrition-label-maker', label: 'Nutrition label maker', group: 'template', updated: '2026-12-22', summary: 'Nutrition Facts labels from a recipe or your own numbers, with rounding, % Daily Value and a blank template' },
   { slug: 'restaurant-inventory-template', label: 'Restaurant inventory template', group: 'template', updated: '2026-12-22', summary: 'free Excel count sheet with par levels, order sheet, waste log and prep list, plus a bakery version' },

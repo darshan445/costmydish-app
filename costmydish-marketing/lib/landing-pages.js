@@ -240,6 +240,7 @@ export const SEO_LANDING_PAGES = [
           { href: '/menu-pricing-calculator', label: 'Pricing a whole menu? Use the menu pricing calculator →' },
           { href: '/catering-pricing-calculator', label: 'Cooking for an event? Use the catering calculator →' },
           { href: '/restaurant-inventory-template', label: 'Counting stock? Get the free inventory spreadsheet →' },
+          { href: '/food-inventory-software', label: 'Or count your stock online, free →' },
         ],
       },
       {

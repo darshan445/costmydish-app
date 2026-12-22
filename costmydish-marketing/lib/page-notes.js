@@ -79,6 +79,11 @@ export const PAGE_NOTES = {
     h2: 'What this label maker checks, and what it doesn’t',
     note: ['The layout follows the federal labelling rules linked above. The allergen prompts only look for words in your ingredient names. They can miss an allergen inside a ready-made ingredient, so read every packet. It doesn’t make a Nutrition Facts panel and it isn’t legal advice.'],
   },
+  'food-inventory-software': {
+    published: '2026-12-22',
+    h2: 'How the value and the packs to buy are worked out',
+    note: ['The amount is turned into the unit of the pack, divided by the pack size and multiplied by its price. Nothing is taken off for age or damage. Packs to buy are rounded up to whole packs, enough to reach the low level. The items filled in are examples with made-up prices. We make this tool, so we list what it can’t do and read the other companies’ prices on their own pages.'],
+  },
   'restaurant-inventory-template': {
     published: '2026-12-22',
     h2: 'How the stock sheet works out orders',

@@ -35,8 +35,13 @@ export function hasSavedSession() {
   }
 }
 
+/** True in a browser with a saved session; false on the server and until then. */
+export function useSignedIn() {
+  return useSyncExternalStore(subscribe, hasSavedSession, () => false);
+}
+
 export function HeaderAccountLink() {
-  const signedIn = useSyncExternalStore(subscribe, hasSavedSession, () => false);
+  const signedIn = useSignedIn();
   return (
     <Link
       href={signedIn ? '/dashboard' : '/login'}
@@ -49,7 +54,7 @@ export function HeaderAccountLink() {
 
 /** Main header button: "Start free on web" for visitors, "Open dashboard" once signed in. */
 export function HeaderPrimaryCta() {
-  const signedIn = useSyncExternalStore(subscribe, hasSavedSession, () => false);
+  const signedIn = useSignedIn();
   const className =
     'whitespace-nowrap rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-dark';
   if (signedIn) {
@@ -69,7 +74,7 @@ export function HeaderPrimaryCta() {
 
 /** "Sign in" for visitors; hidden once signed in (the main button goes to the dashboard then). */
 export function HeaderSignInLink({ className = '' }) {
-  const signedIn = useSyncExternalStore(subscribe, hasSavedSession, () => false);
+  const signedIn = useSignedIn();
   if (signedIn) return null;
   return (
     <Link href="/login" className={`whitespace-nowrap text-sm font-semibold text-text-secondary transition hover:text-primary ${className}`}>

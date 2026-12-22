@@ -3,8 +3,8 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, useSyncExternalStore } from 'react';
-import { AUTH_CHANGE_EVENT, hasSavedSession } from '@/components/HeaderAccountLink';
+import { useState } from 'react';
+import { useSignedIn } from '@/components/HeaderAccountLink';
 import { pageKey, track } from '@/lib/analytics';
 import { saveDishDraft } from '@/lib/dish-draft';
 import { costedIngredients, hasSaveableStart } from '@/lib/pending-dish';
@@ -57,15 +57,6 @@ const SaveDishPanel = dynamic(() => import('@/components/SaveDishPanel').then((m
   ),
 });
 
-function subscribeAuth(onChange) {
-  window.addEventListener('storage', onChange);
-  window.addEventListener(AUTH_CHANGE_EVENT, onChange);
-  return () => {
-    window.removeEventListener('storage', onChange);
-    window.removeEventListener(AUTH_CHANGE_EVENT, onChange);
-  };
-}
-
 /**
  * Save panel under every public calculator result. Signed in: saves to the account right here.
  * Signed out: "Save this dish (free)" keeps the dish in this browser and sends them to sign-up;
@@ -73,7 +64,7 @@ function subscribeAuth(onChange) {
  */
 export function PublicSaveDish({ canSave, dish, currencyCode }) {
   const pathname = usePathname();
-  const signedIn = useSyncExternalStore(subscribeAuth, hasSavedSession, () => false);
+  const signedIn = useSignedIn();
   const [mode, setMode] = useState('idle');
   const next = encodeURIComponent(AFTER_AUTH_PATH);
   const campaign = `calc-${pageKey(pathname)}`;
