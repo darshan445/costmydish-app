@@ -42,6 +42,7 @@ function Section({ section }) {
       ) : null}
       <ArticleTable table={section.table} />
       <ArticleItems items={section.items} />
+      {section.node ? <div className="mt-5">{section.node}</div> : null}
       <ArticleSources sources={section.sources} />
       <ArticleLinks link={section.link} links={section.links} />
     </section>

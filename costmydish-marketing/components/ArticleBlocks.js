@@ -11,29 +11,34 @@ export function FormulaBox({ formula }) {
   );
 }
 
-/** table: { caption, head: string[], rows: string[][] }. The first cell of each row is its header. */
-/** table: { caption, head, rows, wide }. wide keeps columns readable on phones; the table then scrolls sideways. */
+/**
+ * table: { caption, head: string[], rows: string[][], wide }. The first cell of each row is its header.
+ * wide keeps columns readable on phones; the table then scrolls sideways.
+ */
 export function ArticleTable({ table }) {
   if (!table) return null;
+  // The caption sits outside the scrolling part, so a wide table doesn't push it off the screen
   return (
-    <div className="mt-5 overflow-x-auto rounded-2xl border border-border bg-surface" role="region" aria-label={table.caption} tabIndex={0}>
-      <table className="w-full text-left text-sm">
-        <caption className="px-4 pt-4 text-left text-base font-bold text-text sm:px-5">{table.caption}</caption>
-        <thead>
-          <tr className="border-b border-border text-text-secondary">
-            {table.head.map((cell) => <th key={cell} scope="col" className="px-4 py-3 font-semibold sm:px-5">{cell}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {table.rows.map((row) => (
-            <tr key={row[0]} className="border-b border-border align-top last:border-0">
-              {row.map((cell, index) => (index === 0
-                ? <th key={table.head[index]} scope="row" className="px-4 py-3 font-semibold text-text sm:px-5">{cell}</th>
-                : <td key={table.head[index]} className={`px-4 py-3 text-text-secondary sm:px-5 ${table.wide ? 'min-w-[7.5rem]' : ''}`}>{cell}</td>))}
+    <div className="mt-5 overflow-hidden rounded-2xl border border-border bg-surface">
+      <p className="px-4 pt-4 text-base font-bold text-text sm:px-5" aria-hidden="true">{table.caption}</p>
+      <div className="overflow-x-auto" role="region" aria-label={table.caption} tabIndex={0}>
+        <table className="w-full text-left text-sm" aria-label={table.caption}>
+          <thead>
+            <tr className="border-b border-border text-text-secondary">
+              {table.head.map((cell) => <th key={cell} scope="col" className="px-4 py-3 font-semibold sm:px-5">{cell}</th>)}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {table.rows.map((row) => (
+              <tr key={row[0]} className="border-b border-border align-top last:border-0">
+                {row.map((cell, index) => (index === 0
+                  ? <th key={table.head[index]} scope="row" className="px-4 py-3 font-semibold text-text sm:px-5">{cell}</th>
+                  : <td key={table.head[index]} className={`px-4 py-3 text-text-secondary sm:px-5 ${table.wide ? 'min-w-[7.5rem]' : ''}`}>{cell}</td>))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
