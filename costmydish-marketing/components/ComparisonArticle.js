@@ -114,7 +114,7 @@ export function BusinessPlanPitch() {
  * Comparison / alternative article: answer first, the table, sections, Business plan pitch, FAQ.
  * sections: [{ h2, body?: string[], list?: string[] }]
  */
-export function ComparisonArticle({ path, crumb, h1, updated, shortAnswer, rows, sections, faqs, description, campaign }) {
+export function ComparisonArticle({ path, crumb, h1, updated, published = updated, shortAnswer, rows, sections, faqs, description, campaign }) {
   return (
     <>
       <div className="px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
@@ -179,7 +179,7 @@ export function ComparisonArticle({ path, crumb, h1, updated, shortAnswer, rows,
 
       <JsonLd data={breadcrumbJsonLd([{ name: 'Home', href: '/' }, { name: crumb, href: path }])} />
       <JsonLd data={faqJsonLd(faqs)} />
-      <JsonLd data={articleJsonLd({ headline: h1, description, path, datePublished: updated, dateModified: updated })} />
+      <JsonLd data={articleJsonLd({ headline: h1, description, path, datePublished: published, dateModified: updated })} />
     </>
   );
 }

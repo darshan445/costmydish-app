@@ -5,12 +5,12 @@ import { FREE_PLAN_LIMITS } from '@/lib/plans';
 import { JsonLd, breadcrumbJsonLd, buildPageMetadata, faqJsonLd } from '@/lib/seo';
 import { siteConfig } from '@/lib/site';
 
-const UPDATED = '2026-12-04';
+const UPDATED = '2026-12-22';
 
 export const metadata = buildPageMetadata({
-  title: 'Best Food Cost Software? CostMyDish vs Spreadsheets & meez',
+  title: 'CostMyDish vs Spreadsheets, meez and Other Costing Tools',
   description:
-    'Which food costing tool fits your business: spreadsheets, enterprise platforms like meez, MarketMan or xtraCHEF, bakery tools, or CostMyDish. An honest comparison by business type.',
+    'Which costing tool fits your business? Spreadsheets, platforms such as meez, MarketMan and xtraCHEF, bakery tools and CostMyDish, compared by business type.',
   pathname: '/compare',
 });
 
