@@ -1,6 +1,6 @@
 // One visitor's whole way through the product, as Free, Hobbyist and Business.
 import { expect, test } from '@playwright/test';
-import { db, isolate } from './helpers.mjs';
+import { db, isolate, refusals } from './helpers.mjs';
 
 const RECEIPT = new URL('./files/receipt.png', import.meta.url).pathname;
 let net;
@@ -10,7 +10,10 @@ test.beforeEach(async ({ page }, info) => {
   await page.addInitScript(() => window.localStorage.setItem('cmd_currency', 'USD'));
   user = `jr-${info.project.name}-${info.testId}-${info.retry}-${Date.now()}`;
 });
-test.afterEach(async () => expect(net.outside).toEqual([]));
+test.afterEach(async () => {
+  expect(net.outside).toEqual([]);
+  expect(await refusals(user)).toEqual([]);
+});
 
 const save = (page, name) => page.locator('#calculator-result').getByRole('button', { name, exact: true });
 const fits = async (page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

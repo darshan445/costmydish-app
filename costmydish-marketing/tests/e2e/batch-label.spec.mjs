@@ -1,7 +1,7 @@
 // Make a batch (scaling, shopping list) and the food label of a saved dish.
 import { expect, test } from '@playwright/test';
 import { BAKERY } from './fixtures.mjs';
-import { OLD_DISH, db, isolate, signIn } from './helpers.mjs';
+import { OLD_DISH, db, isolate, refusals, signIn } from './helpers.mjs';
 
 let user;
 let net;
@@ -11,6 +11,7 @@ test.beforeEach(async ({ page }, info) => {
 });
 test.afterEach(async ({ page }) => {
   expect(net.outside).toEqual([]);
+  expect(await refusals(user)).toEqual([]);
   // Nothing is ever wider than the screen
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
@@ -208,6 +209,26 @@ test('label: filled from the dish, saved, reused, checked again when the recipe 
   await page.goto('/dashboard/dishes/label?id=cake');
   await expect(page.getByLabel('Business name and address')).toHaveValue(/Test Bakery/);
   await expect(page.getByLabel(/Statement: replace/)).toHaveValue('Made in a home kitchen.');
+});
+
+test('label: too much text says so instead of failing to save, and shorter text saves', async ({ page }) => {
+  await start(page, 'free');
+  await page.goto('/dashboard/dishes/label?id=cookies');
+  const madeOf = page.getByLabel(/^Made of/);
+  await expect(madeOf.first()).toBeVisible();
+  const own = await madeOf.count();
+  for (let index = 0; index < 9; index += 1) {
+    await page.getByRole('button', { name: '+ Add ingredient' }).click();
+    await page.getByRole('textbox', { name: 'Ingredient', exact: true }).last().fill(`Extra ${index}`);
+    await madeOf.last().fill('sugar, '.repeat(280));
+  }
+  await page.getByRole('button', { name: 'Save label' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'too much text to save' })).toBeVisible();
+  expect((await db(user)).recipe_labels).toEqual([]);
+  for (let index = own; index < own + 9; index += 1) await madeOf.nth(index).fill('sugar');
+  await page.getByRole('button', { name: 'Save label' }).click();
+  await expect(page.getByText('Saved with this dish')).toBeVisible();
+  expect((await db(user)).recipe_labels).toHaveLength(1);
 });
 
 test('label: removing an ingredient keeps it in sight, and it can be put back', async ({ page }) => {

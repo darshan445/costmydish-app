@@ -1,7 +1,7 @@
 // Sign-up, sign-in, password reset, Google, upgrade and account deletion. The payment page and Google are stand-ins: nothing leaves this machine.
 import { expect, test } from '@playwright/test';
 import { BAKERY } from './fixtures.mjs';
-import { db, isolate, MOCK, signIn } from './helpers.mjs';
+import { db, isolate, refusals, MOCK, signIn } from './helpers.mjs';
 import { sessionFor } from './mock-backend.mjs';
 
 let net;
@@ -10,7 +10,10 @@ test.beforeEach(async ({ page }, info) => {
   net = await isolate(page);
   user = `ac-${info.project.name}-${info.testId}-${info.retry}-${Date.now()}`;
 });
-test.afterEach(async () => expect(net.outside).toEqual([]));
+test.afterEach(async () => {
+  expect(net.outside).toEqual([]);
+  expect(await refusals(user)).toEqual([]);
+});
 
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
 const authFails = (page, path, status, body) => page.route(`${MOCK}/auth/v1/${path}*`, (route) => (route.request().method() === 'OPTIONS' ? route.fulfill({ status: 204, headers: cors }) : route.fulfill({ status, headers: cors, json: body })));

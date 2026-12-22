@@ -1,7 +1,7 @@
 // Scanning a receipt with a made-up answer from the scan-receipt function: no picture ever leaves this machine. Screenshots: SHOTS=<folder>.
 import { expect, test } from '@playwright/test';
 import { BAKERY } from './fixtures.mjs';
-import { db, isolate, signIn } from './helpers.mjs';
+import { db, isolate, refusals, signIn } from './helpers.mjs';
 
 const FILES = new URL('./files/', import.meta.url).pathname;
 let user;
@@ -13,6 +13,7 @@ test.beforeEach(async ({ page }, info) => {
 });
 test.afterEach(async ({ page }) => {
   expect(net.outside).toEqual([]);
+  expect(await refusals(user)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   // Nothing of the receipt goes to analytics
   const sent = JSON.stringify(net.events.filter((event) => /receipt|paywall/.test(event.event)).map((event) => ({ ...event.properties, $current_url: '' })));

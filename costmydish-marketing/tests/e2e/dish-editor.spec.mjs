@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { LIBRARY, OLD_DISH, db, isolate, signIn } from './helpers.mjs';
+import { LIBRARY, OLD_DISH, db, isolate, refusals, signIn } from './helpers.mjs';
 
 const RECIPE = `Chocolate chip cookies
 
@@ -27,6 +27,7 @@ test.beforeEach(async ({ page }, info) => {
 });
 test.afterEach(async () => {
   expect(net.outside, 'requests to other hosts').toEqual([]);
+  expect(await refusals(user)).toEqual([]);
 });
 
 const row = (page, name) => page.getByTestId('ingredient-row').filter({ hasText: name });

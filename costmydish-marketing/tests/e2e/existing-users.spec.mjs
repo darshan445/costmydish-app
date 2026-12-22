@@ -1,7 +1,7 @@
 // People who already have dishes, drafts or a paid plan must notice nothing but the new screen.
 // PAYLOADS and the old drafts were recorded from the version before extra costs existed (commit dc970e3).
 import { expect, test } from '@playwright/test';
-import { LIBRARY, OLD_DISH, db, isolate, signIn } from './helpers.mjs';
+import { LIBRARY, OLD_DISH, db, isolate, refusals, signIn } from './helpers.mjs';
 
 let user;
 let net;
@@ -9,7 +9,10 @@ test.beforeEach(async ({ page }, info) => {
   net = await isolate(page);
   user = `old-${info.project.name}-${info.testId}-${info.retry}-${Date.now()}`;
 });
-test.afterEach(() => expect(net.outside).toEqual([]));
+test.afterEach(async () => {
+  expect(net.outside).toEqual([]);
+  expect(await refusals(user)).toEqual([]);
+});
 
 /** Everything a real saved dish can have: waste, decimals, ounces, no price yet, a second way it is sold, a category. */
 export const FULL_DISH = {

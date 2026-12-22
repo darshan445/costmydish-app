@@ -29,6 +29,9 @@ export async function db(user, patch) {
   return response.json();
 }
 
+/** What the stand-in database refused, as the real one would. Nothing should be. */
+export const refusals = async (user) => (await db(user)).refused;
+
 /** Captures PostHog events and blocks every request that isn't to this machine. */
 export async function isolate(page) {
   const events = [];

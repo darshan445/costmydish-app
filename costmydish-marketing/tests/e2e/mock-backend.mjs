@@ -5,6 +5,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import http from 'node:http';
+import { WEB_TABLES, refusal } from './web-tables.mjs';
 
 const PORT = Number(process.env.MOCK_PORT || 54999);
 const users = new Map();
@@ -14,7 +15,7 @@ const SELLING_UNITS = ['piece', 'slice', 'pack', 'box', 'jar', 'plate', 'serving
 const EMPTY = () => ({
   profiles: [], user_settings: [], ingredients: [], recipes: [], recipe_ingredients: [], recipe_selling_formats: [],
   recipe_extra_costs: [], web_cost_settings: [], recipe_labels: [], ingredient_label_info: [], web_label_settings: [], ingredient_nutrition: [], recipe_nutrition: [], ingredient_stock: [], stock_counts: [], app_feedback: [], ingredient_price_history: [], selling_units: SELLING_UNITS,
-  fails: [], calls: [], saves: [], scans: [], scan: null, allowance: null,
+  fails: [], refused: [], calls: [], saves: [], scans: [], scan: null, allowance: null,
 });
 const KEYS = { user_settings: 'user_id', recipe_extra_costs: 'recipe_id', web_cost_settings: 'user_id', recipe_labels: 'recipe_id', ingredient_label_info: 'ingredient_id', web_label_settings: 'user_id', ingredient_nutrition: 'ingredient_id', recipe_nutrition: 'recipe_id', ingredient_stock: 'ingredient_id', stock_counts: 'user_id,counted_on' };
 
@@ -139,6 +140,11 @@ const server = http.createServer(async (req, res) => {
   const params = [...url.searchParams];
   const select = url.searchParams.get('select') ?? '';
   const prefer = req.headers.prefer ?? '';
+  const refused = refusal(name, { method: req.method, params, prefer, rows: body === undefined ? null : [body].flat(), userId, db });
+  if (refused) {
+    db.refused.push(`${req.method} ${name}: ${refused.body.message}`);
+    return send(refused.status, refused.body);
+  }
 
   if (req.method === 'GET' || req.method === 'HEAD') {
     let rows = table.filter((row) => matches(row, params));
@@ -153,15 +159,12 @@ const server = http.createServer(async (req, res) => {
     const now = new Date().toISOString();
     const out = [body].flat().map((item) => {
       const key = KEYS[name];
-      // Same as the policy on this table: only counts of the account's own ingredients
-      if (name === 'ingredient_stock' && !db.ingredients.some((r) => r.id === item.ingredient_id)) return null;
-      const row = { ...(key && !key.includes(',') ? {} : { id: randomUUID(), is_archived: false, created_at: now }), user_id: userId, updated_at: now, ...item };
+      const row = { ...(key && !key.includes(',') ? {} : { id: randomUUID(), is_archived: false, created_at: now }), user_id: userId, updated_at: now, ...WEB_TABLES[name]?.defaults, ...item };
       const existing = key && prefer.includes('merge-duplicates') ? table.find((r) => key.split(',').every((column) => r[column] === row[column])) : null;
       if (existing) return Object.assign(existing, item);
       table.push(row);
       return row;
     });
-    if (out.includes(null)) return send(403, { message: 'new row violates row-level security policy', code: '42501' });
     return send(201, prefer.includes('return=representation') ? out : undefined);
   }
   if (req.method === 'PATCH') {

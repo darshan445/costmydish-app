@@ -1,6 +1,6 @@
 // Nutrition calculator, Nutrition Facts label and their public pages. Screenshots: SHOTS=<folder>.
 import { expect, test } from '@playwright/test';
-import { LIBRARY, db, isolate, signIn } from './helpers.mjs';
+import { LIBRARY, db, isolate, refusals, signIn } from './helpers.mjs';
 import { BAKERY } from './fixtures.mjs';
 
 let user;
@@ -20,6 +20,7 @@ test.beforeEach(async ({ page }, info) => {
 });
 test.afterEach(async ({ page }) => {
   expect(net.outside).toEqual([]);
+  expect(await refusals(user)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 

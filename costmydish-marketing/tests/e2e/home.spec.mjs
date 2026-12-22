@@ -1,6 +1,6 @@
 // The homepage recipe box, and the top menu and footer by mouse, touch and keyboard. Screenshots: SHOTS=<folder>.
 import { expect, test } from '@playwright/test';
-import { db, isolate, signIn } from './helpers.mjs';
+import { db, isolate, refusals, signIn } from './helpers.mjs';
 
 let net;
 let user;
@@ -15,6 +15,7 @@ test.beforeEach(async ({ page }, info) => {
 });
 test.afterEach(async ({ page }) => {
   expect(net.outside).toEqual([]);
+  expect(await refusals(user)).toEqual([]);
   expect(errors).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });

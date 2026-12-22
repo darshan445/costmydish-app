@@ -1,7 +1,7 @@
 // Stock count, low-stock shopping list, taking a batch off the count, past counts, and /food-inventory-software. Screenshots: SHOTS=<folder>.
 import { expect, test } from '@playwright/test';
 import { BAKERY } from './fixtures.mjs';
-import { db, isolate, signIn } from './helpers.mjs';
+import { db, isolate, refusals, signIn } from './helpers.mjs';
 
 let user;
 let net;
@@ -13,6 +13,7 @@ test.beforeEach(async ({ page }, info) => {
 });
 test.afterEach(async ({ page }) => {
   expect(net.outside).toEqual([]);
+  expect(await refusals(user)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
@@ -159,6 +160,9 @@ test('an ingredient deleted on another device doesn’t block the other counts',
   await amount(page, 'Eggs').fill('1');
   await expect.poll(async () => (await saved('eggs'))?.quantity).toBe(1);
   await expect(bar(page)).toContainText('All saved');
+  // The first try is refused because of the deleted one, the second goes through
+  expect((await refusals(user)).every((text) => text.includes('ingredient_stock') && text.includes('row-level security'))).toBe(true);
+  await db(user, { refused: [] });
 });
 
 test('near midnight the count goes on the person’s own day', async ({ browser }, info) => {
