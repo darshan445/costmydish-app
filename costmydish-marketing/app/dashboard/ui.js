@@ -204,11 +204,11 @@ export function UpgradePrompt({ title, message, upgradeHref, billingEnabled, app
       <p className="mt-1 text-xs text-amber-800/90">{message} Your account is the same on web and app.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {billingEnabled ? (
-          <Link href={upgradeHref} className="rounded-full bg-primary px-4 py-2 text-xs font-bold text-white shadow-sm">Choose a plan</Link>
+          <Link href={upgradeHref} className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-xs font-bold text-white shadow-sm">Choose a plan</Link>
         ) : null}
-        {appStoreHref ? <a href={appStoreHref} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white px-4 py-2 text-xs font-bold text-text shadow-sm">App Store</a> : null}
-        {playStoreHref ? <a href={playStoreHref} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white px-4 py-2 text-xs font-bold text-text shadow-sm">Google Play</a> : null}
-        {onDismiss ? <button type="button" onClick={onDismiss} className="px-2 text-xs font-semibold text-amber-800 underline">Dismiss</button> : null}
+        {appStoreHref ? <a href={appStoreHref} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-full bg-white px-4 text-xs font-bold text-text shadow-sm">App Store</a> : null}
+        {playStoreHref ? <a href={playStoreHref} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-full bg-white px-4 text-xs font-bold text-text shadow-sm">Google Play</a> : null}
+        {onDismiss ? <button type="button" onClick={onDismiss} className="min-h-11 px-2 text-xs font-semibold text-amber-800 underline">Dismiss</button> : null}
       </div>
     </div>
   );

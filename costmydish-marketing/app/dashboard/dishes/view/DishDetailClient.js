@@ -413,7 +413,7 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
                     {line.name}
                     {line.error ? <span className="mt-0.5 block text-xs font-normal text-red-600">{line.error}</span> : null}
                   </td>
-                  <td className="px-3 py-3 sm:px-4 text-right text-text-secondary">{quantityText(line.quantity)} {unitLabel(line.unit)}</td>
+                  <td className="px-3 py-3 sm:px-4 whitespace-nowrap text-right text-text-secondary">{quantityText(line.quantity)} {unitLabel(line.unit)}</td>
                   <td className="px-3 py-3 sm:px-4 text-right font-semibold">{formatMoney(line.cost, symbol)}</td>
                   <td className="hidden px-4 py-3 text-right text-text-secondary sm:table-cell">
                     {line.cost != null && cost.totalCost > 0 ? formatPercent((line.cost / cost.totalCost) * 100) : '—'}
