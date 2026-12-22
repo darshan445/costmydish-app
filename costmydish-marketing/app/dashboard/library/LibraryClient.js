@@ -7,6 +7,7 @@ import {
   addIngredient,
   deleteIngredient,
   loadAccountCurrency,
+  loadDishes,
   loadLibrary,
   updateIngredient,
 } from '@/lib/dashboard-data';
@@ -15,6 +16,7 @@ import { downloadTextFile } from '@/lib/download';
 import { generateLibraryCsv, libraryFilename } from '@/lib/export-dish';
 import { formatMoney } from '@/lib/food-cost';
 import { PAID_FEATURE_COPY, UPGRADE_HINT, UPGRADE_PATH, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
+import { alreadySaved, dishImpact } from '@/lib/receipt';
 import { FREE_INGREDIENT_LIMIT } from '@/lib/save-dish';
 import { useDashboardUser } from '../DashboardGate';
 import {
@@ -34,6 +36,9 @@ import {
 } from '../ui';
 import { IngredientDialog } from './IngredientDialog';
 import { PriceHistoryDialog } from './PriceHistoryDialog';
+import { PriceImpact } from './PriceImpact';
+
+const SCAN_PATH = '/dashboard/library/scan';
 
 function quantityText(value) {
   const n = Number(value);
@@ -55,6 +60,8 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
   const [lockedFeature, setLockedFeature] = useState(null);
   const [historyFor, setHistoryFor] = useState(null);
   const [downloadError, setDownloadError] = useState('');
+  // Dishes that cost more or less after the last edit
+  const [impact, setImpact] = useState(null);
 
   const refresh = useCallback(async () => {
     setLoadError(false);
@@ -117,6 +124,8 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
   }
 
   async function handleSave(values) {
+    const before = editing === 'new' ? null : editing;
+    setImpact(null);
     try {
       if (editing === 'new') await addIngredient(user.id, values);
       else await updateIngredient(editing.id, values);
@@ -130,6 +139,11 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
     }
     setEditing(null);
     await refresh();
+    if (before?.dishCount > 0 && !(alreadySaved(before, values) && Number(before.waste_percent) === values.waste_percent)) {
+      // The price is saved either way: without this panel the dishes are still right
+      const dishes = await loadDishes().catch(() => null);
+      if (dishes) setImpact(dishImpact(dishes, new Map([[before.id, before]])));
+    }
   }
 
   async function handleDelete() {
@@ -168,6 +182,7 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
                 {canExport ? <>Download<span className="hidden sm:inline"> library</span></> : <>Download<span className="hidden sm:inline"> · Upgrade</span></>}
               </button>
             ) : null}
+            {items.length > 0 ? <Link href={SCAN_PATH} onClick={() => track('receipt_scan_opened', { source: 'library' })} className={secondaryButtonClass}>Scan receipt</Link> : null}
             <button type="button" onClick={startAdd} className={primaryButtonClass}>Add to library</button>
           </div>
         ) : null}
@@ -206,6 +221,8 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
         </div>
       ) : null}
 
+      {impact ? <div className="mt-6"><PriceImpact impact={impact} symbol={symbol} onDismiss={() => setImpact(null)} /></div> : null}
+
       <div className="mt-6">
         {loadError && !library ? (
           <ErrorState message="Couldn’t load your library." onRetry={refresh} />
@@ -217,7 +234,10 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
             description="Add buy prices here, or save ingredients while you calculate food cost for a dish."
             actionLabel="Add to library"
             onAction={startAdd}
-          />
+          >
+            <p className="mt-5 text-sm text-text-secondary">Have a shop receipt or invoice? Start with all your prices at once.</p>
+            <Link href={SCAN_PATH} onClick={() => track('receipt_scan_opened', { source: 'library_empty' })} className={`${secondaryButtonClass} mt-3`}>Scan a receipt</Link>
+          </EmptyState>
         ) : (
           <>
             <SearchInput value={search} onChange={setSearch} placeholder="Search library…" />

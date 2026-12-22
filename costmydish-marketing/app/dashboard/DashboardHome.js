@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { track } from '@/lib/analytics';
 import { loadHome, worstFormat } from '@/lib/dashboard-data';
 import { readDishDraft } from '@/lib/dish-draft';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
@@ -55,7 +56,7 @@ function AttentionRow({ dish, format, symbol }) {
   );
 }
 
-function FirstDish() {
+function FirstDish({ emptyLibrary }) {
   return (
     <section className="mt-8 rounded-3xl border border-border bg-surface p-8 sm:p-10">
       <p className="text-xs font-semibold uppercase tracking-wide text-primary">Get started</p>
@@ -82,6 +83,7 @@ function FirstDish() {
       <div className="mt-6 flex flex-wrap gap-3">
         <Link href="/dashboard/calculate" className={primaryButtonClass}>Calculate food cost</Link>
         <Link href="/dashboard/library" className={secondaryButtonClass}>Add ingredients first</Link>
+        {emptyLibrary ? <Link href="/dashboard/library/scan" onClick={() => track('receipt_scan_opened', { source: 'home' })} className={secondaryButtonClass}>Scan a receipt</Link> : null}
       </div>
     </section>
   );
@@ -191,7 +193,7 @@ export function DashboardHome() {
           <ListSkeleton rows={4} />
         </div>
       ) : !hasDishes ? (
-        <FirstDish />
+        <FirstDish emptyLibrary={home.ingredientCount === 0} />
       ) : (
         <>
           <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">

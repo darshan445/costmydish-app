@@ -1,0 +1,115 @@
+'use client';
+
+import { useState } from 'react';
+import { Field, SelectField } from '@/components/ToolKit';
+import { NAME_MAX_LENGTH, UNIT_OPTIONS, formatMoney } from '@/lib/food-cost';
+import { editRow, withTarget } from '@/lib/receipt';
+import { unitLabel } from '../../ui';
+
+const PILLS = {
+  ready: ['Ready', 'bg-emerald-50 text-emerald-700'],
+  same: ['No change', 'bg-surface-alt text-text-secondary'],
+  check: ['Check', 'bg-amber-100 text-amber-800'],
+  fix: ['Fill in', 'bg-amber-100 text-amber-800'],
+  choose: ['Choose', 'bg-amber-100 text-amber-800'],
+  other: ['Not used', 'bg-surface-alt text-text-secondary'],
+  skip: ['Skipped', 'bg-surface-alt text-text-secondary'],
+};
+const UNITS = [{ group: 'Unit', units: [['', 'Unit…']] }, ...UNIT_OPTIONS];
+const packText = (price, size, unit, symbol) => `${formatMoney(Number(price), symbol)} per ${Number(Number(size).toFixed(3))} ${unitLabel(unit)}`;
+const quick = 'min-h-11 rounded-full border border-border bg-surface px-4 text-sm font-bold text-text transition hover:border-primary/30 disabled:opacity-50';
+
+/** One line of the receipt: which ingredient it is, the old and the new price, and what needs a look. library: sorted by name. */
+export function ReceiptRow({ state, library, symbol, error, disabled, onChange, onUse }) {
+  const { row, item, status, problems, checks, values, change } = state;
+  const [open, setOpen] = useState(false);
+  const { line } = row;
+  const suggestion = library.find((entry) => entry.id === row.suggestionId);
+  const active = !['skip', 'choose'].includes(status);
+  const editing = active && (open || status === 'fix');
+  const title = row.action === 'new' ? row.name : item?.name ?? row.name;
+  const [label, tone] = PILLS[status];
+  const pick = (value) => onChange(value === 'skip' ? { ...row, action: 'skip' } : withTarget(row, library.find((entry) => entry.id === value) ?? null));
+  // Stays open while typing: the first digit already makes a missing number valid
+  const edit = (field) => (value) => { setOpen(true); onChange(editRow(row, { [field]: value })); };
+
+  return (
+    <li id={row.id} className="scroll-mt-20 border-b border-border/70 p-4 last:border-0" data-testid="receipt-row" data-status={status}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className={`font-bold [overflow-wrap:anywhere] ${status === 'skip' ? 'text-text-secondary' : 'text-text'}`}>{title || 'New ingredient'}</p>
+          <p className="mt-0.5 font-mono text-xs text-text-secondary [overflow-wrap:anywhere]"><span className="sr-only">On the receipt: </span>{line.raw_text || line.name}</p>
+        </div>
+        <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${tone}`}>{label}</span>
+      </div>
+
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <label className="block min-w-0">
+          <span className="mb-1 block text-xs font-semibold text-text-secondary">Ingredient</span>
+          <select
+            aria-label={`Ingredient for ${line.raw_text || line.name}`}
+            value={row.action === 'update' ? item?.id ?? '' : row.action === 'choose' ? '' : row.action}
+            disabled={disabled}
+            onChange={(event) => pick(event.target.value)}
+            className="min-h-11 w-full rounded-lg border border-border bg-surface px-2 text-base text-text outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 sm:text-sm"
+          >
+            <option value="" disabled>Choose…</option>
+            <option value="new">Add as a new ingredient</option>
+            <option value="skip">Skip this line</option>
+            {library.length ? <optgroup label="Your Library">{library.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</optgroup> : null}
+          </select>
+        </label>
+        {active ? (
+          <dl className="self-end text-sm">
+            {item ? <div className="flex justify-between gap-3"><dt className="text-text-secondary">Now</dt><dd className="text-right text-text-secondary">{packText(item.purchase_price, item.purchase_quantity, item.purchase_unit, symbol)}</dd></div> : null}
+            <div className="flex justify-between gap-3">
+              <dt className="text-text-secondary">{item ? 'New' : 'Price'}</dt>
+              <dd className="text-right font-bold text-text" data-testid="new-price">
+                {values ? packText(values.purchase_price, values.purchase_quantity, values.purchase_unit, symbol) : '—'}
+                {values && change != null && Math.abs(change) >= 0.0005 ? <span className={`ml-1.5 text-xs ${change > 0 ? 'text-red-700' : 'text-emerald-700'}`}>{change > 0 ? '+' : '−'}{Math.abs(change * 100).toFixed(1)}%</span> : null}
+              </dd>
+            </div>
+          </dl>
+        ) : null}
+      </div>
+
+      {status === 'choose' ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {suggestion ? <button type="button" className={quick} disabled={disabled} onClick={() => pick(suggestion.id)}>It’s {suggestion.name}</button> : null}
+          <button type="button" className={quick} disabled={disabled} onClick={() => pick('new')}>Add as new</button>
+          <button type="button" className={quick} disabled={disabled} onClick={() => pick('skip')}>Skip</button>
+        </div>
+      ) : null}
+      {status === 'choose' && suggestion && row.unit && row.unit !== suggestion.purchase_unit ? <p className="mt-2 text-xs text-text-secondary">Bought by {unitLabel(row.unit)} here, by {unitLabel(suggestion.purchase_unit)} in your Library.</p> : null}
+
+      {item && values && !state.samePack && status !== 'other' ? <p className="mt-2 text-xs text-text-secondary">Another pack than in your Library, so the size changes with the price.</p> : null}
+      {state.twins > 1 && active ? (
+        <p className="mt-2 text-xs text-text-secondary">
+          {status === 'other' ? 'Another line of this receipt sets the price of this ingredient. ' : `${state.twins} lines are this ingredient. This one sets the price.`}
+          {status === 'other' ? <button type="button" disabled={disabled} onClick={() => onUse(state.key, row.id)} className="min-h-11 font-semibold text-primary underline">Use this line instead</button> : null}
+        </p>
+      ) : null}
+
+      {editing ? (
+        <div className="mt-3 grid grid-cols-2 items-start gap-2 sm:grid-cols-4">
+          {row.action === 'new' ? <Field className="col-span-2 sm:col-span-4" label="Name" type="text" maxLength={NAME_MAX_LENGTH} value={row.name} onChange={edit('name')} error={problems.name} /> : null}
+          <Field label="Paid for this line" prefix={symbol} value={row.total} onChange={edit('total')} error={problems.total} />
+          <Field label="Packs bought" value={row.packs} onChange={edit('packs')} error={problems.packs} />
+          <Field label="Size of one pack" value={row.size} onChange={edit('size')} error={problems.size} />
+          <SelectField label="Pack unit" value={row.unit} onChange={edit('unit')} options={UNITS} hint={problems.unit} />
+        </div>
+      ) : null}
+      {checks.length && ['check', 'ready'].includes(status) ? (
+        <div className="mt-3 rounded-xl bg-amber-50 px-3 py-2">
+          <ul className="text-xs font-semibold leading-relaxed text-amber-900">{checks.map((check) => <li key={check}>{check}.</li>)}</ul>
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-bold text-text">
+            <input type="checkbox" className="h-5 w-5 accent-[var(--color-primary)]" checked={row.checked} disabled={disabled} onChange={(event) => onChange({ ...row, checked: event.target.checked })} />
+            This line is right
+          </label>
+        </div>
+      ) : null}
+      {error ? <p role="alert" className="mt-2 text-sm font-semibold text-red-700">Not saved: {error}</p> : null}
+      {active && status !== 'fix' ? <button type="button" onClick={() => setOpen(!open)} disabled={disabled} className="-mb-2 mt-1 min-h-11 text-sm font-semibold text-primary">{open ? 'Close' : 'Change the numbers'}</button> : null}
+    </li>
+  );
+}
