@@ -65,10 +65,12 @@ function packsLabel(packs, size, unit) {
 
 /**
  * What to buy, whole packs only, the same ingredient added up across dishes.
- * items: [{ key, name, need, buy, left, cost, usedCost, packaging }]; cost null means no price or no pack size to go by.
+ * low: [{ item, packs }] from the stock count, a Library row and the packs to add for the shelf (parts of a pack are fine).
+ * items: [{ key, name, need, buy, left, cost, low, check, packaging }]; cost null means no price or no pack size to go by.
+ * check: part of the amount doesn't fit the pack, so it isn't in the packs to buy.
  */
-export function shoppingList(plan) {
-  const ingredients = new Map();
+export function shoppingList(plan, low = []) {
+  const ingredients = new Map(low.map(({ item, packs }) => [item.id, { ingredient: item, packs, unknown: [], low: true }]));
   const packaging = new Map();
   for (const { dish, makes } of plan) {
     const factor = batchFactor(dish, makes);
@@ -89,21 +91,25 @@ export function shoppingList(plan) {
     }
   }
 
-  const items = [...ingredients.values()].map(({ ingredient, packs, unknown }) => {
+  const items = [...ingredients.values()].map(({ ingredient, packs, unknown, low: isLow }) => {
     const size = Number(ingredient.purchase_quantity);
     const unit = ingredient.purchase_unit;
     const price = Number(ingredient.purchase_price);
-    const base = { key: ingredient.id, name: ingredient.name };
-    // Part of the amount can't be turned into packs, so any pack count would be too low
-    if (unknown.length) return { ...base, need: [...(packs > 0 ? [quantityLabel(packs * size, unit)] : []), ...unknown].join(' + '), buy: null, left: '', cost: null };
+    const base = { key: ingredient.id, name: ingredient.name, ...(isLow ? { low: true } : {}) };
+    // Part of the amount can't be turned into packs, so any pack count would be too low. Packs for the shelf are still worth buying
+    if (unknown.length && !isLow) return { ...base, need: [...(packs > 0 ? [quantityLabel(packs * size, unit)] : []), ...unknown].join(' + '), buy: null, left: '', cost: null };
     const whole = Math.max(1, Math.ceil(packs - 1e-6));
     // Eggs bought by the dozen are still counted one by one
-    const amount = (value) => (unit === 'dozen' ? quantityLabel(value * size * 12, 'piece') : quantityLabel(value * size, unit));
+    const amount = (value) => {
+      const quantity = Number((value * size).toFixed(6));
+      return unit === 'dozen' ? quantityLabel(quantity * 12, 'piece') : quantityLabel(quantity, unit);
+    };
     return {
       ...base,
-      need: amount(packs),
+      ...(unknown.length ? { check: true } : {}),
+      need: [amount(packs), ...unknown].join(' + '),
       buy: packsLabel(whole, size, unit),
-      left: whole - packs > 0.01 ? amount(whole - packs) : '',
+      left: !unknown.length && whole - packs > 0.01 ? amount(whole - packs) : '',
       cost: price > 0 ? whole * price : null,
     };
   }).sort((a, b) => a.name.localeCompare(b.name));
@@ -133,14 +139,14 @@ export function batchText({ sections, items, have, symbol }) {
 
 export function batchHtml({ sections, items, have, symbol }) {
   const wanted = items.filter((item) => !have.has(item.key));
-  const shopping = wanted.length ? `<h1>Shopping list</h1><p class="muted">For ${sections.map(({ title, yields }) => `${esc(title)} (${esc(yields)})`).join(', ')}</p>
+  const shopping = wanted.length ? `<h1>Shopping list</h1><p class="muted">For ${[...sections.map(({ title, yields }) => `${esc(title)} (${esc(yields)})`), ...(items.some((item) => item.low) ? ['low stock'] : [])].join(', ')}</p>
 <table><thead><tr><th class="box"></th><th>Item</th><th>Need</th><th>Buy</th><th class="num">Cost</th></tr></thead><tbody>${wanted.map((item) => `<tr><td>☐</td><td>${esc(item.name)}</td><td>${esc(item.need || item.buy)}</td><td>${esc(item.buy ?? 'Check the pack')}</td><td class="num">${esc(formatMoney(item.cost, symbol))}</td></tr>`).join('')}</tbody></table>
 <p><strong>${esc(totalLine(shoppingTotal(items, have), symbol))}</strong></p>` : '';
   const prep = sections.map(({ title, yields, lines }) => `<section><h1>${esc(title)}</h1><p class="muted">Makes ${esc(yields)}</p>
 <table><thead><tr><th class="box"></th><th>Ingredient</th><th>Amount</th></tr></thead><tbody>${lines.map((line) => `<tr><td>☐</td><td>${esc(line.name)}${line.note ? `<br><span class="muted">${esc(line.note)}</span>` : ''}</td><td>${esc(line.batch)}</td></tr>`).join('')}</tbody></table></section>`).join('');
   return printDocument({
     title: 'Batch and shopping list',
-    body: `${shopping}${prep}<p class="muted">Baking time, pan size, raising agents and seasoning may need adjusting.</p>`,
+    body: `${shopping}${prep}${sections.length ? '<p class="muted">Baking time, pan size, raising agents and seasoning may need adjusting.</p>' : ''}`,
     css: 'section{margin-top:8mm}h1{break-after:avoid}.box{width:9mm}',
   });
 }

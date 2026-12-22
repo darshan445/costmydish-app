@@ -84,6 +84,13 @@ export function unitFamily(unit) {
   return Object.keys(UNIT_FAMILIES).find((family) => UNIT_FAMILIES[family].includes(unit)) ?? null;
 }
 
+/** An amount in another unit of the same family, or null when they don't convert (weight and volume, a loaf and a piece). */
+export function convertQuantity(quantity, from, to) {
+  if (from === to) return quantity;
+  const family = unitFamily(from);
+  return family && family === unitFamily(to) ? (quantity * TO_BASE[from]) / TO_BASE[to] : null;
+}
+
 /** Used-unit choices for a purchase unit: the same family only, as in the app's picker. */
 export function compatibleUnitOptions(purchaseUnit) {
   const family = unitFamily(purchaseUnit);
