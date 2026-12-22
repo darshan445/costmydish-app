@@ -266,7 +266,7 @@ export function NutritionResult({ parts, open, unread = [], off = [], finished, 
   const waiting = [...open.map((line) => line.name), ...unread.map((line) => line.text)];
   const columns = [perServing && ['Serving', perServing], per100 && ['100 g', per100], ['Batch', perBatch]].filter(Boolean);
   const partial = RESULT_ROWS.map(([key]) => key).filter((key) => isIncomplete(perBatch[key], NUTRIENTS[key].unit));
-  if (!counted) return <p className="text-sm text-text-secondary">The numbers show here as soon as one ingredient has a food and a weight.</p>;
+  if (!counted) return <p className="text-sm text-text-secondary">{open.some((line) => line.state === 'loading') ? 'Working out the numbers…' : 'The numbers show here as soon as one ingredient has a food and a weight.'}</p>;
   const cell = 'py-2 pl-1.5 text-right tabular-nums whitespace-nowrap';
   const value = (values, key) => `${isIncomplete(values[key], NUTRIENTS[key].unit) ? '≥ ' : ''}${key === 'calories' ? Math.round(values[key].value).toLocaleString('en-US') : amountWords(values[key].value, NUTRIENTS[key].unit)}`;
   return (
