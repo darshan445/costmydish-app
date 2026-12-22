@@ -1,9 +1,12 @@
 import Link from 'next/link';
 import { Byline } from '@/components/Byline';
+import { MethodNote, OnThisPage } from '@/components/PageNotes';
 import { CtaSection } from '@/components/CtaSection';
 import { CHECKED_ON_TEXT } from '@/lib/competitors';
 import { BUSINESS_ANNUAL_PER_MONTH_PRICE, BUSINESS_ANNUAL_PRICE, BUSINESS_MONTHLY_PRICE } from '@/lib/plans';
-import { JsonLd, articleJsonLd, breadcrumbJsonLd, faqJsonLd } from '@/lib/seo';
+import { pageNote, sectionId } from '@/lib/page-notes';
+import { JsonLd, articleJsonLd, breadcrumbJsonLd, faqJsonLd, itemListJsonLd } from '@/lib/seo';
+import { siteConfig } from '@/lib/site';
 
 function FaqList({ faqs }) {
   return (
@@ -114,7 +117,7 @@ export function BusinessPlanPitch() {
  * Comparison / alternative article: answer first, the table, sections, Business plan pitch, FAQ.
  * sections: [{ h2, body?: string[], list?: string[] }]
  */
-export function ComparisonArticle({ path, crumb, h1, updated, published = updated, shortAnswer, rows, sections, faqs, description, campaign }) {
+export function ComparisonArticle({ path, crumb, h1, updated, published = pageNote(path)?.published ?? updated, shortAnswer, rows, sections, faqs, description, campaign }) {
   return (
     <>
       <div className="px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
@@ -125,20 +128,22 @@ export function ComparisonArticle({ path, crumb, h1, updated, published = update
             <span className="text-text">{crumb}</span>
           </nav>
           <h1 className="mt-6 text-3xl font-extrabold leading-tight text-text sm:text-4xl">{h1}</h1>
-          <Byline updated={updated} />
+          <Byline updated={updated} published={published} />
           <div className="mt-6 max-w-3xl rounded-2xl border border-primary/20 bg-primary/5 p-5 sm:p-6">
             <h2 className="text-lg font-bold text-primary-dark">The short answer</h2>
             <p className="mt-2 leading-relaxed text-text">{shortAnswer}</p>
           </div>
 
-          <section className="mt-12">
+          <OnThisPage headings={['Side by side', ...sections.map((section) => section.h2)]} />
+
+          <section id="side-by-side" className="mt-12 scroll-mt-20">
             <h2 className="text-2xl font-extrabold text-text">Side by side</h2>
             <ComparisonTable rows={rows} />
           </section>
 
           <div className="max-w-3xl">
             {sections.map((section) => (
-              <section key={section.h2} className="mt-12">
+              <section key={section.h2} id={sectionId(section.h2)} className="mt-12 scroll-mt-20">
                 <h2 className="text-2xl font-extrabold text-text">{section.h2}</h2>
                 {section.body?.map((paragraph) => (
                   <p key={paragraph} className="mt-4 leading-relaxed text-text-secondary">{paragraph}</p>
@@ -163,6 +168,7 @@ export function ComparisonArticle({ path, crumb, h1, updated, published = update
               </section>
             ))}
 
+            <MethodNote path={path} />
             <BusinessPlanPitch />
           </div>
         </div>
@@ -179,6 +185,7 @@ export function ComparisonArticle({ path, crumb, h1, updated, published = update
 
       <JsonLd data={breadcrumbJsonLd([{ name: 'Home', href: '/' }, { name: crumb, href: path }])} />
       <JsonLd data={faqJsonLd(faqs)} />
+      <JsonLd data={itemListJsonLd({ name: h1, items: rows.map((row) => ({ name: row.name, url: row.source?.href ?? siteConfig.url })) })} />
       <JsonLd data={articleJsonLd({ headline: h1, description, path, datePublished: published, dateModified: updated })} />
     </>
   );

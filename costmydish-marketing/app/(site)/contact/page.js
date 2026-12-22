@@ -5,7 +5,7 @@ import { buildPageMetadata } from '@/lib/seo';
 import { siteConfig } from '@/lib/site';
 
 export const metadata = buildPageMetadata({
-  title: 'Contact & Support — CostMyDish Food Cost Calculator',
+  title: 'Contact CostMyDish: App Help and Billing Support',
   description: 'Get help with CostMyDish. Contact support for app bugs, billing, subscriptions, and privacy requests.',
   pathname: '/contact',
 });

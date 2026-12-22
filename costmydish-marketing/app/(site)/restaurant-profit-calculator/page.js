@@ -144,6 +144,9 @@ export default function RestaurantProfitCalculatorPage() {
             { href: '/menu-engineering', label: 'Find the dishes that bring in the most profit' },
             { href: '/food-cost-calculator', label: 'Lower food cost one plate at a time' },
             { href: '/menu-pricing-calculator', label: 'Reprice a dish from its cost' },
+            { href: '/catering-invoice-template', label: 'Bill private events with the catering invoice' },
+            { href: '/pour-cost-calculator', label: 'Check the pour cost of your drinks' },
+            { href: '/margin-vs-markup', label: 'Margin and markup side by side' },
           ],
         },
       ]}

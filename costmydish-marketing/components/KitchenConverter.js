@@ -26,7 +26,11 @@ export function KitchenConverter() {
   const factor = panFactor(panFrom, panTo);
 
   return (
-    <ToolShell title="Convert a measure" onUse={markUsed}>
+    <ToolShell title="Print the chart or convert a measure" onUse={markUsed}>
+      <div className="mb-5 flex flex-wrap items-center gap-3 border-b border-border pb-5">
+        <PrintButton build={kitchenChartHtml} title="Kitchen conversion chart" event={event}>Print the chart (1 page)</PrintButton>
+        <span className="text-sm text-text-secondary">Or choose “Save as PDF” in the print window.</span>
+      </div>
       <div className="grid gap-4 @xl/calc:grid-cols-2 @4xl/calc:grid-cols-4">
         <Field label="Amount" value={amount} onChange={setAmount} error={numberError(amount)} />
         <SelectField label="From" value={from} onChange={setFrom} options={UNITS} />
@@ -43,10 +47,6 @@ export function KitchenConverter() {
           <SelectField label="I have" value={panTo} onChange={setPanTo} options={PAN_OPTIONS} />
         </div>
         <p className="mt-3 text-sm text-text" aria-live="polite">Multiply the recipe by <strong>{Number(factor.toFixed(2))}</strong> for the same depth.{factor > 0.9 && factor < 1.1 ? ' That is close enough to leave the recipe as it is.' : ''}</p>
-      </div>
-      <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-5">
-        <PrintButton build={kitchenChartHtml} title="Kitchen conversion chart" event={event}>Print the chart (1 page)</PrintButton>
-        <span className="text-sm text-text-secondary">Or choose “Save as PDF” in the print window.</span>
       </div>
     </ToolShell>
   );

@@ -554,7 +554,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
         <div className="mt-6 flex items-center justify-between gap-3">
           <h3 className="text-base font-bold text-text">Ingredients</h3>
           {draftMode ? <span className="ml-auto"><DraftStatus status={draftStatus} /></span> : null}
-          <button type="button" onClick={clearAll} className="text-xs font-semibold text-text-secondary underline hover:text-primary">
+          <button type="button" onClick={clearAll} className="py-1.5 text-xs font-semibold text-text-secondary underline hover:text-primary">
             {blank ? 'Clear all' : 'Clear and start my own'}
           </button>
         </div>

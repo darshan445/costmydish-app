@@ -10,7 +10,7 @@ const DESCRIPTION =
 
 export const metadata = buildPageMetadata({ title: TITLE, description: DESCRIPTION, pathname: PATH });
 
-const MARGINS = [10, 15, 20, 25, 30, 33.3, 40, 50, 60, 65, 70, 75, 80];
+const MARGINS = [10, 15, 20, 25, 30, 100 / 3, 40, 50, 60, 65, 70, 75, 80];
 const MARKUPS = [10, 20, 25, 30, 50, 75, 100, 150, 200, 300];
 const multiplier = (markup) => `× ${Number((1 + markup / 100).toFixed(2))}`;
 
@@ -86,6 +86,42 @@ export default function MarginVsMarkupPage() {
             'The right price is 1,000 ÷ (1 − 0.40) = $1,667. The quick sum left $267 on the table, on one job.',
             'The gap grows with the number. At 20% the mistake costs you 3.3 points of margin. At 30% it is 6.9 points, and at 50% it is 16.7.',
           ],
+        },
+        {
+          h2: 'What a discount does to your margin',
+          body: [
+            'A discount comes straight out of profit, because the cost stays the same. Take an item that costs $6 and sells for $10. The profit is $4 and the margin is 40%.',
+            'At 20% off you sell it for $8 and keep $2. You gave away 20% of the price but half of the profit, so you need to sell twice as many to earn the same money.',
+          ],
+          table: {
+            caption: 'Costs $6, normal price $10',
+            head: ['Discount', 'Price', 'Profit', 'Margin', 'Markup', 'Extra sales needed'],
+            rows: [['None', '$10.00', '$4.00', '40%', '66.7%', '—'], ['10%', '$9.00', '$3.00', '33.3%', '50%', '33%'], ['20%', '$8.00', '$2.00', '25%', '33.3%', '100%'], ['30%', '$7.00', '$1.00', '14.3%', '16.7%', '300%']],
+          },
+        },
+        {
+          h2: 'When a shop sells your product: two margins on one item',
+          body: [
+            'Selling through a shop means two businesses take a margin on the same item. Say a jar of granola costs you $4 to make and you want a 40% margin. Your wholesale price is 4 ÷ 0.60 = $6.67.',
+            'The shop wants a 50% margin, so it doubles your price and sells the jar at $13.33. The shop calls that a 100% markup. Both of you are talking about the same $6.67.',
+            'Work backwards before you agree to anything. If customers will only pay $10, the shop can pay you $5 at most. That leaves you $1 a jar, a 20% margin.',
+          ],
+        },
+        {
+          h2: 'Fees change the margin too',
+          body: [
+            'A delivery app or marketplace takes its fee from the selling price, not from your cost. An $8 cost and a $20 price look like a 60% margin. If the app keeps 20% of the price, that is $4, and your real profit is $8. The margin drops to 40%.',
+            'To include a fee, take it off the price first: (20 − 4 − 8) ÷ 20 = 40%. Or add the fee % to your margin when you set the price: 8 ÷ (1 − 0.40 − 0.20) = $20.',
+          ],
+        },
+        {
+          h2: 'Margin and markup formulas for Excel or Google Sheets',
+          body: ['Put the cost in A2 and the price in B2, and format the results as percentages. For the last two rows, put the margin or markup you want in C2.'],
+          table: {
+            caption: 'Copy these into a cell',
+            head: ['To get', 'Formula'],
+            rows: [['Margin', '=(B2-A2)/B2'], ['Markup', '=(B2-A2)/A2'], ['Price from a margin', '=A2/(1-C2)'], ['Price from a markup', '=A2*(1+C2)']],
+          },
         },
         {
           h2: 'Which number are people talking about?',

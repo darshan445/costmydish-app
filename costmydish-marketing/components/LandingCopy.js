@@ -2,6 +2,7 @@
 
 import { ArticleItems, ArticleLinks, ArticleSources, ArticleTable, FormulaBox } from '@/components/ArticleBlocks';
 import { getLandingPage, resolveCopy, resolveFaqs } from '@/lib/landing-pages';
+import { sectionId } from '@/lib/page-notes';
 import { useCurrencyCode } from '@/lib/use-currency';
 
 /** A guide section whose worked examples follow the visitor's currency. */
@@ -13,7 +14,7 @@ export function GuideSection({ slug, index }) {
   const list = resolveCopy(section.list, code);
 
   return (
-    <section className="mt-12">
+    <section id={sectionId(section.h2)} className="mt-12 scroll-mt-20">
       <h2 className="text-2xl font-extrabold text-text">{section.h2}</h2>
       <FormulaBox formula={section.formula} />
       {body?.map((paragraph) => (
@@ -43,9 +44,9 @@ export function QuickAnswer({ slug }) {
   const answer = getLandingPage(slug)?.quickAnswer;
   if (!answer) return null;
   return (
-    <div className="mt-6 max-w-3xl rounded-2xl border border-primary/20 bg-primary/5 p-5 sm:p-6">
+    <div className="mt-4 max-w-3xl rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:mt-6 sm:p-6">
       <h2 className="text-lg font-bold text-primary-dark">{answer.q}</h2>
-      <p className="mt-2 leading-relaxed text-text">{resolveCopy(answer.a, code)}</p>
+      <p className="mt-1.5 text-[15px] leading-normal text-text sm:mt-2 sm:text-base sm:leading-relaxed">{resolveCopy(answer.a, code)}</p>
     </div>
   );
 }

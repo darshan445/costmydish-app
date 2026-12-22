@@ -860,14 +860,14 @@ export const SEO_LANDING_PAGES = [
     slug: 'recipe-costing',
     eyebrow: 'Guide · Recipe costing',
     navLabel: 'Recipe costing guide',
-    h1: 'Recipe costing: how to cost a recipe step by step',
+    h1: 'Recipe costing guide: units, yield and cost per portion',
     subtitle:
       'A practical recipe costing method for bakers, cafés and restaurants — what to record, how to handle units and yield, and how to keep costs up to date.',
-    metaTitle: 'How to Cost Out a Recipe: Recipe Costing Step by Step',
+    metaTitle: 'Recipe Costing Guide: Yield, Units and Cost per Portion',
     metaDescription:
-      'How to cost a recipe step by step: ingredient prices, unit conversion, yield and cost per portion, with a free recipe costing calculator and example.',
+      'Recipe costing explained: what to write down, how units and yield change the numbers, and how to keep costs current. With a 24-cookie worked example.',
     quickAnswer: {
-      q: 'How do you cost out a recipe?',
+      q: 'How does recipe costing work?',
       a: 'List every ingredient with what you paid and the pack size, work out the cost of the amount each recipe uses, and add them up for the batch cost. Divide by the number of portions the batch makes for the cost per portion.',
     },
     calculator: { mode: 'recipe', preset: 'cookies', title: 'Worked example: 24 chocolate chip cookies' },
@@ -991,7 +991,10 @@ export const SEO_LANDING_PAGES = [
         body: [
           'Divide the whole-cake price by the number of slices for a per-slice price. Cafés selling single slices usually charge more per slice than the whole-cake price works out to, because each slice needs its own handling and packaging.',
         ],
-        link: { href: '/how-to-price-cakes', label: 'Read the full guide: how to price cakes →' },
+        links: [
+          { href: '/how-to-price-cakes', label: 'Read the full guide: how to price cakes →' },
+          { href: '/bakery-order-form', label: 'Taking custom orders? Use the free cake order form →' },
+        ],
       },
     ],
     bulletsTitle: 'Bakers use the free CostMyDish app to:',
@@ -1039,6 +1042,7 @@ export const SEO_LANDING_PAGES = [
     h1: 'Free recipe costing template (food cost spreadsheet)',
     subtitle:
       'A ready-made recipe costing template for Excel, Google Sheets and Numbers. Enter what you paid and how much you use: it converts units, adds waste, and works out cost per portion, a suggested price and your food cost %. A menu costing sheet compares all your dishes.',
+    compactIntro: true,
     metaTitle: 'Free Recipe Costing Template for Excel and Google Sheets',
     metaDescription:
       'Download a food cost spreadsheet that does the maths: unit conversion, waste, cost per portion and a suggested price, plus a sheet to cost your whole menu.',
@@ -1223,7 +1227,10 @@ export const SEO_LANDING_PAGES = [
             `Example: ${c.m(cake.ingredients)} ingredients + ${c.m(cake.packaging)} packaging + ${c.w(cake.labour)} time = ${c.m(cake.direct)}. Add ${CAKE_EXTRAS.overheadPercent}% overheads → ${c.m(cake.totalCost)}. Add ${CAKE_EXTRAS.profitPercent}% profit → about ${c.w(Math.round(cake.price))}. Ingredients are then roughly ${Math.round(cake.ingredientShare)}% of the price.`,
           ];
         },
-        link: { href: '/cake-pricing-calculator', label: 'Work out your full cake price with the cake pricing calculator →' },
+        links: [
+          { href: '/cake-pricing-calculator', label: 'Work out your full cake price with the cake pricing calculator →' },
+          { href: '/bakery-order-form', label: 'Write the quote on a cake order form with deposit and balance →' },
+        ],
       },
       {
         h2: 'Pricing by the slice vs. whole cake',
@@ -1455,7 +1462,10 @@ export const SEO_LANDING_PAGES = [
           'Re-cost your menu when protein, oil or packaging prices change',
           'Keep a few high-margin items (drinks, sides, extra toppings) to lift the average order',
         ],
-        link: { href: '/menu-pricing-calculator', label: 'Price a full menu with the menu pricing calculator →' },
+        links: [
+          { href: '/menu-pricing-calculator', label: 'Price a full menu with the menu pricing calculator →' },
+          { href: '/catering-invoice-template', label: 'Booked for a private event? Send a catering quote →' },
+        ],
       },
     ],
     bulletsTitle: 'Run your truck menu from your phone:',

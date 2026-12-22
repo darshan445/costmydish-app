@@ -123,6 +123,7 @@ export default function FoodLabelMakerPage() {
             { href: '/recipe-converter', label: 'Scale the recipe for a bigger batch' },
             { href: '/recipe-cost-calculator', label: 'Work out what each pack costs you' },
             { href: '/product-pricing-calculator', label: 'Set a wholesale and retail price' },
+            { href: '/bakery-order-form', label: 'Take the order with a printable cake order form' },
           ],
         },
       ]}

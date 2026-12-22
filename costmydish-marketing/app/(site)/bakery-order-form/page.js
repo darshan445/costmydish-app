@@ -96,6 +96,7 @@ export default function BakeryOrderFormPage() {
             { href: '/pricing/cheesecake', label: 'What a cheesecake costs to make' },
             { href: '/food-label-maker', label: 'Print ingredient and allergen stickers for the box' },
             { href: '/recipe-converter', label: 'Scale your cake recipe to the servings ordered' },
+            { href: '/catering-invoice-template', label: 'Dessert table for an event? Use the catering invoice' },
           ],
         },
       ]}

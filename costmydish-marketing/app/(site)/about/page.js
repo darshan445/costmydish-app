@@ -6,7 +6,7 @@ import { siteConfig } from '@/lib/site';
 export const metadata = buildPageMetadata({
   title: 'About CostMyDish: Built From a Restaurant and Bakery Family',
   description:
-    'CostMyDish was built by Darshan, a software engineer whose father runs a restaurant and mother runs a bakery, to make food costing simple for small businesses.',
+    'CostMyDish was built by Darsh, a software engineer whose father runs a restaurant and mother runs a bakery, to make food costing simple for small businesses.',
   pathname: '/about',
 });
 
@@ -27,8 +27,8 @@ export default function AboutPage() {
           </h1>
 
           <div className="mt-8 space-y-5 text-lg leading-relaxed text-text-secondary">
-            <p>
-              Hi, I’m <strong className="text-text">Darshan</strong>, the founder of CostMyDish. I’m a software engineer, but I grew up
+            <p id="founder">
+              Hi, I’m <strong className="text-text">Darsh</strong>, the founder of CostMyDish. I’m a software engineer, but I grew up
               around food businesses: my father runs a restaurant and my mother runs a bakery.
             </p>
             <p>
@@ -44,6 +44,10 @@ export default function AboutPage() {
             <p>
               So I built CostMyDish. It does the food cost maths the way a kitchen needs it: unit conversions, waste, cost per serving,
               food cost % and a selling price, on your phone or on the web, in any currency.
+            </p>
+            <p>
+              I also write the guides and build the free calculators on this site. The formulas are standard kitchen
+              maths, and figures from other people link to where they came from. If you find a mistake, tell me and I’ll fix it.
             </p>
           </div>
 

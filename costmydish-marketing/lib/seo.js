@@ -8,7 +8,7 @@ export const WEBSITE_ID = `${siteConfig.url}/#website`;
 
 /** The person behind CostMyDish, shown as the author of guides and pricing pages. */
 export const FOUNDER = {
-  name: 'Darshan',
+  name: 'Darsh',
   role: 'Founder of CostMyDish',
   path: '/about',
 };
@@ -136,7 +136,7 @@ export function mobileAppJsonLd(overrides = {}) {
  * Free online calculator (no install): WebApplication with a free offer. Used on calculator pages
  * instead of the app's MobileApplication, which belongs on the homepage only.
  */
-export function webAppJsonLd({ name, description, path, dateModified }) {
+export function webAppJsonLd({ name, description, path, datePublished, dateModified }) {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
@@ -150,6 +150,7 @@ export function webAppJsonLd({ name, description, path, dateModified }) {
     provider: organizationRef(),
     isPartOf: { '@id': WEBSITE_ID },
     // Pages that show the author line also name the author here
+    ...(datePublished ? { datePublished } : {}),
     ...(dateModified ? { dateModified, author: { '@type': 'Person', '@id': FOUNDER_ID, name: FOUNDER.name, url: `${siteConfig.url}${FOUNDER.path}` } } : {}),
   };
 }
@@ -170,6 +171,17 @@ export function articleJsonLd({ headline, description, path, datePublished, date
     isPartOf: { '@id': WEBSITE_ID },
     datePublished,
     dateModified,
+  };
+}
+
+/** The tools of a comparison, in the order of the table. items: [{ name, url }] */
+export function itemListJsonLd({ name, items }) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name,
+    numberOfItems: items.length,
+    itemListElement: items.map((item, index) => ({ '@type': 'ListItem', position: index + 1, name: item.name, url: item.url })),
   };
 }
 

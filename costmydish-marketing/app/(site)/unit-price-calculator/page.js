@@ -86,6 +86,7 @@ export default function UnitPriceCalculatorPage() {
             { href: '/bakery-ingredient-prices', label: 'What US bakers pay for ingredients' },
             { href: '/restaurant-inventory-template', label: 'Keep unit costs in a stock count sheet' },
             { href: '/food-cost-calculator', label: 'See what trimming does to plate cost' },
+            { href: '/pizza-dough-calculator', label: 'See how flour price changes the cost of a dough ball' },
           ],
         },
       ]}

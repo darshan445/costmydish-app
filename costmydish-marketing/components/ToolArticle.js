@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { ArticleItems, ArticleLinks, ArticleSources, ArticleTable, FormulaBox } from '@/components/ArticleBlocks';
 import { Byline } from '@/components/Byline';
+import { MethodNote, OnThisPage } from '@/components/PageNotes';
 import { CtaSection } from '@/components/CtaSection';
 import { JsonLd, articleJsonLd, breadcrumbJsonLd, faqJsonLd, webAppJsonLd } from '@/lib/seo';
+import { pageNote, sectionId } from '@/lib/page-notes';
 import { TOOL_PAGES } from '@/lib/tool-pages';
 
 const RELATED = [
@@ -20,7 +22,7 @@ const RELATED = [
 
 function Section({ section }) {
   return (
-    <section className="mt-12">
+    <section id={sectionId(section.h2)} className="mt-12 scroll-mt-20">
       <h2 className="text-2xl font-extrabold text-text">{section.h2}</h2>
       <FormulaBox formula={section.formula} />
       {section.body?.map((paragraph) => (
@@ -51,34 +53,36 @@ function Section({ section }) {
  * published defaults to updated; pass it when a guide has been revised.
  * updated (ISO date) shows the author line and goes into the schema.
  */
-export function ToolArticle({ kind, path, crumb, eyebrow, h1, quickAnswer, intro, tool, toolLast = false, sections, faqs, metaDescription, updated, published = updated, campaign }) {
-  const toolBlock = <div className="mt-10">{tool}</div>;
+export function ToolArticle({ kind, path, crumb, eyebrow, h1, quickAnswer, intro, tool, toolLast = false, sections, faqs, metaDescription, updated, published = pageNote(path)?.published ?? updated, campaign }) {
+  const toolBlock = <div className="mt-6 sm:mt-10">{tool}</div>;
   return (
     <>
-      <section className="px-4 pb-12 pt-10 sm:px-6 sm:pt-14">
+      <section className="px-4 pb-12 pt-6 sm:px-6 sm:pt-14">
         <div className="mx-auto max-w-5xl">
           <nav className="text-sm text-text-secondary" aria-label="Breadcrumb">
             <Link href="/" className="hover:text-primary">Home</Link>
             <span className="mx-2">/</span>
             <span className="text-text">{crumb}</span>
           </nav>
-          <p className="mt-6 inline-block rounded-full bg-primary/10 px-4 py-1.5 text-sm font-semibold text-primary">{eyebrow}</p>
-          <h1 className="mt-4 text-3xl font-extrabold leading-tight text-text sm:text-4xl lg:text-5xl">{h1}</h1>
-          {updated ? <Byline updated={updated} /> : null}
-          <div className="mt-6 max-w-3xl rounded-2xl border border-primary/20 bg-primary/5 p-5 sm:p-6">
+          <p className="mt-6 hidden rounded-full bg-primary/10 px-4 py-1.5 text-sm font-semibold text-primary sm:inline-block">{eyebrow}</p>
+          <h1 className="mt-4 text-2xl font-extrabold leading-tight text-text sm:text-4xl lg:text-5xl">{h1}</h1>
+          {updated ? <Byline updated={updated} published={published} /> : null}
+          <div className="mt-4 max-w-3xl rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:mt-6 sm:p-6">
             <h2 className="text-lg font-bold text-primary-dark">{quickAnswer.q}</h2>
-            <p className="mt-2 leading-relaxed text-text">{quickAnswer.a}</p>
+            <p className="mt-1.5 text-[15px] leading-normal text-text sm:mt-2 sm:text-base sm:leading-relaxed">{quickAnswer.a}</p>
           </div>
           {intro ? <p className="mt-5 max-w-3xl text-lg leading-relaxed text-text-secondary">{intro}</p> : null}
 
           {toolLast ? null : toolBlock}
 
+          <OnThisPage headings={sections.map((section) => section.h2)} />
           <div className="max-w-3xl">
             {sections.map((section) => (
               <Section key={section.h2} section={section} />
             ))}
           </div>
           {toolLast ? toolBlock : null}
+          <MethodNote path={path} />
 
           <div className="mt-12 max-w-3xl rounded-2xl border border-primary/25 bg-primary/5 p-6 sm:p-8" data-cta-location="article-signup">
             <h2 className="text-xl font-bold text-primary-dark">Know these numbers for every dish</h2>
@@ -136,7 +140,7 @@ export function ToolArticle({ kind, path, crumb, eyebrow, h1, quickAnswer, intro
         data={
           kind === 'guide'
             ? articleJsonLd({ headline: h1, description: metaDescription, path, datePublished: published, dateModified: updated })
-            : webAppJsonLd({ name: h1, description: metaDescription, path, dateModified: updated })
+            : webAppJsonLd({ name: h1, description: metaDescription, path, datePublished: published, dateModified: updated })
         }
       />
     </>

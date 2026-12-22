@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import { Byline } from '@/components/Byline';
 import { CateringPlanner } from '@/components/CateringPlanner';
+import { MethodNote, OnThisPage } from '@/components/PageNotes';
 import { CtaSection } from '@/components/CtaSection';
 import { FoodCostCalculator } from '@/components/FoodCostCalculator';
 import { TemplateDownloads } from '@/components/TemplateDownloads';
 import { GuideSection, LandingFaqList, QuickAnswer } from '@/components/LandingCopy';
 import { SEO_LANDING_PAGES, resolveFaqs } from '@/lib/landing-pages';
 import { popularPricingItems, pricingSellerTitle } from '@/lib/pricing-items';
+import { pageNote } from '@/lib/page-notes';
 import { TOOL_PAGES } from '@/lib/tool-pages';
 import { JsonLd, articleJsonLd, breadcrumbJsonLd, faqJsonLd, webAppJsonLd } from '@/lib/seo';
 
@@ -72,18 +74,19 @@ function RelatedLinks({ currentSlug }) {
 export function SeoLandingPage({ page }) {
   const path = `/${page.slug}`;
   const isGuide = page.kind === 'guide';
+  const published = page.datePublished ?? pageNote(path)?.published ?? '2026-10-28';
   const sections = page.sections ?? [];
   const calculatorIndex = page.calculatorAfterSection;
   const calculatorAtTop = calculatorIndex == null;
   const calculator = page.calculator ? (
-    <div className="mt-10">
+    <div className="mt-6 sm:mt-10">
       <FoodCostCalculator {...page.calculator} />
     </div>
   ) : null;
 
   return (
     <>
-      <section className="px-4 pb-12 pt-10 sm:px-6 sm:pt-14">
+      <section className="px-4 pb-12 pt-6 sm:px-6 sm:pt-14">
         <div className={`mx-auto ${isGuide ? 'max-w-3xl' : 'max-w-6xl'}`}>
           <nav className="text-sm text-text-secondary" aria-label="Breadcrumb">
             <Link href="/" className="hover:text-primary">Home</Link>
@@ -91,13 +94,13 @@ export function SeoLandingPage({ page }) {
             <span className="text-text">{page.navLabel}</span>
           </nav>
 
-          <p className="mt-6 inline-block rounded-full bg-primary/10 px-4 py-1.5 text-sm font-semibold text-primary">
+          <p className="mt-6 hidden rounded-full bg-primary/10 px-4 py-1.5 text-sm font-semibold text-primary sm:inline-block">
             {page.eyebrow}
           </p>
-          <h1 className="mt-4 text-3xl font-extrabold leading-tight text-text sm:text-4xl lg:text-5xl">
+          <h1 className="mt-4 text-2xl font-extrabold leading-tight text-text sm:text-4xl lg:text-5xl">
             {page.h1}
           </h1>
-          {isGuide || page.dateModified ? <Byline updated={page.dateModified ?? '2026-12-04'} /> : null}
+          {isGuide || page.dateModified ? <Byline updated={page.dateModified ?? '2026-12-04'} published={published} /> : null}
           <QuickAnswer slug={page.slug} />
           {/* compactIntro: the calculator starts in the first screen; the quick answer already says what the subtitle would */}
           {page.compactIntro ? null : <p className="mt-5 max-w-3xl text-lg leading-relaxed text-text-secondary">{page.subtitle}</p>}
@@ -105,12 +108,13 @@ export function SeoLandingPage({ page }) {
           {page.downloads ? <TemplateDownloads downloads={page.downloads} /> : null}
 
           {page.planner === 'catering' ? (
-            <div className="mt-10">
+            <div className="mt-6 sm:mt-10">
               <CateringPlanner />
             </div>
           ) : null}
 
           {calculatorAtTop ? calculator : null}
+          <OnThisPage headings={sections.map((section) => section.h2)} />
 
           {sections.map((section, index) => (
             <div key={section.h2}>
@@ -123,6 +127,8 @@ export function SeoLandingPage({ page }) {
               ))}
             </div>
           ))}
+
+          <MethodNote path={path} />
 
           {page.secondCalculator ? (
             <div className="mt-12">
@@ -183,10 +189,10 @@ export function SeoLandingPage({ page }) {
                 headline: page.h1,
                 description: page.metaDescription,
                 path,
-                datePublished: page.datePublished ?? '2026-10-28',
+                datePublished: published,
                 dateModified: page.dateModified ?? '2026-12-04',
               })
-            : webAppJsonLd({ name: page.h1, description: page.metaDescription, path, dateModified: page.dateModified })
+            : webAppJsonLd({ name: page.h1, description: page.metaDescription, path, datePublished: page.dateModified ? published : undefined, dateModified: page.dateModified })
         }
       />
     </>

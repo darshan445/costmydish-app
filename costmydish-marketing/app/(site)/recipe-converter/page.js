@@ -112,6 +112,9 @@ export default function RecipeConverterPage() {
             { href: '/cups-to-grams', label: 'Change cups to grams before you scale' },
             { href: '/catering-pricing-calculator', label: 'Price a scaled menu for an event' },
             { href: '/bakery-pricing-calculator', label: 'Price a bigger bake with your time included' },
+            { href: '/grams-to-cups', label: 'Turn grams back into cups and spoons' },
+            { href: '/kitchen-conversion-chart', label: 'Print a one-page conversion chart' },
+            { href: '/pizza-dough-calculator', label: 'Making pizza? Get the dough by weight' },
           ],
         },
       ]}

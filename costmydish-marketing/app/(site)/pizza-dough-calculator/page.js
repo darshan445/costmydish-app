@@ -121,6 +121,7 @@ export default function PizzaDoughCalculatorPage() {
             { href: '/recipe-cost-calculator', label: 'Cost the full pizza with cheese and toppings' },
             { href: '/recipe-converter', label: 'Scale a dough recipe you already have' },
             { href: '/unit-price-calculator', label: 'Compare flour bags by the pound' },
+            { href: '/kitchen-conversion-chart', label: 'Spoons to grams for salt and yeast' },
           ],
         },
       ]}

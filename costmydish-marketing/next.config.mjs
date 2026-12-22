@@ -5,6 +5,7 @@ const POSTHOG_ASSETS_HOST = POSTHOG_HOST.replace('://us.', '://us-assets.').repl
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
   turbopack: {
     root: import.meta.dirname,
   },
@@ -21,6 +22,14 @@ const nextConfig = {
   // A noindex header keeps them out of the index while social crawlers (which honour robots.txt) can still fetch them.
   async headers() {
     return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+        ],
+      },
       { source: '/og/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
       { source: '/manifest.webmanifest', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
     ];

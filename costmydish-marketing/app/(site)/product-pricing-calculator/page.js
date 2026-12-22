@@ -106,6 +106,9 @@ export default function ProductPricingCalculatorPage() {
             { href: '/recipe-cost-calculator', label: 'Work out the ingredient cost with the recipe cost calculator →' },
             { href: '/bakery-pricing-calculator', label: 'Price baked goods with the bakery pricing calculator →' },
             { href: '/profit-margin-calculator', label: 'Check a price you already charge with the margin calculator →' },
+            { href: '/food-label-maker', label: 'Selling packed food? Print the ingredient labels →' },
+            { href: '/unit-price-calculator', label: 'Compare what each supplier charges per unit →' },
+            { href: '/margin-vs-markup', label: 'Why a 40% markup is not a 40% margin →' },
           ],
         },
         {
