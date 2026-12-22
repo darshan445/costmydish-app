@@ -489,27 +489,30 @@ export const SEO_LANDING_PAGES = [
   {
     kind: 'tool',
     slug: 'menu-pricing-calculator',
-    eyebrow: 'Menu pricing calculator',
+    eyebrow: 'Free · no sign-up',
     navLabel: 'Menu pricing calculator',
-    h1: 'Menu price calculator: how to price a menu for profit',
+    h1: 'Menu pricing calculator: how to price a menu for profit',
     subtitle:
       'Cost a menu item from your supplier prices, including trim and waste, and get the menu price that hits your target food cost %. Built for restaurants, cafés and food trucks.',
-    metaTitle: 'Menu Price Calculator (Free): How to Price a Menu',
+    compactIntro: true,
+    metaTitle: 'Menu Pricing Calculator: How to Price a Menu',
     metaDescription:
-      'Free menu price calculator for restaurants, cafés and food trucks: plate cost with waste, food cost % and the right menu price for every item.',
+      'Cost a dish from your supplier prices and get a menu price that hits your target. Free, with the formula and five pricing methods, each worked through.',
+    dateModified: '2026-12-22',
     quickAnswer: {
       q: 'How do you calculate menu prices?',
-      a: (c) => `Menu price = plate cost ÷ target food cost %. With a 30% target, a dish that costs ${c.m(c.p(4.2))} to plate should sell for at least ${c.m(c.p(14))} (cost ÷ 0.30). Cost every ingredient with waste first, then round to a price that suits your menu.`,
+      a: (c) => `Menu price = plate cost ÷ target food cost %. With a 30% target, a dish that costs ${c.m(c.p(4.2))} to plate should sell for at least ${c.m(c.p(14))} (cost ÷ 0.30). This menu pricing calculator costs the plate, waste included, and works out the price.`,
     },
-    calculator: { mode: 'recipe', preset: 'pasta' },
+    calculator: { mode: 'recipe', preset: 'pasta', title: 'Menu pricing calculator' },
     sections: [
       {
         h2: 'How to price menu items in 4 steps',
+        formula: 'Menu pricing formula: menu price = plate cost ÷ target food cost %',
         list: (c) => {
           const plate = plateExample(c);
           return [
             'Cost the plate: add up every ingredient from your current supplier prices, including trim and waste',
-            'Pick a target food cost % — most restaurants use 28–35%',
+            'Pick a target food cost %. Most restaurants aim for 28–35%',
             `Divide the plate cost by the target: ${c.m(plate.cost)} ÷ 0.30 = ${c.m(plate.minimum)} minimum menu price`,
             `Round up to a menu-friendly price (${c.$(10.95)} or ${c.$(11.5)}) and check it against what nearby places charge`,
           ];
@@ -517,16 +520,55 @@ export const SEO_LANDING_PAGES = [
         link: { href: '/how-to-calculate-food-cost', label: 'How to calculate food cost percentage, with worked examples →' },
       },
       {
-        h2: 'Restaurant menu pricing strategies',
-        list: [
-          'Food cost % pricing — price = plate cost ÷ target %. Simple and the most common starting point',
-          'Gross profit pricing — make sure each plate earns enough cash (price − plate cost), not just a good percentage',
-          'Competitor pricing — check what similar places charge, then confirm your margin still works',
-          'Menu engineering — promote dishes with high profit and high sales; fix or remove low-profit, low-sales ones',
-          'Charm pricing — a price just under a round number, or a clean round number, reads as cheaper than an awkward one in between',
+        h2: 'Menu pricing methods, each with a worked number',
+        body: (c) => [
+          `Every row prices the same dish, which costs ${c.m(c.p(4.2))} to plate. The methods land close together here, but they drift apart on very cheap and very expensive dishes, which is why it pays to check two.`,
         ],
+        table: (c) => {
+          const cost = c.p(4.2);
+          const costs = c.p(30000);
+          const perPlate = costs / 3000;
+          const rival = c.p(14.5);
+          return {
+            caption: 'Five menu pricing methods for one dish',
+            head: ['Method', 'How it works', 'Worked example', 'Best for'],
+            rows: [
+              ['Food cost %', 'Plate cost ÷ target %', `${c.m(cost)} ÷ 0.30 = ${c.m(cost / 0.3)}`, 'A first price for any dish'],
+              ['Pricing factor (mark-up)', '1 ÷ target %, then multiply', `1 ÷ 0.30 = 3.33; ${c.m(cost)} × 3.33 = ${c.m(cost * 3.33)}`, 'Pricing many dishes quickly'],
+              ['Contribution margin (gross profit)', 'Plate cost + what each plate must earn', `${c.w(costs).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} labour, rent and profit ÷ 3,000 plates = ${c.m(perPlate)}; ${c.m(cost)} + ${c.m(perPlate)} = ${c.m(cost + perPlate)}`, 'Expensive mains such as steak'],
+              ['Competitor pricing', 'Start from local prices, then check your cost', `Nearby price ${c.m(rival)}; ${c.m(cost)} ÷ ${c.m(rival)} = ${pct((cost / rival) * 100)} food cost`, 'Dishes guests compare, like burgers'],
+              ['Value pricing', 'Charge for what makes it special', `A signature version at ${c.m(c.p(17))}: ${pct((cost / c.p(17)) * 100)} food cost, ${c.m(c.p(17) - cost)} left`, 'Dishes only you serve'],
+            ],
+          };
+        },
+        sources: [{ href: 'https://psu.pb.unizin.org/hmd329/chapter/ch8/', label: 'Penn State: menu and recipe pricing (mark-up and contribution margin)' }],
+      },
+      {
+        h2: 'Restaurant menu pricing strategies',
+        items: (c) => [
+          { h3: 'Mix your targets', body: 'One food cost % for the whole menu makes steak look too expensive and leaves money behind on soup. Set a higher % for costly mains and a lower one for drinks, soup and desserts, then check the average.' },
+          { h3: 'Price by section', body: 'Keep dishes in one section within a narrow range, so guests choose what they feel like eating rather than the cheapest line.' },
+          { h3: 'Offer sizes', body: `A small and a large plate share the same labour. If the large uses ${c.m(c.p(1.4))} more food and sells for ${c.m(c.p(4))} more, it adds ${c.m(c.p(2.6))} of profit.` },
+          { h3: 'Re-cost when supplier prices move', body: 'A menu price is only right for the ingredient prices it was set on. Re-check your best sellers first, because a small loss on each one adds up fastest.' },
+        ],
+        link: { href: '/menu-engineering', label: 'Next step: sort your dishes with the menu engineering matrix →' },
+      },
+      {
+        h2: 'Menu costing: work out the whole menu',
         body: [
-          'Whatever strategy you use, re-cost your menu whenever supplier prices change. Most lost margin comes from menu prices set on last year’s ingredient costs.',
+          'Menu costing means knowing the plate cost, price, food cost % and profit of every dish, side by side. Use this page as a menu costing calculator one dish at a time and write each result down, or keep them together in a spreadsheet or the app.',
+          'Cost each dish on its own rather than averaging the menu. An average can sit on target while one popular dish loses money on every plate.',
+        ],
+        links: [
+          { href: '/recipe-costing-template', label: 'Download the free Excel template with a menu costing sheet →' },
+          { href: '/food-truck-menu-pricing', label: 'Pricing a food truck menu? Read the food truck guide →' },
+        ],
+      },
+      {
+        h2: 'How to price food in a restaurant when costs are uneven',
+        body: (c) => [
+          `Food cost % is a starting point, not a rule. A ${c.m(c.p(1))} soup at 30% would sell for only ${c.m(roundPriceUp(c.p(1) / 0.3))}, which leaves ${c.m(roundPriceUp(c.p(1) / 0.3) - c.p(1))} to pay for the bowl to be served and washed. A ${c.m(c.p(12))} steak at 30% would need to sell for ${c.m(c.p(40))}, which may be more than your guests will pay.`,
+          `Priced at ${c.m(c.p(6))}, the soup runs at ${pct(100 / 6)} food cost and earns ${c.m(c.p(5))}. Priced at ${c.m(c.p(32))}, the steak runs at 37.5% and earns ${c.m(c.p(20))}. Both are better menu prices than the formula gave on its own.`,
         ],
       },
     ],
@@ -534,25 +576,26 @@ export const SEO_LANDING_PAGES = [
     bullets: [
       'Home screen highlights dishes that are over your target food cost %',
       'Filter dishes by On target and Over target',
-      'Update a supplier price once — every dish that uses it recalculates',
-      'No POS or inventory system needed — works on its own',
+      'Update a supplier price once and every dish that uses it recalculates',
+      'No POS or inventory system needed: works on its own',
       'Free to start; unlimited dishes on Business for $9.99/month',
     ],
     faqs: [
       {
         q: 'What is the 30% rule in restaurants?',
-        a: 'It is the rule of thumb that ingredients should cost about 30% of a dish’s menu price, leaving 70% for labour, rent, other costs and profit. Most restaurants land between 28% and 35%.',
+        a: 'It is the rule of thumb that ingredients should cost about 30% of a dish’s menu price, leaving 70% for labour, rent, other costs and profit. Most restaurants aim for 28–35%.',
       },
       {
         q: 'How do I calculate the cost of a whole menu?',
         a: 'Cost each dish separately (ingredients per plate, including waste), then compare each plate cost with its menu price. Price the menu dish by dish rather than averaging, so one cheap dish doesn’t hide an expensive one.',
       },
       {
-        q: 'How do you calculate a menu price?',
-        a: (c) => {
-          const plate = plateExample(c);
-          return `Divide the cost of one plate by your target food cost % as a decimal. A plate costing ${c.m(plate.cost)} at a 30% target should be on the menu for at least ${c.m(plate.minimum)}.`;
-        },
+        q: 'Is this menu price calculator free?',
+        a: 'Yes. Cost as many dishes as you like without an account. If you want to keep them, a free CostMyDish account saves your dishes and ingredient prices.',
+      },
+      {
+        q: 'How often should I update my menu prices?',
+        a: 'Check your best sellers whenever a main ingredient changes price, and the whole menu each time you reprint it. If a dish has moved a few points over its target, change the price, the portion or the ingredient.',
       },
       {
         q: 'How does CostMyDish compare to meez or xtraCHEF?',
@@ -560,7 +603,7 @@ export const SEO_LANDING_PAGES = [
       },
       {
         q: 'How do I include waste and trim?',
-        a: 'Enter a waste % on the ingredient — for example 10% for chicken trim. The cost is divided by the usable share, so the plate cost reflects what you actually paid for.',
+        a: 'Enter a waste % on the ingredient, for example 10% for chicken trim. The cost is divided by the usable share, so the plate cost reflects what you actually paid for.',
       },
       {
         q: 'What about food trucks and caterers?',
