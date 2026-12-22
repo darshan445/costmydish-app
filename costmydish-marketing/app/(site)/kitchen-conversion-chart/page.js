@@ -44,19 +44,20 @@ export default function KitchenConversionChartPage() {
       crumb="Kitchen conversion chart"
       eyebrow="Free printable · no sign-up"
       h1="Kitchen conversion chart to print, with a converter"
-      updated="2026-12-22"
+      updated="2026-12-23"
       metaDescription={DESCRIPTION}
       campaign="kitchen-conversion-chart"
       quickAnswer={{
         q: 'What are the basic kitchen conversions?',
-        a: '3 teaspoons = 1 tablespoon, 16 tablespoons = 1 cup, 1 cup = 8 fl oz = 240 ml, and 1 oz = 28 g. This kitchen conversion chart puts those on one page with spoons to grams, oven temperatures and pan sizes. Print it, or type an amount in the converter.',
+        a: '3 teaspoons = 1 tablespoon, 16 tablespoons = 1 cup, 1 cup = 8 fl oz = 240 ml, and 1 oz = 28 g. This kitchen conversion chart puts those on one page with spoons to grams, oven temperatures and pan sizes. Print it, or use the converter for grams to tablespoons and anything else.',
       }}
       tool={<KitchenConverter />}
       sections={[
         {
-          h2: 'Teaspoons, tablespoons, cups and ml',
-          table: { caption: 'US measures, with 1 cup = 240 ml', head: VOLUME_HEAD, rows: VOLUME_ROWS },
-          body: ['US food labels use 240 ml for a cup. A measured US cup is 237 ml and a metric cup is 250 ml. For home cooking you can treat all three as the same.'],
+          h2: 'Grams to tablespoons chart',
+          table: { caption: 'Tablespoons for common weights', head: ['Ingredient', ...GRAMS.map((grams) => `${grams} g`)], rows: SPOON_ITEMS.map((item) => gramsRow(item, GRAMS)) },
+          body: ['To go from grams to tablespoons yourself, divide by the weight of one tablespoon. 50 g of sugar is 50 ÷ 12.5 = 4 tablespoons. For more than about 8 tablespoons, a cup measure is quicker.'],
+          link: { href: '/grams-to-cups', label: 'Bigger amounts? Turn the weight into cups' },
         },
         {
           h2: 'Tablespoons to grams and teaspoons to grams',
@@ -65,10 +66,9 @@ export default function KitchenConversionChartPage() {
           sources: [CHART_SOURCE],
         },
         {
-          h2: 'Grams to tablespoons',
-          table: { caption: 'Tablespoons for common weights', head: ['Ingredient', ...GRAMS.map((grams) => `${grams} g`)], rows: SPOON_ITEMS.map((item) => gramsRow(item, GRAMS)) },
-          body: ['To go from grams to tablespoons yourself, divide by the weight of one tablespoon. 50 g of sugar is 50 ÷ 12.5 = 4 tablespoons. For more than about 8 tablespoons, a cup measure is quicker.'],
-          link: { href: '/grams-to-cups', label: 'Bigger amounts? Turn the weight into cups' },
+          h2: 'Teaspoons, tablespoons, cups and ml',
+          table: { caption: 'US measures, with 1 cup = 240 ml', head: VOLUME_HEAD, rows: VOLUME_ROWS },
+          body: ['US food labels use 240 ml for a cup. A measured US cup is 237 ml and a metric cup is 250 ml. For home cooking you can treat all three as the same.'],
         },
         {
           h2: 'Oven temperatures: Fahrenheit, Celsius, fan and gas mark',

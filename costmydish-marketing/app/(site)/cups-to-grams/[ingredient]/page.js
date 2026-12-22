@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { CupsToGramsConverter } from '@/components/CupsToGramsConverter';
 import { ToolArticle } from '@/components/ToolArticle';
+import { WholeRecipeLink } from '@/components/WholeRecipeLink';
 import { CUP_AMOUNTS, INGREDIENTS, TBSP_PER_CUP, capitalize, cupsToGrams, getIngredient } from '@/lib/baking-conversions';
 import { buildPageMetadata } from '@/lib/seo';
 
@@ -26,7 +27,10 @@ function Table({ item }) {
   const tbsp = Math.round((item.gramsPerCup / TBSP_PER_CUP) * 10) / 10;
   return (
     <div className="space-y-8">
-      <CupsToGramsConverter initial={item.slug} />
+      <div>
+        <CupsToGramsConverter initial={item.slug} />
+        <WholeRecipeLink />
+      </div>
       <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
         <table className="w-full text-left text-sm">
           <caption className="px-5 pt-5 text-left text-base font-bold text-text">{capitalize(item.name)}: cups to grams</caption>
@@ -72,6 +76,7 @@ export default async function IngredientCupsToGramsPage({ params }) {
         q: `How many grams is 1 cup of ${item.name}?`,
         a: `1 cup of ${item.name} is about ${item.gramsPerCup} g${item.note ? ` (${item.note})` : ''}. ½ cup is ${cupsToGrams(0.5, item)} g and ¼ cup is ${cupsToGrams(0.25, item)} g.`,
       }}
+      answerFirst
       tool={<Table item={item} />}
       sections={[
         {

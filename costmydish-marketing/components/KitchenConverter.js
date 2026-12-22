@@ -26,12 +26,8 @@ export function KitchenConverter() {
   const factor = panFactor(panFrom, panTo);
 
   return (
-    <ToolShell title="Print the chart or convert a measure" onUse={markUsed}>
-      <div className="mb-5 flex flex-wrap items-center gap-3 border-b border-border pb-5">
-        <PrintButton build={kitchenChartHtml} title="Kitchen conversion chart" event={event}>Print the chart (1 page)</PrintButton>
-        <span className="text-sm text-text-secondary">Or choose “Save as PDF” in the print window.</span>
-      </div>
-      <div className="grid gap-4 @xl/calc:grid-cols-2 @4xl/calc:grid-cols-4">
+    <ToolShell title="Grams to tablespoons, and any other measure" onUse={markUsed}>
+      <div className="grid grid-cols-2 gap-3 @4xl/calc:grid-cols-4 @4xl/calc:gap-4">
         <Field label="Amount" value={amount} onChange={setAmount} error={numberError(amount)} />
         <SelectField label="From" value={from} onChange={setFrom} options={UNITS} />
         <SelectField label="To" value={to} onChange={setTo} options={UNITS} />
@@ -40,6 +36,10 @@ export function KitchenConverter() {
       <p className="mt-4 rounded-2xl border border-border bg-surface p-4 text-lg font-bold text-text" aria-live="polite">
         {value == null ? 'Enter an amount.' : <>{amount.trim()} {nameOf(from)}{needsItem ? ` of ${SPOON_ITEMS.find((entry) => entry.id === item).name.toLowerCase()}` : ''} = <span className="text-primary">{measureText(value)} {nameOf(to)}</span></>}
       </p>
+      <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border pt-5">
+        <PrintButton build={kitchenChartHtml} title="Kitchen conversion chart" event={event}>Print the chart (1 page)</PrintButton>
+        <span className="text-sm text-text-secondary">Or choose “Save as PDF” in the print window.</span>
+      </div>
       <div className="mt-6 border-t border-border pt-5">
         <h3 className="mb-3 text-lg font-bold text-text">Swap a cake pan</h3>
         <div className="grid gap-4 @xl/calc:grid-cols-2">

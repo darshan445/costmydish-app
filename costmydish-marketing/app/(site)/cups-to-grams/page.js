@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { CupsToGramsConverter } from '@/components/CupsToGramsConverter';
 import { ToolArticle } from '@/components/ToolArticle';
+import { WholeRecipeLink } from '@/components/WholeRecipeLink';
 import { CHART_AMOUNTS, CHART_ONLY, CHART_SOURCE, INGREDIENTS, capitalize, cupsToGrams, getIngredient } from '@/lib/baking-conversions';
 import { buildPageMetadata } from '@/lib/seo';
 
@@ -16,7 +17,10 @@ const GROUPS = [...new Set(INGREDIENTS.map((i) => i.group))];
 function Chart() {
   return (
     <div className="space-y-8">
-      <CupsToGramsConverter />
+      <div>
+        <CupsToGramsConverter />
+        <WholeRecipeLink />
+      </div>
       <section id="chart" className="scroll-mt-20">
         <h2 className="text-2xl font-extrabold text-text">Baking conversion chart: cups to grams</h2>
         <div className="mt-5 overflow-x-auto rounded-2xl border border-border bg-surface" role="region" aria-label="Baking conversion chart" tabIndex={0}>
@@ -94,7 +98,7 @@ export default function CupsToGramsPage() {
       crumb="Cups to grams"
       eyebrow="Free · baking conversions"
       h1="Cups to grams converter and baking conversion chart"
-      updated="2026-12-22"
+      updated="2026-12-23"
       metaDescription={DESCRIPTION}
       campaign="cups-to-grams"
       quickAnswer={{
@@ -127,6 +131,7 @@ export default function CupsToGramsPage() {
             'Recipes in grams are also easier to cost: grams of flour used × price per gram is the cost of that line. The recipe cost calculator does that for every ingredient and gives you the cost per cookie, slice or loaf.',
           ],
           links: [
+            { href: '/recipe-converter', label: 'Convert a whole recipe and change the batch size →' },
             { href: '/recipe-cost-calculator', label: 'Cost your recipe with the free recipe cost calculator →' },
             { href: '/bakery-pricing-calculator', label: 'Price what you bake with the bakery pricing calculator →' },
             { href: '/bakery-ingredient-prices', label: 'See current bakery ingredient prices →' },

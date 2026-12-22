@@ -31,8 +31,8 @@ export function CupsToGramsConverter({ initial = 'all-purpose-flour' }) {
   return (
     <section id="calculator" onChangeCapture={markUsed} className="scroll-mt-20 rounded-3xl border border-border bg-surface-alt p-4 sm:p-6">
       <h2 className="mb-5 text-xl font-extrabold text-text">Cups to grams converter</h2>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <label className="block sm:col-span-1">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <label className="block">
           <span className="mb-1 block text-xs font-semibold text-text-secondary">Ingredient</span>
           <select className={inputClass} value={slug} onChange={(event) => setSlug(event.target.value)}>
             {INGREDIENTS.map((i) => (
@@ -41,20 +41,20 @@ export function CupsToGramsConverter({ initial = 'all-purpose-flour' }) {
           </select>
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs font-semibold text-text-secondary">Cups (e.g. 1, 1/2, 1 1/3)</span>
+          <span className="mb-1 block text-xs font-semibold text-text-secondary">Cups, e.g. 1 1/2</span>
           <input className={inputClass} inputMode="decimal" value={cupsText} onChange={(event) => setCupsText(event.target.value)} />
           {cups == null && String(cupsText).trim() !== '' ? <span className="mt-1 block text-xs font-semibold text-red-600">Enter cups like 1, 0.5 or 1 1/2</span> : null}
         </label>
-        <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
+        <div className="col-span-2 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:col-span-1" aria-live="polite">
           <p className="text-xs font-semibold text-text-secondary">Grams</p>
           <p className="text-2xl font-extrabold text-text">{grams == null ? '—' : `${grams} g`}</p>
           <p className="mt-1 text-xs text-text-secondary">{cups == null ? '' : `${(cups * TBSP_PER_CUP).toFixed(cups * TBSP_PER_CUP % 1 ? 1 : 0)} tbsp`}</p>
         </div>
-        <label className="block sm:col-span-2">
+        <label className="col-span-2 block">
           <span className="mb-1 block text-xs font-semibold text-text-secondary">Or grams to cups</span>
           <input className={inputClass} inputMode="decimal" placeholder="e.g. 250" value={gramsText} onChange={(event) => setGramsText(event.target.value)} />
         </label>
-        <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
+        <div className="col-span-2 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:col-span-1" aria-live="polite">
           <p className="text-xs font-semibold text-text-secondary">Cups</p>
           <p className="text-2xl font-extrabold text-text">{cupsOut == null ? '—' : `${cupsOut.toFixed(2)} cups`}</p>
         </div>
