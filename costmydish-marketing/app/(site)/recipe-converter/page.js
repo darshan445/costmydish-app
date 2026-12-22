@@ -109,6 +109,8 @@ export default function RecipeConverterPage() {
           ],
           links: [
             { href: '/recipe-cost-calculator', label: 'Work out waste, food cost % and a selling price' },
+            { href: '/recipe-nutrition-calculator', label: 'See the calories and macros of a serving' },
+            { href: '/nutrition-label-maker', label: 'Make a Nutrition Facts label for a recipe you sell' },
             { href: '/cups-to-grams', label: 'Change cups to grams before you scale' },
             { href: '/catering-pricing-calculator', label: 'Price a scaled menu for an event' },
             { href: '/bakery-pricing-calculator', label: 'Price a bigger bake with your time included' },

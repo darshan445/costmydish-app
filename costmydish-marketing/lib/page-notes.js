@@ -89,6 +89,18 @@ export const PAGE_NOTES = {
     h2: 'How the form adds up an order',
     note: ['Tax is worked out on the items, not on delivery. The deposit is a share of the full total. Rules on taxing cakes and delivery change from state to state, so set the tax rate your own state asks for. The Excel version uses the same sums.'],
   },
+  'recipe-nutrition-calculator': {
+    published: '2026-12-22',
+    h2: 'Where the food data comes from',
+    note: ['Food values are from USDA FoodData Central: SR Legacy (April 2018) and Foundation Foods (October 2026), both in the public domain. We leave out baby food, restaurant food and brands. An everyday name such as “flour” goes to one plain food we picked by hand. Any other match has to be confirmed by you before it counts. The food list lives on our server: ingredient names are sent there to be looked up and are not stored.'],
+    sources: [{ href: 'https://fdc.nal.usda.gov/', label: 'U.S. Department of Agriculture, Agricultural Research Service: FoodData Central' }],
+  },
+  'nutrition-label-maker': {
+    published: '2026-12-22',
+    h2: 'How the label is worked out',
+    note: ['Values come from USDA FoodData Central (SR Legacy, April 2018, and Foundation Foods, October 2026) or from what you type. Rounding, Daily Values and type sizes follow 21 CFR 101.9 as read in December 2026. When a missing value could change a printed number, we ask you for it. Protein is shown without a % because that needs a protein quality test, which matters most for foods made with gelatin or collagen.'],
+    sources: [{ href: 'https://fdc.nal.usda.gov/', label: 'U.S. Department of Agriculture, Agricultural Research Service: FoodData Central' }],
+  },
   'catering-invoice-template': {
     published: '2026-12-22',
     h2: 'How the invoice totals are worked out',

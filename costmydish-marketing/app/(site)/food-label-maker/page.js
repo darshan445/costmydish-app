@@ -16,7 +16,7 @@ const FAQS = [
   },
   {
     q: 'Does this make a Nutrition Facts panel?',
-    a: 'No. It makes ingredient and allergen labels only. Some small businesses are exempt from Nutrition Facts, but the exemption has limits and can be lost if you make a nutrition claim, so check whether it covers you.',
+    a: 'No. It makes ingredient and allergen labels only. For the panel, use our separate nutrition label maker. Some small businesses are exempt from Nutrition Facts, but the exemption has limits and can be lost if you make a nutrition claim, so check whether it covers you.',
   },
   {
     q: 'What are the 9 major food allergens in the US?',
@@ -119,6 +119,7 @@ export default function FoodLabelMakerPage() {
             'One test page on plain paper lines up with the sticker sheet',
           ],
           links: [
+            { href: '/nutrition-label-maker', label: 'Make a Nutrition Facts panel for the same product' },
             { href: '/bakery-pricing-calculator', label: 'Price what goes in the box' },
             { href: '/recipe-converter', label: 'Scale the recipe for a bigger batch' },
             { href: '/recipe-cost-calculator', label: 'Work out what each pack costs you' },
