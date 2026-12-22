@@ -14,7 +14,7 @@ const SELLING_UNITS = ['piece', 'slice', 'pack', 'box', 'jar', 'plate', 'serving
 const EMPTY = () => ({
   profiles: [], user_settings: [], ingredients: [], recipes: [], recipe_ingredients: [], recipe_selling_formats: [],
   recipe_extra_costs: [], web_cost_settings: [], recipe_labels: [], ingredient_label_info: [], web_label_settings: [], ingredient_nutrition: [], recipe_nutrition: [], ingredient_stock: [], stock_counts: [], app_feedback: [], ingredient_price_history: [], selling_units: SELLING_UNITS,
-  fails: [], calls: [], saves: [],
+  fails: [], calls: [], saves: [], scans: [], scan: null, allowance: null,
 });
 const KEYS = { user_settings: 'user_id', recipe_extra_costs: 'recipe_id', web_cost_settings: 'user_id', recipe_labels: 'recipe_id', ingredient_label_info: 'ingredient_id', web_label_settings: 'user_id', ingredient_nutrition: 'ingredient_id', recipe_nutrition: 'recipe_id', ingredient_stock: 'ingredient_id', stock_counts: 'user_id,counted_on' };
 
@@ -116,6 +116,14 @@ const server = http.createServer(async (req, res) => {
     return send(500, { message: 'mock failure', code: 'XX000' });
   }
 
+  // db.scan: { status, body, delay }. db.scans keeps what was sent
+  if (name === 'scan-receipt') {
+    db.scans.push(body);
+    const { status = 200, body: answer = {}, delay = 0 } = db.scan ?? {};
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    return send(status, answer);
+  }
+  if (name === 'my_receipt_scan_allowance') return send(200, db.allowance ?? { limit: 3, used: 0, remaining: 3, period: 'total' });
   if (url.pathname.startsWith('/functions/v1/')) {
     return send(200, { names: ['All-purpose flour', 'Butter', 'Sugar', 'Eggs', 'Vanilla extract', 'Baking powder', 'Salt', 'Milk'] });
   }
