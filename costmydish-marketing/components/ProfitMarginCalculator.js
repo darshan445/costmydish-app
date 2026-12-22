@@ -135,7 +135,7 @@ export function ProfitMarginCalculator() {
             </>
           ) : null}
           <p className="mt-3 text-xs leading-relaxed text-text-secondary">
-            This is gross profit on ingredients. Labour, rent and fees come out of it.
+            With ingredients only as the cost, this is gross profit and gross margin. Labour, rent and fees come out of it.
           </p>
         </div>
       </div>
