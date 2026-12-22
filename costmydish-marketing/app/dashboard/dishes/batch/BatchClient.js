@@ -11,9 +11,12 @@ import { loadAllExtraCosts } from '@/lib/extra-costs';
 import { formatMoney } from '@/lib/food-cost';
 import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
 import { numberError, readNumber } from '@/lib/tool-number';
+import { lowParam, readLowParam, stockRow } from '@/lib/stock';
+import { flushPending, loadStock, loadStockItems } from '@/lib/stock-store';
 import { readLeftovers } from '@/lib/wizard-draft';
 import { useDashboardUser } from '../../DashboardGate';
 import { ErrorState, ListSkeleton, PageBody, UpgradePrompt, secondaryButtonClass, yieldText } from '../../ui';
+import { BatchStock } from './BatchStock';
 
 const RULE = { allowZero: false, max: 100000 };
 const short = (value) => String(Number(value.toFixed(3)));
@@ -23,6 +26,17 @@ const MULTIPLES = [[0.5, '½×'], [1, '1×'], [2, '2×'], [3, '3×']];
 function entryFor(dish, makes = '') {
   const start = readNumber(makes, RULE) ?? dish.cost.main.quantity;
   return { id: dish.id, makes: short(start), times: short(start / dish.cost.main.quantity) };
+}
+
+/** The stock count, or null when it can't be loaded: the batch and its shopping list work without it. */
+async function loadShelf(userId) {
+  try {
+    const { waiting } = await flushPending(userId);
+    const [items, stock] = await Promise.all([loadStockItems(), loadStock()]);
+    return { items, stock, waiting: Object.keys(waiting).length > 0 };
+  } catch {
+    return null;
+  }
 }
 
 function DishCard({ dish, entry, symbol, leftover, onChange, onRemove }) {
@@ -96,7 +110,9 @@ function ShoppingItem({ item, have, onToggle, symbol }) {
         <span className="min-w-0 flex-1">
           <span className={`block font-medium text-text [overflow-wrap:anywhere] ${have ? 'line-through' : ''}`}>{item.name}</span>
           {detail ? <span className="block text-xs text-text-secondary">{detail}</span> : null}
+          {item.low ? <span className="block text-xs text-text-secondary">Low stock</span> : null}
           {item.packaging ? <span className="block text-xs text-text-secondary">Packaging</span> : null}
+          {item.check ? <span className="block text-xs font-semibold text-amber-700">Part of this doesn’t fit the pack size in your Library, so you may need more</span> : null}
           {item.buy == null ? <span className="block text-xs font-semibold text-amber-700">Check this one: the amount doesn’t fit the pack size in your Library</span> : null}
         </span>
         <span className="shrink-0 text-right">
@@ -116,23 +132,28 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
   const [entries, setEntries] = useState([]);
   const [have, setHave] = useState(() => new Set());
   const [adding, setAdding] = useState('');
-  const [showUpgrade, setShowUpgrade] = useState(false);
+  // 'shoppingList' | 'lowStock' when a free account taps a paid feature
+  const [lockedFeature, setLockedFeature] = useState(null);
+  // [{ id, packs }] low items on the list, packs null meaning "fill up to the low level"
+  const [low, setLow] = useState([]);
 
   const refresh = useCallback(async () => {
     setFailed(false);
     try {
-      const [dishes, currency, tier, extras] = await Promise.all([loadDishes(), loadAccountCurrency(user.id), loadTier(user.id), loadAllExtraCosts().catch(() => null)]);
+      const [dishes, currency, tier, extras, shelf] = await Promise.all([loadDishes(), loadAccountCurrency(user.id), loadTier(user.id), loadAllExtraCosts().catch(() => null), loadShelf(user.id)]);
       const paid = isPaidTier(tier);
       const known = dishes.map((dish) => ({ ...dish, extras: extras?.get(dish.id) ?? null }));
-      const wanted = readPlanParam(new URLSearchParams(window.location.search).get('dishes'))
+      const query = new URLSearchParams(window.location.search);
+      const wanted = readPlanParam(query.get('dishes'))
         .map(({ id, makes }) => ({ dish: known.find((item) => item.id === id), makes })).filter(({ dish }) => dish).slice(0, paid ? undefined : 1);
-      setData({ dishes: known, symbol: currency.symbol, paid, packagingFailed: !extras, leftovers: Object.fromEntries(known.map((dish) => { const left = readLeftovers(user.id, dish.id); return [dish.id, left.ingredients.length + left.unread.length]; })) });
+      setData({ dishes: known, symbol: currency.symbol, paid, shelf, packagingFailed: !extras, leftovers: Object.fromEntries(known.map((dish) => { const left = readLeftovers(user.id, dish.id); return [dish.id, left.ingredients.length + left.unread.length]; })) });
+      setLow(paid ? readLowParam(query.get('low')) : []);
       setEntries(wanted.map(({ dish, makes }) => entryFor(dish, makes)));
       track('batch_viewed', { dish_count: wanted.length });
     } catch {
       setFailed(true);
     }
-  }, [user.id]);
+  }, [user.id, setData]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loads remote data once the user is known
@@ -140,22 +161,28 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
   }, [refresh]);
 
   // The address follows the batch, so a reload or a bookmark keeps it. Nothing is saved to the account.
-  function update(next) {
+  function update(next, nextLow = low) {
     setEntries(next);
-    window.history.replaceState(null, '', `?dishes=${planParam(next)}`);
+    setLow(nextLow);
+    window.history.replaceState(null, '', `?${[next.length ? `dishes=${planParam(next)}` : '', nextLow.length ? `low=${lowParam(nextLow)}` : ''].filter(Boolean).join('&')}`);
   }
 
   const firstId = entries[0]?.id ?? readPlanParam(param)[0]?.id;
+  const shelf = data?.shelf;
+  const shelfRows = shelf?.items.map((item) => stockRow(item, shelf.stock.get(item.id))) ?? [];
+  const lowRows = shelfRows.filter((row) => row.low);
+  const lowItems = low.map(({ id, packs }) => { const row = shelfRows.find((item) => item.id === id); return row && { item: row.item, packs: packs ?? row.short }; }).filter((item) => item?.packs > 0);
+  const [backHref, backText] = firstId ? [`/dashboard/dishes/view?id=${firstId}`, 'dish'] : low.length ? ['/dashboard/stock', 'stock'] : ['/dashboard/dishes', 'dishes'];
   const back = (
-    <Link href={firstId ? `/dashboard/dishes/view?id=${firstId}` : '/dashboard/dishes'} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-secondary hover:text-primary">← Back to dish</Link>
+    <Link href={backHref} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-secondary hover:text-primary">← Back to {backText}</Link>
   );
-  if (failed || !data || entries.length === 0) {
+  if (failed || !data || (entries.length === 0 && lowItems.length === 0)) {
     return (
       <PageBody>
         {back}
         <h1 className="mt-1 text-2xl font-extrabold text-text sm:text-3xl">Make a batch</h1>
         <div className="mt-6">
-          {failed ? <ErrorState message="Couldn’t load your dishes." onRetry={refresh} /> : !data ? <ListSkeleton rows={4} /> : <ErrorState message="This dish doesn’t exist or was deleted." />}
+          {failed ? <ErrorState message="Couldn’t load your dishes." onRetry={refresh} /> : !data ? <ListSkeleton rows={4} /> : <ErrorState message={low.length ? 'Nothing on this list is low any more, or your stock couldn’t be loaded.' : 'This dish doesn’t exist or was deleted.'} onRetry={low.length ? refresh : undefined} />}
         </div>
       </PageBody>
     );
@@ -164,11 +191,13 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
   const { dishes, symbol, paid } = data;
   const plan = entries.map((entry) => ({ entry, dish: dishes.find((dish) => dish.id === entry.id), makes: readNumber(entry.makes, RULE) }));
   const ready = plan.filter(({ makes }) => makes);
-  const items = shoppingList(ready);
+  const items = shoppingList(ready, lowItems);
   const total = shoppingTotal(items, have);
   const used = ready.reduce((sum, { dish, makes }) => sum + batchAmounts(dish, batchFactor(dish, makes)).cost, 0);
   const unpricedUse = ready.some(({ dish }) => dish.cost.lines.some((line) => line.cost == null));
   const others = dishes.filter((dish) => !entries.some((entry) => entry.id === dish.id));
+  const missingLow = lowRows.filter((row) => !low.some(({ id }) => id === row.id));
+  const lowCount = `${missingLow.length} low-stock ${missingLow.length === 1 ? 'item' : 'items'}`;
   const output = () => ({
     symbol,
     items,
@@ -184,18 +213,22 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
     update([...entries, entryFor(dish)]);
     track('batch_dish_added', { dish_count: entries.length + 1 });
   }
-  function openUpgrade() {
-    track('paywall_triggered', { reason: 'shoppingList', source: 'batch' });
-    setShowUpgrade(true);
+  function openUpgrade(reason) {
+    track('paywall_triggered', { reason, source: 'batch' });
+    setLockedFeature(reason);
+  }
+  function addLow() {
+    update(entries, [...low, ...missingLow.map((row) => ({ id: row.id, packs: null }))]);
+    track('stock_low_list_opened', { item_count: missingLow.length });
   }
 
   return (
     <PageBody>
       {back}
-      <h1 className="mt-1 text-2xl font-extrabold text-text sm:text-3xl">Make a batch</h1>
-      <p className="mt-1 text-sm text-text-secondary">See how much of everything you need and what to buy. Your saved {entries.length === 1 ? 'dish stays' : 'dishes stay'} as {entries.length === 1 ? 'it is' : 'they are'}.</p>
+      <h1 className="mt-1 text-2xl font-extrabold text-text sm:text-3xl">{entries.length ? 'Make a batch' : 'Shopping list'}</h1>
+      <p className="mt-1 text-sm text-text-secondary">{entries.length ? `See how much of everything you need and what to buy. Your saved ${entries.length === 1 ? 'dish stays as it is' : 'dishes stay as they are'}.` : 'What is low in your stock. Add the dishes you plan to make and their ingredients join this list.'}</p>
 
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
         <div className="min-w-0 space-y-4">
           {plan.map(({ entry, dish }) => (
             <DishCard
@@ -205,30 +238,36 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
               symbol={symbol}
               leftover={data.leftovers[dish.id]}
               onChange={(next) => update(entries.map((item) => (item.id === next.id ? next : item)))}
-              onRemove={entries.length > 1 ? () => update(entries.filter((item) => item.id !== entry.id)) : null}
+              onRemove={entries.length > 1 || lowItems.length ? () => update(entries.filter((item) => item.id !== entry.id)) : null}
             />
           ))}
           {others.length === 0 ? null : paid ? (
-            <SelectField label="Add another dish to this list" value={adding} onChange={addDish} options={[['', 'Choose a dish'], ...others.map((dish) => [dish.id, dish.name])]} />
-          ) : showUpgrade ? (
+            <SelectField label={entries.length ? 'Add another dish to this list' : 'Add a dish to this list'} value={adding} onChange={addDish} options={[['', 'Choose a dish'], ...others.map((dish) => [dish.id, dish.name])]} />
+          ) : lockedFeature ? (
             <UpgradePrompt
-              title="Shop for several dishes at once"
-              message={PAID_FEATURE_COPY.shoppingList}
-              upgradeHref={upgradePathFor('shoppingList')}
+              title={lockedFeature === 'lowStock' ? 'Shop for everything that is low' : 'Shop for several dishes at once'}
+              message={PAID_FEATURE_COPY[lockedFeature]}
+              upgradeHref={upgradePathFor(lockedFeature)}
               billingEnabled={WEB_BILLING_ENABLED}
               appStoreHref={WEB_BILLING_ENABLED ? null : appStoreHref}
               playStoreHref={WEB_BILLING_ENABLED ? null : playStoreHref}
-              onDismiss={() => setShowUpgrade(false)}
+              onDismiss={() => setLockedFeature(null)}
             />
           ) : (
-            <button type="button" onClick={openUpgrade} className={`${secondaryButtonClass} w-full`}>+ Add another dish · Upgrade</button>
+            <button type="button" onClick={() => openUpgrade('shoppingList')} className={`${secondaryButtonClass} w-full`}>+ Add another dish · Upgrade</button>
           )}
+          {missingLow.length && (paid || !lockedFeature) ? (
+            <button type="button" onClick={paid ? addLow : () => openUpgrade('lowStock')} className={`${secondaryButtonClass} w-full`}>+ Add {lowCount} to the list{paid ? '' : ' · Upgrade'}</button>
+          ) : null}
+          {lowItems.length && entries.length ? (
+            <button type="button" onClick={() => update(entries, [])} className="min-h-11 text-sm font-semibold text-text-secondary underline">Take low stock off the list</button>
+          ) : null}
         </div>
 
-        <section className="min-w-0 rounded-2xl border border-border bg-surface lg:sticky lg:top-6" data-testid="shopping-list">
+        <section className="min-w-0 rounded-2xl border border-border bg-surface lg:sticky lg:top-6 lg:row-span-2" data-testid="shopping-list">
           <div className="p-4">
             <h2 className="text-lg font-bold text-text">Shopping list</h2>
-            <p className="text-xs text-text-secondary">Whole packs, in the sizes saved in your Library. Tick what you already have.</p>
+            <p className="text-xs text-text-secondary">Whole packs, in the sizes saved in your Library. Tick what you already have.{lowItems.length ? ' Low stock is filled up to its low level.' : ''}</p>
           </div>
           {ready.length < plan.length ? <p className="border-t border-border px-4 py-3 text-sm text-amber-800">Enter how many to make to see {ready.length ? 'the full list' : 'the list'}.</p> : null}
           {items.length ? (
@@ -246,19 +285,31 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
               </ul>
               <div className="border-t border-border p-4" aria-live="polite">
                 <p className="flex items-baseline justify-between gap-3"><span className="font-bold text-text">To spend</span><span className="text-xl font-extrabold text-text" data-testid="to-spend">{formatMoney(total.total, symbol)}</span></p>
-                <p className="mt-1 flex items-baseline justify-between gap-3 text-sm text-text-secondary"><span>Ingredients used in the batch</span><span data-testid="used-cost">{formatMoney(used, symbol)}</span></p>
-                {total.total > used ? <p className="mt-2 text-xs leading-relaxed text-text-secondary">You spend more than you use because shops sell whole packs. The rest is left for next time.</p> : null}
+                {ready.length ? <p className="mt-1 flex items-baseline justify-between gap-3 text-sm text-text-secondary"><span>Ingredients used in the batch</span><span data-testid="used-cost">{formatMoney(used, symbol)}</span></p> : null}
+                {ready.length && total.total > used ? <p className="mt-2 text-xs leading-relaxed text-text-secondary">You spend more than you use because shops sell whole packs. The rest is left for next time.</p> : null}
                 {total.unpriced ? <p className="mt-2 text-xs font-semibold text-amber-700">{total.unpriced === 1 ? '1 item has' : `${total.unpriced} items have`} no price here, so you will spend more.</p> : null}
                 {unpricedUse ? <p className="mt-2 text-xs font-semibold text-amber-700">Some ingredients have no cost yet, so the amount used may be low.</p> : null}
                 {data.packagingFailed ? <p className="mt-2 text-xs font-semibold text-amber-700">Couldn’t load your packaging, so it isn’t in this list.</p> : null}
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <PrintButton build={() => batchHtml(output())} title="Batch and shopping list" event={event}>Print list and amounts</PrintButton>
+                  <PrintButton build={() => batchHtml(output())} title="Batch and shopping list" event={event}>{ready.length ? 'Print list and amounts' : 'Print list'}</PrintButton>
                   <CopyButton text={() => batchText(output())} event={event}>Copy</CopyButton>
                 </div>
               </div>
             </>
           ) : null}
         </section>
+        {shelf && ready.length && ready.length === plan.length ? (
+          <div className="min-w-0 lg:col-start-1">
+            <BatchStock
+              plan={ready.map(({ dish, makes }) => ({ dish, factor: batchFactor(dish, makes) }))}
+              planKey={planParam(entries)}
+              stock={shelf.stock}
+              waiting={shelf.waiting}
+              userId={user.id}
+              onStock={(stock) => setData((current) => ({ ...current, shelf: { ...current.shelf, stock } }))}
+            />
+          </div>
+        ) : null}
       </div>
     </PageBody>
   );
