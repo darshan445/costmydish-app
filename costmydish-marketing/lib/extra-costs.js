@@ -15,6 +15,13 @@ export async function loadExtraCosts(recipeId) {
   return data ? extrasFromRecord(data) : null;
 }
 
+/** Extra costs of all the user's dishes: Map of dish id → form shape. Throws when they can't be loaded. */
+export async function loadAllExtraCosts() {
+  const { data, error } = await getSupabase().from('recipe_extra_costs').select(`recipe_id, ${FIELDS}`);
+  if (error) throw error;
+  return new Map((data ?? []).map((record) => [record.recipe_id, extrasFromRecord(record)]));
+}
+
 /** The hourly rate saved with an earlier dish, or ''. */
 export async function loadHourlyRate(userId) {
   try {

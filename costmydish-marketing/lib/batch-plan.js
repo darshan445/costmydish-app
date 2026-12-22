@@ -1,0 +1,160 @@
+/**
+ * Making a batch of saved dishes: the scaled amounts, and one shopping list in the pack sizes of the Library.
+ * dish: from lib/dashboard-data.js. plan: [{ dish, makes }], makes being how many of the dish's main unit to make.
+ */
+import { formatMoney, ingredientLineCost, unitFamily } from './food-cost.js';
+import { fullCost } from './full-cost.js';
+import { esc, printDocument } from './print-doc.js';
+import { amountText, kitchenFraction, scalingNote, tidyAmount } from './recipe-scale.js';
+
+const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+const near = (value, target) => Math.abs(value - target) <= Math.abs(target) * 0.02 + 1e-9;
+const decimals = (value) => String(Number(value.toFixed(value >= 100 ? 0 : value >= 10 ? 1 : 2)));
+
+/** "1.5 kg", "2½ cups", "3 dozen", "36". Counted items have no unit word. "about" when a kitchen fraction is off by over 2%. */
+export function quantityLabel(qty, unit) {
+  const best = tidyAmount(qty, unit);
+  if (unitFamily(unit) === 'weight') {
+    const { text, about } = amountText(best.qty, best.unit);
+    return about ? `${decimals(best.qty)} ${best.unit}` : text;
+  }
+  if (unitFamily(unit) === 'volume') {
+    const { text, about } = amountText(best.qty, best.unit);
+    return about ? `about ${text}` : text;
+  }
+  const { text, value } = kitchenFraction(qty);
+  const word = unit === 'dozen' ? ' dozen' : unit === 'loaf' ? (value > 1 ? ' loaves' : ' loaf') : '';
+  return `${near(value, qty) ? text : decimals(qty)}${word}`;
+}
+
+/** How many times the saved recipe is made. */
+export function batchFactor(dish, makes) {
+  return makes > 0 ? makes / dish.cost.main.quantity : null;
+}
+
+/** The dish's ingredients at this factor. Ingredients deleted from the Library are only counted (`removed`). */
+export function batchAmounts(dish, factor) {
+  const rows = dish.recipe_ingredients ?? [];
+  const lines = rows.filter((row) => row.ingredient).map((row) => {
+    const saved = dish.cost.lines.find((line) => line.id === row.id);
+    return {
+      id: row.id,
+      name: row.ingredient.name,
+      recipe: quantityLabel(Number(row.quantity), row.unit),
+      batch: quantityLabel(Number(row.quantity) * factor, row.unit),
+      cost: saved?.cost == null ? null : saved.cost * factor,
+      note: scalingNote(row.ingredient.name, factor),
+    };
+  });
+  return { lines, removed: rows.length - lines.length, cost: dish.cost.totalCost * factor };
+}
+
+/** Packs of the ingredient this recipe line uses, waste included, or null when the units don't fit. */
+function packsUsed(row) {
+  const { purchase_quantity: size, purchase_unit: unit, waste_percent: waste } = row.ingredient;
+  return ingredientLineCost({
+    buyPrice: '1', buyQty: String(size ?? ''), buyUnit: unit, useQty: String(row.quantity ?? ''), useUnit: row.unit, wastePercent: String(waste ?? 0),
+  }).cost;
+}
+
+/** "2 × 1 kg", "3 × pack of 4", or just "5" for things bought one by one. */
+function packsLabel(packs, size, unit) {
+  if (['piece', 'each'].includes(unit)) return size === 1 ? String(packs) : `${packs} × pack of ${decimals(size)}`;
+  return `${packs} × ${quantityLabel(size, unit)}`;
+}
+
+/**
+ * What to buy, whole packs only, the same ingredient added up across dishes.
+ * items: [{ key, name, need, buy, left, cost, usedCost, packaging }]; cost null means no price or no pack size to go by.
+ */
+export function shoppingList(plan) {
+  const ingredients = new Map();
+  const packaging = new Map();
+  for (const { dish, makes } of plan) {
+    const factor = batchFactor(dish, makes);
+    if (!factor) continue;
+    for (const row of dish.recipe_ingredients ?? []) {
+      if (!row.ingredient) continue;
+      const item = ingredients.get(row.ingredient.id) ?? { ingredient: row.ingredient, packs: 0, unknown: [] };
+      const packs = packsUsed(row);
+      if (packs == null) item.unknown.push(quantityLabel(Number(row.quantity) * factor, row.unit));
+      else item.packs += packs * factor;
+      ingredients.set(row.ingredient.id, item);
+    }
+    for (const row of dish.extras ? fullCost(dish.extras, { ingredientCost: 0, makes, price: null }).packagingRows : []) {
+      const key = `${row.name.toLowerCase()}|${row.each}`;
+      const item = packaging.get(key) ?? { name: row.name, each: row.each, count: 0 };
+      item.count += row.quantity * (row.per === 'item' ? makes : factor);
+      packaging.set(key, item);
+    }
+  }
+
+  const items = [...ingredients.values()].map(({ ingredient, packs, unknown }) => {
+    const size = Number(ingredient.purchase_quantity);
+    const unit = ingredient.purchase_unit;
+    const price = Number(ingredient.purchase_price);
+    const base = { key: ingredient.id, name: ingredient.name };
+    // Part of the amount can't be turned into packs, so any pack count would be too low
+    if (unknown.length) return { ...base, need: [...(packs > 0 ? [quantityLabel(packs * size, unit)] : []), ...unknown].join(' + '), buy: null, left: '', cost: null };
+    const whole = Math.max(1, Math.ceil(packs - 1e-6));
+    // Eggs bought by the dozen are still counted one by one
+    const amount = (value) => (unit === 'dozen' ? quantityLabel(value * size * 12, 'piece') : quantityLabel(value * size, unit));
+    return {
+      ...base,
+      need: amount(packs),
+      buy: packsLabel(whole, size, unit),
+      left: whole - packs > 0.01 ? amount(whole - packs) : '',
+      cost: price > 0 ? whole * price : null,
+    };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+  const boxes = [...packaging.entries()].filter(([, item]) => item.count > 0).map(([key, { name, each, count }]) => {
+    const whole = Math.ceil(count - 1e-6);
+    return { key: `packaging:${key}`, name, need: '', buy: String(whole), left: '', cost: each > 0 ? whole * each : null, packaging: true };
+  });
+  return [...items, ...boxes];
+}
+
+/** Total to spend, leaving out what is at home already. unpriced: how many items are not in the total. */
+export function shoppingTotal(items, have = new Set()) {
+  const wanted = items.filter((item) => !have.has(item.key));
+  return { count: wanted.length, total: wanted.reduce((sum, item) => sum + (item.cost ?? 0), 0), unpriced: wanted.filter((item) => item.cost == null).length };
+}
+
+const totalLine = ({ total, unpriced }, symbol) => `Total to spend: ${formatMoney(total, symbol)}${unpriced ? ` (${plural(unpriced, 'item', 'items')} without a price not included)` : ''}`;
+
+/** sections: [{ title, yields, lines, removed }]. Plain text to paste into a note or message. */
+export function batchText({ sections, items, have, symbol }) {
+  const wanted = items.filter((item) => !have.has(item.key));
+  return [
+    ...(wanted.length ? ['SHOPPING LIST', ...wanted.map((item) => `- ${item.name}: ${item.buy ?? item.need}${item.cost == null ? '' : ` (${formatMoney(item.cost, symbol)})`}`), totalLine(shoppingTotal(items, have), symbol), ''] : []),
+    ...sections.flatMap(({ title, yields, lines }) => [`${title.toUpperCase()}: makes ${yields}`, ...lines.map((line) => `- ${line.batch} ${line.name}`), '']),
+  ].join('\n').trim();
+}
+
+export function batchHtml({ sections, items, have, symbol }) {
+  const wanted = items.filter((item) => !have.has(item.key));
+  const shopping = wanted.length ? `<h1>Shopping list</h1><p class="muted">For ${sections.map(({ title, yields }) => `${esc(title)} (${esc(yields)})`).join(', ')}</p>
+<table><thead><tr><th class="box"></th><th>Item</th><th>Need</th><th>Buy</th><th class="num">Cost</th></tr></thead><tbody>${wanted.map((item) => `<tr><td>☐</td><td>${esc(item.name)}</td><td>${esc(item.need || item.buy)}</td><td>${esc(item.buy ?? 'Check the pack')}</td><td class="num">${esc(formatMoney(item.cost, symbol))}</td></tr>`).join('')}</tbody></table>
+<p><strong>${esc(totalLine(shoppingTotal(items, have), symbol))}</strong></p>` : '';
+  const prep = sections.map(({ title, yields, lines }) => `<section><h1>${esc(title)}</h1><p class="muted">Makes ${esc(yields)}</p>
+<table><thead><tr><th class="box"></th><th>Ingredient</th><th>Amount</th></tr></thead><tbody>${lines.map((line) => `<tr><td>☐</td><td>${esc(line.name)}${line.note ? `<br><span class="muted">${esc(line.note)}</span>` : ''}</td><td>${esc(line.batch)}</td></tr>`).join('')}</tbody></table></section>`).join('');
+  return printDocument({
+    title: 'Batch and shopping list',
+    body: `${shopping}${prep}<p class="muted">Baking time, pan size, raising agents and seasoning may need adjusting.</p>`,
+    css: 'section{margin-top:8mm}h1{break-after:avoid}.box{width:9mm}',
+  });
+}
+
+// ---- Address: ?dishes=<id>:<makes>,<id>:<makes> ----
+
+export function readPlanParam(text) {
+  const seen = new Set();
+  return String(text ?? '').split(',').map((part) => {
+    const [id, makes = ''] = part.split(':');
+    return { id: id.trim(), makes: /^\d{0,6}(\.\d{1,3})?$/.test(makes) ? makes : '' };
+  }).filter(({ id }) => id && !seen.has(id) && seen.add(id));
+}
+
+export function planParam(entries) {
+  return entries.map(({ id, makes }) => (Number(makes) > 0 ? `${id}:${makes}` : id)).join(',');
+}
