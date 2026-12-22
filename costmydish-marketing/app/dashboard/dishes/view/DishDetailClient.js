@@ -292,26 +292,26 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
 
       <section className="mt-8">
         <h2 className="text-lg font-bold text-text">Ingredient costs</h2>
-        <div className="mt-3 overflow-x-auto rounded-2xl border border-border bg-surface">
-          <table className="w-full min-w-[28rem] text-sm">
+        <div className="mt-3 overflow-hidden rounded-2xl border border-border bg-surface">
+          <table className="w-full text-sm">
             <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-text-secondary">
               <tr>
-                <th className="px-4 py-3 font-semibold">Ingredient</th>
-                <th className="px-4 py-3 text-right font-semibold">Used</th>
-                <th className="px-4 py-3 text-right font-semibold">Cost</th>
-                <th className="px-4 py-3 text-right font-semibold">Share</th>
+                <th className="px-3 py-3 sm:px-4 font-semibold">Ingredient</th>
+                <th className="px-3 py-3 sm:px-4 text-right font-semibold">Used</th>
+                <th className="px-3 py-3 sm:px-4 text-right font-semibold">Cost</th>
+                <th className="hidden px-4 py-3 text-right font-semibold sm:table-cell">Share</th>
               </tr>
             </thead>
             <tbody>
               {cost.lines.map((line) => (
                 <tr key={line.id} className="border-b border-border/70 last:border-0">
-                  <td className="px-4 py-3 font-medium text-text">
+                  <td className="px-3 py-3 sm:px-4 font-medium text-text [overflow-wrap:anywhere]">
                     {line.name}
                     {line.error ? <span className="mt-0.5 block text-xs font-normal text-red-600">{line.error}</span> : null}
                   </td>
-                  <td className="px-4 py-3 text-right text-text-secondary">{quantityText(line.quantity)} {unitLabel(line.unit)}</td>
-                  <td className="px-4 py-3 text-right font-semibold">{formatMoney(line.cost, symbol)}</td>
-                  <td className="px-4 py-3 text-right text-text-secondary">
+                  <td className="px-3 py-3 sm:px-4 text-right text-text-secondary">{quantityText(line.quantity)} {unitLabel(line.unit)}</td>
+                  <td className="px-3 py-3 sm:px-4 text-right font-semibold">{formatMoney(line.cost, symbol)}</td>
+                  <td className="hidden px-4 py-3 text-right text-text-secondary sm:table-cell">
                     {line.cost != null && cost.totalCost > 0 ? formatPercent((line.cost / cost.totalCost) * 100) : '—'}
                   </td>
                 </tr>
@@ -319,9 +319,9 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
             </tbody>
             <tfoot>
               <tr className="border-t border-border">
-                <td className="px-4 py-3 font-bold text-text" colSpan={2}>Total</td>
-                <td className="px-4 py-3 text-right font-bold">{formatMoney(cost.totalCost, symbol)}</td>
-                <td />
+                <td className="px-3 py-3 sm:px-4 font-bold text-text" colSpan={2}>Total</td>
+                <td className="px-3 py-3 sm:px-4 text-right font-bold">{formatMoney(cost.totalCost, symbol)}</td>
+                <td className="hidden sm:table-cell" />
               </tr>
             </tfoot>
           </table>
