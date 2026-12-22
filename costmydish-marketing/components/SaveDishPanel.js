@@ -159,18 +159,18 @@ export function SaveDishPanel({
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {WEB_BILLING_ENABLED ? (
-            <a href={UPGRADE_PATH} target="_blank" rel="noopener" className="rounded-full bg-primary px-4 py-2 text-xs font-bold text-white shadow-sm">
+            <a href={UPGRADE_PATH} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 py-2 text-xs font-bold text-white shadow-sm">
               Choose a plan
             </a>
           ) : null}
-          <a href={appStoreHref} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white px-4 py-2 text-xs font-bold text-text shadow-sm">
+          <a href={appStoreHref} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-full bg-white px-4 py-2 text-xs font-bold text-text shadow-sm">
             App Store
           </a>
-          <a href={playStoreHref} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white px-4 py-2 text-xs font-bold text-text shadow-sm">
+          <a href={playStoreHref} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-full bg-white px-4 py-2 text-xs font-bold text-text shadow-sm">
             Google Play
           </a>
         </div>
-        <button type="button" onClick={() => setStep('idle')} className="mt-3 text-xs font-semibold text-amber-800 underline">
+        <button type="button" onClick={() => setStep('idle')} className="mt-1 inline-flex min-h-11 items-center text-xs font-semibold text-amber-800 underline">
           Back
         </button>
       </div>
