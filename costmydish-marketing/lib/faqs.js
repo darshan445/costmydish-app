@@ -45,7 +45,7 @@ export const MARKETING_FAQ = [
   },
   {
     q: 'How is CostMyDish different from meez or xtraCHEF?',
-    a: 'Enterprise tools like meez and xtraCHEF target larger operations with invoice scanning and integrations — often $75+/month. CostMyDish is a mobile-first recipe costing app: faster to start, free tier, and focused on recipe costing and margin math.',
+    a: 'meez and xtraCHEF add team, multi-site, till and invoice features for larger kitchens; meez’s pricing page lists plans from $24 a month up to Enterprise. CostMyDish is for one owner or kitchen: free to start, in your browser, and focused on what a dish costs and what to charge, with labels, scaling and a stock count on the website.',
   },
   {
     q: 'Does CostMyDish work in the UK, Canada, Australia, and India?',

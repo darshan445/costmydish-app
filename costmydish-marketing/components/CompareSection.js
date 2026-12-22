@@ -9,7 +9,7 @@ const PAIN_POINTS = [
   {
     problem: 'Enterprise tools (meez, MarketMan, xtraCHEF)',
     complaint: 'Monthly subscriptions and setup, built for multi-site inventory and invoices',
-    costmydish: 'Free to start, mobile-first, live in minutes: no integrations required',
+    costmydish: 'Free to start, works in your browser: no setup or integrations',
   },
   {
     problem: 'Generic recipe apps',
@@ -62,7 +62,7 @@ export function CompareSection() {
           <h3 className="text-xl font-bold text-primary-dark">What’s the best food cost calculator for restaurants?</h3>
           <p className="mt-3 leading-relaxed text-text">
             For a single restaurant, café or food truck that wants to cost recipes, track food cost % and set menu prices, CostMyDish
-            is free to start and works on your phone and the web. Restaurant groups that also need inventory, ordering and invoice
+            is free to start and works in your browser. Restaurant groups that also need multi-site inventory, ordering and invoice
             automation are better served by an enterprise platform such as meez or MarketMan. Need one number without an account? Use
             the free{' '}
             <Link href="/food-cost-calculator" className="font-semibold text-primary underline">food cost calculator</Link>.

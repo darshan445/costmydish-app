@@ -27,8 +27,8 @@ const FAQS = [
     a: 'It is an Excel file that uses basic formulas only, with no macros. In Google Drive choose New, then File upload, and open it with Google Sheets.',
   },
   {
-    q: 'Does the CostMyDish app track stock?',
-    a: 'No. CostMyDish costs recipes and menus: it doesn’t count stock. Use this template for counting, and the free calculators for what each dish costs.',
+    q: 'Can I count stock online instead of in Excel?',
+    a: 'Yes. A free CostMyDish account has a stock count on the website, with values, low levels and a list of packs to buy. It covers one location and does not send orders to suppliers. The count is not in the phone app.',
   },
 ];
 
@@ -40,7 +40,7 @@ export default function RestaurantInventoryTemplatePage() {
       crumb="Restaurant inventory template"
       eyebrow="Free Excel download · no sign-up"
       h1="Restaurant inventory template with par levels and order sheet"
-      updated="2026-12-22"
+      updated="2026-12-23"
       metaDescription={DESCRIPTION}
       campaign="restaurant-inventory-template"
       quickAnswer={{
@@ -63,8 +63,9 @@ export default function RestaurantInventoryTemplatePage() {
             ],
           },
           body: [
-            'The first rows are examples with made-up prices, so you can see how it works. Type over them. The restaurant food inventory template has room for 200 items.',
+            'The first rows are a food inventory list of examples with made-up prices, so you can see how it works. Type over them. The restaurant food inventory template has room for 200 items.',
           ],
+          link: { href: '/food-inventory-software', label: 'Prefer to count online? Use the free stock count' },
         },
         {
           h2: 'Par level formula',

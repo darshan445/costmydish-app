@@ -4,16 +4,16 @@
 
 import { BUSINESS_ANNUAL_PRICE, BUSINESS_MONTHLY_PRICE, FREE_PLAN_LIMITS, HOBBYIST_MONTHLY_PRICE } from '@/lib/plans';
 
-export const CHECKED_ON = '2026-12-09';
-export const CHECKED_ON_TEXT = '9 December 2026';
+export const CHECKED_ON = '2026-12-23';
+export const CHECKED_ON_TEXT = '23 December 2026';
 
 export const COSTMYDISH = {
   name: 'CostMyDish',
   price: `Free plan (${FREE_PLAN_LIMITS}). Hobbyist ${HOBBYIST_MONTHLY_PRICE}/mo. Business ${BUSINESS_MONTHLY_PRICE}/mo or ${BUSINESS_ANNUAL_PRICE}/yr, unlimited dishes`,
   platforms: 'Web, iPhone and Android apps',
   bestFor: 'Single kitchens, cafés, bakers, caterers and food trucks that want recipe costing and pricing',
-  inventory: 'No',
-  labels: 'No',
+  inventory: 'On the website: stock count and receipt scan. No supplier orders, no till (POS) link, one location',
+  labels: 'On the website: US Nutrition Facts labels from USDA food data (1 saved dish free, every dish on paid plans). No Canadian format, no lab tests',
 };
 
 export const COMPETITORS = [
@@ -38,6 +38,16 @@ export const COMPETITORS = [
     source: { label: 'ReciPal pricing', href: 'https://www.recipal.com/pricing' },
   },
   {
+    key: 'fillet',
+    name: 'Fillet',
+    price: 'One cook $29.99/mo, team $59.99/mo, 7-day free trial, two months free when paid yearly',
+    platforms: 'Not stated on the pricing page',
+    bestFor: 'Small professional kitchens that also order from vendors',
+    inventory: 'Yes: stock by storage location and vendor orders by email, on every plan',
+    labels: 'Not listed',
+    source: { label: 'Fillet pricing', href: 'https://getfillet.com/pricing' },
+  },
+  {
     key: 'marketman',
     name: 'MarketMan',
     price: 'Starter $249/mo, Growth $299/mo, Enterprise from $449',
@@ -55,7 +65,7 @@ export const COMPETITORS = [
     bestFor: 'Multi-site restaurant, hotel and catering groups',
     inventory: 'Yes: purchasing, inventory and 40+ POS integrations',
     labels: 'Allergen and nutrition data',
-    source: { label: 'Apicbase pricing', href: 'https://get.apicbase.com/pricing/' },
+    source: { label: 'Apicbase pricing', href: 'https://get.apicbase.com/pricing-plans/' },
   },
   {
     key: 'galley',

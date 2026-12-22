@@ -32,7 +32,7 @@ export function Footer() {
                 <li><Link href="/#how-it-works" className="text-text-secondary hover:text-primary">How it works</Link></li>
                 <li><Link href="/#pricing" className="text-text-secondary hover:text-primary">Pricing</Link></li>
                 <li><Link href="/signup" className="font-semibold text-primary hover:text-primary-dark">Start free</Link></li>
-                <li><Link href="/recipe-costing-software" className="text-text-secondary hover:text-primary">Recipe costing software</Link></li>
+                <li><Link href="/recipe-costing-software" className="text-text-secondary hover:text-primary">Best food costing software</Link></li>
                 <li><Link href="/meez-alternative" className="text-text-secondary hover:text-primary">meez alternative</Link></li>
                 <li><Link href="/recipal-alternative" className="text-text-secondary hover:text-primary">ReciPal alternative</Link></li>
                 <li><Link href="/compare" className="text-text-secondary hover:text-primary">Compare</Link></li>

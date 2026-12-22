@@ -5,7 +5,7 @@ import { FREE_PLAN_LIMITS } from '@/lib/plans';
 import { JsonLd, breadcrumbJsonLd, buildPageMetadata, faqJsonLd } from '@/lib/seo';
 import { siteConfig } from '@/lib/site';
 
-const UPDATED = '2026-12-22';
+const UPDATED = '2026-12-23';
 
 export const metadata = buildPageMetadata({
   title: 'CostMyDish vs Spreadsheets, meez and Other Costing Tools',
@@ -38,15 +38,15 @@ const OPTIONS = [
       'More than a single kitchen, café or home baker needs if the goal is just costing and pricing',
     ],
     vsCostMyDish:
-      'CostMyDish focuses on the core job, costing recipes and setting prices, with a free plan and no setup. If you need inventory and invoice automation across sites, an enterprise platform is the better fit.',
+      'CostMyDish focuses on the core job, costing recipes and setting prices, with a free plan and no setup. On the website it also has a stock count, a receipt scan and nutrition labels. For supplier orders, a till link or several sites, an enterprise platform is the better fit.',
   },
   {
-    name: 'Bakery and maker tools (for example Craftybase)',
+    name: 'Bakery and maker tools (for example Stocksmith, formerly Craftybase)',
     bestFor: 'Bakers and makers who also want inventory and batch tracking',
     good: ['Made for batch production', 'Material and inventory tracking'],
     watchOut: ['Built around making products more than menu dishes', 'Check the plan you need before you commit'],
     vsCostMyDish:
-      'CostMyDish covers baked goods and menu dishes in one app, including selling one recipe several ways (whole cake and by the slice).',
+      'CostMyDish covers baked goods and menu dishes in one place, including selling one recipe several ways (whole cake and by the slice).',
     link: { href: '/bakery-pricing-calculator', label: 'Try the free bakery pricing calculator →' },
   },
   {
@@ -55,7 +55,7 @@ const OPTIONS = [
     good: ['Free, nothing to install'],
     watchOut: ['Nothing is saved, so you start again next time', 'Prices don’t update across your recipes'],
     vsCostMyDish:
-      'Our own calculators are free to use without an account, and the app saves your dishes and prices when you want to keep them.',
+      'Our own calculators are free to use without an account, and a free account keeps your dishes and prices when you want to save them.',
     link: { href: '/food-cost-calculator', label: 'Use the free food cost calculator →' },
   },
 ];
@@ -71,7 +71,7 @@ const BY_BUSINESS = [
 const FAQS = [
   {
     q: 'What is the best food cost calculator for restaurants?',
-    a: 'It depends on what you need. For a single restaurant, café or food truck that wants to cost recipes, see food cost % and set prices quickly, CostMyDish is free to start and works on phone and web. For restaurant groups that also need inventory, purchasing and invoice automation, an enterprise platform such as meez, MarketMan or Apicbase is a better fit.',
+    a: 'It depends on what you need. For a single restaurant, café or food truck that wants to cost recipes, see food cost % and set prices quickly, CostMyDish is free to start and works in any browser. For restaurant groups that also need inventory, purchasing and invoice automation, an enterprise platform such as meez, MarketMan or Apicbase is a better fit.',
   },
   {
     q: 'Is CostMyDish free?',
@@ -79,11 +79,11 @@ const FAQS = [
   },
   {
     q: 'Can I move from a spreadsheet to CostMyDish?',
-    a: 'Yes. Add your ingredients with what you paid once, and they are saved to your Library for every recipe. Most people cost their first dish in about 2 minutes.',
+    a: 'Yes. If you use our costing template, choose the file on the template page and the recipe opens in your account. From other sheets, copy the rows and paste them into a new dish on the website.',
   },
   {
     q: 'Does CostMyDish do inventory or ordering?',
-    a: 'No. CostMyDish is focused on recipe costing, food cost % and pricing. If you need stock counts, purchase orders or invoice scanning, look at an enterprise kitchen platform.',
+    a: 'It has a stock count and a receipt scan that updates your prices, both on the website. It does not send orders to suppliers, connect to a till or handle several locations. For those, look at an enterprise kitchen platform.',
   },
 ];
 
@@ -106,7 +106,7 @@ export default function ComparePage() {
             <h2 className="text-lg font-bold text-primary-dark">The short answer</h2>
             <p className="mt-2 leading-relaxed text-text">
               If you run one kitchen, a café, a food truck or a home bakery and want to know what each dish costs and what to charge,
-              CostMyDish does that for free on your phone and the web. If you run several sites and need inventory, ordering and invoice
+              CostMyDish does that in your browser, free to start. If you run several sites and need inventory, ordering and invoice
               automation, an enterprise platform is worth paying for. A spreadsheet is fine for a handful of recipes.
             </p>
           </div>
@@ -176,7 +176,8 @@ export default function ComparePage() {
                 'Shows cost per serving, food cost % and a suggested selling price',
                 'Keeps every ingredient price in one Library: change it once, every dish updates',
                 'Lets you sell one recipe several ways (whole and by the slice) with profit for each',
-                'Works in any currency, on iPhone, Android and the web',
+                'Scales a batch, makes US nutrition and ingredient labels, counts stock and reads receipts (on the website)',
+                'Works in any currency, in your browser, with iPhone and Android apps for the core costing',
               ].map((point) => (
                 <li key={point} className="flex gap-3 leading-relaxed">
                   <span className="mt-0.5 text-primary">✓</span>
@@ -184,6 +185,7 @@ export default function ComparePage() {
                 </li>
               ))}
             </ul>
+            <p className="mt-4 text-sm"><Link href="/recipe-costing-software" className="font-semibold text-primary underline">Prices and limits of eight tools side by side →</Link></p>
             <p className="mt-4 text-sm text-text-secondary">
               Competitor features and prices change. Check each vendor’s site for their current plans.
             </p>

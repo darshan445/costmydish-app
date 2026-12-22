@@ -34,7 +34,7 @@ const FAQS = [
   },
   {
     q: 'Where do I get plate costs for menu engineering?',
-    a: 'Cost each recipe from what you pay for ingredients. The free food cost calculator does one dish at a time; the CostMyDish app keeps every dish’s cost up to date as prices change.',
+    a: 'Cost each recipe from what you pay for ingredients. The free food cost calculator does one dish at a time; a free CostMyDish account keeps every dish’s cost up to date as prices change.',
   },
 ];
 
@@ -138,9 +138,9 @@ export default function MenuEngineeringPage() {
           h2: 'Do you need menu engineering software?',
           body: [
             'For one menu, a worksheet like this is enough: you need three numbers per dish and a few minutes each month. Menu engineering software earns its price when it reads sales from your POS for you, or when you run several sites.',
-            'The slow part is usually the plate costs. This worksheet does not save your menu, so download it to keep a copy. CostMyDish does not have a matrix in the app; what it does is keep every dish’s cost up to date, so the numbers you type here are right.',
+            'The slow part is usually the plate costs. This worksheet does not save your menu, so download it to keep a copy. A CostMyDish account does not have the matrix or your sales; it keeps every dish’s cost up to date, so the plate costs you type here are right.',
           ],
-          link: { href: '/recipe-costing-software', label: 'Compare recipe costing software →' },
+          link: { href: '/recipe-costing-software', label: 'Compare food costing software →' },
         },
       ]}
       faqs={FAQS}

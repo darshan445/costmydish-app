@@ -18,7 +18,7 @@ const RELATED = [
   { href: '/menu-engineering', label: 'Menu engineering matrix' },
   { href: '/catering-pricing-calculator', label: 'Catering calculator' },
   { href: '/how-to-calculate-food-cost', label: 'Food cost formula guide' },
-  { href: '/recipe-costing-software', label: 'Recipe costing software compared' },
+  { href: '/recipe-costing-software', label: 'Best food costing software' },
   ...TOOL_PAGES.map((page) => ({ href: `/${page.slug}`, label: page.label })),
 ];
 

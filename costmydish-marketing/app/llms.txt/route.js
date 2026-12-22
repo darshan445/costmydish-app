@@ -37,7 +37,7 @@ export function GET() {
     `- [App Store](${siteConfig.appStoreUrl})`,
     `- [Google Play](${siteConfig.playStoreUrl})`,
     `- [Compare CostMyDish with alternatives](${url('/compare')})`,
-    `- [Recipe costing software compared](${url('/recipe-costing-software')})`,
+    `- [Best food costing software compared](${url('/recipe-costing-software')})`,
     `- [CostMyDish vs meez](${url('/meez-alternative')})`,
     `- [CostMyDish vs ReciPal](${url('/recipal-alternative')})`,
     `- [Web app sign-up](${url('/signup')})`,
