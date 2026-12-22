@@ -44,7 +44,7 @@ export default function ProductPricingCalculatorPage() {
       crumb="Product pricing calculator"
       eyebrow="Free · no sign-up"
       h1="Product pricing calculator: selling price, wholesale and retail"
-      updated="2026-12-22"
+      updated="2026-12-23"
       metaDescription={DESCRIPTION}
       campaign="product-pricing-calculator"
       quickAnswer={{
@@ -83,7 +83,7 @@ export default function ProductPricingCalculatorPage() {
             ],
           },
           body: [
-            'With “Work out my cost first” the tool is a product cost calculator as well: read “Cost per item” before you look at any price. The 15% overheads and 30% profit are example settings. For your own overhead %, divide a month of power, equipment, market and website fees by what you spend on materials, packaging and labour in the same month.',
+            'Packaging, time and overheads are optional: leave them empty and only the materials count. With “Work out my cost first” the tool is a product cost calculator as well: read “Cost per item” before you look at any price. The 15% overheads and 30% profit are example settings. For your own overhead %, divide a month of power, equipment, market and website fees by what you spend on materials, packaging and labour in the same month.',
           ],
         },
         {

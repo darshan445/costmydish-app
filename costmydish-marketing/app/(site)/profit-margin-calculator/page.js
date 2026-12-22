@@ -6,14 +6,14 @@ import { buildPageMetadata } from '@/lib/seo';
 const PATH = '/profit-margin-calculator';
 const TITLE = 'Margin Calculator: Profit Margin and Gross Margin';
 const DESCRIPTION =
-  'Enter a cost and a price to see your margin and profit, or enter the margin you want to get the price. Works for one dish, a batch or a month of sales.';
+  'Enter a cost and a price to see your margin and profit, or enter the margin you want to get the price. Works for any product, one item or a month of sales.';
 
 export const metadata = buildPageMetadata({ title: TITLE, description: DESCRIPTION, pathname: PATH, ogImage: ogImageUrl('profit-margin-calculator') });
 
 const FAQS = [
   {
     q: 'How do you calculate profit margin?',
-    a: 'Profit margin = (selling price − cost) ÷ selling price × 100. A dish that costs $3.20 and sells for $12 makes $8.80 profit, a 73.3% margin.',
+    a: 'Profit margin = (selling price − cost) ÷ selling price × 100. An item that costs $12 and sells for $20 makes $8 profit, a 40% margin.',
   },
   {
     q: 'Is margin the same as markup?',
@@ -21,7 +21,7 @@ const FAQS = [
   },
   {
     q: 'How do I set a price from a target margin?',
-    a: 'Price = cost ÷ (1 − margin). For a 70% margin on a $3.20 cost: 3.20 ÷ 0.30 = $10.67.',
+    a: 'Price = cost ÷ (1 − margin). For a 40% margin on a $12 cost: 12 ÷ 0.60 = $20.',
   },
   {
     q: 'What is a good profit margin for a restaurant?',
@@ -45,12 +45,12 @@ export default function ProfitMarginCalculatorPage() {
       crumb="Profit margin calculator"
       eyebrow="Free · no sign-up"
       h1="Margin calculator: profit margin and gross margin"
-      updated="2026-12-22"
+      updated="2026-12-23"
       metaDescription={DESCRIPTION}
       campaign="profit-margin-calculator"
       quickAnswer={{
         q: 'How do you calculate profit margin?',
-        a: 'Profit margin = (price − cost) ÷ price × 100. A dish that costs $3.20 and sells for $12 makes $8.80, a 73.3% margin. To price from a target margin, price = cost ÷ (1 − margin). This margin calculator does both.',
+        a: 'Profit margin = (price − cost) ÷ price × 100. An item that costs $12 and sells for $20 makes $8, a 40% margin. To price from a target margin, price = cost ÷ (1 − margin). This margin calculator does both.',
       }}
       tool={<ProfitMarginCalculator />}
       sections={[
@@ -61,17 +61,32 @@ export default function ProfitMarginCalculatorPage() {
             'Price = cost ÷ (1 − target margin)',
           ],
           list: [
-            'Price from a target margin: cost ÷ (1 − margin). $3.20 at 70% → $10.67',
-            'Profit in cash: price − cost. $12 − $3.20 = $8.80 per plate',
-            'If you price by markup, pick “Price from a markup” and read the margin it gives you. A 200% markup is a 66.7% margin',
-            'Food cost % = 100% − gross margin, when cost is ingredients only',
+            'Price from a target margin: cost ÷ (1 − margin). $12 at 40% → 12 ÷ 0.60 = $20',
+            'Profit in money: price − cost. $20 − $12 = $8 per item',
+            'If you price by markup, pick “Price from a markup” and read the margin it gives you. A 50% markup is a 33.3% margin',
           ],
+        },
+        {
+          h2: 'Price for the margin you want',
+          table: {
+            caption: 'Divide your cost by the number in the second column',
+            head: ['Margin', 'Divide by', '$5 cost', '$12 cost', '$50 cost', 'Same as markup'],
+            rows: [
+              ['10%', '0.90', '$5.56', '$13.33', '$55.56', '11.1%'],
+              ['20%', '0.80', '$6.25', '$15.00', '$62.50', '25%'],
+              ['30%', '0.70', '$7.14', '$17.14', '$71.43', '42.9%'],
+              ['40%', '0.60', '$8.33', '$20.00', '$83.33', '66.7%'],
+              ['50%', '0.50', '$10.00', '$24.00', '$100.00', '100%'],
+              ['60%', '0.40', '$12.50', '$30.00', '$125.00', '150%'],
+              ['70%', '0.30', '$16.67', '$40.00', '$166.67', '233.3%'],
+            ],
+          },
         },
         {
           h2: 'Gross margin calculator: gross profit for a whole business',
           formula: 'Gross margin % = (sales − cost of goods sold) ÷ sales × 100',
           body: [
-            'To use this as a gross profit margin calculator, enter totals instead of one item: cost of goods sold in “Cost per item” and sales in “Selling price”. For a food business, cost of goods sold is the food, drink and packaging you used in the period.',
+            'To use this as a gross profit margin calculator, enter totals instead of one item: cost of goods sold in “Cost per item” and sales in “Selling price”. Cost of goods sold is what the things you sold cost you: stock for a shop, materials for a maker, food and drink for a café.',
             'Example: a café has $20,000 of sales in a month and used $6,000 of food and drink. Gross profit is $14,000, and 14,000 ÷ 20,000 = a 70% gross margin.',
           ],
           link: { href: '/how-to-calculate-food-cost', label: 'How to work out food used from opening and closing stock →' },
@@ -96,6 +111,7 @@ export default function ProfitMarginCalculatorPage() {
         {
           h2: 'What is a good margin for a food business?',
           body: [
+            'Take one plate. Ingredients cost $3.20 and it sells for $12, so it makes $8.80, a 73.3% gross margin. Turn it around and the ingredients are 26.7% of the price. That second number is the food cost %, and the two always add up to 100%.',
             'Most restaurants aim for a 28–35% food cost, which leaves a gross margin of 65–72%. In the National Restaurant Association’s 2024 figures, food and non-alcoholic drink cost a median 31.0% of sales at full-service restaurants with sales of $2 million or more, and 33.7% at smaller ones.',
             'What is left at the end is much smaller: the same report puts median income before tax at 4.3% of sales for the larger group and 1.1% for the smaller one. That is why a few points of margin on a popular dish matter.',
           ],

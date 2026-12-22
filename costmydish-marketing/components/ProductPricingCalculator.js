@@ -16,8 +16,9 @@ function num(text) {
   return Number.isFinite(value) && value >= 0 ? value : null;
 }
 
-function fieldError(text, { allowZero = true, below } = {}) {
+function fieldError(text, { allowZero = true, below, optional = false } = {}) {
   const t = String(text ?? '').trim();
+  if (t === '' && optional) return null;
   if (t === '') return 'Enter a number (0 if none)';
   if (t.includes(',')) return 'Remove the comma, e.g. 1500';
   const value = Number(t);
@@ -111,10 +112,10 @@ export function ProductPricingCalculator() {
   const errors = mode === 'build'
     ? {
         materials: fieldError(materialsText),
-        packaging: fieldError(packagingText),
-        minutes: fieldError(minutes),
-        rate: fieldError(rateText),
-        overhead: fieldError(overhead),
+        packaging: fieldError(packagingText, { optional: true }),
+        minutes: fieldError(minutes, { optional: true }),
+        rate: num(minutes) > 0 ? fieldError(rateText) : null,
+        overhead: fieldError(overhead, { optional: true }),
         profit: fieldError(profit),
         retail: retailError,
       }
@@ -130,10 +131,10 @@ export function ProductPricingCalculator() {
   if (ok && mode === 'build') {
     result = buildUpPrice({
       materials: num(materialsText),
-      packaging: num(packagingText),
-      minutes: num(minutes),
-      hourlyRate: num(rateText),
-      overheadPercent: num(overhead),
+      packaging: num(packagingText) ?? 0,
+      minutes: num(minutes) ?? 0,
+      hourlyRate: num(rateText) ?? 0,
+      overheadPercent: num(overhead) ?? 0,
       profitPercent: num(profit),
       retailMultiplier: num(retailMultiplier),
     });
@@ -163,10 +164,10 @@ export function ProductPricingCalculator() {
           {mode === 'build' ? (
             <div className="grid gap-4 @xl/calc:grid-cols-2">
               <Field label="Materials or ingredients per item" prefix={symbol} value={materialsText} onChange={setMaterials} error={errors.materials} />
-              <Field label="Packaging per item" prefix={symbol} value={packagingText} onChange={setPackaging} error={errors.packaging} hint="Box, bag, label, sticker" />
-              <Field label="Your time per item" suffix="min" value={minutes} onChange={setMinutes} error={errors.minutes} />
+              <Field label="Packaging per item (optional)" prefix={symbol} value={packagingText} onChange={setPackaging} error={errors.packaging} hint="Box, bag, label, sticker" />
+              <Field label="Your time per item (optional)" suffix="min" value={minutes} onChange={setMinutes} error={errors.minutes} />
               <Field label="Your hourly rate" prefix={symbol} value={rateText} onChange={setRate} error={errors.rate} hint="What you want to earn per hour" />
-              <Field label="Overheads" suffix="%" value={overhead} onChange={setOverhead} error={errors.overhead} hint="Power, equipment, fees" />
+              <Field label="Overheads (optional)" suffix="%" value={overhead} onChange={setOverhead} error={errors.overhead} hint="Power, equipment, fees" />
               <Field label="Profit on top" suffix="%" value={profit} onChange={setProfit} error={errors.profit} hint="Added to your cost" />
               <Field label="Retail = wholesale ×" value={retailMultiplier} onChange={setRetailMultiplier} error={errors.retail} hint="2 = double the wholesale price" />
             </div>
@@ -186,8 +187,8 @@ export function ProductPricingCalculator() {
           )}
         </div>
         <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm" aria-live="polite">
-          {mode === 'build' ? <Row label="Labour per item" value={money(result?.labour)} /> : null}
-          <Row label={mode === 'build' ? 'Cost per item (with overheads)' : 'Cost per item'} value={money(result?.cost)} />
+          {mode === 'build' && !(result && result.labour === 0) ? <Row label="Labour per item" value={money(result?.labour)} /> : null}
+          <Row label={mode === 'build' && num(overhead) > 0 ? 'Cost per item (with overheads)' : 'Cost per item'} value={money(result?.cost)} />
           <Row label={mode === 'build' ? 'Wholesale price' : 'Selling price (wholesale)'} value={money(result?.wholesale.price)} strong />
           <Row label="Profit per item" value={money(result?.wholesale.profit)} />
           <Row label="Profit margin" value={result?.wholesale.margin == null ? '—' : formatPercent(result.wholesale.margin)} />
@@ -196,6 +197,7 @@ export function ProductPricingCalculator() {
             Selling direct at the retail price, you keep {money(result?.retail.profit)} per item before stall, card or website fees. If you
             never sell to shops, the wholesale price is your lowest price, not your shop price.
           </p>
+          {mode === 'build' && result && !(num(minutes) > 0) ? <p className="mt-2 text-xs font-semibold text-amber-700">Your time is not in this price.</p> : null}
         </div>
       </div>
     </section>

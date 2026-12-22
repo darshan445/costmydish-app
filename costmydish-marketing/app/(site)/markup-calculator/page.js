@@ -40,7 +40,7 @@ export default function MarkupCalculatorPage() {
       crumb="Markup calculator"
       eyebrow="Free · no sign-up"
       h1="Markup calculator: price, profit and markup %"
-      updated="2026-12-22"
+      updated="2026-12-23"
       metaDescription={DESCRIPTION}
       campaign="markup-calculator"
       quickAnswer={{
@@ -50,24 +50,29 @@ export default function MarkupCalculatorPage() {
       tool={<MarkupCalculator />}
       sections={[
         {
+          h2: 'Markup table: price from cost',
+          table: {
+            caption: 'Multiply your cost by the number in the second column',
+            head: ['Markup', 'Multiply by', '$1 cost', '$5 cost', '$12 cost', 'Margin'],
+            rows: [
+              ['10%', '1.1', '$1.10', '$5.50', '$13.20', '9.1%'],
+              ['20%', '1.2', '$1.20', '$6.00', '$14.40', '16.7%'],
+              ['25%', '1.25', '$1.25', '$6.25', '$15.00', '20%'],
+              ['30%', '1.3', '$1.30', '$6.50', '$15.60', '23.1%'],
+              ['40%', '1.4', '$1.40', '$7.00', '$16.80', '28.6%'],
+              ['50%', '1.5', '$1.50', '$7.50', '$18.00', '33.3%'],
+              ['75%', '1.75', '$1.75', '$8.75', '$21.00', '42.9%'],
+              ['100%', '2', '$2.00', '$10.00', '$24.00', '50%'],
+              ['150%', '2.5', '$2.50', '$12.50', '$30.00', '60%'],
+              ['200%', '3', '$3.00', '$15.00', '$36.00', '66.7%'],
+              ['300%', '4', '$4.00', '$20.00', '$48.00', '75%'],
+            ],
+          },
+        },
+        {
           h2: 'Markup formula',
           formula: ['Markup % = (price − cost) ÷ cost × 100', 'Price = cost × (1 + markup %)', 'Cost = price ÷ (1 + markup %)', 'Profit = cost × markup %'],
           body: ['Use the percentage as a decimal: 60% is 0.60, so 1 + markup is 1.60. A $12.50 cost with a 60% markup sells for 12.50 × 1.60 = $20.'],
-        },
-        {
-          h2: 'Price from cost at common markups',
-          table: {
-            caption: 'Multiply your cost by the number in the second column',
-            head: ['Markup', 'Multiply by', '$1 cost', '$5 cost', '$12 cost'],
-            rows: [
-              ['25%', '1.25', '$1.25', '$6.25', '$15.00'],
-              ['50%', '1.5', '$1.50', '$7.50', '$18.00'],
-              ['100%', '2', '$2.00', '$10.00', '$24.00'],
-              ['150%', '2.5', '$2.50', '$12.50', '$30.00'],
-              ['200%', '3', '$3.00', '$15.00', '$36.00'],
-              ['300%', '4', '$4.00', '$20.00', '$48.00'],
-            ],
-          },
         },
         {
           h2: 'Food markup calculator: three examples',

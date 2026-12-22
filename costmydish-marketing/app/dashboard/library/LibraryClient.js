@@ -17,6 +17,7 @@ import { generateLibraryCsv, libraryFilename } from '@/lib/export-dish';
 import { formatMoney } from '@/lib/food-cost';
 import { PAID_FEATURE_COPY, UPGRADE_HINT, UPGRADE_PATH, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
 import { alreadySaved, dishImpact } from '@/lib/receipt';
+import { dropIngredient, readIngredient } from '@/lib/pending-ingredient';
 import { FREE_INGREDIENT_LIMIT } from '@/lib/save-dish';
 import { useDashboardUser } from '../DashboardGate';
 import {
@@ -49,6 +50,9 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
   const user = useDashboardUser();
   const [library, setLibrary] = useState(null);
   const [symbol, setSymbol] = useState('$');
+  const [currencyCode, setCurrencyCode] = useState('');
+  // The pack price brought from the unit price calculator
+  const [kept, setKept] = useState(null);
   const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(null);
@@ -68,6 +72,7 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
     try {
       const [loaded, currency] = await Promise.all([loadLibrary(user.id), loadAccountCurrency(user.id)]);
       setSymbol(currency.symbol);
+      setCurrencyCode(currency.code ?? '');
       setLibrary(loaded);
     } catch {
       setLoadError(true);
@@ -78,6 +83,13 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loads remote data once the user is known
     refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('add') !== 'kept') return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address and browser storage can only be read after the first render
+    setKept(readIngredient());
+    window.history.replaceState(null, '', window.location.pathname);
+  }, []);
 
   const items = useMemo(() => library?.items ?? [], [library]);
   const visible = useMemo(() => {
@@ -138,6 +150,10 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
       throw new Error(error instanceof DashboardError ? error.message : 'Couldn’t save this ingredient. Please try again.');
     }
     setEditing(null);
+    if (!before && kept) {
+      dropIngredient();
+      setKept(null);
+    }
     await refresh();
     if (before?.dishCount > 0 && !(alreadySaved(before, values) && Number(before.waste_percent) === values.waste_percent)) {
       // The price is saved either way: without this panel the dishes are still right
@@ -221,6 +237,17 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
         </div>
       ) : null}
 
+      {kept && library ? (
+        <div className="mt-6 rounded-2xl border border-primary/25 bg-primary/5 p-4" role="status">
+          <p className="text-sm font-bold text-text">{kept.name || 'Your pack'}: {formatMoney(kept.price, kept.currency && kept.currency !== currencyCode ? `${kept.currency} ` : symbol)} for {quantityText(kept.quantity)} {unitLabel(kept.unit)}</p>
+          <p className="mt-1 text-xs text-text-secondary">From the unit price calculator.{kept.currency && currencyCode && kept.currency !== currencyCode ? ' This price is in another currency than your account, so change it before you save.' : ' Check it and save.'}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" onClick={startAdd} className={primaryButtonClass}>Check and save</button>
+            <button type="button" onClick={() => { dropIngredient(); setKept(null); }} className={secondaryButtonClass}>Not now</button>
+          </div>
+        </div>
+      ) : null}
+
       {impact ? <div className="mt-6"><PriceImpact impact={impact} symbol={symbol} onDismiss={() => setImpact(null)} /></div> : null}
 
       <div className="mt-6">
@@ -285,6 +312,7 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
       {editing ? (
         <IngredientDialog
           ingredient={editing === 'new' ? null : editing}
+          start={editing === 'new' ? kept : null}
           symbol={symbol}
           canViewPriceHistory={canExport}
           onPriceHistory={editing === 'new' ? null : () => openPriceHistory(editing)}

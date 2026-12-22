@@ -53,12 +53,12 @@ export function ProfitMarginCalculator() {
   const [mode, setMode] = useState('margin');
   const [cost, setCost] = useState(null);
   const [price, setPrice] = useState(null);
-  const [margin, setMargin] = useState('70');
-  const [markup, setMarkup] = useState('200');
+  const [margin, setMargin] = useState('40');
+  const [markup, setMarkup] = useState('50');
   const [quantity, setQuantity] = useState('1');
 
-  const costText = cost ?? localPriceText('3.20', code);
-  const priceText = price ?? localPriceText('12.00', code);
+  const costText = cost ?? localPriceText('12.00', code);
+  const priceText = price ?? localPriceText('20.00', code);
   const c = num(costText);
   const qty = num(quantity) ?? 1;
 
@@ -112,14 +112,13 @@ export function ProfitMarginCalculator() {
       </div>
       <div className="grid gap-6 @3xl/calc:grid-cols-[1fr_320px]">
         <div className="grid content-start gap-4 @md/calc:grid-cols-2">
-          <Field label="Cost per item" prefix={symbol} value={costText} onChange={setCost} hint="Ingredients and packaging for one item or plate" />
+          <Field label="Cost per item" prefix={symbol} value={costText} onChange={setCost} hint="What one item costs you to buy or make" />
           {mode === 'margin' ? <Field label="Selling price" prefix={symbol} value={priceText} onChange={setPrice} hint="Before sales tax" /> : null}
           {mode === 'price-from-margin' ? <Field label="Target profit margin" suffix="%" value={margin} onChange={setMargin} error={error.margin} hint="Share of the price you keep" /> : null}
           {mode === 'price-from-markup' ? <Field label="Markup" suffix="%" value={markup} onChange={setMarkup} error={error.markup} hint="Added on top of cost" /> : null}
           <Field label="How many you sell" value={quantity} onChange={setQuantity} hint="Optional: totals for a batch, week or month" />
           <p className="text-xs leading-relaxed text-text-secondary @md/calc:col-span-2">
-            Margin = (price − cost) ÷ price × 100. Markup = (price − cost) ÷ cost × 100. Food cost % = cost ÷ price × 100, so margin
-            + food cost % = 100%.
+            Margin = (price − cost) ÷ price × 100. Markup = (price − cost) ÷ cost × 100.
           </p>
         </div>
         <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
@@ -127,7 +126,7 @@ export function ProfitMarginCalculator() {
           <Row label="Profit per item" value={formatMoney(profit, symbol)} tone={profit != null ? (profit < 0 ? 'bad' : 'good') : undefined} />
           <Row label="Profit margin" value={pct(marginPct)} strong={mode === 'margin'} />
           <Row label="Markup" value={pct(markupPct)} />
-          <Row label="Food cost %" value={pct(costPct)} />
+          <Row label="Cost as % of price" value={pct(costPct)} />
           {qty > 1 && profit != null ? (
             <>
               <Row label={`Revenue for ${qty}`} value={formatMoney(sell * qty, symbol)} />
@@ -135,7 +134,7 @@ export function ProfitMarginCalculator() {
             </>
           ) : null}
           <p className="mt-3 text-xs leading-relaxed text-text-secondary">
-            With ingredients only as the cost, this is gross profit and gross margin. Labour, rent and fees come out of it.
+            If the cost is only what you paid for the goods or ingredients, this is gross margin. Wages, rent and fees still come out of it.
           </p>
         </div>
       </div>

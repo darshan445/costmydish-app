@@ -1,8 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
-import { addButton, Field, RemoveButton, SelectField, ToolShell, nextId, useToolTracking } from '@/components/ToolKit';
+import { useSignedIn } from '@/components/HeaderAccountLink';
+import { addButton, Field, primaryButton, RemoveButton, SelectField, ToolShell, nextId, useToolTracking } from '@/components/ToolKit';
 import { getCurrency, localPriceText } from '@/lib/currency';
+import { keepIngredient, LIBRARY_ADD_PATH } from '@/lib/pending-ingredient';
 import { compareUnitPrices, PACK_UNITS, unitPriceText } from '@/lib/unit-price';
 import { numberError, readNumber } from '@/lib/tool-number';
 import { useCurrencyCode } from '@/lib/use-currency';
@@ -20,7 +23,9 @@ const optional = { optional: true, allowZero: false };
 export function UnitPriceCalculator() {
   const code = useCurrencyCode();
   const symbol = getCurrency(code).symbol;
-  const { markUsed } = useToolTracking('unit-price', 'Unit price calculator');
+  const { markUsed, event } = useToolTracking('unit-price', 'Unit price calculator');
+  const signedIn = useSignedIn();
+  const [picked, setPicked] = useState('');
   const [items, setItems] = useState(START);
   const priceText = (item) => item.price ?? (item.example ? localPriceText(item.example, code) : '');
 
@@ -32,6 +37,13 @@ export function UnitPriceCalculator() {
     size: readNumber(item.size, positive),
     unit: item.unit,
   })));
+  const rows = groups.flatMap((group) => group.rows);
+  const toSave = rows.find((row) => row.id === picked) ?? rows.find((row) => row.best) ?? rows[0];
+
+  function keep() {
+    keepIngredient({ name: toSave.name, price: toSave.price, quantity: Number(((toSave.packs ?? 1) * toSave.size).toFixed(3)), unit: toSave.unit, currency: code });
+    event('ingredient_save_clicked', { via: signedIn ? 'account' : 'signup' });
+  }
 
   return (
     <ToolShell title="Compare pack prices" currency onUse={markUsed}>
@@ -92,6 +104,16 @@ export function UnitPriceCalculator() {
         })}
         {groups.length > 1 ? <p className="text-xs text-text-secondary">Weight, volume and pieces can’t be compared with each other, so each has its own table.</p> : null}
       </div>
+      {toSave ? (
+        <div className="mt-6 rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:p-5">
+          <h3 className="font-bold text-text">Keep this price in your ingredients</h3>
+          <p className="mt-1 text-sm text-text-secondary">Saved once, it costs every recipe you use it in.</p>
+          <div className="mt-3 flex flex-wrap items-end gap-3">
+            <SelectField className="min-w-0 flex-1 basis-48" label="Pack to save" value={toSave.id} onChange={setPicked} options={rows.map((row) => [row.id, `${row.name}${row.best ? ' (cheapest)' : ''}`])} />
+            <Link href={signedIn ? LIBRARY_ADD_PATH : `/signup?next=${encodeURIComponent(LIBRARY_ADD_PATH)}&from=unit-price`} onClick={keep} className={`inline-flex items-center ${primaryButton}`}>{signedIn ? 'Save to my ingredients' : 'Save this free'}</Link>
+          </div>
+        </div>
+      ) : null}
     </ToolShell>
   );
 }

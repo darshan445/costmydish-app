@@ -23,6 +23,10 @@ const FAQS = [
     a: 'No. Ounces measure weight and fluid ounces measure volume. Compare weight with weight and volume with volume. Honey is much heavier than water, so 12 oz of honey is not 12 fl oz.',
   },
   {
+    q: 'Can I save a price for my recipes?',
+    a: 'Yes. Pick the pack under the results and save it to the ingredients of a free account. Every recipe that uses the ingredient is then costed from that price.',
+  },
+  {
     q: 'Is the biggest pack always cheapest?',
     a: 'No. Sales, store brands and multi-buys often beat it. A big pack is also no bargain if you throw some away: if a quarter of a bag spoils, its real unit price is a third higher.',
   },
@@ -40,7 +44,7 @@ export default function UnitPriceCalculatorPage() {
       crumb="Unit price calculator"
       eyebrow="Free · no sign-up"
       h1="Unit price calculator: find the cheapest pack"
-      updated="2026-12-22"
+      updated="2026-12-23"
       metaDescription={DESCRIPTION}
       campaign="unit-price-calculator"
       quickAnswer={{
