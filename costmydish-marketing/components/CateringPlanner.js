@@ -6,7 +6,9 @@ import { CurrencySelect } from '@/components/CurrencySelect';
 import { track } from '@/lib/analytics';
 import { MEAL_STYLES, PORTION_SOURCES, cateringPrice, formatTotal, planFood, styleItems } from '@/lib/catering';
 import { getCurrency, localPriceText } from '@/lib/currency';
+import { PrintButton } from '@/components/ToolKit';
 import { formatMoney } from '@/lib/food-cost';
+import { esc, printDocument } from '@/lib/print-doc';
 import { useCurrencyCode } from '@/lib/use-currency';
 
 const labelClass = 'mb-1 block text-xs font-semibold text-text-secondary';
@@ -89,6 +91,10 @@ export function CateringPlanner() {
   const staffRateText = staffRate ?? localPriceText('20', code);
   const extrasText = extras ?? localPriceText('150', code);
 
+  function event(name, properties = {}) {
+    track(name, { calculator: 'catering-planner', page: pathname, ...properties });
+  }
+
   function markUsed() {
     if (used.current) return;
     used.current = true;
@@ -109,6 +115,16 @@ export function CateringPlanner() {
     children: Math.round(num(children)),
     childPercent: num(childPercent, 50),
     extraPercent: num(extraPercent),
+  });
+
+  const shopping = plan.lines.filter((line) => line.total > 0);
+  const shoppingList = () => printDocument({
+    title: `Shopping list for ${guests} guests`,
+    body: `<h1>Shopping list</h1><p class="muted">${esc(MEAL_STYLES[style].label)} for ${guests} guests${num(extraPercent) ? `, ${num(extraPercent)}% extra included` : ''}</p>
+<table><thead><tr><th class="box"></th><th>Item</th><th>Need</th><th class="num">About</th></tr></thead><tbody>${shopping.map((line) => `<tr><td>☐</td><td>${esc(line.name)}</td><td>${esc(formatTotal(line))}</td><td class="num">${esc(formatMoney(line.cost, symbol))}</td></tr>`).join('')}</tbody></table>
+<p><strong>Food total: ${esc(formatMoney(plan.foodCost, symbol))}</strong></p>
+<p class="muted">Amounts marked “cooked” are the weight you serve. Meat shrinks in the oven or smoker, so buy more raw weight.</p>`,
+    css: '.box{width:9mm}',
   });
 
   const plannedPerGuest = guests > 0 ? plan.foodCost / guests : 0;
@@ -196,6 +212,7 @@ export function CateringPlanner() {
             <Result label={`Food cost for ${guests} guests`} value={formatMoney(plan.foodCost, symbol)} />
             <Result label="Food cost per guest" value={formatMoney(guests > 0 ? plannedPerGuest : null, symbol)} />
           </div>
+          <div className="mt-4"><PrintButton build={shoppingList} title={`Shopping list for ${guests} guests`} event={event} disabled={!(guests > 0) || shopping.length === 0}>Print the shopping list</PrintButton></div>
           <p className="mt-3 text-xs leading-relaxed text-text-secondary">
             Every portion is a starting point you can edit; type 0 to leave an item out. The costs are example prices, so put in
             your own. Meat is weighed cooked: it shrinks, so buy more raw weight and enter what a cooked {imperial ? 'pound' : 'kilo'} costs you.

@@ -27,6 +27,8 @@ import {
   wholeNumberError,
 } from '@/lib/food-cost';
 import { CurrencySelect } from '@/components/CurrencySelect';
+import { PasteIntoCalculator } from '@/components/PasteIntoCalculator';
+import { PublicExtraCosts } from '@/components/PublicExtraCosts';
 import { PublicSaveDish } from '@/components/PublicSaveDish';
 import { track } from '@/lib/analytics';
 import { isFilledRow } from '@/lib/dish-save-rule';
@@ -324,7 +326,7 @@ function dishIsSaveable({ rows, lines, makes, target, sellingPrice }) {
   ));
 }
 
-function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BASE_CURRENCY, defaultTarget, pricing, costLabel }) {
+function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BASE_CURRENCY, defaultTarget, pricing, costLabel, fullCost, paste }) {
   const start = recipe ?? PRESETS[preset] ?? PRESETS.cookies;
   const from = recipe ? recipeCurrency : BASE_CURRENCY;
   const [dishName, setDishName] = useState(start.dishName);
@@ -389,9 +391,18 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
   const filledRows = rows.filter(isFilledRow);
   const canSave = dishIsSaveable({ rows, lines, makes, target, sellingPrice });
 
+  function addPasted({ name, yieldQty, yieldUnit: unit, rows: pasted }) {
+    setDishName(name);
+    if (yieldQty) setMakes(yieldQty);
+    if (unit) setYieldUnit(unit);
+    setSellingPrice('');
+    setEditedRows(pasted.map((row) => ({ ...row, id: nextRowId() })));
+  }
+
   return (
     <div className="grid gap-6 @4xl/calc:grid-cols-[1fr_340px]">
       <div className="@container">
+        {paste ? <PasteIntoCalculator onAdd={addPasted} imperial={code === 'USD'} /> : null}
         <div className="grid gap-4 @md:grid-cols-[1fr_120px_140px]">
           <Field
             label="What are you making?"
@@ -585,6 +596,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
               )}
             </>
           )}
+          {fullCost && pricing !== 'cake' ? <PublicExtraCosts currency={currency} ingredientCost={totalCost} makes={validMakes} price={sellingPriceError || !sellingPrice.trim() ? summary.suggestedPrice : Number(sellingPrice)} word={word} startOpen={fullCost === 'open'} /> : null}
           <PublicSaveDish
             canSave={canSave}
             currencyCode={code}
@@ -616,6 +628,8 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
  * @param {number} [props.defaultTarget]
  * @param {string} [props.title]
  * @param {'food-cost'|'cake'} [props.pricing] 'cake' prices with packaging, time, overheads and profit
+ * @param {boolean|'open'} [props.fullCost] adds optional packaging, time and overheads under the result
+ * @param {boolean} [props.paste] adds "Paste a recipe" above the ingredients
  */
 export function FoodCostCalculator({
   mode = 'recipe',
@@ -627,6 +641,8 @@ export function FoodCostCalculator({
   defaultTarget,
   title,
   pricing = 'food-cost',
+  fullCost = false,
+  paste = false,
 }) {
   const code = useCurrencyCode();
   const currency = getCurrency(code).symbol;
@@ -663,6 +679,8 @@ export function FoodCostCalculator({
           defaultTarget={defaultTarget}
           pricing={pricing}
           costLabel={costLabel}
+          fullCost={fullCost}
+          paste={paste}
         />
       )}
     </section>

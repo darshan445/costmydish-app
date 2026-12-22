@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Byline } from '@/components/Byline';
 import { CateringPlanner } from '@/components/CateringPlanner';
+import { MenuPriceList } from '@/components/MenuPriceList';
 import { MethodNote, OnThisPage } from '@/components/PageNotes';
 import { CtaSection } from '@/components/CtaSection';
 import { FoodCostCalculator } from '@/components/FoodCostCalculator';
@@ -36,7 +37,7 @@ function RelatedLinks({ currentSlug }) {
                 <>
                   <li><Link href="/product-pricing-calculator" className="text-sm text-primary underline">Product pricing calculator</Link></li>
                   <li><Link href="/profit-margin-calculator" className="text-sm text-primary underline">Profit margin calculator</Link></li>
-                  <li><Link href="/recipe-costing-software" className="text-sm text-primary underline">Recipe costing software compared</Link></li>
+                  <li><Link href="/recipe-costing-software" className="text-sm text-primary underline">Best food costing software</Link></li>
                 </>
               ) : (
                 <>
@@ -123,6 +124,7 @@ export function SeoLandingPage({ page }) {
           ) : null}
 
           {calculatorAtTop ? calculator : null}
+          {page.menuList ? <div className="mt-6"><MenuPriceList /></div> : null}
           {toolFirst ? intro : null}
           <RelatedTools path={path} />
           <OnThisPage headings={sections.map((section) => section.h2)} />

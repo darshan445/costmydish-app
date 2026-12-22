@@ -58,6 +58,16 @@ function cakeExample(c) {
   };
 }
 
+/** Three-tier wedding cake for 100 on /how-to-price-cakes. Costs are our example; servings are Wilton's. */
+function weddingCakeExample(c) {
+  const ingredients = c.p(110);
+  const packaging = c.p(35);
+  const hourlyRate = c.p(20);
+  const delivery = c.p(50);
+  const result = cakePrice({ ingredientCost: ingredients, packaging, hours: 14, hourlyRate, overheadPercent: CAKE_EXTRAS.overheadPercent, profitPercent: CAKE_EXTRAS.profitPercent, portions: 100 });
+  return { ...result, ingredients, packaging, hourlyRate, delivery, direct: ingredients + packaging + result.labour, quote: result.price + delivery };
+}
+
 function pastaExample(c) {
   const pasta = presetExample('pasta', c.code);
   const fettuccine = pasta.line('Fettuccine');
@@ -157,12 +167,12 @@ export const SEO_LANDING_PAGES = [
     answerFirst: true,
     metaDescription:
       'Enter what you paid for each ingredient and see the cost per serving, food cost %, profit and a price to charge. For restaurants, cafés and caterers.',
-    dateModified: '2026-12-22',
+    dateModified: '2026-12-23',
     quickAnswer: {
       q: 'How do you calculate food cost?',
       a: 'Food cost per plate = total ingredient cost ÷ number of plates. Food cost % = food cost per plate ÷ selling price × 100; most restaurants aim for 28–35%. This free food cost calculator does both, with unit conversion and waste.',
     },
-    calculator: { mode: 'recipe', preset: 'pasta', costLabel: 'Cost per serving' },
+    calculator: { mode: 'recipe', preset: 'pasta', costLabel: 'Cost per serving', fullCost: true },
     extraCalculators: [{ afterSection: 2, mode: 'portion', anchorId: 'portion-calculator', title: 'Portion cost calculator: one ingredient' }],
     sections: [
       {
@@ -305,17 +315,17 @@ export const SEO_LANDING_PAGES = [
     navLabel: 'Recipe cost calculator',
     h1: 'Free recipe cost calculator: cost per serving and selling price',
     subtitle:
-      'Work out exactly what a recipe costs to make, what each serving costs, and what to charge. Try it with the example cookies or clear it and cost your own recipe.',
+      'Work out exactly what a recipe costs to make, what each serving costs, and what to charge. Paste your recipe or change the example cookies.',
     compactIntro: true,
     metaTitle: 'Free Recipe Cost Calculator: Cost Any Recipe in Minutes',
     metaDescription:
       'Type what you paid and how much you use. See what the batch costs, what each cookie, slice or serving costs, and what to charge. Any unit, any currency.',
-    dateModified: '2026-12-22',
+    dateModified: '2026-12-23',
     quickAnswer: {
       q: 'How do you calculate the cost of a recipe?',
-      a: 'For each ingredient: price paid ÷ amount bought × amount used. Add the ingredients for the recipe cost, then divide by the number of servings. The recipe cost calculator above does it for you: change the example cookies to your own recipe.',
+      a: 'For each ingredient: price paid ÷ amount bought × amount used. Add the ingredients for the recipe cost, then divide by the number of servings. The recipe cost calculator above does it for you: paste your recipe, then type what you paid for each pack.',
     },
-    calculator: { mode: 'recipe', preset: 'cookies', title: 'Recipe cost calculator' },
+    calculator: { mode: 'recipe', preset: 'cookies', title: 'Recipe cost calculator', paste: true, fullCost: true },
     sections: [
       {
         h2: 'How to calculate food cost for a recipe',
@@ -446,7 +456,8 @@ export const SEO_LANDING_PAGES = [
     metaTitle: 'How to Price Baked Goods: Free Bakery Pricing Calculator',
     metaDescription:
       'Free bakery pricing calculator: cost any recipe, get cost per slice, cookie or loaf, add packaging and your time, and set a profitable price.',
-    calculator: { mode: 'recipe', preset: 'cake' },
+    dateModified: '2026-12-23',
+    calculator: { mode: 'recipe', preset: 'cake', title: 'Bakery pricing calculator', paste: true, fullCost: 'open' },
     sections: [
       {
         h2: 'How to price baked goods in 4 steps',
@@ -457,9 +468,10 @@ export const SEO_LANDING_PAGES = [
           'Set the price: either cost per item ÷ 25–35% target, or ingredients + packaging + your time + 10–20% overheads, plus profit',
         ],
         body: [
-          'Home bakers selling custom orders should use the second method — time is usually the biggest cost. Shops selling at volume often start from the food cost % method. Our cake pricing calculator does the time-based version for you.',
+          'Home bakers selling custom orders should use the second method — time is usually the biggest cost. Shops selling at volume often start from the food cost % method. Open “Packaging, time and overheads” in the calculator to see the full cost and what is really left per item, or use the cake pricing calculator to build the price up from your hours.',
         ],
         links: [
+          { href: '/how-to-start-a-home-bakery', label: 'Not selling yet? How to start a home bakery →' },
           { href: '/bakery-ingredient-prices', label: 'What US bakers pay for butter, flour, sugar and eggs (2026 data) →' },
           { href: '/bakery-order-form', label: 'Take custom orders with a free order form and invoice →' },
           { href: '/food-label-maker', label: 'Print ingredient and allergen labels →' },
@@ -479,7 +491,7 @@ export const SEO_LANDING_PAGES = [
     bulletsTitle: 'What bakers do with a free account:',
     bullets: [
       'Price the same cake by the slice and as a whole cake, with profit for each',
-      'Add boxes, boards and cupcake liners as ingredients so packaging is counted',
+      'Save packaging, minutes and overheads with each bake and see the real profit',
       'Update the price of butter or eggs once — every bake recalculates',
       'See which bakes are over your target food cost %',
       'Start free — upgrade only when your menu grows',
@@ -511,12 +523,13 @@ export const SEO_LANDING_PAGES = [
     metaTitle: 'Menu Pricing Calculator: How to Price a Menu',
     metaDescription:
       'Cost a dish from your supplier prices and get a menu price that hits your target. Free, with the formula and five pricing methods, each worked through.',
-    dateModified: '2026-12-22',
+    dateModified: '2026-12-23',
     quickAnswer: {
       q: 'How do you calculate menu prices?',
       a: (c) => `Menu price = plate cost ÷ target food cost %. With a 30% target, a dish that costs ${c.m(c.p(4.2))} to plate should sell for at least ${c.m(c.p(14))} (cost ÷ 0.30). This menu pricing calculator costs the plate, waste included, and works out the price.`,
     },
-    calculator: { mode: 'recipe', preset: 'pasta', title: 'Menu pricing calculator' },
+    calculator: { mode: 'recipe', preset: 'pasta', title: 'Menu pricing calculator', fullCost: true },
+    menuList: true,
     sections: [
       {
         h2: 'How to price menu items in 4 steps',
@@ -569,7 +582,7 @@ export const SEO_LANDING_PAGES = [
       {
         h2: 'Menu costing: work out the whole menu',
         body: [
-          'Menu costing means knowing the plate cost, price, food cost % and profit of every dish, side by side. Use this page as a menu costing calculator one dish at a time and write each result down, or keep them together in a spreadsheet or the app.',
+          'Menu costing means knowing the plate cost, price, food cost % and profit of every dish, side by side. Cost a plate in the calculator, then type each plate cost into “Price several dishes at once” to price the whole list with one target and one rounding rule. Download it as a spreadsheet, or keep the dishes in a free account.',
           'Cost each dish on its own rather than averaging the menu. An average can sit on target while one popular dish loses money on every plate.',
         ],
         links: [
@@ -591,7 +604,7 @@ export const SEO_LANDING_PAGES = [
       'Home screen highlights dishes that are over your target food cost %',
       'Filter dishes by On target and Over target',
       'Update a supplier price once and every dish that uses it recalculates',
-      'No POS or inventory system needed: works on its own',
+      'Count stock on the website with the same ingredients, no POS needed',
       'Free to start; unlimited dishes on Business for $9.99/month',
     ],
     faqs: [
@@ -613,7 +626,7 @@ export const SEO_LANDING_PAGES = [
       },
       {
         q: 'How does CostMyDish compare to meez or xtraCHEF?',
-        a: 'meez and xtraCHEF add team, inventory and invoice features; meez’s pricing page lists plans from $24 a month up to Enterprise. CostMyDish focuses on recipe costing and margins on web and phone: free to start, and unlimited dishes for $9.99 a month. See our recipe costing software comparison for details.',
+        a: 'meez and xtraCHEF add team, inventory and invoice features; meez’s pricing page lists plans from $24 a month up to Enterprise. CostMyDish focuses on dish costs and margins for one owner or a small team kitchen, with labels, nutrition, scaling and a stock count on the website: free to start, and unlimited dishes for $9.99 a month. See our food costing software comparison for details.',
       },
       {
         q: 'How do I include waste and trim?',
@@ -862,7 +875,7 @@ export const SEO_LANDING_PAGES = [
   {
     kind: 'guide',
     slug: 'recipe-costing',
-    dateModified: '2026-12-22',
+    dateModified: '2026-12-23',
     eyebrow: 'Guide · Recipe costing',
     navLabel: 'Recipe costing guide',
     h1: 'Recipe costing guide: units, yield and cost per portion',
@@ -917,7 +930,7 @@ export const SEO_LANDING_PAGES = [
       {
         h2: 'Keep your recipe costs up to date',
         body: [
-          'A recipe costing sheet is out of date the day an ingredient price changes. Keep one list of ingredient prices and have every recipe read from it, so one update fixes every recipe. That is exactly how the CostMyDish app works.',
+          'A recipe costing sheet is out of date the day an ingredient price changes. Keep one list of ingredient prices and have every recipe read from it, so one update fixes every recipe. That is how a free CostMyDish account works.',
         ],
       },
       {
@@ -945,14 +958,14 @@ export const SEO_LANDING_PAGES = [
       },
       {
         q: 'Is there a free recipe costing template?',
-        a: 'Yes — download our free recipe costing template for Excel or Google Sheets from the recipe costing template page. It converts units, adds waste and works out cost per portion and a suggested price. To save recipes and update prices in one place, use the free CostMyDish app.',
+        a: 'Yes — download our free recipe costing template for Excel or Google Sheets from the recipe costing template page. It converts units, adds waste and works out cost per portion and a suggested price. To save recipes and update prices in one place, use a free CostMyDish account.',
       },
     ],
   },
   {
     kind: 'tool',
     slug: 'cake-pricing-calculator',
-    dateModified: '2026-12-22',
+    dateModified: '2026-12-23',
     eyebrow: 'Free tool · Cake pricing',
     navLabel: 'Cake pricing calculator',
     h1: 'Cake pricing and cake cost calculator: what to charge for a cake',
@@ -1000,6 +1013,7 @@ export const SEO_LANDING_PAGES = [
         links: [
           { href: '/how-to-price-cakes', label: 'Read the full guide: how to price cakes →' },
           { href: '/bakery-order-form', label: 'Taking custom orders? Use the free cake order form →' },
+          { href: '/cake-serving-chart', label: 'How many people each cake size serves →' },
         ],
       },
     ],
@@ -1007,7 +1021,7 @@ export const SEO_LANDING_PAGES = [
     bullets: [
       'Save ingredient prices once and re-cost every cake in seconds',
       'Price the same cake by the slice and whole',
-      'Add boxes and boards as ingredients so packaging is never forgotten',
+      'Save the box, your hours and overheads with each cake',
       'See every cake update when butter or eggs go up',
     ],
     faqs: [
@@ -1052,7 +1066,7 @@ export const SEO_LANDING_PAGES = [
     metaTitle: 'Free Recipe Costing Template for Excel and Google Sheets',
     metaDescription:
       'Download a food cost spreadsheet that does the maths: unit conversion, waste, cost per portion and a suggested price, plus a sheet to cost your whole menu.',
-    dateModified: '2026-12-22',
+    dateModified: '2026-12-23',
     quickAnswer: {
       q: 'How do you make a recipe costing sheet?',
       a: 'List each ingredient with the price you paid, the pack size and how much the recipe uses. Cost per ingredient = price ÷ pack size × amount used. Add them up, divide by the number of portions for cost per portion, and divide that by your target food cost % for the price.',
@@ -1087,7 +1101,7 @@ export const SEO_LANDING_PAGES = [
           'Read the cost per portion and suggested price at the top; add your selling price to see food cost % and profit',
         ],
         body: [
-          'Make one copy of the sheet per recipe. When an ingredient price changes, update it in every recipe that uses it, or use the free CostMyDish app, which updates every recipe at once.',
+          'Make one copy of the sheet per recipe. When an ingredient price changes, update it in every recipe that uses it, or bring the sheet into a free account, which updates every recipe at once.',
         ],
       },
       {
@@ -1133,7 +1147,7 @@ export const SEO_LANDING_PAGES = [
         ],
         links: [
           { href: '/recipe-cost-calculator', label: 'Cost one recipe online with the recipe cost calculator →' },
-          { href: '/recipe-costing-software', label: 'Compare recipe costing software →' },
+          { href: '/recipe-costing-software', label: 'Compare food costing software →' },
         ],
       },
     ],
@@ -1182,7 +1196,7 @@ export const SEO_LANDING_PAGES = [
   {
     kind: 'guide',
     slug: 'how-to-price-cakes',
-    dateModified: '2026-12-22',
+    dateModified: '2026-12-23',
     eyebrow: 'Guide · Cake pricing',
     navLabel: 'How to price cakes',
     h1: 'How to price cakes: a simple cake pricing formula (with your time)',
@@ -1213,7 +1227,7 @@ export const SEO_LANDING_PAGES = [
       {
         h2: 'Step 2: add packaging',
         body: (c) => [
-          `Cake box, board, dowels, toppers, ribbon, cupcake liners. A box and board might be ${c.$(CAKE_EXTRAS.packaging)} per cake. In the CostMyDish app you can add these as ingredients (for example “Cake box, 10 for ${c.$w(12)}, use 1”) so they are always counted.`,
+          `Cake box, board, dowels, toppers, ribbon, cupcake liners. A box and board might be ${c.$(CAKE_EXTRAS.packaging)} per cake. In a free account you can save packaging with the cake (for example “Cake box, ${c.$(1.2)}, 1 per cake”) so it is always counted.`,
         ],
       },
       {
@@ -1245,9 +1259,28 @@ export const SEO_LANDING_PAGES = [
           const cake = cakeExample(c);
           return [
             `Slices take more handling and packaging, so they usually carry a higher price per portion. For a café, cost per slice is often priced at 25–35% food cost; a 12-slice cake costing ${c.m(cake.perSlice)} a slice suggests at least ${c.m(cake.sliceAt30)} a slice for ingredients alone at 30%, before labour.`,
-          'In the app you can add both ways to sell the same cake — by the slice and whole — and see the profit on each.',
+          'In a free account you can add both ways to sell the same cake, by the slice and whole, and see the profit on each.',
           ];
         },
+      },
+      {
+        h2: 'How much does a wedding cake cost?',
+        body: (c) => {
+          const cake = weddingCakeExample(c);
+          return [
+            'In the US, Zola’s Wedding Cost Index puts the average spend on cake and desserts at $917, with most couples paying $700 to $1,100. NPR quotes Zola at about $5.50 a slice. Those are the prices couples pay. Your own price has to start from your costs.',
+            `Worked example: a three-tier buttercream cake for 100 guests. By Wilton’s wedding portions, 6, 9 and 12-inch round tiers give 12 + 32 + 56 = 100 servings. Say it takes ${c.w(cake.ingredients)} of ingredients, ${c.w(cake.packaging)} of boards, dowels and boxes, and 14 hours at ${c.w(cake.hourlyRate)}: ${c.w(cake.direct)} in total. Add ${CAKE_EXTRAS.overheadPercent}% overheads → ${c.m(cake.totalCost)}. Add ${CAKE_EXTRAS.profitPercent}% profit → ${c.m(cake.price)}, or ${c.m(cake.pricePerPortion)} a serving. With ${c.w(cake.delivery)} for delivery and setup, the quote is about ${c.w(Math.round(cake.quote))}.`,
+            'Quote delivery and setup on their own line. Fondant, sugar flowers and extra tiers add hours more than ingredients, so change the hours first when a design gets harder.',
+          ];
+        },
+        sources: [
+          { href: 'https://www.zola.com/expert-advice/decor-inspiration/cakes/a-guide-to-wedding-cake-costs', label: 'Zola: wedding cake cost guide (December 2026)' },
+          { href: 'https://www.wfae.org/united-states-world/2026-10-17/weddings-are-expensive-how-about-a-grocery-store-cake', label: 'NPR on WFAE: wedding cake prices (October 2026)' },
+          { href: 'https://wilton.com/baking-inspiration/cake-baking-serving-guide/', label: 'Wilton: cake serving guide' },
+        ],
+        links: [
+          { href: '/cake-serving-chart', label: 'Pick tiers for your guest count with the cake serving chart →' },
+        ],
       },
       {
         h2: 'Checklist before you quote',
@@ -1293,7 +1326,7 @@ export const SEO_LANDING_PAGES = [
     metaTitle: 'Catering Calculator: Pricing, Cost per Person and Food',
     metaDescription:
       'Enter your guests and meal style. See how much of each food to make, what it costs you, and a price per person that covers staff, delivery and rentals.',
-    dateModified: '2026-12-22',
+    dateModified: '2026-12-23',
     quickAnswer: {
       q: 'How much should I charge per person for catering?',
       a: (c) => {
@@ -1306,7 +1339,7 @@ export const SEO_LANDING_PAGES = [
     sections: [
       {
         h2: 'How much food per person for catering',
-        body: ['These totals come from the food calculator above, at its starting portions, with 10% extra and no children. Change the portions there and you get your own version.'],
+        body: ['These totals come from the food calculator above, at its starting portions, with 10% extra and no children. Change the portions there and you get your own version. “Print the shopping list” puts the totals for your guest count on one page.'],
         table: (c) => {
           const row = (guests) => (style, id) => formatTotal(planFood({ items: styleItems(style, c.code === 'USD'), adults: guests }).lines.find((line) => line.id === id));
           const [fifty, hundred] = [row(50), row(100)];
@@ -1330,6 +1363,22 @@ export const SEO_LANDING_PAGES = [
             ].map(([label, style, id]) => [label, per(style, id), fifty(style, id), hundred(style, id)]),
           };
         },
+        links: [
+          { href: '/how-much-meat-per-person', label: 'How much meat per person →' },
+          { href: '/how-much-rice-per-person', label: 'How much rice per person →' },
+          { href: '/how-much-pasta-per-person', label: 'How much pasta per person →' },
+        ],
+      },
+      {
+        h2: 'Taco bar calculator and BBQ catering calculator',
+        items: [
+          { h3: 'Taco bar', body: 'Pick “Taco bar” in step 1. As a taco bar calculator it plans the meat, shells, soft tortillas, lettuce, cheese and beans for your guests. At the starting portions, 50 adults need about 22 lb of cooked taco meat with the 10% extra.' },
+          { h3: 'BBQ', body: 'Pick “BBQ” for cooked meat, sides and buns. The BBQ catering calculator shows cooked weight. Brisket and pork shoulder lose a third to a half of their weight in the smoker, so check the raw amount on the brisket and pulled pork pages before you shop.' },
+        ],
+        links: [
+          { href: '/how-much-brisket-per-person', label: 'How much brisket to buy →' },
+          { href: '/how-much-pulled-pork-per-person', label: 'How much pulled pork to buy →' },
+        ],
       },
       {
         h2: 'How to price catering: the formula',
@@ -1385,6 +1434,7 @@ export const SEO_LANDING_PAGES = [
           { href: '/food-cost-calculator', label: 'Cost a single plate with the food cost calculator →' },
           { href: '/menu-pricing-calculator', label: 'Price a full menu with the menu pricing calculator →' },
           { href: '/catering-invoice-template', label: 'Write the quote and the invoice with the free template →' },
+          { href: '/how-to-start-a-catering-business', label: 'New to this? How to start a catering business →' },
           { href: '/how-to-calculate-food-cost', label: 'How to calculate food cost and food cost % →' },
         ],
       },
@@ -1426,7 +1476,7 @@ export const SEO_LANDING_PAGES = [
   {
     kind: 'guide',
     slug: 'food-truck-menu-pricing',
-    dateModified: '2026-12-22',
+    dateModified: '2026-12-23',
     eyebrow: 'Guide · Food truck pricing',
     navLabel: 'Food truck menu pricing',
     h1: 'Food truck menu pricing: how to price your menu for profit',

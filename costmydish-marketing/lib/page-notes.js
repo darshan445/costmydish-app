@@ -24,7 +24,7 @@ export const PAGE_NOTES = {
   'recipe-cost-calculator': {
     published: '2026-10-28',
     h2: 'How the recipe cost is worked out',
-    note: ['Weights convert to weights and volumes to volumes, with the usual kitchen factors. A line that mixes the two, such as flour bought by the pound and used by the cup, needs a weight first. The total covers ingredients and anything else you list. It leaves out your time and your oven.'],
+    note: ['Weights convert to weights and volumes to volumes, with the usual kitchen factors. A line that mixes the two, such as flour bought by the pound and used by the cup, needs a weight first. The recipe cost covers the ingredients you list. Packaging, your time and overheads are only counted when you open that part of the tool, and they stay out of the food cost %.'],
     links: [{ href: '/cups-to-grams', label: 'Look up what a cup of an ingredient weighs' }],
   },
   'catering-pricing-calculator': {
