@@ -302,8 +302,8 @@ export function cakePrice({ ingredientCost, packaging, hours, hourlyRate, overhe
 export function formatMoney(amount, symbol) {
   if (amount == null || !Number.isFinite(amount)) return '—';
   const fixed = Number(amount).toFixed(2);
-  if (Number(fixed) < 0) return `−${symbol}${fixed.slice(1)}`;
-  return `${symbol}${fixed.replace(/^-/, '')}`;
+  const [whole, decimals] = fixed.replace(/^-/, '').split('.');
+  return `${Number(fixed) < 0 ? '−' : ''}${symbol}${whole.replace(/\B(?=(\d{3})+$)/g, ',')}.${decimals}`;
 }
 
 export function formatPercent(value) {

@@ -29,7 +29,7 @@ export default function sitemap() {
     ...INGREDIENTS.map((item) => ({ path: `/cups-to-grams/${item.slug}`, priority: 0.6, changeFrequency: 'yearly', updated: '2026-12-20' })),
     ...TOOL_PAGES.map((page) => ({ path: `/${page.slug}`, priority: 0.9, changeFrequency: 'monthly', updated: page.updated })),
     { path: '/about', priority: 0.6, changeFrequency: 'yearly', updated: UPDATED.keywords },
-    { path: '/contact', priority: 0.6, changeFrequency: 'monthly' },
+    { path: '/contact', priority: 0.6, changeFrequency: 'monthly', updated: UPDATED.keywords },
     { path: '/privacy', priority: 0.3, changeFrequency: 'yearly', updated: UPDATED.legal },
     { path: '/terms', priority: 0.3, changeFrequency: 'yearly', updated: UPDATED.legal },
     { path: '/refund-policy', priority: 0.3, changeFrequency: 'yearly', updated: UPDATED.legal },

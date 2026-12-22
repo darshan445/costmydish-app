@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cupWeight, kitchenFraction, parseIngredientLine, parseRecipe, scaleRecipe, scaledLineCost, scalingNote, servingsFactor } from '../lib/recipe-scale.js';
+import { buyUnitOptions, cupWeight, kitchenFraction, parseIngredientLine, parseRecipe, scaleRecipe, scaledLineCost, scalingNote, servingsFactor } from '../lib/recipe-scale.js';
 
 const scaled = (line, factor) => scaleRecipe([parseIngredientLine(line)], factor)[0].text;
 
@@ -80,4 +80,9 @@ test('cost follows the scaled amount', () => {
   assert.ok(scaledLineCost(parseIngredientLine('1 cup chickpeas'), 1, { buyPrice: '2.40', buyQty: '2', buyUnit: 'kg' }).error);
   assert.equal(cupWeight('sugar snap peas'), null);
   assert.equal(cupWeight('peanut butter'), 258);
+  // 2 tsp of salt is 12 g, so 12 / 453.59 of a $2 pound
+  assert.equal(scaledLineCost(parseIngredientLine('1 tsp salt'), 2, { buyPrice: '2', buyQty: '1', buyUnit: 'lb' }).cost.toFixed(3), '0.053');
+  assert.equal(cupWeight('kosher salt'), null);
+  const firstUnit = (text) => buyUnitOptions(parseIngredientLine(text))[0].units.at(-1)[0];
+  assert.deepEqual(['1 tsp salt', '1 cup flour', '1 cup milk', '2 tbsp vegetable oil'].map(firstUnit), ['lb', 'lb', 'gallon', 'gallon']);
 });

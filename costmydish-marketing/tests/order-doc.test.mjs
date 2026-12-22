@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { formatMoney } from '../lib/food-cost.js';
 import { orderDocumentHtml, orderTotals, sumRows } from '../lib/order-doc.js';
 
 test('cake order: items, delivery, tax, deposit and balance', () => {
@@ -35,4 +36,9 @@ test('documents escape typed text; blank ones have no values', () => {
   assert.ok(!html.includes('Phone:'));
   const blank = orderDocumentHtml(doc, { blank: true });
   assert.ok(blank.includes('Phone:') && !blank.includes('$10.00') && !blank.includes('A &amp; B'));
+});
+
+test('money has thousands separators, two decimals and one minus sign', () => {
+  assert.deepEqual([0, 999.5, 1000, 53283.58, 1234567.891, -2378.18, -0.001].map((value) => formatMoney(value, '$')), ['$0.00', '$999.50', '$1,000.00', '$53,283.58', '$1,234,567.89', '−$2,378.18', '$0.00']);
+  assert.equal(formatMoney(null, '$'), '—');
 });

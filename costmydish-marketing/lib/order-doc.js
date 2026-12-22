@@ -44,6 +44,11 @@ const DOC_CSS = `
 .sign{display:grid;grid-template-columns:2fr 1fr;gap:8mm;margin-top:14mm}.sign div{border-top:1px solid #111;padding-top:1mm;font-size:9.5pt}
 .terms{font-size:9.5pt;white-space:normal}td.tall{height:9mm}`;
 
+// A blank form has every line on it, so it is set tighter to stay on one sheet
+const BLANK_CSS = `
+body{font-size:10.5pt}h1{margin-bottom:1mm}h2{margin:3mm 0 1mm}.top{margin-bottom:3mm}.box{padding:2mm 3mm;margin-bottom:3mm}
+.field{min-height:7mm;padding:1mm 0}td.tall{height:7mm}td.tall:first-child{width:50%}.sum{margin:2mm 0 2mm auto}.sum td{padding:1mm 2mm}.terms{font-size:9pt;line-height:1.3}.sign{margin-top:9mm}`;
+
 /**
  * doc: { heading, business, meta: [[label, value]], fieldsTitle, fields: [[label, value, wide?]], columns, lines, sums: [[label, value, strong?]],
  *        notesTitle, notes, sign }
@@ -57,7 +62,8 @@ export function orderDocumentHtml(doc, { blank = false } = {}) {
   const fields = shown(doc.fields ?? []);
   return printDocument({
     title: doc.heading,
-    css: DOC_CSS,
+    css: blank ? DOC_CSS + BLANK_CSS : DOC_CSS,
+    page: blank ? 'size:auto;margin:11mm' : undefined,
     body: `<div class="top"><div><h1>${esc(doc.heading)}</h1><div>${blank ? '<br><br>' : escLines(doc.business)}</div></div>
 <div class="right">${shown(doc.meta).map(([label, value]) => `<div><b>${esc(label)}:</b> ${blank ? '____________________' : esc(value)}</div>`).join('')}</div></div>
 ${fields.length ? `<div class="box">${doc.fieldsTitle ? `<b>${esc(doc.fieldsTitle)}</b>` : ''}<div class="grid">${fields.map(field).join('')}</div></div>` : ''}

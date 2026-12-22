@@ -4,6 +4,7 @@
  */
 import { CHART_ONLY, INGREDIENTS } from './baking-conversions.js';
 import { compatibleUnitOptions, ingredientLineCost, unitFamily } from './food-cost.js';
+import { SPOON_ITEMS } from './kitchen-chart.js';
 
 const GLYPHS = { '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4', '⅕': '1/5', '⅖': '2/5', '⅗': '3/5', '⅘': '4/5', '⅙': '1/6', '⅚': '5/6', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8' };
 const WORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, half: 0.5 };
@@ -266,18 +267,26 @@ const WEIGHT_NAMES = {
   'rolled oats': ['oats'],
 };
 
+// Measured in spoons. Not kosher salt: its weight per spoon depends on the brand
+const SPOON_NAMES = { salt: ['salt', 'fine salt', 'fine sea salt', 'sea salt'], 'baking-soda': ['bicarbonate of soda'], yeast: ['instant dry yeast', 'yeast', 'active dry yeast', 'dry yeast'] };
+
 /** Grams in a cup of this ingredient when its name is one we have a weight for, else null. */
 export function cupWeight(name) {
   const plain = String(name ?? '').toLowerCase().replace(/[,(].*$/, '').replace(/\s+/g, ' ').trim();
   const item = [...INGREDIENTS, ...CHART_ONLY].find((entry) => entry.name === plain || WEIGHT_NAMES[entry.name]?.includes(plain));
-  return item ? item.exactGrams ?? item.gramsPerCup : null;
+  if (item) return item.exactGrams ?? item.gramsPerCup;
+  const spoon = SPOON_ITEMS.find((entry) => entry.name.toLowerCase() === plain || SPOON_NAMES[entry.id]?.includes(plain));
+  return spoon ? spoon.gramsPerTbsp * 16 : null;
 }
+
+const LIQUID = /\b(milk|buttermilk|cream|oil|water|syrup)\b/i;
 
 /** Units this line can be bought in. Cups and spoons of an ingredient we have a weight for can also be bought by weight. */
 export function buyUnitOptions(line) {
   const family = compatibleUnitOptions(line.unit ?? 'each');
   if (unitFamily(line.unit ?? 'each') !== 'volume' || !cupWeight(line.name)) return family;
-  return [...compatibleUnitOptions('g'), ...family];
+  // Milk and oil are sold by volume, flour and salt by weight: the likelier one comes first
+  return LIQUID.test(line.name) && !/coconut oil|cream cheese|sour cream/i.test(line.name) ? [...family, ...compatibleUnitOptions('g')] : [...compatibleUnitOptions('g'), ...family];
 }
 
 /** The scaled line as a costing row (all strings), the shape every CostMyDish calculator uses. */

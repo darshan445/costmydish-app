@@ -858,6 +858,7 @@ export const SEO_LANDING_PAGES = [
   {
     kind: 'guide',
     slug: 'recipe-costing',
+    dateModified: '2026-12-22',
     eyebrow: 'Guide · Recipe costing',
     navLabel: 'Recipe costing guide',
     h1: 'Recipe costing guide: units, yield and cost per portion',
@@ -947,6 +948,7 @@ export const SEO_LANDING_PAGES = [
   {
     kind: 'tool',
     slug: 'cake-pricing-calculator',
+    dateModified: '2026-12-22',
     eyebrow: 'Free tool · Cake pricing',
     navLabel: 'Cake pricing calculator',
     h1: 'Cake pricing and cake cost calculator: what to charge for a cake',
@@ -1176,6 +1178,7 @@ export const SEO_LANDING_PAGES = [
   {
     kind: 'guide',
     slug: 'how-to-price-cakes',
+    dateModified: '2026-12-22',
     eyebrow: 'Guide · Cake pricing',
     navLabel: 'How to price cakes',
     h1: 'How to price cakes: a simple cake pricing formula (with your time)',
@@ -1419,6 +1422,7 @@ export const SEO_LANDING_PAGES = [
   {
     kind: 'guide',
     slug: 'food-truck-menu-pricing',
+    dateModified: '2026-12-22',
     eyebrow: 'Guide · Food truck pricing',
     navLabel: 'Food truck menu pricing',
     h1: 'Food truck menu pricing: how to price your menu for profit',

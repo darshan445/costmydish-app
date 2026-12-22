@@ -107,8 +107,8 @@ export function FoodLabelMaker() {
               const update = (field) => (value) => changeRows(rows.map((item) => (item.id === row.id ? { ...item, [field]: value } : item)));
               return (
                 <div key={row.id} className="rounded-xl border border-border bg-surface p-3">
-                  <div className="grid grid-cols-[minmax(0,1fr)_5rem_4.75rem_auto] items-end gap-2">
-                    <Field label="Ingredient" type="text" value={row.name} onChange={update('name')} />
+                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2 @md/calc:grid-cols-[minmax(0,1fr)_5rem_4.75rem_auto]">
+                    <Field className="col-span-3 @md/calc:col-span-1" label="Ingredient" type="text" value={row.name} onChange={update('name')} />
                     <Field label="Weight" value={row.weight} onChange={update('weight')} />
                     <SelectField label="Unit" value={row.unit} onChange={update('unit')} options={WEIGHT_UNITS} />
                     <RemoveButton label={`Remove ${row.name || `ingredient ${index + 1}`}`} onClick={() => changeRows(rows.filter((item) => item.id !== row.id))} />
