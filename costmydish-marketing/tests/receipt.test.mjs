@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { allowanceText, alreadySaved, boughtRows, dishImpact, editRow, newIngredient, packPrice, readAllowance, receiptStock, reviewRows, startRows, withTarget } from '../lib/receipt.js';
+
+const lib = (id, name, price, size, unit, waste = 0) => ({ id, name, purchase_price: price, purchase_quantity: size, purchase_unit: unit, waste_percent: waste });
+const LIBRARY = [lib('butter', 'Butter', 4, 250, 'g'), lib('flour', 'All-purpose flour', 2.5, 1, 'kg'), lib('eggs', 'Eggs', 3.6, 1, 'dozen'), lib('chicken', 'Chicken thighs', 9, 1, 'kg')];
+const line = (name, packs, size, unit, total, extra = {}) => ({ raw_text: name.toUpperCase(), name, kind: 'food', packs, pack_size: size, pack_unit: unit, line_total: total, unsure: false, ...extra });
+const review = (lines, library = LIBRARY, picked) => reviewRows(startRows(lines, library), library, picked);
+const one = (item, library) => review([item], library)[0];
+
+test('price of one pack', () => {
+  assert.equal(packPrice(7, 2), 3.5);
+  assert.equal(packPrice(10, 3), 3.33);
+  assert.equal(packPrice(3.6, 12), 0.3);
+  assert.equal(packPrice(1, 300), 0.0033);
+});
+
+test('a sure match is ready, and only the price changes when the pack is the same', () => {
+  const state = one(line('Butter', 2, 250, 'g', 9));
+  assert.equal(state.status, 'ready');
+  assert.deepEqual(state.values, { purchase_price: 4.5, purchase_quantity: 250, purchase_unit: 'g' });
+  assert.equal(Math.round(state.change * 1000), 125);
+  // Written another way, still the same pack
+  assert.deepEqual(one(line('flour', 1, 1000, 'g', 3)).values, { purchase_price: 3, purchase_quantity: 1, purchase_unit: 'kg' });
+  assert.equal(one(line('Eggs', 1, 12, 'piece', 3.6)).status, 'same');
+});
+
+test('another pack size changes price, size and unit together', () => {
+  const state = one(line('Butter', 1, 1, 'lb', 6));
+  assert.equal(state.samePack, false);
+  assert.deepEqual(state.values, { purchase_price: 6, purchase_quantity: 1, purchase_unit: 'lb' });
+  assert.ok(state.change < 0 && state.change > -0.5);
+});
+
+test('likely names, other kinds of unit and unknown names wait for a choice', () => {
+  // Same word, other cut: only a suggestion
+  assert.deepEqual([one(line('Chicken breast', 1, 1, 'kg', 9))].map(({ status, row }) => [status, row.suggestionId]), [['choose', 'chicken']]);
+  const eggs = one(line('Eggs', 1, 600, 'g', 4));
+  assert.deepEqual([eggs.status, eggs.row.suggestionId], ['choose', 'eggs']);
+  const picked = reviewRows([withTarget(eggs.row, LIBRARY[2])], LIBRARY)[0];
+  assert.equal(picked.status, 'check');
+  assert.match(picked.checks[0], /by count, the receipt by weight/);
+  assert.deepEqual(picked.values, { purchase_price: 4, purchase_quantity: 600, purchase_unit: 'g' });
+  const unknown = one(line('Saffron', 1, 1, 'g', 9));
+  assert.deepEqual([unknown.status, unknown.row.suggestionId], ['choose', null]);
+  assert.equal(one(line('Light bulb', 1, null, null, 3, { kind: 'other' })).status, 'skip');
+  assert.equal(one(line('Butter', 1, 250, 'g', 4.2, { kind: 'other' })).status, 'skip');
+});
+
+test('no size, no price, unsure and big moves need a tick; typing takes the tick back', () => {
+  const noSize = one(line('Butter', 2, null, null, 9));
+  assert.deepEqual([noSize.status, noSize.values.purchase_price, noSize.values.purchase_quantity], ['check', 4.5, 250]);
+  assert.match(noSize.checks[0], /No pack size/);
+  const ticked = { ...noSize.row, checked: true };
+  assert.equal(reviewRows([ticked], LIBRARY)[0].status, 'ready');
+  assert.equal(reviewRows([editRow(ticked, { total: '9.50' })], LIBRARY)[0].status, 'check');
+  // A typed size is the person's own
+  assert.equal(reviewRows([editRow(ticked, { size: '500' })], LIBRARY)[0].status, 'ready');
+
+  const noPrice = one(line('Butter', 1, 250, 'g', null, { unsure: true }));
+  assert.equal(noPrice.status, 'fix');
+  const typed = reviewRows([editRow(noPrice.row, { total: '4.40' })], LIBRARY)[0];
+  assert.deepEqual([typed.status, typed.checks], ['check', ['We couldn’t read the price']]);
+  assert.equal(one(line('Butter', null, 250, 'g', 4.4, { unsure: true })).row.packs, '1');
+  assert.match(one(line('Butter', null, 250, 'g', 4.4, { unsure: true })).checks[0], /how many/);
+  assert.equal(one(line('Butter', 1, 250, 'g', 6)).status, 'ready');
+  assert.match(one(line('Butter', 1, 250, 'g', 6.1)).checks[0], /goes up by 5[23]%/);
+  assert.match(one(line('Butter', 1, 250, 'g', 1.9)).checks[0], /goes down by 53%/);
+  assert.equal(reviewRows([editRow(noSize.row, { total: '2,50' })], LIBRARY)[0].problems.total.includes('comma'), true);
+});
+
+test('several lines of one ingredient: the last sets the price unless another is picked', () => {
+  const lines = [line('Butter', 1, 250, 'g', 4.2), line('Flour', 1, 1, 'kg', 2.6), line('Unsalted butter', 2, 250, 'g', 8.8)];
+  const states = review(lines);
+  assert.deepEqual(states.map((state) => [state.status, state.twins]), [['other', 2], ['ready', 1], ['ready', 2]]);
+  assert.deepEqual(review(lines, LIBRARY, { 'lib:butter': 'line-0' }).map((state) => state.status), ['ready', 'ready', 'other']);
+  // The same for two lines of one new ingredient
+  const fresh = startRows([line('Sugar', 1, 1, 'kg', 2), line('sugar', 1, 1, 'kg', 2.2)], []);
+  assert.deepEqual(reviewRows(fresh, []).map((state) => state.status), ['other', 'ready']);
+});
+
+test('a first receipt starts as new ingredients, as many as fit', () => {
+  const rows = startRows([line('Sugar', 1, 1, 'kg', 2), line('Bulb', 1, null, null, 2, { kind: 'other' }), line('Milk', 1, null, null, 2), line('Salt', 1, 500, 'g', 1)], [], 2);
+  assert.deepEqual(rows.map((row) => row.action), ['new', 'skip', 'new', 'choose']);
+  const [sugar, , milk] = reviewRows(rows, []);
+  assert.deepEqual(newIngredient(sugar), { name: 'Sugar', purchase_price: 2, purchase_quantity: 1, purchase_unit: 'kg', waste_percent: 0, notes: null });
+  assert.deepEqual([milk.status, Object.keys(milk.problems)], ['fix', ['size', 'unit']]);
+  // A new name that is already there can't be added twice
+  const twin = reviewRows([withTarget(startRows([line('butter', 1, 250, 'g', 4)], LIBRARY)[0], null)], LIBRARY)[0];
+  assert.match(twin.problems.name, /already in your Library/);
+  assert.equal(alreadySaved(LIBRARY[0], { purchase_price: 4, purchase_quantity: 250, purchase_unit: 'g' }), true);
+  assert.equal(alreadySaved(LIBRARY[0], { purchase_price: 4, purchase_quantity: 1, purchase_unit: 'g' }), false);
+});
+
+test('dishes after a price change: per piece or per batch, over target first', () => {
+  const dish = (id, rows, main) => ({ id, name: id, recipe_ingredients: rows, cost: { main, formats: [main] } });
+  const now = { ...LIBRARY[0], purchase_price: 5 };
+  const uses = (item, quantity, unit) => ({ quantity, unit, ingredient: item });
+  const dishes = [
+    dish('cookies', [uses(now, 25, 'g')], { quantity: 100, price: 1, target: 30, unitName: 'piece' }),
+    dish('bread', [uses(LIBRARY[1], 500, 'g')], { quantity: 1, price: 5, target: 30, unitName: 'whole' }),
+    dish('cake', [uses(now, 250, 'g')], { quantity: 1, price: 16, target: 30, unitName: 'whole' }),
+  ];
+  const impact = dishImpact(dishes, new Map([['butter', LIBRARY[0]]]));
+  assert.deepEqual(impact.map(({ id, before, after, each, over, newlyOver, foodCost }) => [id, before, after, each, over, newlyOver, foodCost]), [
+    ['cake', 4, 5, true, true, true, 31.25],
+    ['cookies', 0.4, 0.5, false, false, false, 0.5],
+  ]);
+  assert.equal(impact[0].percent, 25);
+  const broken = dishImpact([dish('cake', [uses({ ...now, purchase_unit: 'piece' }, 250, 'g')], { quantity: 1, price: 16, target: 30 })], new Map([['butter', LIBRARY[0]]]));
+  assert.deepEqual([broken[0].broken, broken[0].foodCost], [true, null]);
+});
+
+test('bought amounts go on the count: lines add up, never counted stays that way', () => {
+  const stock = new Map([['butter', { quantity: 0.5, unit: 'kg', low_level: null }], ['eggs', { quantity: 6, unit: 'piece', low_level: null }]]);
+  const rows = startRows([line('Butter', 2, 250, 'g', 8), line('Butter', 1, 1, 'kg', 14), line('Eggs', 1, 600, 'g', 4), line('Flour', 1, 1, 'kg', 2)], LIBRARY)
+    .map((row) => ({ ...row, saved: true, libraryId: row.libraryId ?? 'eggs' }));
+  const bought = boughtRows(rows, LIBRARY);
+  assert.equal(bought.length, 4);
+  assert.equal(boughtRows(rows, LIBRARY, ['line-0']).length, 3);
+  assert.deepEqual(receiptStock(bought, stock), {
+    changes: [{ id: 'butter', name: 'Butter', unit: 'kg', before: 0.5, used: 1.5, after: 2 }],
+    skipped: [{ id: 'flour', name: 'All-purpose flour', reason: 'none' }, { id: 'eggs', name: 'Eggs', reason: 'unit' }],
+  });
+});
+
+test('allowance text comes from the server numbers', () => {
+  assert.equal(allowanceText(readAllowance({ limit: 3, used: 1, remaining: 2, period: 'total' })), '2 of 3 free scans left');
+  assert.equal(allowanceText(readAllowance({ limit: 20, used: 1, remaining: 19, period: 'month' })), '19 of 20 scans left this month');
+  assert.equal(readAllowance(null), null);
+});

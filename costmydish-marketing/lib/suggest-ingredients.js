@@ -5,44 +5,13 @@
 // the app's rule: the first list for a dish name is fetched once and stored; later taps only offer
 // names from that stored list that are not on the dish yet. Available on every plan, as in the app.
 
+import { findLibraryMatch, namesLooselyMatch, normalizeIngredientName } from '@/lib/library-match';
 import { getSupabase } from '@/lib/supabase';
+
+export { findLibraryMatch, namesLooselyMatch, normalizeIngredientName };
 
 const MAX_LIBRARY_HINTS = 80;
 const STORAGE_PREFIX = 'suggest_ingredients_v1:';
-
-export function normalizeIngredientName(name) {
-  return String(name ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
-}
-
-function stripDescriptorWords(name) {
-  return normalizeIngredientName(name)
-    .replace(/^(all[- ]purpose|unsalted|salted|fresh|dried|ground|whole|plain|organic|raw)\s+/g, '')
-    .replace(/\s+(powder|extract|fillets?|breasts?|thighs?|chips?)$/g, '')
-    .trim();
-}
-
-/** Exact or light fuzzy match (flour ↔ all-purpose flour), same as the app. */
-export function namesLooselyMatch(a, b) {
-  const na = normalizeIngredientName(a);
-  const nb = normalizeIngredientName(b);
-  if (!na || !nb) return false;
-  if (na === nb) return true;
-  const sa = stripDescriptorWords(na);
-  const sb = stripDescriptorWords(nb);
-  if (!sa || !sb) return false;
-  if (sa === sb) return true;
-  const shorter = sa.length <= sb.length ? sa : sb;
-  const longer = sa.length <= sb.length ? sb : sa;
-  if (shorter.length < 3) return false;
-  return longer.startsWith(`${shorter} `) || longer.endsWith(` ${shorter}`) || longer.includes(` ${shorter} `);
-}
-
-export function findLibraryMatch(name, library) {
-  const key = normalizeIngredientName(name);
-  return (library ?? []).find((item) => normalizeIngredientName(item.name) === key)
-    ?? (library ?? []).find((item) => namesLooselyMatch(name, item.name))
-    ?? null;
-}
 
 function uniqueCleanNames(names) {
   const out = [];
