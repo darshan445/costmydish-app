@@ -361,6 +361,7 @@ export const SEO_LANDING_PAGES = [
         links: [
           { href: '/cups-to-grams', label: 'Convert cups to grams for flour, sugar, butter and more →' },
           { href: '/recipe-converter', label: 'Scale the recipe to a bigger or smaller batch →' },
+          { href: '/unit-price-calculator', label: 'Find the cheapest pack of an ingredient →' },
         ],
       },
       {
