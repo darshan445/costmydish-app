@@ -15,14 +15,17 @@ import {
 import { foodCostPercentError, parseDecimal } from '@/lib/food-cost';
 import {
   BUSINESS_MONTHLY_PRICE,
+  BUSINESS_RECEIPT_SCANS,
   FREE_DISH_LIMIT,
   FREE_INGREDIENT_LIMIT,
   HOBBYIST_DISH_LIMIT,
   HOBBYIST_INGREDIENT_LIMIT,
   HOBBYIST_MONTHLY_PRICE,
+  HOBBYIST_RECEIPT_SCANS,
   PAID_PLANS,
   WEB_BILLING_ENABLED,
   PAID_FEATURE_COPY,
+  webFeatures,
 } from '@/lib/plans';
 import { passwordError, signOut } from '@/lib/web-auth';
 import { useDashboardUser } from '../DashboardGate';
@@ -47,12 +50,14 @@ const HOBBYIST_FEATURES = [
   'Ingredient price history',
   'Download cost sheets & library',
   'Cloud sync across devices',
+  ...webFeatures(HOBBYIST_RECEIPT_SCANS),
 ];
 const BUSINESS_FEATURES = [
   'Unlimited dishes & library items',
   'Ingredient price history',
   'Download cost sheets & library',
   'Cloud sync across devices',
+  ...webFeatures(BUSINESS_RECEIPT_SCANS),
 ];
 
 function planLabel(settings) {
@@ -147,7 +152,7 @@ function UsageBar({ label, used, limit }) {
 
 function CheckIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="shrink-0 text-primary" aria-hidden>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="mt-0.5 shrink-0 text-primary" aria-hidden>
       <path d="m5 12 5 5 9-10" />
     </svg>
   );
@@ -239,7 +244,7 @@ function SubscriptionCard({ settings, onUpgrade, onManage }) {
       </div>
       <ul className="mt-4 space-y-1.5">
         {features.map((feature) => (
-          <li key={feature} className="flex items-center gap-2 text-sm text-text">
+          <li key={feature} className="flex items-start gap-2 text-sm text-text">
             <CheckIcon />
             {feature}
           </li>
@@ -355,12 +360,12 @@ function UpgradeDialog({ currentTier, initialPlan, reason, trigger, onChanged, o
         </div>
         <ul className="mt-4 space-y-1.5">
           {details.features.map((feature) => (
-            <li key={feature} className="flex items-center gap-2 text-sm text-text">
+            <li key={feature} className="flex items-start gap-2 text-sm text-text">
               <CheckIcon />
               {feature}
             </li>
           ))}
-          <li className="flex items-center gap-2 text-sm text-text">
+          <li className="flex items-start gap-2 text-sm text-text">
             <CheckIcon />
             Works in the iPhone and Android app too
           </li>
