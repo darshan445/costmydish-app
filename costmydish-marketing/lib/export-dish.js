@@ -2,6 +2,7 @@
 // utils/exportDish.js and utils/pdf.js, built from the data the dashboard already loads
 // (lib/dashboard-data.js loadDish / loadLibrary). Pure functions, so tests can run them in Node.
 
+import { fullCost, hasExtras } from './full-cost.js';
 import { MARGIN_LABELS, UNIT_OPTIONS, formatMoney, formatPercent } from './food-cost.js';
 
 const UNIT_LABELS = Object.fromEntries(UNIT_OPTIONS.flatMap((group) => group.units));
@@ -116,6 +117,21 @@ function sheetFormats(dish) {
   return dish?.cost?.formats ?? [];
 }
 
+/** Packaging, labour and overhead for the sheet's main selling format, or null when the dish has none. */
+function sheetFullCost(dish) {
+  if (!hasExtras(dish?.extras)) return null;
+  const main = dish.cost?.main ?? {};
+  const makes = Number(main.quantity) || 1;
+  const full = fullCost(dish.extras, { ingredientCost: Number(dish.cost?.totalCost ?? 0), makes, price: main.price ?? main.suggestedPrice });
+  const rows = [
+    ['Ingredients', Number(dish.cost?.totalCost ?? 0)],
+    ...full.packagingRows.map((row) => [`${row.name} (${formatQuantity(row.quantity)} per ${row.per === 'item' ? sellingUnitWord(main.unitName, main.unitLabel) : 'batch'})`, row.cost]),
+    ...(full.labour > 0 ? [[`Labour (${formatQuantity(full.minutes)} min)`, full.labour]] : []),
+    ...(full.overhead > 0 ? [[full.overheadType === 'percent' ? `Overhead (${formatQuantity(full.overheadValue)}% of ingredients)` : 'Overhead', full.overhead]] : []),
+  ].map(([label, amount]) => ({ label, amount, each: amount / makes }));
+  return { ...full, rows, word: sellingUnitWord(main.unitName, main.unitLabel), profitLabel: main.price != null ? 'at your price' : 'at the suggested price' };
+}
+
 /** Spreadsheet cost sheet: summary, selling formats, ingredient lines. Same layout as the app's generateDishCsv. */
 export function generateDishCsv({ dish, symbol = '$', generatedAt = new Date() }) {
   const cost = dish?.cost ?? {};
@@ -196,6 +212,16 @@ export function generateDishCsv({ dish, symbol = '$', generatedAt = new Date() }
     ]));
   }
   lines.push(csvRow(['TOTAL', '', '', hasAnyCost ? money(totalCost, symbol) : '', hasAnyCost ? '100%' : '', '', '', '', '']));
+
+  const full = sheetFullCost(dish);
+  if (full) {
+    lines.push('');
+    lines.push(csvRow(['Full cost', 'Per batch', `Per ${full.word}`]));
+    for (const row of full.rows) lines.push(csvRow([row.label, money(row.amount, symbol), money(row.each, symbol)]));
+    lines.push(csvRow(['FULL COST', money(full.total, symbol), money(full.perItem, symbol)]));
+    lines.push(csvRow([`Real profit per ${full.word} (${full.profitLabel})`, '', money(full.realProfit, symbol)]));
+    lines.push(csvRow(['Price that covers everything', '', money(full.breakEvenPrice, symbol)]));
+  }
 
   return `${BOM}${lines.join('\n')}`;
 }
@@ -316,6 +342,19 @@ export function generateDishSheetHtml({ dish, symbol = '$', generatedAt = new Da
   const profitText = range(profits, (v) => money(v, symbol));
   const fcpText = range(fcps, formatPercent);
 
+  const full = sheetFullCost(dish);
+  const fullBlock = full ? `
+    <h2>Full cost and real profit</h2>
+    <table>
+      <thead><tr><th>Cost</th><th class="num">Batch</th><th class="num">Per ${escapeHtml(full.word)}</th></tr></thead>
+      <tbody>
+        ${full.rows.map((row) => `<tr><td>${escapeHtml(row.label)}</td><td class="num">${m(row.amount)}</td><td class="num">${m(row.each)}</td></tr>`).join('')}
+        <tr><td><strong>Full cost</strong></td><td class="num"><strong>${m(full.total)}</strong></td><td class="num"><strong>${m(full.perItem)}</strong></td></tr>
+        <tr><td>Real profit ${escapeHtml(full.profitLabel)}</td><td></td><td class="num primary">${m(full.realProfit)}</td></tr>
+        <tr><td>Price that covers everything</td><td></td><td class="num">${m(full.breakEvenPrice)}</td></tr>
+      </tbody>
+    </table>` : '';
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -387,7 +426,7 @@ export function generateDishSheetHtml({ dish, symbol = '$', generatedAt = new Da
         </tr>
       </tbody>
     </table>
-
+${fullBlock}
     <p class="footer">Generated with CostMyDish · costmydish.com · For kitchen costing and menu pricing</p>
   </div>
 </body>

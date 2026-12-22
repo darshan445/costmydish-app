@@ -182,3 +182,17 @@ test('price changes are newest first with direction and percent', () => {
   assert.equal(changes[1].percent, 25);
   assert.equal(changes[2].percent, null);
 });
+
+test('full cost is on the sheets only when the dish has extra costs', () => {
+  assert.doesNotMatch(generateDishCsv({ dish, generatedAt }), /Full cost/);
+  assert.doesNotMatch(generateDishSheetHtml({ dish, generatedAt }), /Full cost/);
+  const extras = { packaging: [{ name: '<Box>', cost: '0.10', quantity: '1', per: 'item' }], labourMinutes: '30', labourRate: '12', overheadType: 'percent', overheadValue: '10' };
+  // The main format needs its price for the real profit: $1 − (2 + 1.2 + 6 + 0.2) / 12
+  const full = { ...dish, extras, cost: { ...dish.cost, main: dish.cost.formats[0] } };
+  const csv = rows(generateDishCsv({ dish: full, generatedAt }));
+  assert.ok(csv.includes('FULL COST,$9.40,$0.78'));
+  assert.ok(csv.includes('Real profit per piece (at your price),,$0.22'));
+  const html = generateDishSheetHtml({ dish: full, generatedAt });
+  assert.match(html, /&lt;Box&gt; \(1 per piece\)/);
+  assert.match(html, /\$9\.40/);
+});

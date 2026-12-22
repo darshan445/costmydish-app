@@ -8,7 +8,10 @@ import { DashboardError, deleteDish, isPaidTier, loadAccountCurrency, loadDish, 
 import { downloadTextFile, printHtml } from '@/lib/download';
 import { dishSheetFilename, generateDishCsv, generateDishSheetHtml } from '@/lib/export-dish';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
+import { fullCost, hasExtras } from '@/lib/full-cost';
 import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
+import { savedKind } from '@/lib/saved-notice';
+import { readLeftovers, writeLeftovers } from '@/lib/wizard-draft';
 import { useDashboardUser } from '../../DashboardGate';
 import {
   ConfirmDialog,
@@ -132,14 +135,108 @@ function CostSheetCard({ dish, symbol, canExport, appStoreHref, playStoreHref })
   );
 }
 
+function SavedNotice({ isNew }) {
+  return (
+    <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-2" role="status" data-testid="saved-notice">
+      <p className="py-1 text-sm text-primary-dark">
+        <strong>{isNew ? 'Dish saved.' : 'Changes saved.'}</strong> {isNew ? 'It’s in the phone app too, and new ingredients are in your Library.' : 'The phone app shows them too.'}
+      </p>
+      <Link href="/dashboard/calculate" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline">Cost another dish</Link>
+    </div>
+  );
+}
+
+/** Ingredients and pasted lines this browser kept because they weren't ready when the dish was saved. */
+function LeftoverNotice({ dishId, count }) {
+  return (
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2" role="status" data-testid="leftover-notice">
+      <p className="py-1 text-sm text-amber-900">
+        {count === 1 ? '1 ingredient isn’t' : `${count} ingredients aren’t`} in this cost yet, so the real cost is higher.
+      </p>
+      <Link href={`/dashboard/dishes/edit?id=${dishId}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-amber-900 underline">Finish {count === 1 ? 'it' : 'them'}</Link>
+    </div>
+  );
+}
+
+function FullCostSection({ dish, symbol, word }) {
+  const { main, totalCost } = dish.cost;
+  const editHref = `/dashboard/dishes/edit?id=${dish.id}#extra-costs`;
+  if (dish.extrasFailed) {
+    return <p className="mt-6 rounded-2xl border border-border bg-surface p-4 text-sm text-text-secondary" role="alert">Couldn’t load the packaging, labour and overhead of this dish. Reload the page to try again.</p>;
+  }
+  if (!hasExtras(dish.extras)) {
+    return (
+      <section className="mt-6 flex flex-col items-start gap-3 rounded-2xl border border-dashed border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="font-bold text-text">What do you really earn?</h2>
+          <p className="mt-0.5 text-xs leading-relaxed text-text-secondary">Add packaging, labour and overhead to see your real profit. It’s free and optional.</p>
+        </div>
+        <Link href={editHref} className={`${secondaryButtonClass} shrink-0`}>Add these costs</Link>
+      </section>
+    );
+  }
+  const price = main.price ?? main.suggestedPrice;
+  const full = fullCost(dish.extras, { ingredientCost: totalCost, makes: main.quantity, price });
+  const each = (amount) => formatMoney(amount / main.quantity, symbol);
+  const rows = [
+    ['Ingredients', totalCost],
+    ...full.packagingRows.map((row) => [row.name, row.cost]),
+    ...(full.labour > 0 ? [[`Labour, ${quantityText(full.minutes)} min at ${formatMoney(full.rate, symbol)} an hour`, full.labour]] : []),
+    ...(full.overhead > 0 ? [[full.overheadType === 'percent' ? `Overhead, ${quantityText(full.overheadValue)}% of ingredients` : 'Overhead', full.overhead]] : []),
+  ];
+  const single = main.quantity === 1;
+  const cell = 'px-3 py-3 text-right sm:px-4';
+  return (
+    <section className="mt-8" data-testid="full-cost">
+      <h2 className="text-lg font-bold text-text">Full cost and real profit</h2>
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Stat label={`Full cost per ${word}`} value={formatMoney(full.perItem, symbol)} hint={`A price of ${formatMoney(full.breakEvenPrice, symbol)} covers everything. Charge more to earn.`} />
+        <Stat label={`Real profit per ${word}`} value={formatMoney(full.realProfit, symbol)} tone={full.realProfit < 0 ? 'bad' : 'good'} hint={`At ${main.price != null ? 'your price' : 'the suggested price'} of ${formatMoney(price, symbol)}`} />
+      </div>
+      <div className="mt-3 overflow-hidden rounded-2xl border border-border bg-surface">
+        <table className="w-full text-sm">
+          <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-text-secondary">
+            <tr>
+              <th className="px-3 py-3 font-semibold sm:px-4">Cost</th>
+              <th className={`${cell} font-semibold`}>{single ? 'Amount' : 'Batch'}</th>
+              {single ? null : <th className={`${cell} font-semibold`}>Per {word}</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([label, amount], index) => (
+              <tr key={index} className="border-b border-border/70 last:border-0">
+                <td className="px-3 py-3 font-medium text-text [overflow-wrap:anywhere] sm:px-4">{label}</td>
+                <td className={`${cell} font-semibold`}>{formatMoney(amount, symbol)}</td>
+                {single ? null : <td className={`${cell} text-text-secondary`}>{each(amount)}</td>}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="border-t border-border font-bold">
+              <td className="px-3 py-3 text-text sm:px-4">Full cost</td>
+              <td className={cell}>{formatMoney(full.total, symbol)}</td>
+              {single ? null : <td className={cell}>{formatMoney(full.perItem, symbol)}</td>}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-text-secondary">
+        These extra costs show on the website only, not in the phone app. <Link href={editHref} className="font-semibold text-primary underline">Change them</Link>
+      </p>
+    </section>
+  );
+}
+
 export function DishDetailClient({ appStoreHref, playStoreHref }) {
   const user = useDashboardUser();
   const router = useRouter();
   const id = useSearchParams().get('id');
+  const [saved] = useState(() => savedKind(id));
   const [dish, setDish] = useState(null);
   const [symbol, setSymbol] = useState('$');
   const [tier, setTier] = useState(null);
   const [error, setError] = useState(null);
+  const [leftoverCount, setLeftoverCount] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -155,6 +252,8 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
       setSymbol(currency.symbol);
       setTier(plan);
       setDish(loaded);
+      const left = readLeftovers(user.id, id);
+      setLeftoverCount(left.ingredients.length + left.unread.length);
     } catch (loadError) {
       setError({ code: loadError instanceof DashboardError ? loadError.code : 'failed' });
     }
@@ -170,6 +269,7 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
     setDeleteError('');
     try {
       await deleteDish(dish.id);
+      writeLeftovers(user.id, dish.id, {});
       router.replace('/dashboard/dishes');
     } catch (failure) {
       setDeleteError(failure instanceof DashboardError ? failure.message : 'Couldn’t delete this dish. Please try again.');
@@ -213,10 +313,12 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
   return (
     <PageBody>
       {backLink}
-      <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
+      {saved ? <SavedNotice isNew={saved === 'new'} /> : null}
+      {leftoverCount > 0 ? <LeftoverNotice dishId={dish.id} count={leftoverCount} /> : null}
+      <div className={`${saved || leftoverCount ? 'mt-5' : 'mt-2'} flex flex-wrap items-start justify-between gap-4`}>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-extrabold text-text sm:text-3xl">{dish.name}</h1>
+            <h1 className="[overflow-wrap:anywhere] text-2xl font-extrabold text-text sm:text-3xl">{dish.name}</h1>
             <StatusPill status={main.status} />
           </div>
           <p className="mt-1 text-sm text-text-secondary">
@@ -245,9 +347,11 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
           label="Food cost"
           value={formatPercent(main.foodCostPercent)}
           tone={main.profit != null ? (main.profit < 0 ? 'bad' : 'good') : undefined}
-          hint={main.profit != null ? `Profit ${formatMoney(main.profit, symbol)} per ${word}` : 'Add a price to see profit'}
+          hint={main.profit != null ? `${formatMoney(main.profit, symbol)} left per ${word} after ingredients` : 'Add a price to see profit'}
         />
       </div>
+
+      <FullCostSection dish={dish} symbol={symbol} word={word} />
 
       <CostSheetCard
         dish={dish}
