@@ -3,6 +3,7 @@
  * links, sitemap and llms.txt. group: 'calculator', 'template' or 'kitchen'.
  */
 export const TOOL_PAGES = [
+  { slug: 'food-label-maker', label: 'Food label maker', group: 'template', updated: '2026-12-22', summary: 'ingredient labels with allergens, net weight and best-by date, printed on common label sheets' },
   { slug: 'recipe-converter', label: 'Recipe converter', group: 'kitchen', updated: '2026-12-22', summary: 'scale a pasted recipe by servings or a multiplier, with the new batch cost' },
 ];
 
