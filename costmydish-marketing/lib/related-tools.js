@@ -1,7 +1,7 @@
 import { TOOL_PAGES } from './tool-pages.js';
 
-/** Pages that are not in TOOL_PAGES but get linked from the related rows. */
-const LABELS = {
+/** Pages that are not in TOOL_PAGES but get linked from the related rows and the menus. */
+export const LABELS = {
   'food-cost-calculator': 'Food cost calculator',
   'recipe-cost-calculator': 'Recipe cost calculator',
   'bakery-pricing-calculator': 'Bakery pricing calculator',
@@ -18,6 +18,11 @@ const LABELS = {
   'food-truck-menu-pricing': 'Food truck menu pricing',
   'menu-engineering': 'Menu engineering matrix',
   'cups-to-grams': 'Cups to grams converter',
+  'bakery-ingredient-prices': 'Bakery ingredient prices',
+  pricing: 'What to charge, dish by dish',
+  compare: 'Which tool fits you',
+  'meez-alternative': 'meez alternative',
+  'recipal-alternative': 'ReciPal alternative',
   ...Object.fromEntries(TOOL_PAGES.map((page) => [page.slug, page.label])),
 };
 
