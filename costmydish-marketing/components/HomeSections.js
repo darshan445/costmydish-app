@@ -77,7 +77,7 @@ export function HomeTools() {
 
 // Pictures of the real screens, filled with an example bakery
 const FEATURES = [
-  { image: 'dish', alt: 'A saved dish: chocolate chip cookies with total cost, cost per piece, price per piece and a food cost of 29.2%', title: 'Dishes that stay up to date', text: 'Save a recipe once. When butter goes up, change one price and every dish that uses it is costed again. A colour shows which dishes are over your food cost target.' },
+  { image: 'dish', alt: 'A saved dish: chocolate chip cookies with total cost, cost per piece, price per piece and a food cost of 29.2%', title: 'Dishes that stay up to date', text: 'Save a recipe once and see its cost per serving. When butter goes up, change one price and every dish that uses it is costed again. A colour shows which dishes are over your food cost target.' },
   { image: 'shopping-list', alt: 'A shopping list in whole packs: 3 bags of flour, 2 packs of butter, 3 bags of chocolate chips', title: 'Bigger batches and a shopping list', text: 'Say how many you need to make. You get the new amounts and what to buy in whole packs, with what is left over.' },
   { image: 'label', alt: 'A printed label with ingredients, allergens, net weight and a Nutrition Facts panel', title: 'Labels from the recipe', text: 'Ingredients in order of weight, likely allergens for you to check, net weight and a date, on common label sheets.' },
   { image: 'nutrition', alt: 'Calories per serving with protein, carbs and fat, per serving and per 100 g', title: 'Calories and nutrition', text: 'Worked out from USDA food data, per serving and per 100 g. An estimate, not a lab test.' },
@@ -90,7 +90,7 @@ export function HomeFeatures() {
     <section id="features" className="scroll-mt-16 px-4 py-16 sm:px-6 sm:py-20">
       <div className="mx-auto max-w-6xl">
         <SectionHead eyebrow="With an account" title="A food cost app that remembers your recipes">
-          CostMyDish is a food costing app for people who sell what they cook. As a recipe costing app it keeps your ingredients, prices and dishes together. As food cost management software it tells you which dish needs a new price.
+          CostMyDish is a food costing app for chefs, bakers and caterers, on the web, iPhone and Android. As a recipe costing app it keeps your ingredients, prices and dishes together. As food cost management software it tells you which dish needs a new price.
         </SectionHead>
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((feature) => (
@@ -159,7 +159,7 @@ export function HomePeople() {
         <div className="mt-8 rounded-2xl border border-primary/20 bg-surface p-6 sm:p-8">
           <h3 className="text-xl font-bold text-primary-dark">What to look for in the best food costing app</h3>
           <ul className="mt-4 grid gap-x-8 gap-y-3 text-sm leading-relaxed text-text md:grid-cols-2">
-            <li><strong>Units.</strong> You buy flour by the kilo and use it by the cup. The app should convert, not you.</li>
+            <li><strong>Unit conversion.</strong> You buy flour by the kilo and use it by the cup. The app should convert, not you.</li>
             <li><strong>One price, every dish.</strong> A new butter price should reach every recipe at once. Spreadsheets often miss one.</li>
             <li><strong>More than one way to sell.</strong> A slice and a whole cake need their own price and food cost %.</li>
             <li><strong>A size that fits.</strong> Groups with several sites, ordering and tills need a bigger system. We are not that.</li>
