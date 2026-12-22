@@ -1,0 +1,203 @@
+'use client';
+
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { NutritionLabelForm } from '@/components/NutritionLabelForm';
+import { CalculatorLayout, finishedGrams, IngredientCheck, NutritionResult, PortionFields, useNutrition } from '@/components/NutritionParts';
+import { ToolShell, useToolTracking } from '@/components/ToolKit';
+import { DashboardError, isPaidTier, loadDish, loadTier } from '@/lib/dashboard-data';
+import { hasOtherLabel, loadDishNutrition, saveDishNutrition } from '@/lib/dish-nutrition-store';
+import { portions } from '@/lib/nutrition';
+import { readLabelForm } from '@/lib/nutrition-form';
+import { linesFromDish, nutritionRecord, nutritionStart } from '@/lib/nutrition-recipe';
+import { dropWork, readWork, SAVE_KEY, workForDish } from '@/lib/pending-nutrition';
+import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
+import { readNumber } from '@/lib/tool-number';
+import { readLeftovers } from '@/lib/wizard-draft';
+import { useDashboardUser } from '../../DashboardGate';
+import { ErrorState, ListSkeleton, PageBody, secondaryButtonClass, UpgradePrompt, unitWord, yieldText } from '../../ui';
+
+const noticeClass = 'mb-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900';
+
+function DishNutrition({ user, dish, loaded, work, onReload, appStoreHref, playStoreHref }) {
+  const { markUsed, event } = useToolTracking('dish-nutrition', 'Dish nutrition');
+  const [start] = useState(() => nutritionStart(dish, loaded ?? {}, work));
+  const [values, setValues] = useState(start.values);
+  // What the database holds; comparing with it tells whether there is something to save
+  const [stored, setStored] = useState({ record: loaded?.record ?? null, rows: loaded?.rows ?? [], values: work ? null : start.values });
+  const [state, setState] = useState('');
+  const [missing] = useState(() => {
+    const left = readLeftovers(user.id, dish.id);
+    return { unfinished: [...left.ingredients, ...left.unread].map((row) => row.name || row.text).filter(Boolean), removed: (dish.recipe_ingredients ?? []).filter((row) => !row.ingredient).length };
+  });
+  const recipeLines = useMemo(() => linesFromDish(dish), [dish]);
+  const nutrition = useNutrition(recipeLines, values.choices);
+  const { lines, counted, open, off, totals } = nutrition;
+  const finished = finishedGrams(values.finished, values.finishedUnit);
+  const parts = portions(totals, { servings: readNumber(values.servings, { allowZero: false, max: 100000 }), finished });
+  const { main } = dish.cost;
+  const word = unitWord(main.unitName, main.unitLabel);
+  const dirty = JSON.stringify(values) !== JSON.stringify(stored.values);
+  const loading = lines.some((line) => line.state === 'loading');
+  const locked = Boolean(loaded && !loaded.isPaid && loaded.otherLabel && !stored.record?.label_made_at);
+
+  // A changed food, weight or serving count needs a new look at the label
+  const change = (patch) => setValues((before) => ({ ...before, ...patch, label: { ...before.label, confirmed: false, addedConfirmed: false } }));
+  const setChoice = (key, choice) => setValues((before) => ({ ...before, choices: { ...before.choices, [key]: choice }, label: { ...before.label, confirmed: false, addedConfirmed: false } }));
+
+  useEffect(() => {
+    if (!dirty || !loaded) return undefined;
+    const warn = (e) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty, loaded]);
+
+  const openNames = open.map((line) => line.name);
+  async function save() {
+    if (state === 'saving' || !loaded) return;
+    setState('saving');
+    const { label, layout } = readLabelForm(values.label, { parts, open: openNames });
+    const printed = locked || !label ? null : { ...label, layout };
+    const { rows, all, next } = nutritionRecord(dish, { values, lines, finished, printed, savedRows: stored.rows, record: stored.record, made: true });
+    try {
+      await saveDishNutrition({ userId: user.id, dishId: dish.id, rows, next });
+      setStored({ record: next, rows: all, values });
+      if (work) dropWork(SAVE_KEY);
+      setState('saved');
+    } catch {
+      setState('failed');
+    }
+  }
+
+  const saveRow = loaded ? (
+    <div className="mt-4 border-t border-border pt-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <button type="button" onClick={save} disabled={state === 'saving' || loading || (Boolean(stored.record) && !dirty)} className={secondaryButtonClass}>{state === 'saving' ? 'Saving…' : 'Save nutrition'}</button>
+        <span role="status" className="text-xs text-text-secondary">{state === 'saving' || state === 'failed' ? '' : stored.record ? (dirty ? 'Changes not saved yet' : 'Saved with this dish') : 'Not saved yet'}</span>
+      </div>
+      {state === 'failed' ? <p role="alert" className="mt-2 text-xs font-semibold text-red-600">This wasn’t saved. The numbers here still work. Try saving again.</p> : null}
+      <p className="mt-2 text-xs text-text-secondary">The food you pick for an ingredient is used in all your dishes.</p>
+    </div>
+  ) : null;
+
+  return (
+    <>
+      {!loaded ? (
+        <div role="alert" className={noticeClass} data-testid="nutrition-offline">
+          Couldn’t load your saved nutrition choices. You can still see the numbers and print a label now, but it won’t be saved.{' '}
+          <button type="button" onClick={onReload} className="font-semibold underline">Try again</button>
+        </div>
+      ) : null}
+      {work ? <p role="status" className="mb-4 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-primary-dark">We brought your food choices from the calculator. Save to keep them with this dish.</p> : null}
+      {start.changed && !stored.values?.label.confirmed ? (
+        <div role="alert" className={noticeClass} data-testid="nutrition-changed">
+          <p className="font-bold">Your recipe changed. Check the nutrition label again.</p>
+          {start.changes.length ? <ul className="mt-1 list-disc pl-5">{start.changes.map((text) => <li key={text}>{text}</li>)}</ul> : null}
+          <p className="mt-1">The numbers below are already worked out again.{start.clearedTyped ? ' Numbers you had typed on the label were for the old recipe, so we cleared them.' : ''}</p>
+        </div>
+      ) : null}
+      {missing.removed || missing.unfinished.length ? (
+        <div role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" data-testid="nutrition-missing">
+          <p className="font-bold">These numbers miss part of the recipe</p>
+          {missing.unfinished.length ? <p className="mt-1">Not finished in the dish yet: {missing.unfinished.join(', ')}.</p> : null}
+          {missing.removed ? <p className="mt-1">{missing.removed === 1 ? 'One ingredient was' : `${missing.removed} ingredients were`} deleted from your Library.</p> : null}
+          <Link href={`/dashboard/dishes/edit?id=${dish.id}`} className="inline-flex min-h-11 items-center font-semibold underline">Finish the dish</Link>
+        </div>
+      ) : null}
+      <ToolShell title="Nutrition of this recipe" onUse={markUsed}>
+        <CalculatorLayout
+          input={
+            <PortionFields
+              servings={values.servings}
+              onServings={(servings) => change({ servings })}
+              servingsHint={`The dish makes ${yieldText(main.quantity, main.unitName, main.unitLabel)}. ${['whole dish', 'dozen', 'box', 'pack'].includes(word) ? 'Type how many people or pieces that is.' : `One serving is one ${word}, unless you change this.`}`}
+              finished={values.finished}
+              onFinished={(value) => change({ finished: value })}
+              unit={values.finishedUnit}
+              onUnit={(finishedUnit) => change({ finishedUnit })}
+            />
+          }
+          result={<>
+            <NutritionResult parts={parts} open={open} off={off} finished={finished} counted={counted.length} />
+            {saveRow}
+          </>}
+          check={<IngredientCheck state={nutrition} onChoice={setChoice} />}
+        />
+      </ToolShell>
+      <section className="mt-6" aria-label="Nutrition Facts label">
+        {locked ? (
+          <UpgradePrompt
+            title="A nutrition label for this dish too"
+            message={PAID_FEATURE_COPY.nutritionLabel}
+            upgradeHref={upgradePathFor('nutritionLabel')}
+            billingEnabled={WEB_BILLING_ENABLED}
+            appStoreHref={WEB_BILLING_ENABLED ? null : appStoreHref}
+            playStoreHref={WEB_BILLING_ENABLED ? null : playStoreHref}
+          />
+        ) : (
+          <ToolShell title="Nutrition Facts label" onUse={markUsed}>
+            <NutritionLabelForm
+              values={values.label}
+              onChange={(label) => setValues((before) => ({ ...before, label }))}
+              totals={totals}
+              parts={parts}
+              finished={finished}
+              open={openNames}
+              off={[...off.map((line) => line.name), ...missing.unfinished, ...(missing.removed ? ['ingredients deleted from your Library'] : [])]}
+              name={dish.name}
+              event={event}
+              onPrint={() => { if (loaded && (dirty || !stored.record?.label_made_at)) save(); }}
+              status={<p className="mt-3 text-xs text-text-secondary">{loaded ? 'Printing also saves the label with this dish. To put it on your food label, choose the 4 × 6 in sheet there.' : 'This label won’t be saved.'}</p>}
+            />
+          </ToolShell>
+        )}
+      </section>
+    </>
+  );
+}
+
+export function DishNutritionClient({ appStoreHref, playStoreHref }) {
+  const user = useDashboardUser();
+  const id = useSearchParams().get('id');
+  const [state, setState] = useState(null);
+  const [error, setError] = useState(null);
+
+  const refresh = useCallback(async () => {
+    setError(null);
+    setState(null);
+    if (!id) {
+      setError('not_found');
+      return;
+    }
+    try {
+      const dish = await loadDish(id);
+      // Without the saved choices the numbers and the label still work
+      const loaded = await Promise.all([loadDishNutrition(dish), loadTier(user.id), hasOtherLabel(dish.id)])
+        .then(([saved, tier, otherLabel]) => ({ ...saved, isPaid: isPaidTier(tier), otherLabel }), () => null);
+      const work = loaded && !loaded.record ? workForDish(readWork(SAVE_KEY), linesFromDish(dish)) : null;
+      setState({ dish, loaded, work, key: Date.now() });
+    } catch (loadError) {
+      setError(loadError instanceof DashboardError ? loadError.code : 'failed');
+    }
+  }, [id, user.id]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads remote data once the user is known
+    refresh();
+  }, [refresh]);
+
+  return (
+    <PageBody>
+      <Link href={id ? `/dashboard/dishes/view?id=${id}` : '/dashboard/dishes'} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-secondary hover:text-primary">← Back to dish</Link>
+      <h1 className="mt-1 text-2xl font-extrabold text-text [overflow-wrap:anywhere] sm:text-3xl">{state ? `Nutrition of ${state.dish.name}` : 'Nutrition'}</h1>
+      <p className="mt-1 text-sm text-text-secondary">Worked out from your recipe with USDA food data. Check the foods, then make a label if you need one.</p>
+      <div className="mt-6">
+        {error === 'not_found' ? <ErrorState message="This dish doesn’t exist or was deleted." />
+          : error ? <ErrorState message="Couldn’t load this dish." onRetry={refresh} />
+            : !state ? <ListSkeleton rows={4} />
+              : <DishNutrition key={state.key} user={user} {...state} onReload={refresh} appStoreHref={appStoreHref} playStoreHref={playStoreHref} />}
+      </div>
+    </PageBody>
+  );
+}

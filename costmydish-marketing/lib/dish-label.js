@@ -15,7 +15,7 @@ const object = (value) => (value && typeof value === 'object' && !Array.isArray(
 const list = (value) => (Array.isArray(value) ? value : []);
 
 /** Short hash (cyrb53). It only has to tell two recipes apart, not keep a secret. */
-function hash(value) {
+export function hash(value) {
   let a = 0xdeadbeef;
   let b = 0x41c6ce57;
   for (let index = 0; index < value.length; index += 1) {
@@ -143,6 +143,7 @@ export function labelStart(dish, { record = null, madeOf = {}, settings = null }
       dateLabel: text(saved.dateLabel) || 'Best by',
       price: text(saved.price, 20),
       sheetId: LABEL_SHEETS.some((sheet) => sheet.id === saved.sheetId) ? saved.sheetId : LABEL_SHEETS[0].id,
+      nutrition: saved.nutrition === true,
       business: text(settings?.business, 500),
       homeKitchen: Boolean(settings?.home_kitchen),
       statement: text(settings?.statement, 1000) || HOME_KITCHEN_EXAMPLE,
@@ -185,6 +186,7 @@ export function labelRecord(dish, values) {
       dateLabel: values.dateLabel,
       price: values.price.trim(),
       sheetId: values.sheetId,
+      ...(values.nutrition ? { nutrition: true } : {}),
       source: recipeSource(dish, madeOf),
     },
     madeOf,

@@ -16,7 +16,7 @@ export function foodForBrowser(food, nutrients) {
     ...(food.s && { sizes: food.s }),
     ...(food.a && { added: food.a }),
     // Plants hold next to no cholesterol or vitamin D, and their fat next to no trans fat (see missingLimit in nutrition.js)
-    ...(PLANT_CATEGORIES.has(food.c) || (food.c === 4 && /^oil,|shortening/i.test(food.t)) || (food.c === 19 && !/milk|cream|caramel|toffee/i.test(food.t)) ? { plant: true } : {}),
+    ...(PLANT_CATEGORIES.has(food.c) || (food.c === 4 && /^oil,|shortening/i.test(food.t)) || /^(?:cereals, )?oats\b/i.test(food.t) || (food.c === 19 && !/milk|cream|caramel|toffee/i.test(food.t)) ? { plant: true } : {}),
   };
 }
 const PLANT_CATEGORIES = new Set([2, 9, 11, 12, 16, 20]);

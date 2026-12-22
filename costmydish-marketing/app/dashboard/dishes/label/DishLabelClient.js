@@ -8,6 +8,7 @@ import { useToolTracking } from '@/components/ToolKit';
 import { DashboardError, loadDish } from '@/lib/dashboard-data';
 import { labelRecord, labelStart } from '@/lib/dish-label';
 import { loadDishLabel, loadLabelSettings, saveDishLabel } from '@/lib/dish-label-store';
+import { currentLabel, loadDishNutrition, nutritionState } from '@/lib/dish-nutrition-store';
 import { readLeftovers } from '@/lib/wizard-draft';
 import { useDashboardUser } from '../../DashboardGate';
 import { ErrorState, ListSkeleton, PageBody, secondaryButtonClass } from '../../ui';
@@ -36,7 +37,17 @@ function RecipeChanged({ changes }) {
   );
 }
 
-function DishLabel({ user, dish, loaded, onReload }) {
+/** What the label form shows about the dish's Nutrition Facts panel. loaded: null when it couldn't be loaded. */
+function nutritionPart(dish, loaded) {
+  const href = `/dashboard/dishes/nutrition?id=${dish.id}`;
+  if (!loaded) return { href, action: 'Open nutrition', text: 'Couldn’t load the nutrition label, so this label has no Nutrition Facts panel.' };
+  const label = currentLabel(dish, loaded);
+  if (label) return { href, label };
+  if (nutritionState(dish, loaded) === 'changed') return { href, action: 'Check the nutrition label', text: 'Your recipe changed since you checked the nutrition label, so it isn’t added here.' };
+  return { href, action: 'Make a nutrition label', text: 'This label has no Nutrition Facts panel. You can make one for this dish and add it to the 4 × 6 in label.' };
+}
+
+function DishLabel({ user, dish, loaded, nutrition, onReload }) {
   const { markUsed, event } = useToolTracking('dish-label', 'Dish label');
   const [start] = useState(() => labelStart(dish, loaded ?? {}));
   const [values, setValues] = useState(start.values);
@@ -90,7 +101,7 @@ function DishLabel({ user, dish, loaded, onReload }) {
         start={start.values}
         markUsed={markUsed}
         event={event}
-        dish={{ onChange: setValues, onPrint: (current) => { if (loaded && (dirty || !hasSaved)) save(current); }, status }}
+        dish={{ onChange: setValues, onPrint: (current) => { if (loaded && (dirty || !hasSaved)) save(current); }, status, nutrition: nutritionPart(dish, nutrition) }}
       />
     </>
   );
@@ -112,8 +123,11 @@ export function DishLabelClient() {
     try {
       const dish = await loadDish(id);
       // Without the saved details the label can still be made and printed
-      const loaded = await Promise.all([loadDishLabel(dish), loadLabelSettings(user.id)]).then(([label, settings]) => ({ ...label, settings }), () => null);
-      setState({ dish, loaded, key: Date.now() });
+      const [loaded, nutrition] = await Promise.all([
+        Promise.all([loadDishLabel(dish), loadLabelSettings(user.id)]).then(([label, settings]) => ({ ...label, settings }), () => null),
+        loadDishNutrition(dish).catch(() => null),
+      ]);
+      setState({ dish, loaded, nutrition, key: Date.now() });
     } catch (loadError) {
       setError(loadError instanceof DashboardError ? loadError.code : 'failed');
     }
@@ -133,7 +147,7 @@ export function DishLabelClient() {
         {error === 'not_found' ? <ErrorState message="This dish doesn’t exist or was deleted." />
           : error ? <ErrorState message="Couldn’t load this dish." onRetry={refresh} />
             : !state ? <ListSkeleton rows={4} />
-              : <DishLabel key={state.key} user={user} dish={state.dish} loaded={state.loaded} onReload={refresh} />}
+              : <DishLabel key={state.key} user={user} dish={state.dish} loaded={state.loaded} nutrition={state.nutrition} onReload={refresh} />}
       </div>
     </PageBody>
   );

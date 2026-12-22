@@ -103,7 +103,7 @@ export function servingsText(count) {
 /** width and height in inches; heights leave room for a serving size on two lines. */
 export const LAYOUTS = [
   { id: 'vertical', name: 'Standard (vertical)', width: 2.4, height: 4.75 },
-  { id: 'tabular', name: 'Tabular (side by side)', width: 5.6, height: 1.95 },
+  { id: 'tabular', name: 'Tabular (side by side)', width: 5.6, height: 2.2 },
   { id: 'linear', name: 'Linear (one block of text)', width: 3.8, height: 1.75 },
 ];
 export const layoutOf = (id) => LAYOUTS.find((item) => item.id === id) ?? LAYOUTS[0];
@@ -111,7 +111,7 @@ export const layoutOf = (id) => LAYOUTS.find((item) => item.id === id) ?? LAYOUT
 /** Which layouts the rule allows for the package, (d)(11)(iii) and (j)(13)(ii). */
 export const PACKAGES = [
   { id: 'standard', label: 'Most packages', hint: 'More than 40 square inches to print on, with 3 inches or more of height.', layouts: ['vertical'] },
-  { id: 'short', label: 'A wide, low package', hint: 'More than 40 square inches, but less than about 3 inches of unbroken height.', layouts: ['vertical', 'tabular'] },
+  { id: 'short', label: 'A wide, low package', hint: 'More than 40 square inches, but less than about 3 inches of unbroken height.', layouts: ['tabular', 'vertical'] },
   { id: 'small', label: 'A small package', hint: '40 square inches or less to print on. Use the side-by-side layout if the standard one doesn’t fit, and the text block only if neither fits.', layouts: ['vertical', 'tabular', 'linear'] },
 ];
 export const packageOf = (id) => PACKAGES.find((item) => item.id === id) ?? PACKAGES[0];
@@ -119,10 +119,13 @@ export const packageOf = (id) => PACKAGES.find((item) => item.id === id) ?? PACK
 const FOOTNOTE = '*The % Daily Value tells you how much a nutrient in a serving of food contributes to a daily diet. 2,000 calories a day is used for general nutrition advice.';
 const TITLE = 'Nutrition Facts';
 
-/** Fills its width exactly on every computer, whatever font it has. */
-const wideTitle = (lines, width, size) => `<svg class="nf-title" viewBox="0 0 ${width} ${lines.length * size * 0.98}" role="img" aria-label="${TITLE}">${lines.map((line, index) => `<text x="0" y="${(index + 0.8) * size * 0.98}" font-size="${size}" textLength="${width}" lengthAdjust="spacingAndGlyphs">${line}</text>`).join('')}</svg>`;
+/** The longest line fills the width exactly on every computer, whatever font it has; "Facts" on its own line keeps its shape. */
+const wideTitle = (lines, width, size) => `<svg class="nf-title" viewBox="0 0 ${width} ${lines.length * size * 0.98}" role="img" aria-label="${TITLE}">${lines.map((line, index) => `<text x="0" y="${(index + 0.8) * size * 0.98}" font-size="${size}" textLength="${line === 'Facts' ? Math.round(width * 0.63) : width}" lengthAdjust="spacingAndGlyphs">${line}</text>`).join('')}</svg>`;
 
-export const NUTRITION_CSS = `
+/** 1pt on paper. A preview can set --pt smaller, so the whole label shrinks in proportion. */
+const scalable = (text) => text.replace(/(\d*\.?\d+)pt/g, 'calc(var(--pt,1pt)*$1)');
+
+export const NUTRITION_CSS = scalable(`
 .nf{box-sizing:border-box;background:#fff;color:#000;border:.5pt solid #000;padding:3pt 4pt;font-family:Helvetica,Arial,sans-serif;font-size:8pt;line-height:9.5pt;text-align:left}
 .nf *{box-sizing:border-box}
 .nf b{font-weight:800}
@@ -147,7 +150,8 @@ export const NUTRITION_CSS = `
 .nf-vit{display:flex;flex-wrap:wrap;gap:0 5pt;padding:2pt 0}
 .nf-lin{line-height:10pt}
 .nf-lin .nf-lt{font-weight:900;font-size:11pt}.nf-lin .nf-lc{font-weight:800;font-size:11pt}.nf-lin .nf-lcn{font-weight:800;font-size:14pt}
-.nf-blank{display:inline-block;min-width:22pt;border-bottom:.5pt solid #777}`;
+.nf-blank{display:inline-block;min-width:22pt;border-bottom:.5pt solid #777}
+.nf-cal .nf-blank{min-width:50pt;margin-bottom:4pt;line-height:16pt}`);
 
 const BLANK = '<span class="nf-blank">&nbsp;</span>';
 
@@ -195,10 +199,12 @@ function linear(p) {
   return `<div class="nf nf-lin" style="width:273.6pt"><span class="nf-lt">${TITLE}</span> ${p.servings ? `${p.servings}, ` : ''}<b>Serving size: ${p.size},</b> Amount per serving: <span class="nf-lc">Calories</span> <span class="nf-lcn">${p.amount('calories')}</span>, ${bold('fat', 'Total Fat')}, ${plain('saturated', 'Sat. Fat')}, ${plain('trans', '<i>Trans</i> Fat')}, ${bold('cholesterol', 'Cholesterol')}, ${bold('sodium', 'Sodium')}, ${bold('carbs', 'Total Carbohydrate')}, ${plain('fiber', 'Fiber')}, ${plain('sugars', 'Total Sugars')} (${added(p.amount('addedSugars'))}${p.percent('addedSugars') ? `, ${p.percent('addedSugars')} DV` : ''}), ${bold('protein', 'Protein')}, ${VITAMIN_NAMES.map(([key, name]) => `${name} ${p.amount(key)} (${p.percent(key)} DV)`).join(', ')}. <span class="nf-small">% DV = % Daily Value</span></div>`;
 }
 
-/** The label as HTML, for the preview and for paper. label: null for a blank one. */
+/** The label as HTML, for the preview and for paper. Everything typed is escaped. label: null for a blank one. */
 export function nutritionLabelHtml(label, layout = 'vertical') {
   const p = parts(label);
-  return layout === 'tabular' ? tabular(p) : layout === 'linear' ? linear(p) : vertical(p);
+  const html = layout === 'tabular' ? tabular(p) : layout === 'linear' ? linear(p) : vertical(p);
+  // Only our own styles: a typed "1pt" stays as typed, and typed quotes are escaped so they can't look like a style
+  return html.replace(/style="[^"]*"/g, scalable);
 }
 
 // ---- Paper ----

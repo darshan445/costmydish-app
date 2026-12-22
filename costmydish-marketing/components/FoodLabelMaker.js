@@ -1,10 +1,12 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useState } from 'react';
 import { addButton, CheckField, Field, PrintButton, RemoveButton, SelectField, TextArea, ToolShell, nextId, useToolTracking } from '@/components/ToolKit';
 import {
-  ALLERGENS, containsLine, getSheet, HOME_KITCHEN_EXAMPLE, ingredientList, labelDate, labelFontSize, labelSheetHtml, LABEL_SHEETS, netWeightText, sortByWeight, suggestAllergens,
+  ALLERGENS, containsLine, getSheet, HOME_KITCHEN_EXAMPLE, ingredientList, labelDate, labelFontSize, labelSheetHtml, LABEL_SHEETS, netWeightText, panelFits, panelHtml, sortByWeight, suggestAllergens,
 } from '@/lib/food-label';
+import { NUTRITION_CSS } from '@/lib/nutrition-label';
 import { numberError, readNumber } from '@/lib/tool-number';
 
 const WEIGHT_UNITS = [['g', 'g'], ['kg', 'kg'], ['oz', 'oz'], ['lb', 'lb']];
@@ -25,7 +27,7 @@ function usedNote({ used, weight, unit, estimated }) {
 }
 
 /** The label at its real proportions: text size follows the width, so what fits here fits on paper. */
-function LabelPreview({ label, sheet, size, onOverflow }) {
+function LabelPreview({ label, sheet, size, panel, onOverflow }) {
   const watch = useCallback((box) => {
     if (!box) return undefined;
     const observer = new ResizeObserver(() => onOverflow(box.firstElementChild.scrollHeight > box.clientHeight + 1));
@@ -37,9 +39,10 @@ function LabelPreview({ label, sheet, size, onOverflow }) {
   return (
     <div className="mx-auto w-full [container-type:inline-size]" style={{ maxWidth: `${sheet.width}in` }}>
       <div className="overflow-hidden rounded border border-dashed border-text-secondary/50 bg-white text-black" style={{ aspectRatio: `${sheet.width} / ${sheet.height}`, padding: `${unit(0.08)} ${unit(0.1)}` }}>
-        <div ref={watch} className="h-full overflow-hidden" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: unit(size / 72), lineHeight: 1.2 }}>
-          <div>
+        <div ref={watch} className="h-full overflow-hidden" style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: unit(size / 72), lineHeight: 1.2, '--pt': unit(1 / 72) }}>
+          <div className="flow-root">
             {label.name ? <p style={{ fontWeight: 700, fontSize: '1.35em', marginBottom: '.2em' }}>{label.name}</p> : null}
+            {panel ? <><style>{NUTRITION_CSS}</style><div className="contents" dangerouslySetInnerHTML={{ __html: panelHtml(panel) }} /></> : null}
             {label.ingredients ? <p style={{ marginBottom: '.25em' }}><b>Ingredients:</b> {label.ingredients}</p> : null}
             {label.contains ? <p style={{ fontWeight: 700, marginBottom: '.25em' }}>{label.contains}</p> : null}
             {label.statement ? <p style={{ whiteSpace: 'pre-line', marginBottom: '.25em' }}>{label.statement}</p> : null}
@@ -66,7 +69,7 @@ export function FoodLabelMaker() {
 
 /**
  * start: the form's values (see EXAMPLE).
- * dish: only for a saved dish, { onChange(values), onPrint(values), status }. Its rows carry `ingredientId`, `used` (the amount in
+ * dish: only for a saved dish, { onChange(values), onPrint(values), status, nutrition: { label, href, text } }. Its rows carry `ingredientId`, `used` (the amount in
  * the recipe) and `estimated`; removing one moves it to `off`, so nothing of the recipe disappears without a trace.
  */
 export function LabelForm({ start, markUsed, event, dish }) {
@@ -103,7 +106,9 @@ export function LabelForm({ start, markUsed, event, dish }) {
     statement: homeKitchen ? statement.trim() : '',
   };
   const sheet = getSheet(sheetId);
-  const { size } = labelFontSize(label, sheet);
+  // The nutrition panel of the dish, when it is wanted, up to date and the sheet has room for it
+  const panel = values.nutrition && panelFits(dish?.nutrition?.label, sheet) ? dish.nutrition.label : null;
+  const { size } = labelFontSize(label, sheet, panel);
   const missing = [
     !label.name && 'product name',
     !label.ingredients && 'ingredients',
@@ -167,7 +172,7 @@ export function LabelForm({ start, markUsed, event, dish }) {
             <CheckField label="I checked the allergens against every ingredient’s packaging" checked={confirmed} onChange={set('confirmed')} />
           </fieldset>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 items-end gap-3">
             <Field label="Net weight (food only)" value={weight} onChange={set('weight')} error={numberError(weight, weightRule)} />
             <SelectField label="Unit" value={weightUnit} onChange={set('weightUnit')} options={WEIGHT_UNITS} />
             <SelectField label="Date wording" value={dateLabel} onChange={set('dateLabel')} options={DATE_LABELS} />
@@ -183,7 +188,7 @@ export function LabelForm({ start, markUsed, event, dish }) {
 
         <div className="min-w-0 self-start rounded-2xl border border-border bg-surface p-4 shadow-sm @3xl/calc:sticky @3xl/calc:top-20">
           <h3 className="mb-3 text-lg font-bold text-text">Label preview</h3>
-          <LabelPreview label={label} sheet={sheet} size={size} onOverflow={setOverflow} />
+          <LabelPreview label={label} sheet={sheet} size={size} panel={panel} onOverflow={setOverflow} />
           <div className="mt-3 space-y-2 text-xs" aria-live="polite">
             {overflow ? <p className="rounded-lg bg-red-50 px-3 py-2 font-semibold text-red-700">This text doesn’t fit, so part of the label would be cut off. Pick a bigger label or shorten the text.</p> : null}
             {missing.length ? <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-800">Still missing: {missing.join(', ')}.</p> : null}
@@ -192,13 +197,29 @@ export function LabelForm({ start, markUsed, event, dish }) {
             <SelectField label="Label sheet" value={sheetId} onChange={(id) => { change({ sheetId: id }); setCopies(sheetCount(id)); }} options={LABEL_SHEETS.map((item) => [item.id, item.label])} />
             <Field label="Labels" type="numeric" value={copies} onChange={setCopies} error={numberError(copies, copyRule)} />
           </div>
+          {dish ? (
+            <div className="mt-3 rounded-xl border border-border px-3 py-2 text-xs text-text-secondary" data-testid="label-nutrition">
+              {dish.nutrition?.label ? (
+                <>
+                  <CheckField label="Add the Nutrition Facts panel" checked={Boolean(values.nutrition)} onChange={set('nutrition')} />
+                  {values.nutrition && !panel ? (
+                    <p className="pb-1 font-semibold text-amber-800" role="status">
+                      {dish.nutrition.label.layout === 'tabular' ? 'The side-by-side layout is too wide for these sheets. Choose another layout on the nutrition page, or print the panel on its own there.' : 'The panel may not be made smaller, so it only fits on the 4 × 6 in label. Choose that sheet, or print the panel on its own from the nutrition page.'}
+                    </p>
+                  ) : null}
+                  {values.nutrition && panel && overflow ? <p className="pb-1 font-semibold text-amber-800">With the panel there is less room for text.</p> : null}
+                </>
+              ) : <p className="py-1">{dish.nutrition?.text ?? 'This label has no Nutrition Facts panel.'}</p>}
+              {dish.nutrition ? <Link href={dish.nutrition.href} className="inline-flex min-h-11 items-center font-semibold text-primary underline">{dish.nutrition.label ? 'Open the nutrition label' : dish.nutrition.action}</Link> : null}
+            </div>
+          ) : null}
           <div className="mt-4 flex flex-wrap gap-2">
-            <PrintButton build={() => labelSheetHtml(label, sheetId, count)} title={`${label.name || 'Food'} label`} event={event} onPrint={dish ? () => dish.onPrint(values) : undefined} disabled={!confirmed || overflow || !count || !label.name || !label.ingredients || Boolean(dish && unweighed)} />
+            <PrintButton build={() => labelSheetHtml(label, sheetId, count, panel)} title={`${label.name || 'Food'} label`} event={event} onPrint={dish ? () => dish.onPrint(values) : undefined} disabled={!confirmed || overflow || !count || !label.name || !label.ingredients || Boolean(dish && unweighed)} />
             {dish ? null : <PrintButton quiet build={() => labelSheetHtml(null, sheetId)} title="Blank food labels" event={event}>Print blank labels</PrintButton>}
           </div>
           {dish?.status}
           <p className="mt-3 text-xs leading-relaxed text-text-secondary">
-            {confirmed ? 'In the print window set scale to 100% and margins to none. Try plain paper first and hold it against your label sheet.' : 'Tick “I checked the allergens” to print.'} {dish ? 'Rules differ by state, so check yours before you sell. This label has no Nutrition Facts panel.' : 'Everything you type stays in your browser.'}
+            {confirmed ? 'In the print window set scale to 100% and margins to none. Try plain paper first and hold it against your label sheet.' : 'Tick “I checked the allergens” to print.'} {dish ? 'Rules differ by state, so check yours before you sell.' : 'Everything you type stays in your browser.'}
           </p>
         </div>
       </div>

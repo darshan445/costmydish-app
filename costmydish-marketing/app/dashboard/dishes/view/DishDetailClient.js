@@ -7,11 +7,14 @@ import { track } from '@/lib/analytics';
 import { DashboardError, deleteDish, isPaidTier, loadAccountCurrency, loadDish, loadTier } from '@/lib/dashboard-data';
 import { recipeFingerprint } from '@/lib/dish-label';
 import { loadDishLabel } from '@/lib/dish-label-store';
+import { loadDishNutrition, nutritionState } from '@/lib/dish-nutrition-store';
 import { downloadTextFile, printHtml } from '@/lib/download';
 import { dishSheetFilename, generateDishCsv, generateDishSheetHtml } from '@/lib/export-dish';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
 import { fullCost, hasExtras } from '@/lib/full-cost';
 import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
+import { linesFromDish } from '@/lib/nutrition-recipe';
+import { readWork, SAVE_KEY, workForDish } from '@/lib/pending-nutrition';
 import { savedKind } from '@/lib/saved-notice';
 import { readLeftovers, writeLeftovers } from '@/lib/wizard-draft';
 import { useDashboardUser } from '../../DashboardGate';
@@ -161,18 +164,32 @@ function LeftoverNotice({ dishId, count }) {
 }
 
 /** Batch and label. The label's state is a bonus: when it can't be loaded, the buttons still work. */
+const NUTRITION_CARD = {
+  none: ['Calories, macros and a Nutrition Facts label, worked out from this recipe.', 'See nutrition'],
+  brought: ['Your food choices from the calculator are ready here.', 'See nutrition'],
+  saved: ['Your food choices are saved with this dish.', 'Open nutrition'],
+  label: ['Your nutrition label is saved with this dish.', 'Open nutrition'],
+  changed: ['Your recipe changed. Check the nutrition label again.', 'Check nutrition'],
+};
+
 function UseDishSection({ dish }) {
   const [label, setLabel] = useState(null);
+  const [nutrition, setNutrition] = useState('none');
   useEffect(() => {
     let current = true;
     loadDishLabel(dish).then(({ record, madeOf }) => {
       if (current && record) setLabel(record.checked_at && record.recipe_fingerprint !== recipeFingerprint(dish, madeOf) ? 'changed' : 'saved');
     }).catch(() => {});
+    loadDishNutrition(dish).then((loaded) => {
+      if (!current) return;
+      const state = nutritionState(dish, loaded);
+      setNutrition(!loaded.record && workForDish(readWork(SAVE_KEY), linesFromDish(dish)) ? 'brought' : state);
+    }).catch(() => {});
     return () => { current = false; };
   }, [dish]);
   const card = 'flex flex-col items-start justify-between gap-3 rounded-2xl border border-border bg-surface p-4';
   return (
-    <section className="mt-6 grid gap-3 sm:grid-cols-2" aria-label="Use this dish">
+    <section className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Use this dish">
       <div className={card}>
         <div>
           <h2 className="font-bold text-text">Make a batch</h2>
@@ -188,6 +205,13 @@ function UseDishSection({ dish }) {
           </p>
         </div>
         <Link href={`/dashboard/dishes/label?id=${dish.id}`} className={secondaryButtonClass}>{label === 'changed' ? 'Check the label' : label === 'saved' ? 'Open the label' : 'Make a label'}</Link>
+      </div>
+      <div className={`${card} sm:col-span-2 xl:col-span-1`}>
+        <div>
+          <h2 className="font-bold text-text">Nutrition</h2>
+          <p className={`mt-0.5 text-xs leading-relaxed ${nutrition === 'changed' ? 'font-semibold text-amber-800' : 'text-text-secondary'}`} data-testid="nutrition-state">{NUTRITION_CARD[nutrition][0]}</p>
+        </div>
+        <Link href={`/dashboard/dishes/nutrition?id=${dish.id}`} className={secondaryButtonClass}>{NUTRITION_CARD[nutrition][1]}</Link>
       </div>
     </section>
   );

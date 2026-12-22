@@ -8,7 +8,7 @@ import { BASE_CURRENCY, localPriceText } from '@/lib/currency';
 import { printHtml } from '@/lib/download';
 
 export const inputClass =
-  'w-full min-w-0 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15';
+  'min-h-[2.625rem] w-full min-w-0 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15';
 export const labelClass = 'mb-1 block text-xs font-semibold text-text-secondary';
 export const primaryButton =
   'min-h-11 rounded-full bg-primary px-6 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50';

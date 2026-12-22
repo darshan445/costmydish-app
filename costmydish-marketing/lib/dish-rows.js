@@ -149,20 +149,23 @@ function usualPack(name, useQty, useUnit, unitSystem) {
   return ['1', imperial ? 'lb' : 'kg'];
 }
 
-/**
- * Editor row for a line from readRecipe. `said` keeps the recipe's own words when the row shows something different
- * (cups turned into grams, the higher end of a range, a shorter name), so the user can check it.
- */
-export function rowFromLine(line, { library = [], unitSystem = 'metric' } = {}) {
-  let name = line.name;
-  let unit = line.unit;
+/** Name, amount and unit a line from readRecipe uses: the higher end of a range, "each" for things you count. */
+export function usedOfLine(line) {
+  let { name, unit } = line;
   if (!unit) {
     const counted = name.match(/^(dozen|loaf|loaves)\s+(?:of\s+)?(.+)$/i);
     unit = counted ? (/^dozen/i.test(counted[1]) ? 'dozen' : 'loaf') : 'each';
     if (counted) name = counted[2];
   }
-  name = tidyIngredientName(name);
-  const quantity = line.qtyMax ?? line.qty;
+  return { name: tidyIngredientName(name), unit, quantity: line.qtyMax ?? line.qty };
+}
+
+/**
+ * Editor row for a line from readRecipe. `said` keeps the recipe's own words when the row shows something different
+ * (cups turned into grams, the higher end of a range, a shorter name), so the user can check it.
+ */
+export function rowFromLine(line, { library = [], unitSystem = 'metric' } = {}) {
+  const { name, unit, quantity } = usedOfLine(line);
   let use = { useQty: String(Number(quantity.toFixed(4))), useUnit: unit };
   const base = { name, buyPrice: '', buyQty: '1', buyUnit: 'kg', wastePercent: '' };
 

@@ -3,6 +3,7 @@
  * Rules used (US): ingredients by weight, heaviest first (21 CFR 101.4), "Contains" next to the list
  * (21 USC 343(w)), nine major allergens (21 USC 321(qq)), net weight in ounces and pounds (21 CFR 101.7).
  */
+import { layoutOf, NUTRITION_CSS, nutritionLabelHtml } from './nutrition-label.js';
 import { esc, escLines, printDocument } from './print-doc.js';
 
 export const ALLERGENS = [
@@ -100,16 +101,24 @@ export function getSheet(id) {
   return LABEL_SHEETS.find((sheet) => sheet.id === id) ?? LABEL_SHEETS[0];
 }
 
+/** A Nutrition Facts panel can't be scaled down, so only the 4 × 6 in label has room for it, and not for the wide layout. */
+export const panelFits = (nutrition, sheet) => Boolean(nutrition && sheet.height >= 6 && layoutOf(nutrition.layout).width <= sheet.width - 0.2);
+
+/** nutrition: { servings, size, grams, facts, layout }. The tall layout stands on the right with the text around it, the linear one goes on top. */
+export const panelHtml = (nutrition) => `<div class="nfbox" style="${nutrition.layout === 'vertical' ? 'float:right;margin:0 0 .5em .7em' : 'margin-bottom:.5em'}">${nutritionLabelHtml(nutrition, nutrition.layout)}</div>`;
+
 /** Text parts of the label in print order. label: { name, ingredients, contains, netWeight, business, bestBy, price, statement }. */
-function labelHtml(label) {
+function labelHtml(label, panel) {
   const part = (className, value, prefix = '') => (value ? `<div class="${className}">${prefix}${value}</div>` : '');
-  return `<div class="fit">${part('name', esc(label.name))}${part('ing', esc(label.ingredients), '<b>Ingredients:</b> ')}${part('contains', esc(label.contains))}${part('state', escLines(label.statement))}<div class="foot">${part('net', esc(label.netWeight))}${part('best', esc(label.bestBy))}${part('price', esc(label.price))}</div>${part('biz', escLines(label.business))}</div>`;
+  return `<div class="fit">${part('name', esc(label.name))}${panel}${part('ing', esc(label.ingredients), '<b>Ingredients:</b> ')}${part('contains', esc(label.contains))}${part('state', escLines(label.statement))}<div class="foot">${part('net', esc(label.netWeight))}${part('best', esc(label.bestBy))}${part('price', esc(label.price))}</div>${part('biz', escLines(label.business))}</div>`;
 }
 
 /** Biggest text size (pt) likely to fit, from how much text there is and the label's area. 6 pt is about 1/16 inch tall. */
-export function labelFontSize(label, sheet) {
+export function labelFontSize(label, sheet, nutrition = null) {
   const characters = [label.name, label.name, label.ingredients, label.contains, label.statement, label.netWeight, label.bestBy, label.price, label.business].join(' ').length + 60;
-  const area = (sheet.width - 0.2) * (sheet.height - 0.16) * 72 * 72;
+  // Next to the tall panel the lines are short, so count a bit more than the panel itself
+  const panel = !nutrition ? 0 : nutrition.layout === 'vertical' ? 14 : 3.8 * 1.7;
+  const area = ((sheet.width - 0.2) * (sheet.height - 0.16) - panel) * 72 * 72;
   // One character takes about 0.5 em × 1.2 em; allow for part-filled lines
   const size = Math.sqrt(area / (characters * 0.5 * 1.2 * 1.35));
   return { size: Math.max(6, Math.min(12, Math.floor(size * 2) / 2)), tight: size < 6 };
@@ -123,20 +132,21 @@ function blankHtml(sheet) {
   return `<div class="blank">${fields.map((field) => `<div>${esc(field)}<i></i></div>`).join('')}</div>`;
 }
 
-/** label: null prints blank labels. */
-export function labelSheetHtml(label, sheetId, copies) {
+/** label: null prints blank labels · nutrition: panel to add where it fits. */
+export function labelSheetHtml(label, sheetId, copies, nutrition = null) {
   const sheet = getSheet(sheetId);
   const perPage = sheet.cols * sheet.rows;
   const count = Math.max(1, Math.min(300, Math.round(copies) || perPage));
-  const size = label ? labelFontSize(label, sheet).size : 9;
-  const cell = `<div class="label">${label ? labelHtml(label) : blankHtml(sheet)}</div>`;
+  const panel = label && panelFits(nutrition, sheet) ? nutrition : null;
+  const size = label ? labelFontSize(label, sheet, panel).size : 9;
+  const cell = `<div class="label">${label ? labelHtml(label, panel ? panelHtml(panel) : '') : blankHtml(sheet)}</div>`;
   const pages = [];
   for (let done = 0; done < count; done += perPage) pages.push(`<div class="sheet">${cell.repeat(Math.min(perPage, count - done))}</div>`);
   return printDocument({
     title: `${label?.name || 'Food'} label`,
     page: sheet.single ? `size:${sheet.width}in ${sheet.height}in;margin:0` : 'size:letter;margin:0',
     body: pages.join(''),
-    css: `
+    css: `${panel ? `${NUTRITION_CSS}.fit{display:flow-root}` : ''}
 .sheet{width:${sheet.single ? sheet.width : 8.5}in;height:${sheet.single ? sheet.height : 10.98}in;padding:${sheet.top}in 0 0 ${sheet.left}in;display:grid;grid-template-columns:repeat(${sheet.cols},${sheet.width}in);grid-auto-rows:${Number(sheet.height.toFixed(4))}in;column-gap:${sheet.gapX}in;row-gap:${sheet.gapY}in;break-after:page;overflow:hidden}
 .sheet:last-child{break-after:auto}
 .label{overflow:hidden;padding:.08in .1in;font-size:${size}pt;line-height:1.2}

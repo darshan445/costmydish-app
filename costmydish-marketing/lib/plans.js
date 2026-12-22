@@ -68,6 +68,7 @@ export const FREE_PLAN_LIMITS = `${FREE_DISH_LIMIT} dishes and ${FREE_INGREDIENT
 export const PAID_FEATURE_COPY = {
   export: 'Downloading cost sheets and your library is available on Hobbyist and Business.',
   shoppingList: 'One shopping list for several dishes is available on Hobbyist and Business.',
+  nutritionLabel: 'Nutrition labels for every saved dish are available on Hobbyist and Business. Free accounts get one dish.',
   priceHistory: 'Price history is available on Hobbyist and Business.',
 };
 /** Opens the plan picker on Settings with the reason shown; free accounts start on Hobbyist, as in the app. */
