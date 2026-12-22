@@ -61,7 +61,7 @@ export default function FoodInventorySoftwarePage() {
       campaign="food-inventory-software"
       quickAnswer={{
         q: 'What does food inventory software do?',
-        a: 'It keeps a list of what you have, what it is worth and what is running low. Simple tools are a count you do yourself, like the one below. Bigger systems also connect to your till and suppliers, and cost from tens to hundreds of dollars a month.',
+        a: 'It keeps a list of what you have, what it is worth and what is running low. Simple tools are a count you do yourself, like the one on this page. Bigger systems also connect to your till and suppliers, and cost from tens to hundreds of dollars a month.',
       }}
       tool={<StockCountTool />}
       sections={[

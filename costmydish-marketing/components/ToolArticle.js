@@ -2,8 +2,10 @@ import Link from 'next/link';
 import { ArticleItems, ArticleLinks, ArticleSources, ArticleTable, FormulaBox } from '@/components/ArticleBlocks';
 import { Byline } from '@/components/Byline';
 import { MethodNote, OnThisPage } from '@/components/PageNotes';
+import { RelatedTools } from '@/components/RelatedTools';
 import { CtaSection } from '@/components/CtaSection';
 import { JsonLd, articleJsonLd, breadcrumbJsonLd, faqJsonLd, webAppJsonLd } from '@/lib/seo';
+import { FREE_PLAN_LIMITS } from '@/lib/plans';
 import { pageNote, sectionId } from '@/lib/page-notes';
 import { TOOL_PAGES } from '@/lib/tool-pages';
 
@@ -48,13 +50,21 @@ function Section({ section }) {
 
 /**
  * Page shell for the new calculators and guides, in the same style as the /[slug] landing pages:
- * breadcrumb, eyebrow, H1, answer-first box, the tool (or after the sections with toolLast), sections, sign-up panel, FAQ, related links, app CTA.
+ * breadcrumb, eyebrow, H1, the tool, the short answer, related tools, sections, sign-up panel, FAQ, all tools, sign-up box.
+ * answerFirst puts the short answer above the tool (guides, and pages whose answer is a number people came for);
+ * toolLast puts the tool after the sections.
  * kind 'tool' → WebApplication schema; 'guide' → Article schema. Both get FAQPage and BreadcrumbList.
  * published defaults to updated; pass it when a guide has been revised.
  * updated (ISO date) shows the author line and goes into the schema.
  */
-export function ToolArticle({ kind, path, crumb, eyebrow, h1, quickAnswer, intro, tool, toolLast = false, sections, faqs, metaDescription, updated, published = pageNote(path)?.published ?? updated, campaign }) {
-  const toolBlock = <div className="mt-6 sm:mt-10">{tool}</div>;
+export function ToolArticle({ kind, path, crumb, eyebrow, h1, quickAnswer, intro, tool, toolLast = false, answerFirst = kind === 'guide' || toolLast, sections, faqs, metaDescription, updated, published = pageNote(path)?.published ?? updated, campaign }) {
+  const toolBlock = <div className="mt-5 sm:mt-8">{tool}</div>;
+  const answer = (
+    <div className="mt-4 max-w-3xl rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:mt-6 sm:p-6">
+      <h2 className="text-lg font-bold text-primary-dark">{quickAnswer.q}</h2>
+      <p className="mt-1.5 text-[15px] leading-normal text-text sm:mt-2 sm:text-base sm:leading-relaxed">{quickAnswer.a}</p>
+    </div>
+  );
   return (
     <>
       <section className="px-4 pb-12 pt-6 sm:px-6 sm:pt-14">
@@ -67,13 +77,11 @@ export function ToolArticle({ kind, path, crumb, eyebrow, h1, quickAnswer, intro
           <p className="mt-6 hidden rounded-full bg-primary/10 px-4 py-1.5 text-sm font-semibold text-primary sm:inline-block">{eyebrow}</p>
           <h1 className="mt-4 text-2xl font-extrabold leading-tight text-text sm:text-4xl lg:text-5xl">{h1}</h1>
           {updated ? <Byline updated={updated} published={published} /> : null}
-          <div className="mt-4 max-w-3xl rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:mt-6 sm:p-6">
-            <h2 className="text-lg font-bold text-primary-dark">{quickAnswer.q}</h2>
-            <p className="mt-1.5 text-[15px] leading-normal text-text sm:mt-2 sm:text-base sm:leading-relaxed">{quickAnswer.a}</p>
-          </div>
-          {intro ? <p className="mt-5 max-w-3xl text-lg leading-relaxed text-text-secondary">{intro}</p> : null}
-
+          {answerFirst ? answer : null}
           {toolLast ? null : toolBlock}
+          {answerFirst ? null : answer}
+          {intro ? <p className="mt-5 max-w-3xl text-lg leading-relaxed text-text-secondary">{intro}</p> : null}
+          <RelatedTools path={path} />
 
           <OnThisPage headings={sections.map((section) => section.h2)} />
           <div className="max-w-3xl">
@@ -88,13 +96,13 @@ export function ToolArticle({ kind, path, crumb, eyebrow, h1, quickAnswer, intro
             <h2 className="text-xl font-bold text-primary-dark">Know these numbers for every dish</h2>
             <p className="mt-3 leading-relaxed text-text-secondary">
               CostMyDish costs each recipe from what you paid and keeps every dish’s food cost %, margin and price up to date when
-              ingredient prices change. Free on the web, iPhone and Android.
+              ingredient prices change.
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-4">
               <Link href="/signup" className="rounded-full bg-primary px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-primary-dark">
-                Start free on web
+                Start free
               </Link>
-              <a href="#download" className="text-sm font-semibold text-primary underline">or get the app</a>
+              <span className="text-sm text-text-secondary">Free plan: {FREE_PLAN_LIMITS}. No card.</span>
             </div>
           </div>
         </div>

@@ -46,7 +46,7 @@ export default function MarginVsMarkupPage() {
       campaign="margin-vs-markup"
       quickAnswer={{
         q: 'Margin vs markup in one line?',
-        a: 'Margin is profit ÷ price. Markup is profit ÷ cost. Because the cost is smaller than the price, the markup is always the bigger number: a 50% margin is a 100% markup. Type either one below to convert it.',
+        a: 'Margin is profit ÷ price. Markup is profit ÷ cost. Because the cost is smaller than the price, the markup is always the bigger number: a 50% margin is a 100% markup. Type either one in the converter to get the other.',
       }}
       tool={<MarginMarkupConverter />}
       sections={[

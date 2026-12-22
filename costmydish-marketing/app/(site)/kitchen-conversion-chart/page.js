@@ -49,7 +49,7 @@ export default function KitchenConversionChartPage() {
       campaign="kitchen-conversion-chart"
       quickAnswer={{
         q: 'What are the basic kitchen conversions?',
-        a: '3 teaspoons = 1 tablespoon, 16 tablespoons = 1 cup, 1 cup = 8 fl oz = 240 ml, and 1 oz = 28 g. This kitchen conversion chart puts those on one page with spoons to grams, oven temperatures and pan sizes. Print it, or type an amount below.',
+        a: '3 teaspoons = 1 tablespoon, 16 tablespoons = 1 cup, 1 cup = 8 fl oz = 240 ml, and 1 oz = 28 g. This kitchen conversion chart puts those on one page with spoons to grams, oven temperatures and pan sizes. Print it, or type an amount in the converter.',
       }}
       tool={<KitchenConverter />}
       sections={[

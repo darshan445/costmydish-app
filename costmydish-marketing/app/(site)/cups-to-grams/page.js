@@ -99,7 +99,7 @@ export default function CupsToGramsPage() {
       campaign="cups-to-grams"
       quickAnswer={{
         q: 'How do you convert cups to grams?',
-        a: 'Multiply the cups by the ingredient’s grams per cup: 1 cup of all-purpose flour is about 120 g, granulated sugar 200 g, butter 227 g, milk 245 g and water 240 g. Pick your ingredient in the cups to grams converter below, or read the chart under it.',
+        a: 'Multiply the cups by the ingredient’s grams per cup: 1 cup of all-purpose flour is about 120 g, granulated sugar 200 g, butter 227 g, milk 245 g and water 240 g. Pick your ingredient in the cups to grams converter, or read the chart under it.',
       }}
       tool={<Chart />}
       sections={[

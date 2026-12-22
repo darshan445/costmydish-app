@@ -4,6 +4,7 @@ import { CateringPlanner } from '@/components/CateringPlanner';
 import { MethodNote, OnThisPage } from '@/components/PageNotes';
 import { CtaSection } from '@/components/CtaSection';
 import { FoodCostCalculator } from '@/components/FoodCostCalculator';
+import { RelatedTools } from '@/components/RelatedTools';
 import { TemplateDownloads } from '@/components/TemplateDownloads';
 import { GuideSection, LandingFaqList, QuickAnswer } from '@/components/LandingCopy';
 import { SEO_LANDING_PAGES, resolveFaqs } from '@/lib/landing-pages';
@@ -84,6 +85,16 @@ export function SeoLandingPage({ page }) {
     </div>
   ) : null;
 
+  // Calculators open with the tool, then the answer. answerFirst keeps the older order for a page that ranks well with it.
+  const toolFirst = !isGuide && calculatorAtTop && !page.answerFirst;
+  const intro = (
+    <>
+      <QuickAnswer slug={page.slug} />
+      {/* compactIntro: the quick answer already says what the subtitle would */}
+      {page.compactIntro ? null : <p className="mt-5 max-w-3xl text-lg leading-relaxed text-text-secondary">{page.subtitle}</p>}
+    </>
+  );
+
   return (
     <>
       <section className="px-4 pb-12 pt-6 sm:px-6 sm:pt-14">
@@ -101,9 +112,7 @@ export function SeoLandingPage({ page }) {
             {page.h1}
           </h1>
           {isGuide || page.dateModified ? <Byline updated={page.dateModified ?? '2026-12-04'} published={published} /> : null}
-          <QuickAnswer slug={page.slug} />
-          {/* compactIntro: the calculator starts in the first screen; the quick answer already says what the subtitle would */}
-          {page.compactIntro ? null : <p className="mt-5 max-w-3xl text-lg leading-relaxed text-text-secondary">{page.subtitle}</p>}
+          {toolFirst ? null : intro}
 
           {page.downloads ? <TemplateDownloads downloads={page.downloads} /> : null}
 
@@ -114,6 +123,8 @@ export function SeoLandingPage({ page }) {
           ) : null}
 
           {calculatorAtTop ? calculator : null}
+          {toolFirst ? intro : null}
+          <RelatedTools path={path} />
           <OnThisPage headings={sections.map((section) => section.h2)} />
 
           {sections.map((section, index) => (
@@ -151,14 +162,8 @@ export function SeoLandingPage({ page }) {
                 href="/signup"
                 className="rounded-full bg-primary px-6 py-3 text-sm font-bold text-white shadow-md transition hover:bg-primary-dark"
               >
-                Start free on web
+                Start free
               </Link>
-              <a
-                href="#download"
-                className="rounded-full border border-border bg-surface px-6 py-3 text-sm font-bold text-text transition hover:border-primary/30"
-              >
-                Get the free app
-              </a>
             </div>
           </div>
         </div>

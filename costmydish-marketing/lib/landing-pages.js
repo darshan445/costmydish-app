@@ -154,6 +154,7 @@ export const SEO_LANDING_PAGES = [
       'Enter what you paid and how much each dish uses. Get the plate cost, food cost %, a menu price and profit, with unit conversion and waste.',
     metaTitle: 'Food Cost Calculator (Free): Food Cost %, Plate & Menu Price',
     compactIntro: true,
+    answerFirst: true,
     metaDescription:
       'Enter what you paid for each ingredient and see the cost per serving, food cost %, profit and a price to charge. For restaurants, cafés and caterers.',
     dateModified: '2026-12-22',
@@ -312,7 +313,7 @@ export const SEO_LANDING_PAGES = [
     dateModified: '2026-12-22',
     quickAnswer: {
       q: 'How do you calculate the cost of a recipe?',
-      a: 'For each ingredient: price paid ÷ amount bought × amount used. Add the ingredients for the recipe cost, then divide by the number of servings. The recipe cost calculator below does it for you: change the example cookies to your own recipe.',
+      a: 'For each ingredient: price paid ÷ amount bought × amount used. Add the ingredients for the recipe cost, then divide by the number of servings. The recipe cost calculator above does it for you: change the example cookies to your own recipe.',
     },
     calculator: { mode: 'recipe', preset: 'cookies', title: 'Recipe cost calculator' },
     sections: [
@@ -387,7 +388,7 @@ export const SEO_LANDING_PAGES = [
         ],
       },
     ],
-    bulletsTitle: 'Cost recipes on your phone with the free app:',
+    bulletsTitle: 'Keep your recipes in a free account:',
     bullets: [
       'Type what you’re making, add ingredients, and see the cost live as you go',
       'Ingredients you add are saved to your Library for the next recipe',
@@ -475,7 +476,7 @@ export const SEO_LANDING_PAGES = [
         ],
       },
     ],
-    bulletsTitle: 'Bakers use the free CostMyDish app to:',
+    bulletsTitle: 'What bakers do with a free account:',
     bullets: [
       'Price the same cake by the slice and as a whole cake, with profit for each',
       'Add boxes, boards and cupcake liners as ingredients so packaging is counted',
@@ -494,7 +495,7 @@ export const SEO_LANDING_PAGES = [
       },
       {
         q: 'Is this only for professional bakeries?',
-        a: 'No. Home bakers selling at markets, online or to friends use it to stop undercharging. The free app plan covers 5 bakes and 20 ingredients.',
+        a: `No. Home bakers selling at markets, online or to friends use it to stop undercharging. The free plan covers ${FREE_PLAN_LIMITS}.`,
       },
     ],
   },
@@ -585,7 +586,7 @@ export const SEO_LANDING_PAGES = [
         ],
       },
     ],
-    bulletsTitle: 'Keep your whole menu on target with the free app:',
+    bulletsTitle: 'Keep your whole menu on target with a free account:',
     bullets: [
       'Home screen highlights dishes that are over your target food cost %',
       'Filter dishes by On target and Over target',
@@ -927,7 +928,7 @@ export const SEO_LANDING_PAGES = [
         link: { href: '/recipe-costing-template', label: 'Download our free recipe costing template (Excel & Google Sheets) →' },
       },
     ],
-    bulletsTitle: 'Cost recipes on your phone with the free app:',
+    bulletsTitle: 'Keep your recipes in a free account:',
     bullets: [
       'Type what you’re making and add ingredients — cost updates live',
       'Ingredients are saved to your Library and reused across recipes',
@@ -964,7 +965,7 @@ export const SEO_LANDING_PAGES = [
       q: 'How much does a cake cost to make?',
       a: (c) => {
         const cake = cakeExample(c);
-        return `Our example 12-slice layer cake costs ${c.m(cake.ingredients)} in ingredients, about ${c.m(cake.perSlice)} a slice. With a box, ${cake.hours} hours of your time, overheads and profit, a fair price is about ${c.m(cake.price)}. Put your own numbers in the calculator below.`;
+        return `Our example 12-slice layer cake costs ${c.m(cake.ingredients)} in ingredients, about ${c.m(cake.perSlice)} a slice. With a box, ${cake.hours} hours of your time, overheads and profit, a fair price is about ${c.m(cake.price)}. Put your own numbers in the calculator above.`;
       },
     },
     calculator: { mode: 'recipe', preset: 'cake', pricing: 'cake', title: 'Cake cost and pricing calculator' },
@@ -1002,7 +1003,7 @@ export const SEO_LANDING_PAGES = [
         ],
       },
     ],
-    bulletsTitle: 'Bakers use the free CostMyDish app to:',
+    bulletsTitle: 'What bakers do with a free account:',
     bullets: [
       'Save ingredient prices once and re-cost every cake in seconds',
       'Price the same cake by the slice and whole',
@@ -1136,7 +1137,7 @@ export const SEO_LANDING_PAGES = [
         ],
       },
     ],
-    bulletsTitle: 'Outgrown the spreadsheet? The free CostMyDish app:',
+    bulletsTitle: 'Outgrown the spreadsheet? A free CostMyDish account:',
     bullets: [
       'Saves each ingredient price once and reuses it in every recipe',
       'Updates every recipe automatically when a price changes',
@@ -1259,7 +1260,7 @@ export const SEO_LANDING_PAGES = [
         ],
       },
     ],
-    bulletsTitle: 'Bakers use the free CostMyDish app to:',
+    bulletsTitle: 'What bakers do with a free account:',
     bullets: [
       'Keep ingredient prices in one place and re-cost every bake in seconds',
       'Price by the slice and whole cake from one recipe',
@@ -1388,7 +1389,7 @@ export const SEO_LANDING_PAGES = [
         ],
       },
     ],
-    bulletsTitle: 'Quote catering jobs faster with the free app:',
+    bulletsTitle: 'Quote catering jobs faster with a free account:',
     bullets: [
       'Save each catering menu once and reuse it for the next event',
       'Ingredient prices live in one Library: update one, every menu recalculates',
@@ -1475,7 +1476,7 @@ export const SEO_LANDING_PAGES = [
         ],
       },
     ],
-    bulletsTitle: 'Run your truck menu from your phone:',
+    bulletsTitle: 'Run your truck menu from any phone or laptop:',
     bullets: [
       'Cost every menu item, including packaging, in about 2 minutes',
       'See which items drift over your target food cost % when prices change',
