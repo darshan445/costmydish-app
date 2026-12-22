@@ -40,6 +40,7 @@ export function PizzaDoughCalculator() {
   const [showCosts, setShowCosts] = useState(false);
   const [packs, setPacks] = useState({});
   const set = (field) => (value) => setDough((current) => ({ ...current, [field]: value }));
+  const sourdough = styleId.startsWith('sourdough');
 
   const inches = readNumber(dough.size, positive);
   const ballWeight = sizeBy === 'weight' ? readNumber(dough.ball, positive) : inches && doughForSize(inches, Number(thickness));
@@ -147,6 +148,15 @@ export function PizzaDoughCalculator() {
               </>
             )}
           </div>
+          {sourdough ? (
+            <fieldset className="rounded-xl border border-primary/20 bg-primary/5 p-3">
+              <legend className="px-1 text-sm font-bold text-text">Your sourdough starter</legend>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Starter, % of flour" suffix="%" value={dough.starter} onChange={set('starter')} error={numberError(dough.starter, percent)} hint={recipe ? `${gramsText(recipe.starter)} of starter` : undefined} />
+                <Field label="Starter hydration" suffix="%" value={starterHydration} onChange={setStarterHydration} error={numberError(starterHydration, positive)} hint="100 = equal flour and water" />
+              </div>
+            </fieldset>
+          ) : null}
           <fieldset>
             <legend className="mb-2 text-sm font-bold text-text">Baker’s percentages (% of flour)</legend>
             <div className="grid grid-cols-2 gap-3 @md/calc:grid-cols-3">
@@ -164,8 +174,8 @@ export function PizzaDoughCalculator() {
                   return { ...current, yeastType: type, yeast: amount == null ? current.yeast : String(Number(convertYeast(amount, current.yeastType, type).toFixed(3))) };
                 })}
               />
-              <Field label="Sourdough starter" suffix="%" value={dough.starter} onChange={set('starter')} error={numberError(dough.starter, percent)} />
-              <Field label="Starter hydration" suffix="%" value={starterHydration} onChange={setStarterHydration} error={numberError(starterHydration, positive)} hint="100 = equal flour and water" />
+              {sourdough ? null : <Field label="Sourdough starter" suffix="%" value={dough.starter} onChange={set('starter')} error={numberError(dough.starter, percent)} />}
+              {sourdough ? null : <Field label="Starter hydration" suffix="%" value={starterHydration} onChange={setStarterHydration} error={numberError(starterHydration, positive)} hint="100 = equal flour and water" />}
               <Field label="Extra for the bowl" suffix="%" value={extra} onChange={setExtra} error={numberError(extra, percent)} />
             </div>
           </fieldset>

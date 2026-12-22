@@ -6,6 +6,7 @@ export const STYLES = {
   newYork: { label: 'New York', hydration: '65', salt: '3', oil: '2', sugar: '2', yeast: '0.2', yeastType: 'active', starter: '0', ball: '375', size: '16' },
   detroit: { label: 'Detroit (pan)', hydration: '75', salt: '2', oil: '0', sugar: '0', yeast: '0.7', yeastType: 'instant', starter: '0', ball: '535', size: '14' },
   sourdough: { label: 'Sourdough pizza', hydration: '62', salt: '2.5', oil: '0', sugar: '0', yeast: '0', yeastType: 'instant', starter: '33', ball: '230', size: '11' },
+  sourdoughBread: { label: 'Sourdough bread', hydration: '68', salt: '2', oil: '0', sugar: '0', yeast: '0', yeastType: 'instant', starter: '20', ball: '750', size: '12' },
   bread: { label: 'Bread loaf', hydration: '68', salt: '2', oil: '0', sugar: '0', yeast: '1', yeastType: 'instant', starter: '0', ball: '800', size: '12' },
 };
 

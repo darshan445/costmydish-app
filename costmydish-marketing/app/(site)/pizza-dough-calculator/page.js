@@ -5,7 +5,7 @@ import { buildPageMetadata } from '@/lib/seo';
 const PATH = '/pizza-dough-calculator';
 const TITLE = 'Pizza Dough Calculator with Cost per Dough Ball';
 const DESCRIPTION =
-  'Get flour, water, salt and yeast in grams for any number of pizzas. New York, Neapolitan, Detroit and sourdough settings, plus what each dough ball costs.';
+  'Get flour, water, salt and yeast in grams for any number of pizzas. New York, Neapolitan and Detroit styles, sourdough with starter, and the cost per ball.';
 
 export const metadata = buildPageMetadata({ title: TITLE, description: DESCRIPTION, pathname: PATH });
 
@@ -27,6 +27,10 @@ const FAQS = [
     a: 'Yes. A 100% hydration starter is half flour and half water, so both are taken off the flour and water you add. Hydration stays at the number you set.',
   },
   {
+    q: 'How much sourdough starter do I need for one loaf?',
+    a: 'For a 750 g loaf at 68% water and 20% starter, about 88 g of active starter, 397 g of flour, 256 g of water and 8.8 g of salt. Choose “Sourdough bread” and change the number of loaves.',
+  },
+  {
     q: 'What does a pizza dough ball cost to make?',
     a: 'Choose “Add prices” and enter what you paid for flour, oil, yeast and salt. The result is ingredients only: add your time, gas and packaging before you set a price.',
   },
@@ -40,7 +44,7 @@ export default function PizzaDoughCalculatorPage() {
       crumb="Pizza dough calculator"
       eyebrow="Free · no sign-up"
       h1="Pizza dough calculator by weight, style and cost"
-      updated="2026-12-22"
+      updated="2026-12-23"
       metaDescription={DESCRIPTION}
       campaign="pizza-dough-calculator"
       quickAnswer={{
@@ -93,8 +97,23 @@ export default function PizzaDoughCalculatorPage() {
         {
           h2: 'Sourdough calculator: counting the starter',
           body: [
-            'Pick “Sourdough pizza”, or set yeast to 0 and add a starter percentage. With 1,000 g of total flour and 20% starter at 100% hydration, the 200 g of starter brings 100 g of flour and 100 g of water. For a 68% dough you add 900 g of flour and 580 g of water.',
+            'Pick “Sourdough bread” for loaves or “Sourdough pizza” for bases, then enter how many you want and what each should weigh. The sourdough calculator tells you how much starter, flour, water and salt to weigh. With 1,000 g of total flour and 20% starter at 100% hydration, the 200 g of starter brings 100 g of flour and 100 g of water. For a 68% dough you add 900 g of flour and 580 g of water.',
+            'The bread setting starts at 68% water, 2% salt and 20% starter. For comparison, King Arthur Baking’s naturally leavened loaf comes to 68% water once its starter is counted, with far more starter (half the weight of the flour), and its pain au levain to 67% water and 2.1% salt. Less starter means a slower rise, so change the number to suit your day.',
             'If you forget to count it, the dough ends up wetter than you planned. A stiff starter has less water: change “Starter hydration” to match yours.',
+          ],
+          table: {
+            caption: 'Two sourdough loaves of 750 g, 68% water, 20% starter',
+            head: ['Ingredient', 'You weigh', 'In the whole dough'],
+            rows: [
+              ['Flour', '794 g', '882 g with the starter’s flour'],
+              ['Water', '512 g', '600 g with the starter’s water'],
+              ['Starter (100% hydration)', '176 g', '88 g flour and 88 g water'],
+              ['Salt', '17.6 g', '2% of the flour'],
+            ],
+          },
+          sources: [
+            { href: 'https://www.kingarthurbaking.com/recipes/naturally-leavened-sourdough-bread-recipe', label: 'King Arthur Baking: naturally leavened sourdough bread' },
+            { href: 'https://www.kingarthurbaking.com/recipes/pain-au-levain-recipe', label: 'King Arthur Baking: pain au levain' },
           ],
         },
         {
