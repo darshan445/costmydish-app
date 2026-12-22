@@ -1,6 +1,7 @@
 // End-to-end tests of the dashboard's dish screens against an in-memory backend. No real account or database is used.
 // Not part of `npm test`. Needs Playwright once: npm i --no-save @playwright/test && npx playwright install chromium
 // Run: npx playwright test -c tests/e2e --trace off
+// On a production build: E2E_BUILD=1 npx playwright test -c tests/e2e --trace off (builds into .next with the mock keys, so build again before a deploy)
 import { defineConfig } from '@playwright/test';
 
 const PORT = 3210;
@@ -23,11 +24,11 @@ export default defineConfig({
   webServer: [
     { command: 'node tests/e2e/mock-backend.mjs', cwd: dir, port: MOCK_PORT, reuseExistingServer: true },
     {
-      command: `npx next dev --webpack -p ${PORT}`,
+      command: process.env.E2E_BUILD ? `npx next build && npx next start -p ${PORT}` : `npx next dev --webpack -p ${PORT}`,
       cwd: dir,
       port: PORT,
       reuseExistingServer: true,
-      timeout: 120_000,
+      timeout: 600_000,
       env: {
         NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${MOCK_PORT}`,
         NEXT_PUBLIC_SUPABASE_ANON_KEY: 'mock',

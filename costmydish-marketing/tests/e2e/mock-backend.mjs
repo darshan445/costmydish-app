@@ -13,10 +13,10 @@ const SELLING_UNITS = ['piece', 'slice', 'pack', 'box', 'jar', 'plate', 'serving
   .map((name) => ({ id: `unit-${name}`, name, label: name[0].toUpperCase() + name.slice(1) }));
 const EMPTY = () => ({
   profiles: [], user_settings: [], ingredients: [], recipes: [], recipe_ingredients: [], recipe_selling_formats: [],
-  recipe_extra_costs: [], web_cost_settings: [], recipe_labels: [], ingredient_label_info: [], web_label_settings: [], app_feedback: [], ingredient_price_history: [], selling_units: SELLING_UNITS,
+  recipe_extra_costs: [], web_cost_settings: [], recipe_labels: [], ingredient_label_info: [], web_label_settings: [], ingredient_nutrition: [], recipe_nutrition: [], app_feedback: [], ingredient_price_history: [], selling_units: SELLING_UNITS,
   fails: [], calls: [], saves: [],
 });
-const KEYS = { user_settings: 'user_id', recipe_extra_costs: 'recipe_id', web_cost_settings: 'user_id', recipe_labels: 'recipe_id', ingredient_label_info: 'ingredient_id', web_label_settings: 'user_id' };
+const KEYS = { user_settings: 'user_id', recipe_extra_costs: 'recipe_id', web_cost_settings: 'user_id', recipe_labels: 'recipe_id', ingredient_label_info: 'ingredient_id', web_label_settings: 'user_id', ingredient_nutrition: 'ingredient_id', recipe_nutrition: 'recipe_id' };
 
 function dbFor(id) {
   if (!users.has(id)) users.set(id, { ...EMPTY(), profiles: [{ id, full_name: 'Test Cook', subscription_tier: 'free' }] });
@@ -157,7 +157,7 @@ const server = http.createServer(async (req, res) => {
     const gone = table.filter((row) => matches(row, params));
     db[name] = table.filter((row) => !gone.includes(row));
     // Same as ON DELETE CASCADE in the real database
-    if (name === 'recipes') for (const child of ['recipe_extra_costs', 'recipe_labels']) db[child] = db[child].filter((row) => !gone.some((r) => r.id === row.recipe_id));
+    if (name === 'recipes') for (const child of ['recipe_extra_costs', 'recipe_labels', 'recipe_nutrition']) db[child] = db[child].filter((row) => !gone.some((r) => r.id === row.recipe_id));
     return send(204);
   }
   return send(405, {});
