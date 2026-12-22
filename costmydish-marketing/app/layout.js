@@ -10,9 +10,9 @@ const inter = Inter({
 });
 
 const defaultMetadata = buildPageMetadata({
-  title: 'CostMyDish: Recipe Costing App for Bakers & Restaurants',
+  title: 'Recipe Costing Software & Food Cost App | CostMyDish',
   description:
-    'Add ingredients with what you paid and get cost per serving, food cost % and a selling price. Recipe costing app for the web, iPhone and Android. Free to start.',
+    'Paste a recipe, type what you paid and see cost per serving, food cost % and a selling price. For bakers, caterers and restaurants. Free in your browser.',
   pathname: '/',
 });
 
@@ -22,14 +22,15 @@ export const metadata = {
   applicationName: 'CostMyDish',
   category: 'food & drink',
   keywords: [
+    'recipe costing software',
     'recipe costing app',
+    'food cost app',
     'food costing app',
     'recipe cost calculator',
     'restaurant food cost',
     'bakery pricing calculator',
     'menu costing',
     'food cost percentage',
-    'recipe costing software',
     'catering food cost',
     'food truck pricing',
   ],

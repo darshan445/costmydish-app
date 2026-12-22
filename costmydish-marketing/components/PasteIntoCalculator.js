@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { PasteReport } from '@/components/PasteReport';
 import { primaryButton, TextArea } from '@/components/ToolKit';
 import { rowFromLine } from '@/lib/dish-rows';
-import { MAX_PASTE_CHARS, MAX_PASTE_LINES, readRecipe, UNREAD_REASONS } from '@/lib/recipe-paste';
+import { MAX_PASTE_CHARS, MAX_PASTE_LINES, readRecipe } from '@/lib/recipe-paste';
 
 /** Paste box above the recipe cost calculator. onAdd({ name, yieldQty, yieldUnit, rows }) replaces the example. */
 export function PasteIntoCalculator({ onAdd, imperial }) {
@@ -27,12 +28,7 @@ export function PasteIntoCalculator({ onAdd, imperial }) {
       {result ? (
         <div role="status" className="mt-3 text-sm" data-testid="paste-result">
           <p className="font-bold text-text">{result.added ? `${result.added} ${result.added === 1 ? 'ingredient' : 'ingredients'} added. Now type what you paid for each pack.` : 'We found no ingredients with an amount. Try one per line, like “2 cups flour”.'}</p>
-          {result.tooLong ? <p className="mt-1 text-xs text-amber-800">Only the first {MAX_PASTE_LINES} ingredients were added.</p> : null}
-          {result.unread.length ? (
-            <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-amber-900" data-testid="paste-unread">
-              {result.unread.map((line, index) => <li key={index} className="[overflow-wrap:anywhere]"><strong>{line.text}</strong>: {line.reason === 'yield' ? 'type how many it makes in “Yield”.' : line.reason === 'name' ? 'not added. If it is the dish name, type it below.' : UNREAD_REASONS[line.reason]?.replace(/,? or skip it\.$/, ', or leave it out.') ?? 'Check this line.'}</li>)}
-            </ul>
-          ) : null}
+          <PasteReport unread={result.unread} tooLong={result.tooLong} />
         </div>
       ) : null}
     </div>

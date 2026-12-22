@@ -76,7 +76,7 @@ const PLANS = [
 
 export function Pricing() {
   return (
-    <section id="pricing" className="bg-surface-alt px-4 py-20 sm:px-6">
+    <section id="pricing" className="scroll-mt-16 px-4 py-20 sm:px-6">
       <div className="mx-auto max-w-6xl">
         <div className="text-center">
           <p className="text-sm font-bold uppercase tracking-wider text-primary">Pricing</p>

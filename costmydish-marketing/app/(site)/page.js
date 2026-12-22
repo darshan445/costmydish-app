@@ -1,26 +1,24 @@
 import { CtaSection } from '@/components/CtaSection';
-import { CompareSection } from '@/components/CompareSection';
 import { Faq } from '@/components/Faq';
-import { Features } from '@/components/Features';
-import { Hero } from '@/components/Hero';
-import { HowItWorks } from '@/components/HowItWorks';
+import { HomeAppLine, HomeFeatures, HomeHero, HomePeople, HomeTools } from '@/components/HomeSections';
 import { Pricing } from '@/components/Pricing';
-import { JsonLd, faqJsonLd, mobileAppJsonLd } from '@/lib/seo';
+import { JsonLd, faqJsonLd, appJsonLd } from '@/lib/seo';
 import { MARKETING_FAQ } from '@/lib/faqs';
 
 export default function HomePage() {
   return (
     <>
-      <Hero />
-      <Features />
-      <HowItWorks />
-      <CompareSection />
-      <Faq />
+      <HomeHero />
+      <HomeTools />
+      <HomeFeatures />
+      <HomePeople />
       <Pricing />
-      <CtaSection />
+      <Faq />
+      <CtaSection title="Cost your next dish" description="Open CostMyDish in your browser, paste a recipe and type what you paid. You see the cost and a selling price as you type." />
+      <HomeAppLine />
       <JsonLd data={faqJsonLd(MARKETING_FAQ)} />
       {/* The app listing lives on the homepage only: on every page it showed as a product snippet */}
-      <JsonLd data={mobileAppJsonLd()} />
+      <JsonLd data={appJsonLd()} />
     </>
   );
 }

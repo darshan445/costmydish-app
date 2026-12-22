@@ -33,7 +33,7 @@ export const MARKETING_FAQ = [
   },
   {
     q: 'What is the best free food costing app?',
-    a: `CostMyDish offers a free plan with full food cost %, profit, and margin calculations for up to ${FREE_DISH_LIMIT} dishes. Unlike spreadsheets, it handles unit conversion and recalculates every dish when ingredient prices change.`,
+    a: `The best food cost calculator app is the one you keep using, so test it with a recipe you know. Check that it converts units, updates every dish when a price changes and shows its limits. CostMyDish does the first two, and its free plan holds ${FREE_PLAN_LIMITS}. Other tools suit bigger teams: our comparison lists them with prices.`,
   },
   {
     q: 'Can I use CostMyDish as a bakery pricing calculator?',
@@ -48,12 +48,20 @@ export const MARKETING_FAQ = [
     a: 'meez and xtraCHEF add team, multi-site, till and invoice features for larger kitchens; meez’s pricing page lists plans from $24 a month up to Enterprise. CostMyDish is for one owner or kitchen: free to start, in your browser, and focused on what a dish costs and what to charge, with labels, scaling and a stock count on the website.',
   },
   {
-    q: 'Does CostMyDish work in the UK, Canada, Australia, and India?',
-    a: 'Yes. Use any currency (USD, GBP, CAD, AUD, INR, and more) and metric or imperial units. CostMyDish is used by food businesses worldwide.',
+    q: 'Is there a food cost calculator app, or do I use the website?',
+    a: 'Both, with one account. The website works in any browser and has everything: pasting recipes, labels, nutrition, receipt scans and the stock count. The menu costing app for iPhone and Android covers your ingredients, dishes and prices. If you want a food cost calculator app free of sign-up, use the calculators on this website.',
   },
   {
-    q: 'Is CostMyDish free?',
-    a: `Yes. The free plan gives you ${FREE_PLAN_LIMITS} with full cost calculations, profit for each way you sell, and margin status badges. Hobbyist (${HOBBYIST_MONTHLY_PRICE}/mo or ${HOBBYIST_ANNUAL_PRICE}/year) includes up to ${HOBBYIST_DISH_LIMIT} dishes and ${HOBBYIST_INGREDIENT_LIMIT} ingredients plus downloads and price history. Business (${BUSINESS_MONTHLY_PRICE}/mo or ${BUSINESS_ANNUAL_PRICE}/year) is unlimited. Subscribe on the website or in the app; App Store and Google Play prices can differ by country.`,
+    q: 'Can I paste a recipe from a website or a spreadsheet?',
+    a: 'Yes. Put one ingredient on each line, or copy the rows from Excel or Google Sheets. We read the amounts and units and list any line we could not read. Then you type what you paid for each pack. We never fill in a price for you.',
+  },
+  {
+    q: 'Does CostMyDish work in the UK, Canada, Australia, and India?',
+    a: 'Yes. Use any currency (USD, GBP, CAD, AUD, INR, and more) and metric or imperial units. You pick the currency once and every price uses it.',
+  },
+  {
+    q: 'Is the food cost app free?',
+    a: `Yes. You can use the food costing app free for as long as you like, on the web and on your phone. The free plan gives you ${FREE_PLAN_LIMITS} with full cost calculations, profit for each way you sell, and margin status badges. Hobbyist (${HOBBYIST_MONTHLY_PRICE}/mo or ${HOBBYIST_ANNUAL_PRICE}/year) includes up to ${HOBBYIST_DISH_LIMIT} dishes and ${HOBBYIST_INGREDIENT_LIMIT} ingredients plus downloads and price history. Business (${BUSINESS_MONTHLY_PRICE}/mo or ${BUSINESS_ANNUAL_PRICE}/year) is unlimited. Subscribe on the website or in the app; App Store and Google Play prices can differ by country.`,
   },
 ];
 

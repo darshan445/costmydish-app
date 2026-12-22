@@ -55,8 +55,3 @@ export function playStoreLink(campaign = 'website') {
   }).toString();
   return `${siteConfig.playStoreUrl}&referrer=${encodeURIComponent(referrer)}`;
 }
-
-/** Device-aware link (`/get`) used for QR codes: sends phones to the right store. */
-export function smartAppLink(campaign = 'website') {
-  return `${SITE_URL}/get?c=${encodeURIComponent(cleanCampaign(campaign))}`;
-}

@@ -17,7 +17,7 @@ const UPDATED = {
 /** @type {import('next').MetadataRoute.Sitemap} */
 export default function sitemap() {
   const staticPages = [
-    { path: '', priority: 1.0, changeFrequency: 'weekly', updated: UPDATED.keywords },
+    { path: '', priority: 1.0, changeFrequency: 'weekly', updated: UPDATED.webFirst },
     { path: '/compare', priority: 0.85, changeFrequency: 'monthly', updated: UPDATED.webFirst },
     { path: '/recipe-costing-software', priority: 0.9, changeFrequency: 'monthly', updated: UPDATED.webFirst },
     { path: '/meez-alternative', priority: 0.8, changeFrequency: 'monthly', updated: UPDATED.webFirst },

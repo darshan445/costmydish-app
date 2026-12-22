@@ -15,7 +15,7 @@ export function GET() {
   const lines = [
     '# CostMyDish',
     '',
-    `> Food cost calculator and recipe costing app for home bakers, cafés, restaurants, caterers and food trucks. Add ingredients with what you paid; get cost per serving, food cost % and a selling price. Web, iPhone and Android. Free plan: ${FREE_PLAN_LIMITS}.`,
+    `> Recipe costing software and food cost app for home bakers, cafés, restaurants, caterers and food trucks. Paste a recipe and type what you paid; get cost per serving, food cost %, a selling price, nutrition and labels. Works in the browser, with iPhone and Android apps. Free plan: ${FREE_PLAN_LIMITS}.`,
     '',
     '## Free calculators',
     ...tools.map((page) => `- [${page.navLabel}](${url(`/${page.slug}`)}): ${page.metaDescription}`),

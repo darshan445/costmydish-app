@@ -106,35 +106,30 @@ export function websiteJsonLd() {
     name: 'CostMyDish',
     url: siteConfig.url,
     description:
-      'Recipe costing app and free food cost calculators for restaurants, bakeries, cafés, caterers and food trucks.',
+      'Recipe costing software and free food cost calculators for restaurants, bakeries, cafés, caterers and food trucks.',
     publisher: organizationRef(),
   };
 }
 
-export function mobileAppJsonLd(overrides = {}) {
+/** CostMyDish itself, for the homepage: the website first, and the phone app with the same account. */
+export function appJsonLd() {
   return {
     '@context': 'https://schema.org',
-    '@type': 'MobileApplication',
+    '@type': ['WebApplication', 'MobileApplication'],
     name: 'CostMyDish',
     publisher: organizationRef(),
     applicationCategory: 'BusinessApplication',
-    operatingSystem: 'iOS, Android',
+    operatingSystem: 'Web browser, iOS, Android',
     url: siteConfig.url,
     downloadUrl: [siteConfig.appStoreUrl, siteConfig.playStoreUrl],
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'USD',
-    },
-    description:
-      'Recipe costing and food cost app for chefs, bakers, restaurants, and food businesses.',
-    ...overrides,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    description: 'Recipe costing software for home bakers, caterers and restaurants: cost per serving, food cost %, selling price, labels, nutrition and stock.',
   };
 }
 
 /**
  * Free online calculator (no install): WebApplication with a free offer. Used on calculator pages
- * instead of the app's MobileApplication, which belongs on the homepage only.
+ * instead of the app itself, which belongs on the homepage only.
  */
 export function webAppJsonLd({ name, description, path, datePublished, dateModified }) {
   return {

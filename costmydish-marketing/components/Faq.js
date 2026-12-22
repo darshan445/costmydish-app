@@ -3,7 +3,7 @@ import { MARKETING_FAQ } from '@/lib/faqs';
 
 export function Faq() {
   return (
-    <section id="faq" className="relative z-10 px-4 py-20 sm:px-6">
+    <section id="faq" className="scroll-mt-16 bg-surface-alt px-4 py-20 sm:px-6">
       <div className="mx-auto max-w-3xl">
         <div className="text-center">
           <p className="text-sm font-bold uppercase tracking-wider text-primary">FAQ</p>
