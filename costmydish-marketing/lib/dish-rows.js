@@ -114,6 +114,19 @@ export function usedWeight(name, quantity, unit) {
   return null;
 }
 
+const EGG = /^(?:(?:large|fresh|free range|whole)\s+)*eggs?$/i;
+
+/** Food label row for a line from readRecipe: { name, weight, unit, sub, used, estimated }. A weight we don't know stays empty. */
+export function labelRowFromLine(line) {
+  const { name, unit, quantity } = usedOfLine(line);
+  const stated = (line.also ?? []).find((entry) => unitFamily(entry.unit) === 'weight');
+  // A large egg out of its shell weighs 50 g (King Arthur ingredient weight chart)
+  const known = stated ? { weight: String(stated.qtyMax ?? stated.qty), unit: stated.unit, estimated: false }
+    : EGG.test(name) && ['each', 'dozen'].includes(unit) ? { weight: numberText(quantity * (unit === 'dozen' ? 600 : 50)), unit: 'g', estimated: true }
+      : usedWeight(name, quantity, unit);
+  return { name, weight: known?.weight ?? '', unit: known?.unit ?? 'g', sub: '', used: line.raw.trim().slice(0, 80), estimated: Boolean(known?.estimated) };
+}
+
 /** Row with a new pack unit. The used amount follows when it can; otherwise it stays as typed and the row asks for it. */
 export function withBuyUnit(row, buyUnit) {
   if (unitFamily(buyUnit) === unitFamily(row.useUnit)) return { ...row, buyUnit };

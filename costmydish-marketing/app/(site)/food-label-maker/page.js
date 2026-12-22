@@ -28,7 +28,7 @@ const FAQS = [
   },
   {
     q: 'Is the label maker free, and is my recipe stored?',
-    a: 'It is free with no sign-up. The label is made in your browser and your recipe is not sent to us.',
+    a: 'It is free with no sign-up. The label is made in your browser and your recipe is not sent to us. To keep labels with your dishes, use a free account on the website.',
   },
 ];
 
@@ -40,12 +40,12 @@ export default function FoodLabelMakerPage() {
       crumb="Food label maker"
       eyebrow="Free · no sign-up"
       h1="Food label maker for ingredients and allergens"
-      updated="2026-12-22"
+      updated="2026-12-23"
       metaDescription={DESCRIPTION}
       campaign="food-label-maker"
       quickAnswer={{
         q: 'How do I make a food label?',
-        a: 'Type the product name and what goes in it by weight. This food label maker sorts the ingredients heaviest first, suggests the allergens for you to check, writes the net weight in ounces and grams, and prints a sheet of labels. It does not make a Nutrition Facts panel.',
+        a: 'Paste your recipe, or type what goes in by weight. This food label maker sorts the ingredients heaviest first, suggests the allergens for you to check, writes the net weight in ounces and grams, and prints a sheet of labels. It does not make a Nutrition Facts panel.',
       }}
       tool={<FoodLabelMaker />}
       sections={[
