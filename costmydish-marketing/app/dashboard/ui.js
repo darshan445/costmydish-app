@@ -87,7 +87,7 @@ export function SearchInput({ value, onChange, placeholder }) {
   );
 }
 
-export function EmptyState({ title, description, actionLabel, actionHref, onAction }) {
+export function EmptyState({ title, description, actionLabel, actionHref, onAction, children }) {
   return (
     <div className="rounded-2xl border border-dashed border-border bg-surface px-6 py-12 text-center">
       <p className="text-base font-bold text-text">{title}</p>
@@ -97,6 +97,7 @@ export function EmptyState({ title, description, actionLabel, actionHref, onActi
       ) : actionLabel && onAction ? (
         <button type="button" onClick={onAction} className={`${primaryButtonClass} mt-5`}>{actionLabel}</button>
       ) : null}
+      {children}
     </div>
   );
 }
@@ -149,7 +150,7 @@ export function Dialog({ title, onClose, busy = false, children, footer }) {
       >
         <h2 id={titleId} className="text-lg font-extrabold text-text">{title}</h2>
         <div className="mt-4">{children}</div>
-        {footer ? <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">{footer}</div> : null}
+        {footer ? <div className="sticky -bottom-6 -mx-6 -mb-6 mt-3 flex flex-col-reverse gap-2 bg-surface px-6 pb-6 pt-3 sm:flex-row sm:justify-end">{footer}</div> : null}
       </div>
     </div>
   );
