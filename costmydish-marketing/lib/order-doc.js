@@ -2,30 +2,33 @@
 import { formatMoney } from './food-cost.js';
 import { esc, escLines, printDocument } from './print-doc.js';
 
-const cents = (value) => Math.round((value ?? 0) * 100 + 1e-7);
-
 /**
  * lines: [{ name, qty, price }] (numbers or null). Rates are percents.
- * deposit: { percent } or { amount }. taxFees: whether delivery and service are taxed too.
+ * deposit: { percent } or { amount }. taxFees: whether delivery, staff and service are taxed too.
+ * decimals: 0 for money without cents (yen), so every amount is a whole one.
  */
-export function orderTotals({ lines = [], servicePercent = 0, delivery = 0, discount = 0, taxPercent = 0, taxFees = false, deposit = {}, paid = 0 }) {
+export function orderTotals({ lines = [], servicePercent = 0, delivery = 0, staff = 0, discount = 0, taxPercent = 0, taxFees = false, deposit = {}, paid = 0, decimals = 2 }) {
+  const unit = 10 ** decimals;
+  const cents = (value) => Math.round((value ?? 0) * unit + 1e-7);
   const rows = lines.map((line) => ({ ...line, total: line.qty > 0 && line.price >= 0 && line.price != null ? cents(line.qty * line.price) : 0 }));
   const items = rows.reduce((sum, row) => sum + row.total, 0);
   const off = Math.min(cents(discount), items);
   const service = Math.round(((items - off) * (servicePercent ?? 0)) / 100);
   const fees = cents(delivery);
-  const taxable = items - off + (taxFees ? service + fees : 0);
+  const crew = cents(staff);
+  const taxable = items - off + (taxFees ? service + fees + crew : 0);
   const tax = Math.round((taxable * (taxPercent ?? 0)) / 100);
-  const total = items - off + service + fees + tax;
+  const total = items - off + service + fees + crew + tax;
   const due = deposit.amount != null ? Math.min(cents(deposit.amount), total) : Math.round((total * Math.min(deposit.percent ?? 0, 100)) / 100);
   const received = cents(paid);
-  const money = (value) => value / 100;
+  const money = (value) => value / unit;
   return {
     rows: rows.map((row) => ({ ...row, total: money(row.total) })),
     items: money(items),
     discount: money(off),
     service: money(service),
     delivery: money(fees),
+    staff: money(crew),
     tax: money(tax),
     total: money(total),
     deposit: money(due),
@@ -75,14 +78,14 @@ ${doc.sign ? '<div class="sign"><div>Customer signature</div><div>Date</div></di
 }
 
 /** Total rows for a document. Zero rows are left out, except in blank documents. stage: 'before' (deposit due) or 'invoice' (paid so far). */
-export function sumRows(totals, symbol, { stage, servicePercent, taxPercent, all = false }) {
-  const money = (value) => formatMoney(value, symbol);
+export function sumRows(totals, symbol, { stage, servicePercent, taxPercent, all = false, money = (value) => formatMoney(value, symbol) }) {
   const percent = (value) => (value ? ` (${value}%)` : '');
   return [
     ['Items', money(totals.items)],
     (all || totals.discount) && ['Discount', `−${money(totals.discount)}`],
     servicePercent != null && (all || totals.service) && [`Service charge${percent(servicePercent)}`, money(totals.service)],
     (all || totals.delivery) && ['Delivery and setup', money(totals.delivery)],
+    totals.staff > 0 && ['Staff', money(totals.staff)],
     (all || totals.tax) && [`Sales tax${percent(taxPercent)}`, money(totals.tax)],
     ['Total', money(totals.total), true],
     ...(stage === 'invoice'

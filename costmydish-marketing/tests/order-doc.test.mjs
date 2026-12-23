@@ -42,3 +42,10 @@ test('money has thousands separators, two decimals and one minus sign', () => {
   assert.deepEqual([0, 999.5, 1000, 53283.58, 1234567.891, -2378.18, -0.001].map((value) => formatMoney(value, '$')), ['$0.00', '$999.50', '$1,000.00', '$53,283.58', '$1,234,567.89', '−$2,378.18', '$0.00']);
   assert.equal(formatMoney(null, '$'), '—');
 });
+
+test('staff is a line of its own, and money without cents stays whole', () => {
+  const totals = orderTotals({ lines: [{ qty: 3, price: 333 }], staff: 100, taxPercent: 10, taxFees: true, decimals: 0 });
+  assert.deepEqual([totals.staff, totals.tax, totals.total], [100, 110, 1209]);
+  assert.ok(sumRows(totals, '¥', { stage: 'before' }).some(([label]) => label === 'Staff'));
+  assert.ok(!sumRows(orderTotals({ lines: [] }), '$', { stage: 'before' }).some(([label]) => label === 'Staff'));
+});

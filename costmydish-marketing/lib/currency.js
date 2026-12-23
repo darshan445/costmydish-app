@@ -1,4 +1,4 @@
-import { formatMoney } from '@/lib/food-cost';
+import { formatMoney } from './food-cost.js';
 
 /**
  * Same currency list as the app (constants/currencies.js).
