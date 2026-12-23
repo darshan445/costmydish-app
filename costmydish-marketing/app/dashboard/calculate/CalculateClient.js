@@ -1,18 +1,13 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AuthLoading } from '@/components/AuthShell';
-import { DishEditor } from '@/components/dish-editor/DishEditor';
+import { FoodCostCalculator } from '@/components/FoodCostCalculator';
 import { SaveDishPanel } from '@/components/SaveDishPanel';
 import { track } from '@/lib/analytics';
 import { isCurrencyCode } from '@/lib/currency';
-import { loadDishCount, loadLibrary } from '@/lib/dashboard-data';
+import { loadLibrary } from '@/lib/dashboard-data';
 import { clearDishDraft, readDishDraft } from '@/lib/dish-draft';
-import { loadHourlyRate, saveExtraCosts } from '@/lib/extra-costs';
-import { FREE_DISH_LIMIT, UPGRADE_PATH, WEB_BILLING_ENABLED } from '@/lib/plans';
-import { saveOpenRows } from '@/lib/open-rows-store';
-import { noteSaved } from '@/lib/saved-notice';
 import { getSupabase } from '@/lib/supabase';
 import { useWizardAutosave } from '@/lib/use-wizard-autosave';
 import { readWizardDraft, writeWizardDraft } from '@/lib/wizard-draft';
@@ -91,22 +86,8 @@ function RestoredNotice({ restored, onDiscard }) {
   );
 }
 
-/** Free account with every dish used: say so before they fill anything in. */
-function DishLimitNotice() {
-  return (
-    <div className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm" role="status" data-testid="dish-limit">
-      <p className="font-bold text-amber-900">You’ve saved all {FREE_DISH_LIMIT} dishes of the free plan</p>
-      <p className="mt-1 text-xs leading-relaxed text-amber-900">
-        You can still work out a cost here. To save another dish,{' '}
-        {WEB_BILLING_ENABLED ? <a href={UPGRADE_PATH} target="_blank" rel="noopener" className="font-semibold underline">choose a plan</a> : 'upgrade in the app'} or delete one you don’t need.
-      </p>
-    </div>
-  );
-}
-
 export function CalculateClient({ appStoreHref, playStoreHref }) {
   const user = useDashboardUser();
-  const router = useRouter();
   const [settings, setSettings] = useState(null);
   const [draft, setDraft] = useState(null);
   const [restored, setRestored] = useState(null);
@@ -114,15 +95,12 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
   const [loadError, setLoadError] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const [library, setLibrary] = useState([]);
-  const [plan, setPlan] = useState(null);
   // The calculator hand-off is taken out of storage once; kept here so a re-run of refresh still shows it
   const handoffRef = useRef(undefined);
 
   const reloadLibrary = useCallback(async () => {
     try {
-      const [loaded, dishCount] = await Promise.all([loadLibrary(user.id), loadDishCount()]);
-      setLibrary(loaded.items);
-      setPlan({ isFree: loaded.isFree, libraryCount: loaded.items.length, dishCount });
+      setLibrary((await loadLibrary(user.id)).items);
     } catch {
       // Suggestions are optional; saving still matches the Library by name
     }
@@ -131,7 +109,7 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
   const refresh = useCallback(async () => {
     setLoadError(false);
     try {
-      const [loaded, hourlyRate] = await Promise.all([loadSettings(user.id), loadHourlyRate(user.id), reloadLibrary()]);
+      const [loaded] = await Promise.all([loadSettings(user.id), reloadLibrary()]);
       // A dish handed over from a public calculator wins; otherwise pick up this user's unsaved dish.
       // The hand-off moves into this user's autosaved draft (so a reload keeps it) and leaves storage;
       // it is never saved to the account until they tap Save dish.
@@ -151,7 +129,7 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
       const handoff = handoffRef.current;
       setDraft(handoff);
       setRestored(handoff ? null : readWizardDraft(user.id));
-      setSettings({ ...loaded, hourlyRate });
+      setSettings(loaded);
     } catch {
       setLoadError(true);
     }
@@ -176,7 +154,7 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
       <div className="mx-auto max-w-5xl">
         <h1 className="text-2xl font-extrabold text-text sm:text-3xl">Calculate food cost</h1>
         <p className="mt-1 text-sm text-text-secondary">
-          Put in what you make and what you pay. See what it costs and what to charge.
+          Add what you paid and how much the dish uses. Save it to your account and it appears in the app too.
         </p>
 
         <div className="mt-6">
@@ -191,35 +169,33 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
             <>
               {draft ? <DraftNotice draft={draft} accountCurrency={settings.currency} onDiscard={startOver} /> : null}
               {restored ? <RestoredNotice restored={restored} onDiscard={startOver} /> : null}
-              {plan?.isFree && plan.dishCount >= FREE_DISH_LIMIT ? <DishLimitNotice /> : null}
-              <DishEditor
+              <FoodCostCalculator
                 key={resetKey}
+                blank
                 initial={draft?.dish ?? restored?.dish}
                 title="New dish"
                 currencyCode={settings.currency}
                 defaultTarget={settings.target}
-                defaultRate={settings.hourlyRate}
                 library={library}
-                plan={plan}
                 suggest={{ userId: user.id, currency: settings.currency, unitSystem: settings.unitSystem }}
+                draftMode
                 onDraftChange={autosave.schedule}
                 draftStatus={autosave.status}
-                renderSave={({ blocker, dish, extras, left }) => (
+                renderSave={({ canSave, dish, unfinishedCount }) => (
                   <SaveDishPanel
-                    canSave={!blocker}
+                    canSave={canSave}
                     dish={dish}
-                    left={left}
-                    saveLeft={(recipeId) => saveOpenRows(user.id, recipeId, left)}
-                    cantSaveHint={blocker}
-                    saveExtras={(recipeId) => saveExtraCosts({ userId: user.id, recipeId, extras, startRate: settings.hourlyRate })}
-                    onSaved={({ recipeId, extrasFailed }) => {
+                    unfinishedCount={unfinishedCount}
+                    cantSaveHint="Add a dish name and one ingredient with its price and quantities to save. You can finish the rest later."
+                    onSaved={() => {
                       clearDishDraft();
                       handoffRef.current = null;
                       autosave.pause();
-                      if (extrasFailed) return;
-                      noteSaved(recipeId, 'new');
-                      router.push(`/dashboard/dishes/view?id=${recipeId}`);
+                      setDraft(null);
+                      setRestored(null);
+                      reloadLibrary();
                     }}
+                    onReset={startOver}
                     appStoreHref={appStoreHref}
                     playStoreHref={playStoreHref}
                   />

@@ -47,11 +47,3 @@ test('isEmptyWizardDish', () => {
   assert.equal(isEmptyWizardDish({ name: 'Soup', ingredients: [] }), false);
   assert.equal(isEmptyWizardDish({ name: '', ingredients: [{ ...butter, name: '', useQty: '' }] }), false);
 });
-
-test('keeps pasted lines still to check, the recipe wording and extra costs', () => {
-  const extras = { packaging: [{ name: 'Box', cost: '0.60', quantity: '1', per: 'item' }], labourMinutes: '20', labourRate: '15', overheadType: 'percent', overheadValue: '5' };
-  const full = { ...dish, ingredients: [{ ...butter, said: '1 cup butter, softened' }], unread: [{ text: 'Salt to taste', reason: 'no_amount' }], extras };
-  assert.deepEqual(parseWizardDraft(serializeWizardDraft(full)).dish, full);
-  assert.equal(isEmptyWizardDish({ ingredients: [], unread: full.unread }), false);
-  assert.equal(isEmptyWizardDish({ ingredients: [], extras: { labourRate: '15' } }), true);
-});

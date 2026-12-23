@@ -1,5 +1,5 @@
-// When the dish editor may save: as soon as the dish has a name, how many it makes and at least one ingredient
-// with a price. Ingredients without the user's own price are kept apart (lib/open-rows.js) and the dish says so.
+// When the dashboard's new-dish calculator may save: as soon as the dish has a name and at least
+// one ingredient that can be costed. Unfinished ingredient cards are left out of the save.
 
 import { foodCostPercentError, ingredientLineCost, priceError, wholeNumberError } from './food-cost.js';
 
@@ -13,37 +13,19 @@ export function isCostedRow(row) {
   return Boolean(String(row.name ?? '').trim()) && ingredientLineCost(row).cost != null;
 }
 
-/** Costed with the user's own price. An estimate only shows the likely cost: it is never saved as a Library price. */
-export function isConfirmedRow(row) {
-  return isCostedRow(row) && row.priceFrom !== 'estimate';
-}
-
-/** What is still open in the ingredient list. `final`: every ingredient has a cost and nothing needs a look. */
-export function costState(rows) {
-  const filled = rows.filter(isFilledRow);
-  const priced = filled.filter(isCostedRow);
-  const unsure = filled.filter((row) => row.unsure).length;
-  return {
-    count: filled.length, priced: priced.length, open: filled.length - priced.length, unsure,
-    estimates: priced.filter((row) => row.priceFrom === 'estimate').length,
-    final: filled.length > 0 && priced.length === filled.length && unsure === 0,
-  };
-}
-
 /**
- * What stops the dish from being saved, in plain words, or null. dishName, makes, target, sellingPrice and rows are as typed.
- * savedIds: rows that are already part of the saved dish; those must stay complete, so an edit never drops an ingredient by accident.
+ * dish: { dishName, makes, target, sellingPrice, rows } as typed.
+ * An empty yield is allowed (the dish is saved as making 1); a typed yield, target or price must be valid.
  */
-export function saveBlocker({ dishName, makes, target, sellingPrice, rows, extrasValid = true, savedIds = null }) {
-  if (!rows.some(isFilledRow)) return 'Add your ingredients to see the cost and save.';
-  if (!rows.some(isCostedRow)) return 'Add the price of at least one ingredient to save.';
-  if (!String(dishName ?? '').trim()) return 'Add a dish name to save.';
-  if (!String(makes ?? '').trim()) return 'How many does it make? Fill that in to save.';
-  const broken = rows.find((row) => savedIds?.has(row.id) && !isConfirmedRow(row));
-  if (broken) return `Finish or remove “${broken.name.trim() || 'the unnamed ingredient'}” to save.`;
-  const unsure = rows.find((row) => row.unsure && isCostedRow(row));
-  if (unsure) return `Check the amount of “${unsure.name.trim()}” to save.`;
-  if (!extrasValid) return 'Fix the marked packaging, labour or overhead field to save.';
-  const fieldsOk = !wholeNumberError(makes) && !foodCostPercentError(target) && !(String(sellingPrice ?? '').trim() && priceError(sellingPrice));
-  return fieldsOk ? null : 'Fix the marked field to save.';
+export function canSaveEarly({ dishName, makes, target, sellingPrice, rows }) {
+  if (!String(dishName ?? '').trim()) return false;
+  if (String(makes ?? '').trim() !== '' && wholeNumberError(makes)) return false;
+  if (foodCostPercentError(target)) return false;
+  if (String(sellingPrice ?? '').trim() && priceError(sellingPrice)) return false;
+  return rows.some(isCostedRow);
+}
+
+/** Cards the user started but that can't be saved yet. */
+export function unfinishedRowCount(rows) {
+  return rows.filter((row) => isFilledRow(row) && !isCostedRow(row)).length;
 }

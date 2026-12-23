@@ -9,19 +9,16 @@ import { DashboardError, loadDish } from '@/lib/dashboard-data';
 import { labelRecord, labelStart } from '@/lib/dish-label';
 import { LabelTooLongError, loadDishLabel, loadLabelSettings, saveDishLabel } from '@/lib/dish-label-store';
 import { currentLabel, loadDishNutrition, nutritionState } from '@/lib/dish-nutrition-store';
-import { openNames } from '@/lib/open-rows';
 import { useDashboardUser } from '../../DashboardGate';
 import { ErrorState, ListSkeleton, PageBody, secondaryButtonClass } from '../../ui';
 
-/** Things the label can't know about: they have to be sorted out in the dish or on the label itself. */
-function MissingIngredients({ dish, removed }) {
-  const open = openNames(dish);
-  if (!removed && !open.length) return null;
+/** Ingredients that were deleted from the Library: the label can't know them. */
+function MissingIngredients({ removed }) {
+  if (!removed) return null;
   return (
     <div role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" data-testid="label-missing">
       <p className="font-bold">This label may be missing ingredients</p>
-      {open.length ? <p className="mt-1">Not finished in the dish yet: {open.join(', ')}. <Link href={`/dashboard/dishes/edit?id=${dish.id}`} className="font-semibold underline">Finish the dish</Link> or add {open.length === 1 ? 'it' : 'them'} below.</p> : null}
-      {removed ? <p className="mt-1">{removed === 1 ? 'One ingredient of this dish was' : `${removed} ingredients of this dish were`} deleted from your Library. Add {removed === 1 ? 'it' : 'them'} below.</p> : null}
+      <p className="mt-1">{removed === 1 ? 'One ingredient of this dish was' : `${removed} ingredients of this dish were`} deleted from your Library. Add {removed === 1 ? 'it' : 'them'} below.</p>
     </div>
   );
 }
@@ -95,7 +92,7 @@ function DishLabel({ user, dish, loaded, nutrition, onReload }) {
         </div>
       ) : null}
       {start.changed && !(hasSaved && stored.confirmed) ? <RecipeChanged changes={start.changes} /> : null}
-      <MissingIngredients dish={dish} removed={start.removed} />
+      <MissingIngredients removed={start.removed} />
       <LabelForm
         start={start.values}
         markUsed={markUsed}

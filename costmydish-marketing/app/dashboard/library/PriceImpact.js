@@ -48,7 +48,6 @@ export function PriceImpact({ impact, symbol, onDismiss }) {
             ) : dish.foodCost != null ? (
               <span className={`block text-xs ${dish.over ? 'font-semibold text-red-700' : 'text-text-secondary'}`}>{formatPercent(dish.foodCost)} food cost, target {formatPercent(dish.target)}{dish.newlyOver ? ' · now over' : ''}</span>
             ) : <span className="block text-xs text-text-secondary">No selling price yet</span>}
-            {dish.note && !dish.broken ? <span className="block text-xs text-amber-800">{dish.note}</span> : null}
           </span>
           {dish.broken ? null : (
             <span className="shrink-0 text-right">

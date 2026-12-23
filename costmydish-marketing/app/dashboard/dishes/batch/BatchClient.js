@@ -9,7 +9,6 @@ import { batchAmounts, batchFactor, batchHtml, batchText, planParam, readPlanPar
 import { isPaidTier, loadAccountCurrency, loadDishes, loadTier } from '@/lib/dashboard-data';
 import { loadAllExtraCosts } from '@/lib/extra-costs';
 import { formatMoney } from '@/lib/food-cost';
-import { costNote } from '@/lib/open-rows';
 import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
 import { numberError, readNumber } from '@/lib/tool-number';
 import { lowParam, readLowParam, stockRow } from '@/lib/stock';
@@ -94,9 +93,6 @@ function DishCard({ dish, entry, symbol, onChange, onRemove }) {
       {amounts?.lines.length ? (
         <p className="flex justify-between gap-3 border-t border-border px-3 py-3 text-sm font-bold text-text sm:px-4"><span>Ingredients used</span><span>{formatMoney(amounts.cost, symbol)}</span></p>
       ) : null}
-      {amounts?.lines.length && costNote(dish.cost) ? (
-        <p className="px-3 pb-3 text-xs font-semibold text-amber-800 sm:px-4">{costNote(dish.cost)}. <Link href={`/dashboard/dishes/edit?id=${dish.id}`} className="underline">Edit the dish</Link></p>
-      ) : null}
     </section>
   );
 }
@@ -113,8 +109,7 @@ function ShoppingItem({ item, have, onToggle, symbol }) {
           {item.low ? <span className="block text-xs text-text-secondary">Low stock</span> : null}
           {item.packaging ? <span className="block text-xs text-text-secondary">Packaging</span> : null}
           {item.check ? <span className="block text-xs font-semibold text-amber-700">Part of this doesn’t fit the pack size in your Library, so you may need more</span> : null}
-          {item.estimated ? <span className="block text-xs text-amber-800">Estimated price and pack</span> : null}
-          {item.buy == null ? <span className="block text-xs font-semibold text-amber-700">{item.open ? 'No price or pack size yet' : 'Check this one: the amount doesn’t fit the pack size in your Library'}</span> : null}
+          {item.buy == null ? <span className="block text-xs font-semibold text-amber-700">Check this one: the amount doesn’t fit the pack size in your Library</span> : null}
         </span>
         <span className="shrink-0 text-right">
           <span className="block font-bold text-text">{item.buy ?? '—'}</span>
@@ -202,7 +197,6 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
   const total = shoppingTotal(items, have);
   const used = ready.reduce((sum, { dish, makes }) => sum + batchAmounts(dish, batchFactor(dish, makes)).cost, 0);
   const unpricedUse = ready.some(({ dish }) => dish.cost.missing);
-  const estimatedUse = ready.some(({ dish }) => dish.cost.estimates);
   const others = dishes.filter((dish) => !entries.some((entry) => entry.id === dish.id));
   const missingLow = lowRows.filter((row) => !low.some(({ id }) => id === row.id));
   const lowCount = `${missingLow.length} low-stock ${missingLow.length === 1 ? 'item' : 'items'}`;
@@ -311,7 +305,6 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
                 {ready.length && total.total > used ? <p className="mt-2 text-xs leading-relaxed text-text-secondary">You spend more than you use because shops sell whole packs. The rest is left for next time.</p> : null}
                 {total.unpriced ? <p className="mt-2 text-xs font-semibold text-amber-700">{total.unpriced === 1 ? '1 item has' : `${total.unpriced} items have`} no price here, so you will spend more.</p> : null}
                 {unpricedUse ? <p className="mt-2 text-xs font-semibold text-amber-700">Some ingredients have no cost yet, so the amount used may be low.</p> : null}
-                {estimatedUse ? <p className="mt-2 text-xs font-semibold text-amber-800">Includes estimated prices.</p> : null}
                 {data.packagingFailed ? <p className="mt-2 text-xs font-semibold text-amber-700">Couldn’t load your packaging, so it isn’t in this list.</p> : null}
                 <div className="mt-4 flex flex-wrap gap-2">
                   <PrintButton build={() => batchHtml(output())} title="Batch and shopping list" event={event}>{ready.length ? 'Print list and amounts' : 'Print list'}</PrintButton>

@@ -1,16 +1,12 @@
-'use client';
-
 import Link from 'next/link';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
-import { costNote } from '@/lib/open-rows';
 import { StatusPill, unitWord, yieldText } from './ui';
 
 export function DishRow({ dish, symbol }) {
   const { main } = dish.cost;
   const word = unitWord(main.unitName, main.unitLabel);
-  // With an ingredient missing the cost would look too low, so it isn't shown as the dish's cost
+  // Without a cost for every ingredient (one was deleted from the Library), the dish would look too cheap
   const { missing } = dish.cost;
-  const note = missing ? '' : costNote(dish.cost);
   const price = main.price ?? (missing ? null : main.suggestedPrice);
   return (
     <li>
@@ -21,13 +17,12 @@ export function DishRow({ dish, symbol }) {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <p className="truncate font-bold text-text">{dish.name}</p>
-            {missing ? <span className="whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900">{missing} to finish</span> : <StatusPill status={main.status} />}
+            {missing ? <span className="whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900">{missing} without a cost</span> : <StatusPill status={main.status} />}
           </div>
           <p className="mt-0.5 text-xs text-text-secondary">
             Makes {yieldText(main.quantity, main.unitName, main.unitLabel)} · {dish.cost.lines.length} ingredient
             {dish.cost.lines.length === 1 ? '' : 's'}
           </p>
-          {note ? <p className="mt-0.5 text-xs font-semibold text-amber-800">{note}</p> : null}
         </div>
         <dl className="grid grid-cols-3 gap-4 text-left sm:min-w-[22rem] sm:text-right">
           <div>

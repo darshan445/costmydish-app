@@ -135,8 +135,8 @@ export async function previewDishSave(dish, { recipeId = null } = {}) {
   };
 }
 
-function validateDish(dish, openCount) {
-  if (!Array.isArray(dish.ingredients) || dish.ingredients.length + openCount === 0) {
+function validateDish(dish) {
+  if (!Array.isArray(dish.ingredients) || dish.ingredients.length === 0) {
     throw new DishSaveError('invalid', 'Add at least one ingredient before saving.');
   }
   const rows = dish.ingredients.map(toLibraryRow);
@@ -171,14 +171,13 @@ function validateDish(dish, openCount) {
  * updateLibrary: Library ingredient ids whose price should be replaced with the dish's price;
  *   other name matches reuse the Library item as it is.
  * recipeId: update this dish instead of creating one (its category and description stay).
- * openCount: ingredients without a confirmed price that are kept apart (lib/open-rows-store.js), so `ingredients` may be empty.
  * extraFormats: the dish's other selling formats to keep when updating,
  *   [{ unitName, unitQuantity, sellingPrice }]; they are renamed for the dish name like the app does.
  *
  * Returns { recipeId }. Throws DishSaveError with a user-friendly message.
  */
-export async function saveDish(dish, { updateLibrary = [], recipeId = null, extraFormats = [], openCount = 0 } = {}) {
-  const rows = validateDish(dish, openCount);
+export async function saveDish(dish, { updateLibrary = [], recipeId = null, extraFormats = [] } = {}) {
+  const rows = validateDish(dish);
   const supabase = getSupabase();
   const userId = await requireUserId(supabase);
   const { isFree, dishCount, library } = await loadAccountState(supabase, userId);
@@ -218,8 +217,6 @@ export async function saveDish(dish, { updateLibrary = [], recipeId = null, extr
     );
   }
 
-  // Set while a dish made by this call isn't complete yet
-  let unfinishedId = null;
   try {
     if (toCreate.length > 0) {
       const { data, error } = await supabase.from('ingredients').insert(toCreate).select('id, name');
@@ -263,16 +260,9 @@ export async function saveDish(dish, { updateLibrary = [], recipeId = null, extr
     });
 
     const recipeFields = { name: dishName, target_food_cost_percent: parsePositive(dish.targetPercent) ?? 30 };
-    if (!recipeId && rows.length === 0) {
-      // save_recipe makes a new dish only with an ingredient from the Library, but does update one without
-      const { data, error } = await supabase.from('recipes').insert({ user_id: userId, ...recipeFields, category: DEFAULT_CATEGORY }).select('id').single();
-      if (error) throw error;
-      unfinishedId = data.id;
-    }
-    const existingId = recipeId ?? unfinishedId;
     const { data: savedId, error } = await supabase.rpc('save_recipe', {
-      p_recipe_id: existingId,
-      p_recipe: existingId ? recipeFields : { ...recipeFields, description: null, category: DEFAULT_CATEGORY },
+      p_recipe_id: recipeId,
+      p_recipe: recipeId ? recipeFields : { ...recipeFields, description: null, category: DEFAULT_CATEGORY },
       p_ingredients: rows.map((row) => ({
         ingredient_id: idByKey.get(row.key),
         quantity: row.useQuantity,
@@ -292,7 +282,6 @@ export async function saveDish(dish, { updateLibrary = [], recipeId = null, extr
     if (error) throw error;
     return { recipeId: savedId };
   } catch (error) {
-    if (unfinishedId) await supabase.from('recipes').delete().eq('id', unfinishedId);
     if (error instanceof DishSaveError) throw error;
     if (error?.code === '23505') {
       throw new DishSaveError('failed', 'An ingredient with one of these names already exists. Please try again.');

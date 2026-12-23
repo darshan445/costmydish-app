@@ -1,47 +1,36 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { costState, isConfirmedRow, isCostedRow, isFilledRow, saveBlocker } from '../lib/dish-save-rule.js';
+import { canSaveEarly, isCostedRow, isFilledRow, unfinishedRowCount } from '../lib/dish-save-rule.js';
 
 const costed = { name: 'Butter', buyPrice: '4.50', buyQty: '1', buyUnit: 'kg', useQty: '200', useUnit: 'g', wastePercent: '' };
 const unfinished = { name: 'Sugar', buyPrice: '2', buyQty: '1', buyUnit: 'kg', useQty: '', useUnit: 'g', wastePercent: '' };
-const estimated = { ...costed, name: 'Flour', priceFrom: 'estimate' };
 const empty = { name: '', buyPrice: '', buyQty: '1', buyUnit: 'kg', useQty: '', useUnit: 'g', wastePercent: '' };
-const base = { dishName: 'Brownies', makes: '12', target: '30', sellingPrice: '', rows: [costed] };
+const base = { dishName: 'Brownies', makes: '', target: '30', sellingPrice: '', rows: [costed] };
 
-test('a named dish that makes 12, with one priced ingredient, can be saved', () => {
-  assert.equal(saveBlocker(base), null);
-  assert.equal(saveBlocker({ ...base, rows: [costed, unfinished, estimated, empty] }), null);
+test('a named dish with one costed ingredient can be saved without a yield', () => {
+  assert.equal(canSaveEarly(base), true);
 });
 
-test('says what stops a save', () => {
-  assert.match(saveBlocker({ ...base, rows: [] }), /Add your ingredients/);
-  assert.match(saveBlocker({ ...base, rows: [unfinished, empty] }), /price of at least one/);
-  assert.match(saveBlocker({ ...base, dishName: '  ' }), /dish name/);
-  assert.match(saveBlocker({ ...base, makes: '' }), /How many does it make/);
-  assert.match(saveBlocker({ ...base, makes: '1.5' }), /marked field/);
-  assert.match(saveBlocker({ ...base, target: '0' }), /marked field/);
-  assert.match(saveBlocker({ ...base, sellingPrice: 'abc' }), /marked field/);
-  assert.equal(saveBlocker({ ...base, sellingPrice: '3.50' }), null);
-  assert.match(saveBlocker({ ...base, extrasValid: false }), /packaging/);
+test('needs a dish name', () => {
+  assert.equal(canSaveEarly({ ...base, dishName: '  ' }), false);
 });
 
-test('estimates alone can be saved, and an unsure amount has to be looked at', () => {
-  assert.equal(isConfirmedRow(estimated), false);
-  assert.equal(saveBlocker({ ...base, rows: [estimated] }), null);
-  assert.match(saveBlocker({ ...base, rows: [costed, { ...costed, name: 'Milk', unsure: true }] }), /Check the amount of “Milk”/);
+test('needs at least one costed ingredient', () => {
+  assert.equal(canSaveEarly({ ...base, rows: [unfinished, empty] }), false);
+  assert.equal(canSaveEarly({ ...base, rows: [] }), false);
 });
 
-test('an ingredient that is already saved must stay complete', () => {
-  const savedIds = new Set(['a']);
-  assert.match(saveBlocker({ ...base, rows: [costed, { ...unfinished, id: 'a' }], savedIds }), /Finish or remove “Sugar”/);
-  assert.equal(saveBlocker({ ...base, rows: [{ ...costed, id: 'a' }, { ...unfinished, id: 'b' }], savedIds }), null);
+test('unfinished cards do not block saving', () => {
+  assert.equal(canSaveEarly({ ...base, rows: [costed, unfinished] }), true);
+  assert.equal(unfinishedRowCount([costed, unfinished, empty]), 1);
 });
 
-test('the cost is only final when every ingredient has one', () => {
-  assert.deepEqual(costState([costed, estimated, empty]), { count: 2, priced: 2, open: 0, unsure: 0, estimates: 1, final: true });
-  assert.deepEqual(costState([costed, unfinished]), { count: 2, priced: 1, open: 1, unsure: 0, estimates: 0, final: false });
-  assert.equal(costState([{ ...costed, unsure: true }]).final, false);
-  assert.equal(costState([]).final, false);
+test('a typed yield, target or price must be valid', () => {
+  assert.equal(canSaveEarly({ ...base, makes: '12' }), true);
+  assert.equal(canSaveEarly({ ...base, makes: '1.5' }), false);
+  assert.equal(canSaveEarly({ ...base, target: '0' }), false);
+  assert.equal(canSaveEarly({ ...base, sellingPrice: 'abc' }), false);
+  assert.equal(canSaveEarly({ ...base, sellingPrice: '3.50' }), true);
 });
 
 test('row helpers', () => {

@@ -6,8 +6,6 @@
 import { getCurrency, isCurrencyCode } from '@/lib/currency';
 import { loadExtraCosts } from '@/lib/extra-costs';
 import { ingredientLineCost, roundPriceUp } from '@/lib/food-cost';
-import { openIngredients } from '@/lib/open-rows';
-import { loadAllOpenRows, loadOpenRows } from '@/lib/open-rows-store';
 import { UPGRADE_HINT } from '@/lib/plans';
 import { FREE_INGREDIENT_LIMIT } from '@/lib/save-dish';
 import { getSupabase } from '@/lib/supabase';
@@ -91,19 +89,16 @@ function lineFor(row) {
     useUnit: row.unit,
     wastePercent: String(ingredient.waste_percent ?? 0),
   });
-  const line = { id: row.id, ingredientId: ingredient.id, name: ingredient.name, quantity: Number(row.quantity), unit: row.unit, cost, error };
-  if (!row.open) return line;
-  return { ...line, open: true, estimated: row.estimated && cost != null, quantity: row.quantity, error: cost != null ? null : row.quantity == null ? 'How much does it use?' : row.estimated ? 'The amount doesn’t fit the pack' : 'No price yet' };
+  return { id: row.id, ingredientId: ingredient.id, name: ingredient.name, quantity: Number(row.quantity), unit: row.unit, cost, error };
 }
 
 /**
- * Full cost picture of one dish: lines, total, default format and every priced format. Ingredients that only have an estimate
- * count too (estimates); missing: ingredients without a cost, so the total is too low. Show costNote() wherever the cost is shown.
+ * Full cost picture of one dish: lines, total, default format and every priced format.
+ * missing: ingredients without a cost (deleted from the Library, or a unit that no longer fits), so the total is too low.
  */
 export function dishCost(recipe, formats) {
-  const lines = [...(recipe.recipe_ingredients ?? []), ...(recipe.open_ingredients ?? [])].map(lineFor);
+  const lines = (recipe.recipe_ingredients ?? []).map(lineFor);
   const missing = lines.filter((line) => line.cost == null).length;
-  const estimates = lines.filter((line) => line.estimated).length;
   const totalCost = lines.reduce((sum, line) => sum + (line.cost ?? 0), 0);
   const ordered = [...formats].sort((a, b) => Number(b.is_default) - Number(a.is_default));
   const target = recipe.target_food_cost_percent;
@@ -120,7 +115,7 @@ export function dishCost(recipe, formats) {
   const listStatus = priced.length === 0
     ? null
     : priced.some((format) => format.status !== 'good') ? 'over_target' : missing ? null : 'on_target';
-  return { lines, missing, estimates, unchecked: Boolean(recipe.openFailed), totalCost, main, formats: formatRows, listStatus, target: normalizePercent(target ?? 30) || 30 };
+  return { lines, missing, totalCost, main, formats: formatRows, listStatus, target: normalizePercent(target ?? 30) || 30 };
 }
 
 const DISH_SELECT = `
@@ -129,12 +124,6 @@ const DISH_SELECT = `
 `;
 const FORMAT_SELECT = 'id, recipe_id, name, unit_quantity, selling_price, is_default, created_at, selling_unit:selling_units ( name, label )';
 
-/** open: { rows, local, failed } from lib/open-rows-store.js. */
-function withCost(recipe, formats, open) {
-  const dish = { ...recipe, open_rows: open.rows, open_ingredients: openIngredients(open.rows, recipe.recipe_ingredients), openLocal: Boolean(open.local), openFailed: open.failed };
-  return { ...dish, cost: dishCost(dish, formats) };
-}
-
 /** Dishes newest first, each with its cost picture. */
 export async function loadDishes() {
   const supabase = getSupabase();
@@ -142,12 +131,10 @@ export async function loadDishes() {
     await supabase.from('recipes').select(DISH_SELECT).eq('is_archived', false).order('created_at', { ascending: false }),
   ) ?? [];
   if (recipes.length === 0) return [];
-  const [loaded, open] = await Promise.all([
-    supabase.from('recipe_selling_formats').select(FORMAT_SELECT).in('recipe_id', recipes.map((r) => r.id)).order('created_at'),
-    loadAllOpenRows(),
-  ]);
-  const formats = ensure(loaded) ?? [];
-  return recipes.map((recipe) => withCost(recipe, formats.filter((f) => f.recipe_id === recipe.id), { rows: open.rowsOf(recipe.id), failed: open.failed }));
+  const formats = ensure(
+    await supabase.from('recipe_selling_formats').select(FORMAT_SELECT).in('recipe_id', recipes.map((r) => r.id)).order('created_at'),
+  ) ?? [];
+  return recipes.map((recipe) => ({ ...recipe, cost: dishCost(recipe, formats.filter((f) => f.recipe_id === recipe.id)) }));
 }
 
 /** One dish with its cost picture, plus its website-only extra costs (null when none, extrasFailed when they didn't load). */
@@ -155,24 +142,16 @@ export async function loadDish(id) {
   const supabase = getSupabase();
   const recipe = ensure(await supabase.from('recipes').select(DISH_SELECT).eq('id', id).eq('is_archived', false).maybeSingle());
   if (!recipe) throw new DashboardError('not_found', 'This dish doesn’t exist or was deleted.');
-  const [formats, extra, open] = await Promise.all([
+  const [formats, extra] = await Promise.all([
     supabase.from('recipe_selling_formats').select(FORMAT_SELECT).eq('recipe_id', id).order('created_at'),
     loadExtraCosts(id).then((extras) => ({ extras, extrasFailed: false }), () => ({ extras: null, extrasFailed: true })),
-    loadOpenRows(id),
   ]);
-  return { ...withCost(recipe, ensure(formats) ?? [], open), ...extra };
+  return { ...recipe, cost: dishCost(recipe, ensure(formats) ?? []), ...extra };
 }
 
 /** Changes only the price of one way a dish is sold. */
 export async function updateSellingPrice(formatId, price) {
   ensure(await getSupabase().from('recipe_selling_formats').update({ selling_price: price }).eq('id', formatId), 'Couldn’t change the price. Please try again.');
-}
-
-/** How many dishes the account has, for the free-plan notice. */
-export async function loadDishCount() {
-  const result = await getSupabase().from('recipes').select('id', { count: 'exact', head: true }).eq('is_archived', false);
-  ensure(result);
-  return result.count ?? 0;
 }
 
 /** Same order as the app: formats, ingredient lines, then the dish. */

@@ -14,7 +14,6 @@ import { linesFromDish, nutritionRecord, nutritionStart } from '@/lib/nutrition-
 import { dropWork, readWork, SAVE_KEY, workForDish } from '@/lib/pending-nutrition';
 import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
 import { readNumber } from '@/lib/tool-number';
-import { openNames } from '@/lib/open-rows';
 import { useDashboardUser } from '../../DashboardGate';
 import { ErrorState, ListSkeleton, PageBody, secondaryButtonClass, UpgradePrompt, unitWord, yieldText } from '../../ui';
 
@@ -29,7 +28,8 @@ function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, appStor
   const [state, setState] = useState('');
   // The label is optional: it opens for a dish that has one, or when the person came for it
   const [labelOpen, setLabelOpen] = useState(Boolean(wantsLabel || work || loaded?.record?.label_made_at));
-  const missing = { unfinished: openNames(dish), removed: (dish.recipe_ingredients ?? []).filter((row) => !row.ingredient).length };
+  // Deleted from the Library
+  const removed = (dish.recipe_ingredients ?? []).filter((row) => !row.ingredient).length;
   const recipeLines = useMemo(() => linesFromDish(dish), [dish]);
   const nutrition = useNutrition(recipeLines, values.choices);
   const { lines, counted, open, off, totals } = nutrition;
@@ -96,12 +96,11 @@ function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, appStor
           <p className="mt-1">The numbers below are already worked out again.{start.clearedTyped ? ' Numbers you had typed on the label were for the old recipe, so we cleared them.' : ''}</p>
         </div>
       ) : null}
-      {missing.removed || missing.unfinished.length ? (
+      {removed ? (
         <div role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" data-testid="nutrition-missing">
           <p className="font-bold">These numbers miss part of the recipe</p>
-          {missing.unfinished.length ? <p className="mt-1">Not finished in the dish yet: {missing.unfinished.join(', ')}.</p> : null}
-          {missing.removed ? <p className="mt-1">{missing.removed === 1 ? 'One ingredient was' : `${missing.removed} ingredients were`} deleted from your Library.</p> : null}
-          <Link href={`/dashboard/dishes/edit?id=${dish.id}`} className="inline-flex min-h-11 items-center font-semibold underline">Finish the dish</Link>
+          <p className="mt-1">{removed === 1 ? 'One ingredient was' : `${removed} ingredients were`} deleted from your Library.</p>
+          <Link href={`/dashboard/dishes/edit?id=${dish.id}`} className="inline-flex min-h-11 items-center font-semibold underline">Edit the dish</Link>
         </div>
       ) : null}
       <ToolShell title="Nutrition of this recipe" onUse={markUsed}>
@@ -151,7 +150,7 @@ function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, appStor
               parts={parts}
               finished={finished}
               open={unsettled}
-              off={[...off.map((line) => line.name), ...missing.unfinished, ...(missing.removed ? ['ingredients deleted from your Library'] : [])]}
+              off={[...off.map((line) => line.name), ...(removed ? ['ingredients deleted from your Library'] : [])]}
               name={dish.name}
               event={event}
               onPrint={() => { if (loaded && (dirty || !stored.record?.label_made_at)) save(); }}

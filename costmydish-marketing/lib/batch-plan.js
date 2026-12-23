@@ -33,19 +33,16 @@ export function batchFactor(dish, makes) {
   return makes > 0 ? makes / dish.cost.main.quantity : null;
 }
 
-/** Every ingredient of the dish, with the ones that have no price from the user yet (lib/open-rows.js). */
-const allRows = (dish) => [...(dish.recipe_ingredients ?? []), ...(dish.open_ingredients ?? [])];
-
 /** The dish's ingredients at this factor. Ingredients deleted from the Library are only counted (`removed`). */
 export function batchAmounts(dish, factor) {
-  const rows = allRows(dish);
+  const rows = dish.recipe_ingredients ?? [];
   const lines = rows.filter((row) => row.ingredient).map((row) => {
     const saved = dish.cost.lines.find((line) => line.id === row.id);
     return {
       id: row.id,
       name: row.ingredient.name,
-      recipe: row.quantity == null ? '—' : quantityLabel(Number(row.quantity), row.unit),
-      batch: row.quantity == null ? 'Not set' : quantityLabel(Number(row.quantity) * factor, row.unit),
+      recipe: quantityLabel(Number(row.quantity), row.unit),
+      batch: quantityLabel(Number(row.quantity) * factor, row.unit),
       cost: saved?.cost == null ? null : saved.cost * factor,
       note: scalingNote(row.ingredient.name, factor),
     };
@@ -72,7 +69,6 @@ function packsLabel(packs, size, unit) {
  * low: [{ item, packs }] from the stock count, a Library row and the packs to add for the shelf (parts of a pack are fine).
  * stock: Map of ingredient id → counted entry, to buy only what is missing. Never counted is not zero, so it is bought in full.
  * items: [{ key, name, need, buy, left, cost, low, check, packaging, home, covered }]; cost null means no price or no pack size to go by.
- * open: an ingredient without a price from the user. estimated: its pack and cost are an estimate.
  * home: what the stock count has of it. covered: that is enough, nothing to buy.
  * check: part of the amount doesn't fit the pack, so it isn't in the packs to buy.
  */
@@ -82,11 +78,11 @@ export function shoppingList(plan, low = [], stock = null) {
   for (const { dish, makes } of plan) {
     const factor = batchFactor(dish, makes);
     if (!factor) continue;
-    for (const row of allRows(dish)) {
+    for (const row of dish.recipe_ingredients ?? []) {
       if (!row.ingredient) continue;
-      const item = ingredients.get(row.ingredient.id) ?? { ingredient: row.ingredient, packs: 0, unknown: [], open: row.open, estimated: row.estimated };
+      const item = ingredients.get(row.ingredient.id) ?? { ingredient: row.ingredient, packs: 0, unknown: [] };
       const packs = packsUsed(row);
-      if (packs == null) item.unknown.push(row.quantity == null ? '' : quantityLabel(Number(row.quantity) * factor, row.unit));
+      if (packs == null) item.unknown.push(quantityLabel(Number(row.quantity) * factor, row.unit));
       else item.packs += packs * factor;
       ingredients.set(row.ingredient.id, item);
     }
@@ -98,13 +94,13 @@ export function shoppingList(plan, low = [], stock = null) {
     }
   }
 
-  const items = [...ingredients.values()].map(({ ingredient, packs, unknown, low: isLow, open, estimated }) => {
+  const items = [...ingredients.values()].map(({ ingredient, packs, unknown, low: isLow }) => {
     const size = Number(ingredient.purchase_quantity);
     const unit = ingredient.purchase_unit;
     const price = Number(ingredient.purchase_price);
-    const base = { key: ingredient.id, name: ingredient.name, ...(isLow ? { low: true } : {}), ...(open ? { open: true } : {}), ...(estimated ? { estimated: true } : {}) };
+    const base = { key: ingredient.id, name: ingredient.name, ...(isLow ? { low: true } : {}) };
     // Part of the amount can't be turned into packs, so any pack count would be too low. Packs for the shelf are still worth buying
-    if (unknown.length && !isLow) return { ...base, need: [...(packs > 0 ? [quantityLabel(packs * size, unit)] : []), ...unknown].filter(Boolean).join(' + '), buy: null, left: '', cost: null };
+    if (unknown.length && !isLow) return { ...base, need: [...(packs > 0 ? [quantityLabel(packs * size, unit)] : []), ...unknown].join(' + '), buy: null, left: '', cost: null };
     // Eggs bought by the dozen are still counted one by one
     const amount = (value) => {
       const quantity = Number((value * size).toFixed(6));
