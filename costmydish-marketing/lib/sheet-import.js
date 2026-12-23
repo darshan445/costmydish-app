@@ -1,6 +1,6 @@
-import { rowFromLine } from './dish-rows.js';
+import { dishRowFromSheet } from './dish-rows.js';
 import { toSellingUnit } from './food-cost.js';
-import { MAX_PASTE_LINES, readRecipe, UNREAD_REASONS } from './recipe-paste.js';
+import { MAX_LINES, readRecipe, UNREAD_REASONS } from './recipe-text.js';
 
 const isHeader = (cells) => cells.some((cell) => /^ingredients?$/i.test(cell)) && cells.some((cell) => /^(amount|qty|quantity)( used)?$/i.test(cell));
 
@@ -36,6 +36,7 @@ export function recipesFromSheets(sheets, { unitSystem = 'metric' } = {}) {
     if (!rows.some(isHeader)) return [];
     const recipe = readRecipe(rows.map((cells) => cells.map((cell) => cell.replace(/\t/g, ' ')).join('\t')).join('\n'));
     if (recipe.lines.length === 0 && recipe.unread.length === 0) return [];
+    const made = recipe.lines.slice(0, MAX_LINES).map((line) => [line, dishRowFromSheet(line, { unitSystem })]);
     const target = positive(labelled(rows, /^target food cost/i));
     const word = labelled(rows, /^portion word/i).toLowerCase().trim();
     return [{
@@ -45,8 +46,9 @@ export function recipesFromSheets(sheets, { unitSystem = 'metric' } = {}) {
       yieldUnit: word ? toSellingUnit(word) : recipe.yieldUnit,
       targetPercent: target ? String(Number((target < 1 ? target * 100 : target).toFixed(2))) : '',
       sellingPrice: positive(labelled(rows, /^(your )?selling price/i))?.toString() ?? '',
-      rows: recipe.lines.slice(0, MAX_PASTE_LINES).map((line) => ({ ...rowFromLine(line, { unitSystem }), said: undefined })),
-      unread: recipe.unread.map((line) => ({ text: line.text.slice(0, 160), why: (UNREAD_REASONS[line.reason] ?? 'We couldn’t read this row.').replace(/,? or skip it\.$/, '.') })),
+      rows: made.flatMap(([, row]) => (row ? [row] : [])),
+      unread: [...recipe.unread.map((line) => ({ text: line.text.slice(0, 160), why: (UNREAD_REASONS[line.reason] ?? 'We couldn’t read this row.').replace(/,? or skip it\.$/, '.') })),
+        ...made.flatMap(([line, row]) => (row ? [] : [{ text: line.raw.slice(0, 160), why: 'The amount used doesn’t fit the pack unit. Use a weight for both, or a volume for both.' }]))],
       tooLong: recipe.tooLong,
     }];
   });

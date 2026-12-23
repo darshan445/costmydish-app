@@ -1,14 +1,9 @@
 /**
- * Ingredient rows of the dish editor (all fields are strings, as typed): building one from a recipe line,
- * matching it to the Library, and keeping the used amount right when the pack is bought in another kind of unit.
+ * Ingredient names and amounts: comparing names, matching them to the Library, and what a cup or spoon weighs.
  */
-import {
-  UNIT_OPTIONS, compatibleUnitOptions, defaultUsedUnit, ingredientLineCost, NAME_MAX_LENGTH, positiveNumberError, priceError, typedError, unitFamily, wastePercentError,
-} from './food-cost.js';
-import { libraryRowFields, nameKey, normalizeName } from './library-match.js';
+import { NAME_MAX_LENGTH, unitFamily } from './food-cost.js';
+import { nameKey, normalizeName } from './library-match.js';
 import { SPOON_NAMES, WEIGHT_NAMES, cupWeight } from './recipe-scale.js';
-
-const KNOWN_UNITS = new Set(UNIT_OPTIONS.flatMap((group) => group.units.map(([value]) => value)));
 
 // ---- Names ----
 
@@ -114,34 +109,7 @@ export function usedWeight(name, quantity, unit) {
   return null;
 }
 
-const EGG = /^(?:(?:large|fresh|free range|whole)\s+)*eggs?$/i;
-
-/** Food label row for a line from readRecipe: { name, weight, unit, sub, used, estimated }. A weight we don't know stays empty. */
-export function labelRowFromLine(line) {
-  const { name, unit, quantity } = usedOfLine(line);
-  const stated = (line.also ?? []).find((entry) => unitFamily(entry.unit) === 'weight');
-  // A large egg out of its shell weighs 50 g (King Arthur ingredient weight chart)
-  const known = stated ? { weight: String(stated.qtyMax ?? stated.qty), unit: stated.unit, estimated: false }
-    : EGG.test(name) && ['each', 'dozen'].includes(unit) ? { weight: numberText(quantity * (unit === 'dozen' ? 600 : 50)), unit: 'g', estimated: true }
-      : usedWeight(name, quantity, unit);
-  return { name, weight: known?.weight ?? '', unit: known?.unit ?? 'g', sub: '', used: line.raw.trim().slice(0, 80), estimated: Boolean(known?.estimated) };
-}
-
-/** Row with a new pack unit. The used amount follows when it can; otherwise it stays as typed and the row asks for it. */
-export function withBuyUnit(row, buyUnit) {
-  if (unitFamily(buyUnit) === unitFamily(row.useUnit)) return { ...row, buyUnit };
-  if (!String(row.useQty).trim()) return { ...row, buyUnit, useUnit: defaultUsedUnit(buyUnit) };
-  return { ...row, buyUnit, ...convertUse(row.name, row.useQty, row.useUnit, buyUnit) };
-}
-
-/** Row with the Library item's name, price and pack: the user's own price, so no longer an estimate. */
-export function withLibraryItem(row, item) {
-  const fields = libraryRowFields(item);
-  const { priceFrom, ...own } = row;
-  return { ...withBuyUnit({ ...own, name: item.name }, fields.buyUnit), ...fields };
-}
-
-// ---- A row from a recipe line ----
+// ---- A recipe line as a dish row ----
 
 const LIQUID = /\b(milk|buttermilk|cream|oil|water|syrup|stock|broth|juice|wine|beer|vinegar|sauce|extract|essence|liqueur|rum|brandy|coffee|tea)\b/i;
 const NOT_LIQUID = /\b(cream cheese|sour cream|coconut oil|cream of|milk powder|milk chocolate|ice cream)\b/i;
@@ -163,7 +131,7 @@ function usualPack(name, useQty, useUnit, unitSystem) {
   return ['1', imperial ? 'lb' : 'kg'];
 }
 
-/** Name, amount and unit a line from readRecipe uses: the higher end of a range, "each" for things you count. */
+/** Name, amount and unit a line from the recipe converter uses: the higher end of a range, "each" for things you count. */
 export function usedOfLine(line) {
   let { name, unit } = line;
   if (!unit) {
@@ -174,122 +142,28 @@ export function usedOfLine(line) {
   return { name: tidyIngredientName(name), unit, quantity: line.qtyMax ?? line.qty };
 }
 
-/**
- * Editor row for a line from readRecipe. `said` keeps the recipe's own words when the row shows something different
- * (cups turned into grams, the higher end of a range, a shorter name), so the user can check it.
- */
-export function rowFromLine(line, { library = [], unitSystem = 'metric' } = {}) {
-  const { name, unit, quantity } = usedOfLine(line);
-  let use = { useQty: String(Number(quantity.toFixed(4))), useUnit: unit };
-  const base = { name, buyPrice: '', buyQty: '1', buyUnit: 'kg', wastePercent: '' };
-
-  const item = sureLibraryMatch(name, library);
-  const buy = line.buy && KNOWN_UNITS.has(readUnitWord(line.buy.buyUnit)) ? { ...line.buy, buyUnit: readUnitWord(line.buy.buyUnit) } : null;
-  let row;
-  const fit = (buyUnit) => {
-    // "2 cups (240 g) flour" gives the weight itself, which beats our own cup weight
-    const second = (line.also ?? []).find((entry) => unitFamily(entry.unit) === unitFamily(buyUnit));
-    if (second && unitFamily(use.useUnit) !== unitFamily(buyUnit)) use = { useQty: String(second.qtyMax ?? second.qty), useUnit: second.unit };
-  };
-  if (item) {
-    fit(item.purchase_unit);
-    row = withLibraryItem({ ...base, ...use }, item);
-  } else if (buy) {
-    fit(buy.buyUnit);
-    row = withBuyUnit({ ...base, ...use, buyPrice: buy.buyPrice, buyQty: buy.buyQty, wastePercent: buy.wastePercent }, buy.buyUnit);
-  } else {
-    const weight = (line.also ?? []).find((entry) => unitFamily(entry.unit) === 'weight');
-    if (weight && unitFamily(use.useUnit) === 'volume') use = { useQty: String(weight.qtyMax ?? weight.qty), useUnit: weight.unit };
-    const [buyQty, buyUnit] = usualPack(name, use.useQty, use.useUnit, unitSystem);
-    row = withBuyUnit({ ...base, ...use, buyQty }, buyUnit);
-  }
-  const changed = row.useUnit !== (line.unit ?? 'each') || line.qtyMax != null || nameKey(line.name) !== nameKey(row.name);
-  return { ...row, said: changed ? normalizeName(line.raw).slice(0, 160) : '' };
+/** A used ingredient as a row of the dish form: the pack to buy is suggested, the price is left for the user. */
+export function dishRow({ name, qty, unit }, { unitSystem = 'metric' } = {}) {
+  const [buyQty, buyUnit] = usualPack(name, qty, unit, unitSystem);
+  const use = convertUse(name, String(Number(qty.toFixed(4))), unit, buyUnit);
+  // A cup of something we have no weight for: the pack starts in the unit the recipe uses
+  return { name, buyPrice: '', ...(use ? { buyQty, buyUnit, ...use } : { buyQty: '', buyUnit: unit, useQty: String(Number(qty.toFixed(4))), useUnit: unit }), wastePercent: '' };
 }
 
 const UNIT_WORDS = { litre: 'l', liter: 'l', gram: 'g', kilogram: 'kg', ounce: 'oz', pound: 'lb', pc: 'piece', pcs: 'piece', ea: 'each', unit: 'each', 'fl oz': 'fl_oz' };
 function readUnitWord(text) {
   const word = String(text ?? '').trim().toLowerCase().replace(/\.$/, '');
-  return KNOWN_UNITS.has(word) ? word : UNIT_WORDS[word] ?? UNIT_WORDS[word.replace(/s$/, '')] ?? word.replace(/s$/, '');
+  return unitFamily(word) ? word : UNIT_WORDS[word] ?? UNIT_WORDS[word.replace(/s$/, '')] ?? word.replace(/s$/, '');
 }
 
-// ---- What a row still needs ----
-
-/** 'done' | 'name' | 'amount' | 'weight' (used by cup, bought by weight, or the other way round) | 'price' | 'fix' (a wrong value) */
-export function rowNeeds(row) {
-  if (rowErrors(row).some(Boolean)) return 'fix';
-  if (!row.name.trim()) return 'name';
-  if (!String(row.useQty).trim()) return 'amount';
-  if (row.buyUnit && row.useUnit && unitFamily(row.buyUnit) !== unitFamily(row.useUnit)) return 'weight';
-  if (!String(row.buyPrice).trim() || !String(row.buyQty).trim() || !row.buyUnit || !row.useUnit) return 'price';
-  return ingredientLineCost(row).cost == null ? 'fix' : 'done';
-}
-
-function rowErrors(row) {
-  const quantity = (value) => positiveNumberError(value, 'quantity');
-  return [typedError(priceError, row.buyPrice), typedError(quantity, row.buyQty), typedError(quantity, row.useQty), typedError(wastePercentError, row.wastePercent)];
-}
-
-/** Units to offer for the used amount: the pack's kind, plus the current one while it doesn't fit yet. */
-function unitsForUse(row) {
-  const options = compatibleUnitOptions(row.buyUnit);
-  if (!row.useUnit || options.some((group) => group.units.some(([value]) => value === row.useUnit))) return options;
-  return [...compatibleUnitOptions(row.useUnit), ...options];
-}
-
-export { unitsForUse as useUnitOptions };
-
-// ---- Rows of the dish editor ----
-
-/** Without a price yet, a pack we can't convert to starts in the unit the recipe uses, so the row asks for one thing: the price. */
-function easyPack(row) {
-  return rowNeeds(row) === 'weight' && !row.buyPrice.trim() ? { ...row, buyQty: '', buyUnit: row.useUnit } : row;
-}
-
-/** Row with a new used unit. While there is no price, the pack follows it. */
-export function withUseUnit(row, useUnit, unitSystem = 'metric') {
-  const next = { ...row, useUnit };
-  if (unitFamily(useUnit) === unitFamily(row.buyUnit) || row.buyPrice.trim()) return next;
-  const [buyQty, buyUnit] = usualPack(row.name, row.useQty, useUnit, unitSystem);
-  return easyPack(unitFamily(buyUnit) === unitFamily(useUnit) ? { ...next, buyQty, buyUnit } : withBuyUnit({ ...next, buyQty }, buyUnit));
-}
-
-/** Units to offer for the used amount: every unit while there is no price, then the pack's kind. */
-export const usedUnits = (row) => (row.buyPrice.trim() ? unitsForUse(row) : UNIT_OPTIONS);
-
-const VAGUE_WORDS = /\b(?:to taste|as needed|if needed|optional|for (?:dusting|greasing|serving|garnish|frying|sprinkling)(?: the \w+)?)\b|^(?:an? )?(?:(?:small|large|big|good|generous) )?(?:pinch|dash|handful|splash|drizzle|sprinkle)(?:es|s)? of\b|^some\b/gi;
-
-/** Row for a line without a clear amount: the name is there and the amount waits for the user. */
-export function rowFromWords(text, { library = [], unitSystem = 'metric' } = {}) {
-  const imperial = unitSystem === 'imperial';
-  const words = normalizeName(text.replace(/^\s*[-*•·▢☐]\s*/, '').replace(VAGUE_WORDS, ' ').replace(/[(),;]\s*[(),;]*\s*$/, ''));
-  const row = { name: tidyIngredientName(words || text), buyPrice: '', buyQty: '1', buyUnit: imperial ? 'lb' : 'kg', useQty: '', useUnit: imperial ? 'oz' : 'g', wastePercent: '', said: '' };
-  const item = sureLibraryMatch(row.name, library);
-  if (item) return withLibraryItem(row, item);
-  if (!LIQUID.test(row.name) || NOT_LIQUID.test(row.name)) return row;
-  return { ...row, buyUnit: imperial ? 'fl_oz' : 'l', buyQty: imperial ? '' : '1', useUnit: imperial ? 'fl_oz' : 'ml' };
-}
-
-/** Row for any line of a pasted recipe. entry: a parseIngredientLine result; unsure when it held more than one number. */
-export function editorRow(line, options) {
-  if (line.qty == null) return { ...rowFromWords(line.raw, options), said: normalizeName(line.raw).slice(0, 160) };
-  const row = easyPack(rowFromLine({ also: [], buy: null, ...line }, options));
-  return line.status === 'check' ? { ...row, said: normalizeName(line.raw).slice(0, 160), ...(row.name ? { unsure: true } : {}) } : row;
-}
-
-/** Row with an estimated pack price. Only for an ingredient without a price; it stays marked until the user confirms it. */
-export function withEstimate(row, estimate) {
-  if (!estimate || row.buyPrice.trim() || !KNOWN_UNITS.has(estimate.pack_unit)) return row;
-  const next = { ...withBuyUnit(row, estimate.pack_unit), buyPrice: String(estimate.price), buyQty: String(estimate.pack_size), priceFrom: 'estimate' };
-  // An estimate for a pack we can't compare with the recipe helps nobody
-  return ['done', 'amount'].includes(rowNeeds(next)) ? next : row;
-}
-
-/** Grams of the used amount from a USDA food ({ cup, one } in grams), or null. */
-export function weightFromFood(row, food, one = null) {
-  const quantity = Number(row.useQty);
-  if (!(quantity > 0)) return null;
-  if (unitFamily(row.useUnit) === 'volume' && food?.cup) return numberText(quantity * CUP_SHARE[row.useUnit] * food.cup);
-  const each = one ?? food?.one;
-  return unitFamily(row.useUnit) === 'count' && each ? numberText(quantity * each * (row.useUnit === 'dozen' ? 12 : 1)) : null;
+/**
+ * A row of a costing sheet as a dish row, with the pack and price from the sheet when it has them.
+ * null when the amount can't be compared with the pack (cups used, kilos bought, and no weight known).
+ */
+export function dishRowFromSheet(line, options) {
+  const { name, unit, quantity } = usedOfLine(line);
+  const buyUnit = readUnitWord(line.buy?.buyUnit);
+  if (!unitFamily(buyUnit)) return dishRow({ name, qty: quantity, unit }, options);
+  const use = convertUse(name, String(Number(quantity.toFixed(4))), unit, buyUnit);
+  return use && { name, buyPrice: line.buy.buyPrice, buyQty: line.buy.buyQty, buyUnit, ...use, wastePercent: line.buy.wastePercent };
 }

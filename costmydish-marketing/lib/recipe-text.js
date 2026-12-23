@@ -1,14 +1,13 @@
 /**
- * "Paste a recipe" on the dashboard: finds the dish name, the yield and the ingredient lines in pasted text or in
- * rows copied from a spreadsheet. Every ingredient goes through the recipe converter's reader (parseIngredientLine).
+ * For the costing sheet import: finds the dish name, the yield and the ingredient lines in the rows of a sheet, or in plain text.
+ * Every ingredient goes through the recipe converter's reader (parseIngredientLine).
  * Nothing is guessed or dropped: a line it can't read comes back in `unread`, and text that isn't an ingredient
  * (method, section titles) comes back in `leftOut`.
  */
 import { SELLING_UNITS, parseDecimal } from './food-cost.js';
 import { parseIngredientLine } from './recipe-scale.js';
 
-export const MAX_PASTE_LINES = 100;
-export const MAX_PASTE_CHARS = 20000;
+export const MAX_LINES = 100;
 
 /** What to tell the user about a line that couldn't be read. */
 export const UNREAD_REASONS = {
@@ -25,10 +24,6 @@ const TIME_LINE = /^(prep|cook|cooking|bake|baking|total|active|rest|resting|chi
 const VAGUE = /\b(to taste|as needed|for (dusting|greasing|serving|garnish|frying|sprinkling)|optional|pinch|dash|handful|splash|drizzle|sprinkle|some|spray)\b/i;
 const TINY_AMOUNT = /^(small |large |big |good |generous )?(pinch(es)?|dash(es)?|handfuls?|splash(es)?|drizzles?|sprinkles?|knobs?)\b/i;
 
-/** "Salt to taste": used, but too vague to cost. */
-export const isVagueLine = (text) => VAGUE.test(text);
-/** A line kept with the dish on purpose without a cost, so it doesn't make the cost incomplete. */
-export const isNotCosted = (line) => line.reason === 'not_costed' || (line.reason === 'no_amount' && isVagueLine(line.text));
 
 const UNIT_FOR_YIELD = {
   people: 'serving', person: 'serving', portion: 'serving', loaf: 'whole', cake: 'whole', pie: 'whole', tart: 'whole', pizza: 'whole',
@@ -261,6 +256,6 @@ export function readRecipe(input) {
     result.items.push(read);
   });
 
-  result.tooLong = result.lines.length + result.unread.length > MAX_PASTE_LINES;
+  result.tooLong = result.lines.length + result.unread.length > MAX_LINES;
   return result;
 }

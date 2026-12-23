@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { labelRowFromLine } from '../lib/dish-rows.js';
-import { readRecipe } from '../lib/recipe-paste.js';
 import { recipesFromSheets } from '../lib/sheet-import.js';
 import { readSheetFile } from '../lib/xlsx-read.js';
 
@@ -18,7 +16,7 @@ test('our own template reads back: name, yield, target, price and every row', as
   assert.equal(cookies.targetPercent, '30');
   assert.equal(cookies.sellingPrice, '1');
   assert.equal(cookies.rows.length, 8);
-  assert.deepEqual(cookies.rows[1], { name: 'Butter', buyPrice: '8', buyQty: '1', buyUnit: 'kg', useQty: '150', useUnit: 'g', wastePercent: '', said: undefined });
+  assert.deepEqual(cookies.rows[1], { name: 'Butter', buyPrice: '8', buyQty: '1', buyUnit: 'kg', useQty: '150', useUnit: 'g', wastePercent: '' });
   assert.deepEqual(cookies.unread, []);
 });
 
@@ -43,11 +41,11 @@ test('files that are not sheets give a clear reason', async () => {
   assert.deepEqual(recipesFromSheets(await readSheetFile(bytes('Name,Phone\nAna,555\n'), 'people.csv')), []);
 });
 
-test('a pasted recipe becomes label rows with weights where we know them', () => {
-  const rows = readRecipe('2 cups all-purpose flour\n2 large eggs\n1 can coconut milk\n4 oz butter').lines.map(labelRowFromLine);
-  assert.equal(rows[0].weight, '240');
-  assert.equal(rows[0].estimated, true);
-  assert.equal(rows[1].weight, '100');
-  assert.equal(rows[2].weight, '');
-  assert.deepEqual([rows[3].weight, rows[3].unit, rows[3].estimated], ['4', 'oz', false]);
+test('without a price the row asks for one; an amount that does not fit the pack is listed, not guessed', async () => {
+  const csv = 'Recipe name,Stew\nBatch makes,4\n\nIngredient,Price paid,Pack size,Pack unit,Amount used,Used unit\nFlour,2,1,kg,2,cup\nChickpeas,3,1,kg,1,cup\nMilk,,,,1,cup\n';
+  const [stew] = recipesFromSheets(await readSheetFile(bytes(csv), 'stew.csv'), { unitSystem: 'imperial' });
+  assert.deepEqual(stew.rows.map((row) => [row.name, row.buyPrice, row.buyUnit, row.useQty, row.useUnit]), [['Flour', '2', 'kg', '240', 'g'], ['Milk', '', 'gallon', '1', 'cup']]);
+  assert.equal(stew.unread.length, 1);
+  assert.match(stew.unread[0].text, /Chickpeas/);
+  assert.match(stew.unread[0].why, /doesn’t fit the pack/);
 });
