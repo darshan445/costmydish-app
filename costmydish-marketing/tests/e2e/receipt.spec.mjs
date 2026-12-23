@@ -408,7 +408,7 @@ test('plan lists and privacy text', async ({ page }) => {
   if (process.env.SHOTS) await pricing.screenshot({ path: `${process.env.SHOTS}/pricing-${test.info().project.name}.png` });
   await page.goto('/privacy');
   await expect(page.getByText('we don\'t keep the picture or PDF')).toBeVisible();
-  await expect(page.getByText('reads the receipts, invoices and recipes you choose to have read')).toBeVisible();
+  await expect(page.getByText('reads the receipts and invoices you choose to have read')).toBeVisible();
 });
 
 /** The receipt photo as if it was dropped on, or pasted into, the page. */

@@ -1,6 +1,6 @@
 // One visitor's whole way through the product, as Free, Hobbyist and Business.
 import { expect, test } from '@playwright/test';
-import { db, isolate, refusals, setPrice } from './helpers.mjs';
+import { addIngredient, cards, db, fillCard, isolate, refusals, saveExtras, viewSaved } from './helpers.mjs';
 
 const RECEIPT = new URL('./files/receipt.png', import.meta.url).pathname;
 let net;
@@ -23,12 +23,14 @@ for (const tier of ['free', 'hobbyist', 'business']) {
     test.setTimeout(120_000);
     const paid = tier !== 'free';
     await page.goto('/');
-    await page.getByLabel('Type a dish name, or a whole recipe').fill('Shortbread\nMakes 16 pieces\n300 g flour\n200 g butter\n100 g sugar');
-    await page.getByRole('button', { name: 'Fill in my recipe' }).click();
-    const row = (name) => page.getByTestId('price-row').filter({ hasText: name });
-    await row('Flour').getByLabel('You paid').fill('2.5');
-    await row('Flour').getByLabel('For a pack of').fill('1');
-    await row('Flour').getByRole('combobox', { name: /^Unit/ }).selectOption('kg');
+    // On a busy machine the first tap can land before the page is ready to listen
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Clear and start my own' }).click();
+      await expect(page.getByLabel('What are you making?')).toHaveValue('', { timeout: 1500 });
+    }).toPass();
+    await page.getByLabel('What are you making?').fill('Shortbread');
+    await page.getByLabel('Yield').fill('16');
+    await fillCard(cards(page).first(), { name: 'Flour', price: '2.5', size: '1', unit: 'kg', use: '300', useUnit: 'g' });
     await page.locator('#calculator').getByRole('link', { name: /Save this free|Start free/ }).click();
     await page.getByLabel('Your name').fill('Test Cook');
     await page.getByLabel('Email').fill(`${user}@example.test`);
@@ -36,18 +38,14 @@ for (const tier of ['free', 'hobbyist', 'business']) {
     await db(user, { profiles: [{ id: user, full_name: 'Test Cook', subscription_tier: tier }] });
     await page.getByRole('button', { name: 'Create free account' }).click();
 
-    // The two missing prices, packaging, and the dish is saved
-    await expect(page.getByLabel('Dish name')).toHaveValue('Shortbread');
-    for (const [name, price, size] of [['Butter', '4', '250'], ['Sugar', '1.5', '1000']]) {
-      await setPrice(page, name, price, size, 'g');
-    }
-    const extras = page.getByRole('button', { name: /Packaging, labour and overhead/ });
-    if ((await extras.getAttribute('aria-expanded')) === 'false') await extras.click();
-    await page.locator('#extra-costs').getByLabel('What').fill('Bag');
-    await page.locator('#extra-costs').getByLabel('Cost each').fill('0.10');
+    // The rest of the ingredients, the dish is saved, then packaging on the saved dish
+    await expect(page.getByLabel('What are you making?')).toHaveValue('Shortbread');
+    await addIngredient(page, { name: 'Butter', price: '4', size: '250', unit: 'g', use: '200', useUnit: 'g' });
+    await addIngredient(page, { name: 'Sugar', price: '1.5', size: '1000', unit: 'g', use: '100', useUnit: 'g' });
     await fits(page);
     await save(page, 'Save dish').click();
-    await expect(page.getByTestId('saved-notice')).toBeVisible();
+    await viewSaved(page);
+    await saveExtras(page);
     await expect(page.getByTestId('full-cost')).toBeVisible();
     const dish = (await db(user)).recipes[0].id;
     // 0.75 + 3.20 + 0.15

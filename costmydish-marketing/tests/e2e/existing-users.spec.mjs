@@ -1,7 +1,7 @@
-// People who already have dishes, drafts or a paid plan must notice nothing but the new screen.
+// People who already have dishes, drafts or a paid plan must notice nothing.
 // PAYLOADS and the old drafts were recorded from the version before extra costs existed (commit dc970e3).
 import { expect, test } from '@playwright/test';
-import { LIBRARY, OLD_DISH, byHand, db, isolate, refusals, setPrice, signIn } from './helpers.mjs';
+import { LIBRARY, OLD_DISH, addIngredient, cards, db, dishBasics, fillCard, isolate, refusals, saveExtras, savedNote, signIn, viewSaved } from './helpers.mjs';
 
 let user;
 let net;
@@ -59,9 +59,9 @@ for (const [id, data] of [['old-dish', OLD_DISH], ['full-dish', FULL_DISH]]) {
 
     await page.getByRole('link', { name: 'Edit dish' }).click();
     await expect(save(page)).toBeEnabled();
-    await expect(page.locator('[data-testid=ingredient-row]:not([data-needs=done])')).toHaveCount(0);
     await save(page).click();
-    await expect(page.getByTestId('saved-notice')).toBeVisible();
+    await viewSaved(page);
+    await expect(page.getByText('Ingredient costs')).toBeVisible();
     expect(await numbers(page)).toEqual(before);
 
     const after = await db(user);
@@ -84,33 +84,26 @@ test('3a. new tables unreachable: an old dish still opens, edits and saves', asy
   await page.goto('/dashboard/dishes/view?id=old-dish');
   await expect(page.getByText('30.0%').first()).toBeVisible();
   await page.getByRole('link', { name: 'Edit dish' }).click();
-  await page.getByLabel('Amount of Beef mince used').or(page.getByRole('button', { name: 'Edit Beef mince' })).first().click();
-  await page.getByLabel('Amount of Beef mince used').fill('250');
+  await fillCard(cards(page).first(), { use: '250' });
   await save(page).click();
-  await expect(page.getByTestId('saved-notice')).toBeVisible();
+  await expect(savedNote(page)).toContainText('Saved changes to “House burger”');
   expect((await db(user)).recipe_ingredients.find((line) => line.ingredient_id === 'ing-beef').quantity).toBe(250);
 });
 
 test('3b. new tables unreachable: a new dish without extra costs saves', async ({ page }) => {
   await signIn(page, user, { ingredients: structuredClone(LIBRARY), fails: failing });
   await page.goto('/dashboard/calculate');
-  await byHand(page);
-  await page.getByLabel('Dish name').fill('Toast');
-  await page.getByLabel('How many it makes').fill('2');
-  await page.locator('#quick-add').fill('20 g butter');
-  await page.locator('#quick-add').press('Enter');
+  await dishBasics(page, 'Toast', '2');
+  await addIngredient(page, { name: 'Butter', price: '8', size: '1', unit: 'kg', use: '20', useUnit: 'g' });
   await save(page, 'Save dish').click();
-  await expect(page.getByTestId('saved-notice')).toBeVisible();
+  await expect(savedNote(page)).toContainText('Saved “Toast”');
   expect((await db(user)).recipes).toHaveLength(1);
 });
 
-test('3c. only the remembered hourly pay fails: dish and extra costs are saved', async ({ page }) => {
+test('3c. only the remembered hourly pay fails: the extra costs are saved', async ({ page }) => {
   await signIn(page, user, { ...structuredClone(OLD_DISH), fails: failing.filter((fail) => fail.name === 'web_cost_settings') });
-  await page.goto('/dashboard/dishes/edit?id=old-dish#extra-costs');
-  await page.getByLabel('Minutes per batch').fill('10');
-  await page.getByLabel('Pay per hour').fill('12');
-  await save(page).click();
-  await expect(page.getByTestId('saved-notice')).toBeVisible();
+  await page.goto('/dashboard/dishes/view?id=old-dish');
+  await saveExtras(page, { what: '', minutes: '10', rate: '12' });
   await expect(page.getByTestId('full-cost')).toBeVisible();
   expect((await db(user)).recipe_extra_costs).toHaveLength(1);
 });
@@ -134,19 +127,21 @@ for (const [label, key, value] of [
       localStorage.setItem(name, text);
     }, [key(user), JSON.stringify({ ...value, savedAt: Date.now() - 3600_000 })]);
     await page.goto('/dashboard/calculate');
-    await expect(page.getByLabel('Dish name')).toHaveValue('Shortbread');
-    await expect(page.getByLabel('How many it makes')).toHaveValue('16');
+    await expect(page.getByLabel('What are you making?')).toHaveValue('Shortbread');
+    await expect(page.getByLabel('Yield')).toHaveValue('16');
     await expect(page.getByLabel('Your price per piece')).toHaveValue('1.50');
     await expect(page.getByLabel('Food cost target')).toHaveValue('25');
-    await expect(page.getByTestId('ingredient-row')).toHaveCount(2);
-    await expect(page.getByTestId('ingredient-row').first()).toContainText('$2.00');
-    await expect(page.getByTestId('ingredient-row').nth(1)).toContainText('Needs price');
+    await expect(cards(page)).toHaveCount(2);
+    await expect(cards(page).first()).toContainText('$2.00');
+    await expect(cards(page).nth(1)).toContainText('—');
     // Still there after another reload
     await page.reload();
-    await expect(page.getByLabel('Dish name')).toHaveValue('Shortbread');
+    await expect(page.getByLabel('What are you making?')).toHaveValue('Shortbread');
   });
 }
 
+const SAFFRON = { name: 'Saffron', price: '5', size: '10', unit: 'g', use: '2', useUnit: 'g' };
+const CHEDDAR = { name: 'Cheddar', price: '8', size: '1', unit: 'kg', use: '50', useUnit: 'g' };
 const many = (count) => Array.from({ length: count }, (_, i) => ({ ...LIBRARY[1], id: `m${i}`, name: `Item ${i}` }));
 const dishes = (count) => Array.from({ length: count }, (_, i) => ({ ...OLD_DISH.recipes[0], id: `d${i}`, name: `Dish ${i}` }));
 
@@ -166,16 +161,10 @@ for (const tier of ['free', 'hobbyist', 'business']) {
 
     // A fourth dish with a new ingredient, 30 already in the Library
     await page.goto('/dashboard/calculate');
-    await byHand(page);
-    await page.getByLabel('Dish name').fill('Fourth dish');
-    await page.getByLabel('How many it makes').fill('2');
-    await page.locator('#quick-add').fill('20 g saffron');
-    await page.locator('#quick-add').press('Enter');
-    await setPrice(page, 'Saffron', '5');
-    await expect(page.getByTestId('dish-limit')).toHaveCount(paid ? 0 : 1);
-    await expect(page.getByTestId('ingredient-limit')).toHaveCount(paid ? 0 : 1);
+    await dishBasics(page, 'Fourth dish', '2');
+    await addIngredient(page, SAFFRON);
     await save(page, 'Save dish').click();
-    if (paid) await expect(page.getByTestId('saved-notice')).toBeVisible();
+    if (paid) await expect(savedNote(page)).toBeVisible();
     else await expect(page.getByText('You have reached the 3 dishes included in the free plan.')).toBeVisible();
     expect((await db(user)).recipes).toHaveLength(paid ? 4 : 3);
   });
@@ -193,29 +182,20 @@ const openEdit = async (page) => {
   await page.goto('/dashboard/dishes/edit?id=old-dish');
   await expect(save(page)).toBeEnabled();
 };
-const type = async (page, text) => {
-  await page.locator('#quick-add').fill(text);
-  await page.locator('#quick-add').press('Enter');
-};
 const dishLines = async () => (await db(user)).recipe_ingredients.map(({ ingredient_id: id, quantity }) => [id, quantity]);
 
 test('6a. free with 25 ingredients: amounts, a price and extra costs of a saved dish can be changed', async ({ page }) => {
   await signIn(page, user, overLimit());
   await openEdit(page);
-  await expect(page.getByTestId('ingredient-limit')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Edit Beef mince' }).click();
-  await page.getByLabel('Amount of Beef mince used').fill('250');
-  await setPrice(page, 'Beef mince', '13');
+  await fillCard(cards(page).first(), { price: '13', use: '250' });
   await page.getByLabel('Your price per plate').fill('15');
-  const extras = page.getByRole('button', { name: /Packaging, labour and overhead/ });
-  if ((await extras.getAttribute('aria-expanded')) === 'false') await extras.click();
-  await page.getByLabel('Minutes per batch').fill('10');
-  await page.getByLabel('Pay per hour').fill('12');
   await save(page).click();
   // The changed price is asked about, as always
   await result(page).getByRole('checkbox').check();
   await result(page).getByRole('button', { name: 'Save dish', exact: true }).click();
-  await expect(page.getByTestId('saved-notice')).toBeVisible();
+  await viewSaved(page);
+  await saveExtras(page, { what: '', minutes: '10', rate: '12' });
+  await expect(page.getByTestId('full-cost')).toBeVisible();
   const after = await db(user);
   expect(await dishLines()).toEqual([['ing-beef', 250], ['ing-bun', 1]]);
   expect(after.ingredients).toHaveLength(25);
@@ -228,10 +208,9 @@ test('6b. free with 25 ingredients: one can be swapped for another from the Libr
   await signIn(page, user, overLimit());
   await openEdit(page);
   await page.getByRole('button', { name: 'Remove Burger buns' }).click();
-  await type(page, '50 g cheddar');
-  await expect(page.getByTestId('ingredient-limit')).toHaveCount(0);
+  await addIngredient(page, CHEDDAR);
   await save(page).click();
-  await expect(page.getByTestId('saved-notice')).toBeVisible();
+  await expect(savedNote(page)).toBeVisible();
   expect(await dishLines()).toEqual([['ing-beef', 300], ['cheddar', 50]]);
   expect((await db(user)).ingredients).toHaveLength(25);
 });
@@ -239,15 +218,12 @@ test('6b. free with 25 ingredients: one can be swapped for another from the Libr
 test('6c. free with 25 ingredients: a new one is stopped with a way out, and nothing typed is lost', async ({ page }) => {
   await signIn(page, user, overLimit());
   await openEdit(page);
-  await page.getByRole('button', { name: 'Edit Beef mince' }).click();
-  await page.getByLabel('Amount of Beef mince used').fill('250');
-  await type(page, '2 g saffron');
-  await setPrice(page, 'Saffron', '5');
-  await expect(page.getByTestId('ingredient-limit')).toContainText('The new ingredient doesn’t fit in the free plan. Your Library has 25; the free plan holds 20. Remove the new ingredient, or swap it for one from your Library, and your other changes will save.');
+  await fillCard(cards(page).first(), { use: '250' });
+  await addIngredient(page, SAFFRON);
   await save(page).click();
   const note = result(page).getByRole('alert');
   await expect(note).toContainText('would go over the 20 ingredients');
-  await expect(note).toContainText('your other changes will save');
+  await expect(note).toContainText('Remove the new ingredient, or swap it for one from your Library, and your other changes will save.');
   await expect(note.getByRole('link', { name: 'Choose a plan' })).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/over-limit-${page.viewportSize().width}.png`, fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
@@ -255,22 +231,18 @@ test('6c. free with 25 ingredients: a new one is stopped with a way out, and not
   expect((await db(user)).ingredients).toHaveLength(25);
 
   await note.getByRole('button', { name: 'Back' }).click();
-  await expect(page.getByTestId('ingredient-row')).toHaveCount(3);
+  await expect(cards(page)).toHaveCount(3);
   await page.getByRole('button', { name: 'Remove Saffron' }).click();
-  await expect(page.getByTestId('ingredient-limit')).toHaveCount(0);
   await save(page).click();
-  await expect(page.getByTestId('saved-notice')).toBeVisible();
+  await expect(savedNote(page)).toBeVisible();
   expect(await dishLines()).toEqual([['ing-beef', 250], ['ing-bun', 1]]);
 });
 
 test('6d. free with 25 ingredients: a new dish is stopped as before', async ({ page }) => {
   await signIn(page, user, overLimit());
   await page.goto('/dashboard/calculate');
-  await byHand(page);
-  await page.getByLabel('Dish name').fill('Second dish');
-  await page.getByLabel('How many it makes').fill('2');
-  await type(page, '50 g cheddar');
-  await expect(page.getByTestId('ingredient-limit')).toBeVisible();
+  await dishBasics(page, 'Second dish', '2');
+  await addIngredient(page, CHEDDAR);
   await save(page, 'Save dish').click();
   await expect(result(page).getByRole('alert')).toContainText('would go over the 20 ingredients');
   await expect(result(page).getByRole('alert')).not.toContainText('your other changes will save');

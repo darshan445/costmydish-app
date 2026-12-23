@@ -54,6 +54,22 @@ const tick = async (page) => {
   await page.getByLabel('I checked the added sugars').check();
   await page.getByLabel('I checked the foods, the weights and the serving size').check();
 };
+/** Types a recipe into the calculator's rows: [[name, amount, unit]]. */
+async function typeRecipe(page, rows) {
+  const items = page.getByTestId('recipe-row');
+  // On a busy machine the first tap can land before the page is ready to listen
+  await expect(async () => {
+    while (await items.count() > 1) await items.last().getByRole('button', { name: /^Remove/ }).click({ timeout: 1500 });
+    expect(await items.count()).toBe(1);
+  }).toPass();
+  for (const [index, [name, amount, unit]] of rows.entries()) {
+    if (index) await page.getByRole('button', { name: '+ Add ingredient' }).click();
+    const item = items.nth(index);
+    await item.getByLabel('Ingredient', { exact: true }).fill(name);
+    await item.getByLabel('Amount used').fill(amount);
+    await item.getByLabel('Unit').selectOption(unit);
+  }
+}
 const print = (page) => page.getByRole('button', { name: 'Print or save as PDF' });
 const stored = async () => { const data = await db(user); return { foods: data.ingredient_nutrition, dish: data.recipe_nutrition }; };
 
@@ -62,12 +78,12 @@ test('calculator: example, own recipe, weak match, unknown food, packet numbers,
   await expect(page.getByTestId('calories')).toHaveText('233');
   await shot(page, 'public-calculator');
   await page.getByLabel('Recipe name').fill('My dinner');
-  await page.getByLabel('Ingredients, one per line').fill('Serves 2\n200 g rice\n1 tbsp olive oil\n1 cup Kerrygold butter\n100 g zorblax\nSalt to taste');
+  await typeRecipe(page, [['Rice', '200', 'g'], ['Olive oil', '1', 'tbsp'], ['Kerrygold butter', '1', 'cup'], ['Zorblax', '100', 'g'], ['Salt', '', 'tsp']]);
   await page.getByLabel('Servings it makes').fill('2');
   await expect(row(page, 'Kerrygold butter')).toContainText('Check this one');
   await expect(row(page, 'Zorblax')).toContainText('No food found');
-  await expect(page.getByTestId('unread-lines')).toContainText('Salt to taste');
-  await expect(page.getByTestId('incomplete')).toContainText('Kerrygold butter, Zorblax, Salt to taste');
+  await expect(page.getByTestId('recipe-row').last()).toContainText('Add how much you use');
+  await expect(page.getByTestId('incomplete')).toContainText('Kerrygold butter, Zorblax, Salt');
   const before = Number(await page.getByTestId('calories').textContent());
   await shot(page, 'public-calculator-to-check');
   await row(page, 'Kerrygold butter').getByRole('button', { name: 'Yes, use it' }).click();
@@ -101,11 +117,11 @@ test('calculator: finished weight changes 100 g, not a serving; a failing food l
   const calories = page.getByRole('row', { name: /^Calories/ });
   await expect(calories).toContainText('443');
   await page.getByLabel('Finished weight (optional)').fill('1.1');
-  await page.locator('select').filter({ hasText: 'kg' }).first().selectOption('kg');
+  await page.getByRole('combobox', { name: 'Unit', exact: true }).last().selectOption('kg');
   await expect(calories).toContainText('509');
   await expect(calories).toContainText('233');
   broken = true;
-  await page.getByLabel('Ingredients, one per line').fill('100 g quinoa');
+  await typeRecipe(page, [['Quinoa', '100', 'g']]);
   await expect(page.getByText('Couldn’t reach the food list.')).toBeVisible();
   broken = false;
   await page.getByRole('button', { name: 'Try again' }).click();
@@ -115,7 +131,7 @@ test('calculator: finished weight changes 100 g, not a serving; a failing food l
 test('label page: recipe from the calculator, checks before printing, every layout prints', async ({ page, context }) => {
   await page.goto('/recipe-nutrition-calculator');
   await page.getByLabel('Recipe name').fill('Oat bars');
-  await page.getByLabel('Ingredients, one per line').fill('200 g rolled oats\n100 g honey\n100 g butter\n50 g zorblax');
+  await typeRecipe(page, [['Rolled oats', '200', 'g'], ['Honey', '100', 'g'], ['Butter', '1/10', 'kg'], ['Zorblax', '50', 'g']]);
   await page.getByLabel('Servings it makes').fill('10');
   await expect(row(page, 'Zorblax')).toHaveAttribute('data-state', 'none');
   await page.getByRole('button', { name: 'Make a Nutrition Facts label' }).click();
@@ -183,7 +199,7 @@ test('save free: food choices follow into the new account', async ({ page }) => 
   await signIn(page, user, { profiles: [{ id: user, full_name: 'Test Cook', subscription_tier: 'free' }], ingredients: LIBRARY });
   await page.goto('/recipe-nutrition-calculator');
   await page.getByLabel('Recipe name').fill('Butter toast');
-  await page.getByLabel('Ingredients, one per line').fill('200 g all-purpose flour\n50 g Kerrygold butter');
+  await typeRecipe(page, [['All-purpose flour', '200', 'g'], ['Kerrygold butter', '50', 'g']]);
   await page.getByLabel('Servings it makes').fill('4');
   await row(page, 'Kerrygold butter').getByRole('button', { name: 'Yes, use it' }).click();
   await page.getByRole('link', { name: 'Save as a dish' }).click();

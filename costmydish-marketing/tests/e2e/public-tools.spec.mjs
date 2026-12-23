@@ -1,4 +1,4 @@
-// Public tools and guides: serving and party calculators, start-up costs, paste, menu list, sheet import, saved forms. Screenshots: SHOTS=<folder>.
+// Public tools and guides: serving and party calculators, start-up costs, full cost, menu list, sheet import, saved forms. Screenshots: SHOTS=<folder>.
 import { expect, test } from '@playwright/test';
 import { db, isolate } from './helpers.mjs';
 
@@ -99,9 +99,9 @@ test('portions: brisket, kilos, children, a bad number, saved to an account', as
   await page.getByLabel('Email').fill(`${user}@example.test`);
   await page.getByLabel('Password', { exact: true }).fill('test-only-123');
   await page.getByRole('button', { name: 'Create free account' }).click();
-  await expect(page.getByLabel('Dish name')).toHaveValue('Brisket for 30', { timeout: 20_000 });
+  await expect(page.getByLabel('What are you making?')).toHaveValue('Brisket for 30', { timeout: 20_000 });
   await page.getByRole('button', { name: 'Save dish', exact: true }).click();
-  await expect(page.getByTestId('saved-notice')).toBeVisible();
+  await expect(page.locator('#calculator-result').getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
   await expect.poll(async () => (await db(user)).recipes?.[0]?.name).toBe('Brisket for 30');
   expect((await db(user)).ingredients[0].name).toBe('Beef brisket, whole');
 });
@@ -158,19 +158,17 @@ test('start-up costs: totals, a price below cost, quote template', async ({ page
   await expect.poll(() => lastPrint(page)).toContain('$1,530.00');
 });
 
-test('recipe cost: paste, full cost stays out of food cost %, saved with the dish', async ({ page }) => {
+test('recipe cost: packaging and time stay out of the food cost %', async ({ page }) => {
   await page.goto('/recipe-cost-calculator');
-  await field(page, 'Type a dish name, or a whole recipe').fill('Butter cookies\nMakes 24 cookies\n2 cups flour\n1 cup butter\na handful of nuts');
-  await page.getByRole('button', { name: 'Fill in my recipe' }).click();
-  await expect(page.getByTestId('paste-result')).toContainText('2 ingredients added');
-  await expect(page.getByTestId('paste-unread')).toContainText('nuts');
-  await shot(page, 'recipe-cost-pasted');
+  const calculator = page.locator('#calculator-result');
+  const suggested = await calculator.innerText().then((text) => text.match(/Suggested per piece\s+(\S+)/)[1]);
   const extras = page.getByTestId('public-extra-costs');
   await extras.locator('summary').click();
   await extras.getByLabel('Minutes per batch').fill('30');
   await extras.getByLabel('Pay per hour').fill('20');
   await expect(extras).toContainText('Added per batch');
   await expect(extras).toContainText('$10.00');
+  await expect(calculator).toContainText(suggested);
   await shot(page, 'recipe-cost-full-cost');
 });
 
@@ -191,15 +189,27 @@ test('menu pricing: several dishes, rounding, download', async ({ page }) => {
   expect((await download).suggestedFilename()).toBe('menu-prices.csv');
 });
 
-test('sheet import: a spreadsheet file, and a file that is not one', async ({ page }) => {
+test('sheet import: a file that is not a sheet, then the template opens in the dish form and saves', async ({ page }, info) => {
   await page.goto('/recipe-costing-template');
-  const box = page.getByTestId('sheet-import');
-  const input = box.locator('input[type=file]');
-  await input.setInputFiles({ name: 'photo.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from('not a sheet') });
-  await expect(box.getByRole('alert')).toBeVisible();
+  const sheet = page.getByTestId('sheet-import');
+  const input = sheet.locator('input[type=file]');
+  await expect(async () => {
+    await input.setInputFiles({ name: 'photo.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from('not a sheet') });
+    await expect(sheet.getByRole('alert')).toBeVisible({ timeout: 1500 });
+  }).toPass();
   await input.setInputFiles('public/templates/recipe-costing-template.xlsx');
-  await expect(box).toContainText('Batch cost');
+  await expect(sheet).toContainText('Batch cost');
   await shot(page, 'sheet-import');
+  await sheet.getByRole('link', { name: 'Save this free' }).click();
+  const user = `sh-${info.project.name}-${info.testId}-${Date.now()}`.toLowerCase();
+  await page.getByLabel('Your name').fill('Test Cook');
+  await page.getByLabel('Email').fill(`${user}@example.test`);
+  await page.getByLabel('Password', { exact: true }).fill('test-only-123');
+  await page.getByRole('button', { name: 'Create free account' }).click();
+  await expect(page.getByLabel('What are you making?')).toHaveValue('Chocolate chip cookies', { timeout: 20_000 });
+  await page.getByRole('button', { name: 'Save dish', exact: true }).click();
+  await expect(page.locator('#calculator-result').getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
+  expect((await db(user)).recipe_ingredients).toHaveLength(8);
 });
 
 for (const [slug, label] of [['bakery-order-form', 'order'], ['catering-invoice-template', 'quote']]) {

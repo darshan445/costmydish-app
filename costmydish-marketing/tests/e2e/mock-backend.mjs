@@ -14,10 +14,10 @@ const SELLING_UNITS = ['piece', 'slice', 'pack', 'box', 'jar', 'plate', 'serving
   .map((name) => ({ id: `unit-${name}`, name, label: name[0].toUpperCase() + name.slice(1) }));
 const EMPTY = () => ({
   profiles: [], user_settings: [], ingredients: [], recipes: [], recipe_ingredients: [], recipe_selling_formats: [],
-  recipe_extra_costs: [], recipe_open_rows: [], web_cost_settings: [], recipe_labels: [], ingredient_label_info: [], web_label_settings: [], ingredient_nutrition: [], recipe_nutrition: [], ingredient_stock: [], stock_counts: [], app_feedback: [], ingredient_price_history: [], selling_units: SELLING_UNITS,
-  fails: [], refused: [], calls: [], saves: [], scans: [], scan: null, allowance: null, reads: [], read: null, readAllowance: null,
+  recipe_extra_costs: [], web_cost_settings: [], recipe_labels: [], ingredient_label_info: [], web_label_settings: [], ingredient_nutrition: [], recipe_nutrition: [], ingredient_stock: [], stock_counts: [], app_feedback: [], ingredient_price_history: [], selling_units: SELLING_UNITS,
+  fails: [], refused: [], calls: [], saves: [], scans: [], scan: null, allowance: null,
 });
-const KEYS = { user_settings: 'user_id', recipe_extra_costs: 'recipe_id', recipe_open_rows: 'recipe_id', web_cost_settings: 'user_id', recipe_labels: 'recipe_id', ingredient_label_info: 'ingredient_id', web_label_settings: 'user_id', ingredient_nutrition: 'ingredient_id', recipe_nutrition: 'recipe_id', ingredient_stock: 'ingredient_id', stock_counts: 'user_id,counted_on' };
+const KEYS = { user_settings: 'user_id', recipe_extra_costs: 'recipe_id', web_cost_settings: 'user_id', recipe_labels: 'recipe_id', ingredient_label_info: 'ingredient_id', web_label_settings: 'user_id', ingredient_nutrition: 'ingredient_id', recipe_nutrition: 'recipe_id', ingredient_stock: 'ingredient_id', stock_counts: 'user_id,counted_on' };
 
 function dbFor(id) {
   if (!users.has(id)) users.set(id, { ...EMPTY(), profiles: [{ id, full_name: 'Test Cook', subscription_tier: 'free' }] });
@@ -124,14 +124,6 @@ const server = http.createServer(async (req, res) => {
     await new Promise((resolve) => setTimeout(resolve, delay));
     return send(status, answer);
   }
-  // db.read: { status, body, delay } for the AI recipe reader. Without one it is unavailable, as when AI is off
-  if (name === 'read-recipe') {
-    db.reads.push(body);
-    const { status = 503, body: answer = { error: 'Not available.', code: 'unavailable' }, delay = 0 } = db.read ?? {};
-    await new Promise((resolve) => setTimeout(resolve, delay));
-    return send(status, answer);
-  }
-  if (name === 'my_recipe_read_allowance') return send(200, db.readAllowance ?? { limit: 5, used: 0, remaining: 5, period: 'total' });
   if (name === 'my_receipt_scan_allowance') return send(200, db.allowance ?? { limit: 3, used: 0, remaining: 3, period: 'total' });
   if (url.pathname.startsWith('/functions/v1/')) {
     return send(200, { names: ['All-purpose flour', 'Butter', 'Sugar', 'Eggs', 'Vanilla extract', 'Baking powder', 'Salt', 'Milk'] });

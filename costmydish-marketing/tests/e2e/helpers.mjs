@@ -72,14 +72,41 @@ export async function signIn(page, user, data = {}) {
   }, sessionFor(user));
 }
 
-/** A new dish without the start box: straight to the empty list. */
-export const byHand = (page) => page.getByRole('button', { name: 'Type it myself' }).click();
+// ---- The dish form ----
 
-/** Opens an ingredient's price, unless it is open already, and fills in what was paid. */
-export async function setPrice(page, name, price, size, unit) {
-  const field = page.getByLabel(`Price you paid for ${name}`);
-  if (!(await field.isVisible())) await page.getByTestId('ingredient-row').filter({ hasText: name }).getByRole('button', { name: new RegExp(` for ${name}`) }).click();
-  await field.fill(price);
-  if (unit) await page.getByLabel(`Pack unit of ${name}`).selectOption(unit);
-  if (size) await page.getByLabel(`Pack size of ${name}`).fill(size);
+/** The ingredient cards of the dish form and the public calculators. */
+export const cards = (page) => page.locator('div.rounded-xl:has(> div > button[aria-label^="Remove "])');
+
+/** Fills in an ingredient card. row: { name, price, size, unit, use, useUnit, waste }, only what should change. */
+export async function fillCard(card, { name, price, size, unit, use, useUnit, waste }) {
+  if (name != null) { await card.getByLabel('Name', { exact: true }).fill(name); await card.getByLabel('Name', { exact: true }).press('Escape'); }
+  if (unit) await card.getByRole('combobox', { name: 'Purchased unit' }).selectOption(unit);
+  if (price != null) await card.getByLabel('Purchased cost').fill(price);
+  if (size != null) await card.getByLabel('Purchased quantity').fill(size);
+  if (waste != null) await card.getByLabel('Waste %').fill(waste);
+  if (useUnit) await card.getByRole('combobox', { name: 'Used unit' }).selectOption(useUnit);
+  if (use != null) await card.getByLabel('Used quantity').fill(use);
+}
+export async function addIngredient(page, row) {
+  await page.getByRole('button', { name: '+ Add ingredient' }).click();
+  await fillCard(cards(page).last(), row);
+}
+export async function dishBasics(page, name, makes, unit) {
+  await page.getByLabel('What are you making?').fill(name);
+  await page.getByLabel('Yield', { exact: false }).first().fill(makes);
+  if (unit) await page.getByRole('combobox', { name: 'Unit', exact: true }).selectOption(unit);
+}
+
+/** The message after a save, and on to the saved dish. */
+export const savedNote = (page) => page.locator('#calculator-result').getByRole('status').filter({ hasText: 'Saved' });
+export const viewSaved = (page) => savedNote(page).getByRole('link', { name: 'View dish' }).click();
+
+/** Packaging and time on the saved dish page. */
+export async function saveExtras(page, { what = 'Bag', cost = '0.10', minutes, rate } = {}) {
+  await page.getByRole('button', { name: /Add these costs|Change them/ }).click();
+  const form = page.getByTestId('extra-costs-form');
+  if (what) { await form.getByLabel('What').fill(what); await form.getByLabel('Cost each').fill(cost); }
+  if (minutes) await form.getByLabel('Minutes per batch').fill(minutes);
+  if (rate) await form.getByLabel('Pay per hour').fill(rate);
+  await form.getByRole('button', { name: 'Save these costs' }).click();
 }
