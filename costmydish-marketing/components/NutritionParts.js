@@ -189,7 +189,12 @@ function IngredientRow({ line, onChoice, onFood }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 py-1">
           <p className={`text-sm font-bold [overflow-wrap:anywhere] ${state === 'off' ? 'text-text-secondary line-through' : 'text-text'}`}>{line.name} <span className="font-normal text-text-secondary">{line.amount}</span></p>
-          {state === 'ok' ? <p className="text-xs text-text-secondary [overflow-wrap:anywhere]">{food.name} · {gramsText(line.grams)}{WEIGHT_NOTES[line.weightSource] ? ` (${WEIGHT_NOTES[line.weightSource]})` : ''}</p> : null}
+          {state === 'ok' ? (
+            <>
+              <p className="text-xs text-text [overflow-wrap:anywhere]"><span className="text-text-secondary">Matched with </span>{food.name}</p>
+              <p className="text-xs text-text-secondary">{gramsText(line.grams)}{WEIGHT_NOTES[line.weightSource] ? ` (${WEIGHT_NOTES[line.weightSource]})` : ''}{Number.isFinite(food.per100?.calories) ? ` · ${Math.round((food.per100.calories * line.grams) / 100).toLocaleString('en-US')} kcal` : ''}</p>
+            </>
+          ) : null}
           {state === 'loading' ? <p className="text-xs text-text-secondary">Looking it up…</p> : null}
           {state === 'off' ? <p className="text-xs text-text-secondary">{line.isPackaging ? 'Looks like packaging, so it isn’t counted.' : 'Left out. Not counted.'}</p> : null}
           {state === 'none' ? <p className="text-xs font-semibold text-amber-800">No food found, so it isn’t counted yet.</p> : null}
@@ -235,10 +240,11 @@ function IngredientRow({ line, onChoice, onFood }) {
 /** The ingredient list with its heading. state: from useNutrition. */
 export function IngredientCheck({ state, onChoice, children }) {
   const { lines, open, failed, find, remember } = state;
+  const need = open.filter((line) => line.state !== 'loading').length;
   return (
     <div>
       <h3 className="text-sm font-bold text-text">Check the foods</h3>
-      <p className="mb-2 mt-1 text-xs text-text-secondary">{open.some((line) => line.state !== 'loading') ? 'The ones marked in yellow need you. ' : ''}Tap Change to pick another food, set a weight or type packet numbers.{children}</p>
+      <p className="mb-2 mt-1 text-xs text-text-secondary">{need ? <strong className="text-amber-800">{need === 1 ? 'One ingredient needs you, marked in yellow. ' : `${need} ingredients need you, marked in yellow. `}</strong> : null}Tap Change to pick another food, set a weight or type packet numbers.{children}</p>
       {failed ? <LookupFailed onRetry={find} /> : null}
       {lines.length ? <NutritionIngredients lines={lines} onChoice={onChoice} onFood={remember} /> : <p className="rounded-xl border border-dashed border-border px-3 py-6 text-center text-sm text-text-secondary">Your ingredients show here.</p>}
     </div>

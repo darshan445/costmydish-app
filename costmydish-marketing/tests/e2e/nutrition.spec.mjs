@@ -44,7 +44,13 @@ const checkPaper = async (context, html, name) => {
 };
 const start = (page, tier, extra = {}) => signIn(page, user, { ...structuredClone(BAKERY), profiles: [{ id: user, full_name: 'Test Cook', subscription_tier: tier }], ...extra });
 const row = (page, name) => page.getByTestId('nutrition-row').filter({ hasText: name });
+// The label of a dish is optional and starts folded
+const openLabel = async (page) => {
+  const button = page.getByRole('button', { name: 'Make the label' });
+  if (await button.count()) await button.click();
+};
 const tick = async (page) => {
+  await openLabel(page);
   await page.getByLabel('I checked the added sugars').check();
   await page.getByLabel('I checked the foods, the weights and the serving size').check();
 };
@@ -212,6 +218,9 @@ test('saved dish: numbers, label, reopen, changed recipe, panel on the 4 × 6 fo
   await expect(page.getByTestId('calories')).not.toHaveText('0');
   await expect(page.getByTestId('incomplete')).toHaveCount(0);
   await page.getByLabel('Finished weight (optional)').fill('800');
+  await expect(row(page, 'Butter')).toContainText('Matched with');
+  await expect(print(page)).toHaveCount(0);
+  await openLabel(page);
   await page.getByLabel('Serving size in kitchen words').fill('1 cookie');
   await page.getByLabel('Servings in one pack').fill('6');
   await tick(page);
@@ -236,7 +245,7 @@ test('saved dish: numbers, label, reopen, changed recipe, panel on the 4 × 6 fo
   await expect(page.getByTestId('label-nutrition')).toContainText('only fits on the 4 × 6 in label');
   await page.getByLabel('Label sheet').selectOption('4x6');
   await expect(page.getByTestId('label-nutrition')).not.toContainText('only fits');
-  await page.getByLabel('Weight', { exact: true }).nth(2).fill('100');
+  await page.getByLabel('Weight', { exact: true }).first().fill('100');
   await page.getByLabel('Net weight (food only)').fill('9');
   await page.getByLabel('Business name and address').fill('Test Bakery\n12 Main Street, Austin, TX 78701');
   await page.getByLabel('I checked the allergens against every ingredient’s packaging').check();

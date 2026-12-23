@@ -20,13 +20,15 @@ import { ErrorState, ListSkeleton, PageBody, secondaryButtonClass, UpgradePrompt
 
 const noticeClass = 'mb-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900';
 
-function DishNutrition({ user, dish, loaded, work, onReload, appStoreHref, playStoreHref }) {
+function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, appStoreHref, playStoreHref }) {
   const { markUsed, event } = useToolTracking('dish-nutrition', 'Dish nutrition');
   const [start] = useState(() => nutritionStart(dish, loaded ?? {}, work));
   const [values, setValues] = useState(start.values);
   // What the database holds; comparing with it tells whether there is something to save
   const [stored, setStored] = useState({ record: loaded?.record ?? null, rows: loaded?.rows ?? [], values: work ? null : start.values });
   const [state, setState] = useState('');
+  // The label is optional: it opens for a dish that has one, or when the person came for it
+  const [labelOpen, setLabelOpen] = useState(Boolean(wantsLabel || work || loaded?.record?.label_made_at));
   const missing = { unfinished: openNames(dish), removed: (dish.recipe_ingredients ?? []).filter((row) => !row.ingredient).length };
   const recipeLines = useMemo(() => linesFromDish(dish), [dish]);
   const nutrition = useNutrition(recipeLines, values.choices);
@@ -132,6 +134,14 @@ function DishNutrition({ user, dish, loaded, work, onReload, appStoreHref, playS
             appStoreHref={WEB_BILLING_ENABLED ? null : appStoreHref}
             playStoreHref={WEB_BILLING_ENABLED ? null : playStoreHref}
           />
+        ) : !labelOpen ? (
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border border-border bg-surface p-4" data-testid="label-offer">
+            <div className="min-w-0">
+              <h2 className="font-bold text-text">Nutrition Facts label (optional)</h2>
+              <p className="mt-0.5 text-sm text-text-secondary">For packs that need one. You add the serving size, check the numbers and print.</p>
+            </div>
+            <button type="button" className={secondaryButtonClass} onClick={() => setLabelOpen(true)}>Make the label</button>
+          </div>
         ) : (
           <ToolShell title="Nutrition Facts label" onUse={markUsed}>
             <NutritionLabelForm
@@ -140,7 +150,7 @@ function DishNutrition({ user, dish, loaded, work, onReload, appStoreHref, playS
               totals={totals}
               parts={parts}
               finished={finished}
-              open={openNames}
+              open={unsettled}
               off={[...off.map((line) => line.name), ...missing.unfinished, ...(missing.removed ? ['ingredients deleted from your Library'] : [])]}
               name={dish.name}
               event={event}
@@ -156,7 +166,8 @@ function DishNutrition({ user, dish, loaded, work, onReload, appStoreHref, playS
 
 export function DishNutritionClient({ appStoreHref, playStoreHref }) {
   const user = useDashboardUser();
-  const id = useSearchParams().get('id');
+  const params = useSearchParams();
+  const id = params.get('id');
   const [state, setState] = useState(null);
   const [error, setError] = useState(null);
 
@@ -193,7 +204,7 @@ export function DishNutritionClient({ appStoreHref, playStoreHref }) {
         {error === 'not_found' ? <ErrorState message="This dish doesn’t exist or was deleted." />
           : error ? <ErrorState message="Couldn’t load this dish." onRetry={refresh} />
             : !state ? <ListSkeleton rows={4} />
-              : <DishNutrition key={state.key} user={user} {...state} onReload={refresh} appStoreHref={appStoreHref} playStoreHref={playStoreHref} />}
+              : <DishNutrition key={state.key} user={user} {...state} onReload={refresh} wantsLabel={params.has('label')} appStoreHref={appStoreHref} playStoreHref={playStoreHref} />}
       </div>
     </PageBody>
   );
