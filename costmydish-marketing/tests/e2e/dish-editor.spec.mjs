@@ -449,6 +449,17 @@ test('free plan: dish limit is shown before anything is typed', async ({ page })
   expect((await db(user)).recipes).toHaveLength(3);
 });
 
+test('free plan: a fourth dish of estimates only is stopped too', async ({ page }) => {
+  const recipes = [1, 2, 3].map((n) => ({ ...OLD_DISH.recipes[0], id: `r${n}`, name: `Dish ${n}` }));
+  const read = { ...answer, body: { ...ANSWER, ingredients: [line({ name: 'Brown sugar', amount: 200, unit: 'g', estimate: { price: 3, pack_size: 1, pack_unit: 'kg' } })] } };
+  await openNew(page, { ingredients: [], recipes, read });
+  await fill(page, 'sugar cookies');
+  await save(page).click();
+  await expect(page.getByText('You have reached the 3 dishes included in the free plan.')).toBeVisible();
+  const data = await db(user);
+  expect([data.recipes.length, data.recipe_open_rows.length]).toEqual([3, 0]);
+});
+
 test('autosave: the unsaved dish comes back after a reload', async ({ page }) => {
   await openNew(page);
   await paste(page, RECIPE);

@@ -19,10 +19,14 @@ const UNITS = [{ group: 'Unit', units: [['', 'Unit…']] }, ...UNIT_OPTIONS];
 const packText = (price, size, unit, symbol) => `${formatMoney(Number(price), symbol)} per ${Number(Number(size).toFixed(3))} ${unitLabel(unit)}`;
 const quick = 'min-h-11 rounded-full border border-border bg-surface px-4 text-sm font-bold text-text transition hover:border-primary/30 disabled:opacity-50';
 
-/** One line of the receipt: which ingredient it is, the old and the new price, and what needs a look. library: sorted by name. */
-export function ReceiptRow({ state, library, symbol, error, disabled, onChange, onUse }) {
+/**
+ * One line of the receipt: which ingredient it is, the old and the new price, and what needs a look. library: sorted by name.
+ * short: one line with the old and new price until the person wants to change something.
+ */
+export function ReceiptRow({ state, short = false, library, symbol, error, disabled, onChange, onUse }) {
   const { row, item, status, problems, checks, values, change } = state;
   const [open, setOpen] = useState(false);
+  const [full, setFull] = useState(!short);
   const { line } = row;
   const suggestion = library.find((entry) => entry.id === row.suggestionId);
   const active = !['skip', 'choose'].includes(status);
@@ -32,6 +36,29 @@ export function ReceiptRow({ state, library, symbol, error, disabled, onChange, 
   const pick = (value) => onChange(value === 'skip' ? { ...row, action: 'skip' } : withTarget(row, library.find((entry) => entry.id === value) ?? null));
   // Stays open while typing: the first digit already makes a missing number valid
   const edit = (field) => (value) => { setOpen(true); onChange(editRow(row, { [field]: value })); };
+
+  const percent = values && change != null && Math.abs(change) >= 0.0005 ? <span className={`ml-1.5 text-xs ${change > 0 ? 'text-red-700' : 'text-emerald-700'}`}>{change > 0 ? '+' : '−'}{Math.abs(change * 100).toFixed(1)}%</span> : null;
+  const otherPack = item && values && !state.samePack && status !== 'other' ? <p className="mt-1 text-xs text-text-secondary">Another pack than in your Library, so the size changes with the price.</p> : null;
+
+  if (!full && ['ready', 'same'].includes(status) && !error) {
+    return (
+      <li id={row.id} className="flex scroll-mt-20 items-start gap-2 border-b border-border/70 py-2 pl-4 pr-2 last:border-0" data-testid="receipt-row" data-status={status}>
+        <div className="min-w-0 flex-1 py-1">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <p className="font-bold text-text [overflow-wrap:anywhere]">{title}</p>
+            <p className="text-sm font-bold text-text" data-testid="new-price">{values ? packText(values.purchase_price, values.purchase_quantity, values.purchase_unit, symbol) : '—'}{percent}</p>
+          </div>
+          <p className="mt-0.5 flex flex-wrap justify-between gap-x-3 text-xs text-text-secondary">
+            <span className="font-mono [overflow-wrap:anywhere]"><span className="sr-only">On the receipt: </span>{line.raw_text || line.name}</span>
+            <span>{status === 'same' ? 'No change' : item ? `was ${packText(item.purchase_price, item.purchase_quantity, item.purchase_unit, symbol)}` : 'New ingredient'}</span>
+          </p>
+          {otherPack}
+          {state.twins > 1 ? <p className="mt-1 text-xs text-text-secondary">{state.twins} lines are this ingredient. This one sets the price.</p> : null}
+        </div>
+        <button type="button" disabled={disabled} onClick={() => setFull(true)} aria-label={`Change ${title}`} className="min-h-11 shrink-0 px-2 text-sm font-semibold text-primary underline">Change</button>
+      </li>
+    );
+  }
 
   return (
     <li id={row.id} className="scroll-mt-20 border-b border-border/70 p-4 last:border-0" data-testid="receipt-row" data-status={status}>
@@ -66,7 +93,7 @@ export function ReceiptRow({ state, library, symbol, error, disabled, onChange, 
               <dt className="text-text-secondary">{item ? 'New' : 'Price'}</dt>
               <dd className="text-right font-bold text-text" data-testid="new-price">
                 {values ? packText(values.purchase_price, values.purchase_quantity, values.purchase_unit, symbol) : '—'}
-                {values && change != null && Math.abs(change) >= 0.0005 ? <span className={`ml-1.5 text-xs ${change > 0 ? 'text-red-700' : 'text-emerald-700'}`}>{change > 0 ? '+' : '−'}{Math.abs(change * 100).toFixed(1)}%</span> : null}
+                {percent}
               </dd>
             </div>
           </dl>
@@ -82,7 +109,7 @@ export function ReceiptRow({ state, library, symbol, error, disabled, onChange, 
       ) : null}
       {status === 'choose' && suggestion && row.unit && row.unit !== suggestion.purchase_unit ? <p className="mt-2 text-xs text-text-secondary">Bought by {unitLabel(row.unit)} here, by {unitLabel(suggestion.purchase_unit)} in your Library.</p> : null}
 
-      {item && values && !state.samePack && status !== 'other' ? <p className="mt-2 text-xs text-text-secondary">Another pack than in your Library, so the size changes with the price.</p> : null}
+      {otherPack}
       {state.twins > 1 && active ? (
         <p className="mt-2 text-xs text-text-secondary">
           {status === 'other' ? 'Another line of this receipt sets the price of this ingredient. ' : `${state.twins} lines are this ingredient. This one sets the price.`}

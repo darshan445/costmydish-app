@@ -181,6 +181,8 @@ export function dishImpact(dishes, before) {
     const share = each ? main.quantity : 1;
     out.push({
       id: dish.id, name: dish.name, broken, each: each || main.quantity === 1, unitName: main.unitName, unitLabel: main.unitLabel,
+      // To be back on target: only from a complete cost, and only when the dish has a price of its own
+      raise: over.length > 0 && !broken && !dish.cost.missing && shown.suggestedPrice > shown.price ? { formatId: shown.id, from: shown.price, to: shown.suggestedPrice } : null,
       note: costNote(dish.cost), before: old / share, after: now / share, percent: old > 0 ? (now / old - 1) * 100 : null,
       over: over.length > 0, newlyOver: over.some((format) => percentOf(old, format) <= format.target),
       foodCost: shown && !broken ? percentOf(now, shown) : null, target: shown?.target ?? null,

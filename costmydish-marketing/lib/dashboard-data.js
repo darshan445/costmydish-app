@@ -163,6 +163,11 @@ export async function loadDish(id) {
   return { ...withCost(recipe, ensure(formats) ?? [], open), ...extra };
 }
 
+/** Changes only the price of one way a dish is sold. */
+export async function updateSellingPrice(formatId, price) {
+  ensure(await getSupabase().from('recipe_selling_formats').update({ selling_price: price }).eq('id', formatId), 'Couldn’t change the price. Please try again.');
+}
+
 /** How many dishes the account has, for the free-plan notice. */
 export async function loadDishCount() {
   const result = await getSupabase().from('recipes').select('id', { count: 'exact', head: true }).eq('is_archived', false);

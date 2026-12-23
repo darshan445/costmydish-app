@@ -1,10 +1,37 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
+import { track } from '@/lib/analytics';
+import { updateSellingPrice } from '@/lib/dashboard-data';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
 import { unitWord } from '../ui';
 
 const FIRST = 5;
+
+/** Offers the price that brings the dish back to its target. Nothing changes until the person taps it, and it can be undone. */
+function RaisePrice({ dish, symbol }) {
+  const { formatId, from, to } = dish.raise;
+  const [state, setState] = useState('');
+  async function change(price, next) {
+    setState('saving');
+    try {
+      await updateSellingPrice(formatId, price);
+      setState(next);
+      track(next ? 'dish_price_raised' : 'dish_price_raise_undone', { percent: Math.round((to / from - 1) * 100) });
+    } catch {
+      setState('failed');
+    }
+  }
+  const done = state === 'done';
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-3 text-sm" data-testid="raise-price" role="status">
+      <p className="text-text">{done ? `Price changed from ${formatMoney(from, symbol)} to ${formatMoney(to, symbol)}.` : `You charge ${formatMoney(from, symbol)}. ${formatMoney(to, symbol)} brings it back to ${formatPercent(dish.target)}.`}</p>
+      <button type="button" disabled={state === 'saving'} onClick={() => (done ? change(from, '') : change(to, 'done'))} className={done ? 'min-h-11 font-semibold text-text-secondary underline' : 'min-h-11 rounded-full border border-border bg-surface px-4 font-bold text-text transition hover:border-primary/30'}>{state === 'saving' ? 'Saving…' : done ? 'Undo' : `Change price to ${formatMoney(to, symbol)}`}</button>
+      {state === 'failed' ? <span role="alert" className="text-xs font-semibold text-red-700">Couldn’t change the price. Try again.</span> : null}
+    </div>
+  );
+}
 
 /** Which dishes cost more or less after a price change. impact: from dishImpact; an empty list says so. */
 export function PriceImpact({ impact, symbol, onDismiss }) {
@@ -30,6 +57,7 @@ export function PriceImpact({ impact, symbol, onDismiss }) {
             </span>
           )}
         </Link>
+        {dish.raise ? <RaisePrice dish={dish} symbol={symbol} /> : null}
       </li>
     );
   };

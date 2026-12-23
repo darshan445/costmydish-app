@@ -17,6 +17,8 @@ import { ReceiptPicker } from './ReceiptPicker';
 import { ReceiptRow } from './ReceiptRow';
 
 const NEEDS_YOU = ['fix', 'choose', 'check'];
+/** Ids of the lines that can't be saved without the person. */
+const needsYou = (rows, library) => reviewRows(rows, library).filter((state) => NEEDS_YOU.includes(state.status)).map((state) => state.row.id);
 const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 const STOCK_TEXT = {
   title: 'Add this to your stock count?',
@@ -87,7 +89,7 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
       const [library, currency, tier, left] = await Promise.all([loadLibrary(user.id), loadAccountCurrency(user.id), loadTier(user.id), loadAllowance().catch(() => null)]);
       const kept = readReview(user.id);
       setAllowance(left);
-      setReview(kept);
+      setReview(kept && !kept.asked ? { ...kept, asked: needsYou(kept.rows, library.items) } : kept);
       setData({ items: library.items, tier, currency });
       if (left?.remaining === 0 && !kept && tier !== 'business') track('paywall_triggered', { reason: 'receiptScan', source: 'receipt_scan' });
       if (kept?.rows.some((row) => row.saved)) setShelf(await loadShelf(user.id));
@@ -153,7 +155,7 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
     setFiles([]);
     setErrors({});
     setImpact(null);
-    keep({ receipt: { store, date, currency: printed, truncated: Boolean(truncated) }, rows, picked: {}, currencyOk: false, before: {}, stocked: [], lastStocked: [] });
+    keep({ receipt: { store, date, currency: printed, truncated: Boolean(truncated) }, rows, asked: needsYou(rows, items), picked: {}, currencyOk: false, before: {}, stocked: [], lastStocked: [] });
     window.scrollTo({ top: 0 });
   }
 
@@ -212,6 +214,30 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
     setErrors((current) => ({ ...current, [next.id]: undefined }));
     keep({ ...review, rows: review.rows.map((row) => (row.id === next.id ? next : row)) });
   };
+
+  // A line that needed the person stays at the top once it is right, so nothing jumps while they type
+  const asked = new Set(review.asked ?? needsYou(review.rows, items));
+  const first = waiting.filter((state) => asked.has(state.row.id));
+  const others = waiting.filter((state) => !asked.has(state.row.id));
+  const openFirst = first.filter((state) => NEEDS_YOU.includes(state.status)).length;
+  const sections = [
+    { key: 'first', title: openFirst ? `Look at ${openFirst === 1 ? 'this one' : `these ${openFirst}`} first` : 'These are done', text: openFirst ? 'We need your help with these.' : 'You can save now.', rows: first },
+    { key: 'sure', title: 'These look right', text: 'Look them over. One tap on Save confirms them all.', rows: others.filter((state) => state.status !== 'skip'), short: true },
+    { key: 'unused', title: `Not used: ${others.filter((state) => state.status === 'skip').length}`, rows: others.filter((state) => state.status === 'skip'), folded: true },
+  ];
+  const line = (state, short = false) => (
+    <ReceiptRow
+      key={state.row.id}
+      short={short === true}
+      state={state}
+      library={sorted}
+      symbol={currency.symbol}
+      error={errors[state.row.id]}
+      disabled={Boolean(saving)}
+      onChange={changeRow}
+      onUse={(key, id) => keep({ ...review, picked: { ...review.picked, [key]: id } })}
+    />
+  );
 
   async function save() {
     if (busy.current) return;
@@ -305,20 +331,19 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
                 <button type="button" disabled={Boolean(saving)} className={secondaryButtonClass} onClick={() => { const ids = new Set(unknown.map((state) => state.row.id)); keep({ ...review, rows: review.rows.map((row) => (ids.has(row.id) ? withTarget(row, null) : row)) }); }}>Add all {unknown.length} as new</button>
               </div>
             ) : null}
-            <ul className="ph-no-capture mt-5 rounded-2xl border border-border bg-surface" data-testid="receipt-lines">
-              {waiting.map((state) => (
-                <ReceiptRow
-                  key={state.row.id}
-                  state={state}
-                  library={sorted}
-                  symbol={currency.symbol}
-                  error={errors[state.row.id]}
-                  disabled={Boolean(saving)}
-                  onChange={changeRow}
-                  onUse={(key, id) => keep({ ...review, picked: { ...review.picked, [key]: id } })}
-                />
-              ))}
-            </ul>
+            <div className="ph-no-capture" data-testid="receipt-lines">
+              {sections.map(({ key, title, text, rows, short, folded }) => (rows.length === 0 ? null : folded ? (
+                <details key={key} className="mt-5 rounded-2xl border border-border bg-surface" data-testid={`lines-${key}`}>
+                  <summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-semibold text-text">{title}</summary>
+                  <ul className="border-t border-border">{rows.map(line)}</ul>
+                </details>
+              ) : (
+                <section key={key} className="mt-5 rounded-2xl border border-border bg-surface" data-testid={`lines-${key}`}>
+                  <div className="border-b border-border px-4 py-3"><h2 className="font-bold text-text">{title}</h2><p className="text-xs text-text-secondary">{text}</p></div>
+                  <ul>{rows.map((state) => line(state, short))}</ul>
+                </section>
+              )))}
+            </div>
             <button type="button" onClick={() => setLeaving(true)} disabled={Boolean(saving)} className="mt-3 min-h-11 px-1 text-sm font-semibold text-text-secondary underline">{savedCount ? 'Leave the rest' : 'Discard this receipt'}</button>
 
             <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 mt-2 rounded-2xl border border-border bg-surface/95 p-3 pl-4 shadow-lg backdrop-blur lg:bottom-4" data-testid="save-bar">

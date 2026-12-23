@@ -36,7 +36,7 @@ const ITEMS = [
 ];
 const answer = (items = ITEMS, extra = {}) => ({ status: 200, body: { store: 'FreshMart', date: '2026-12-20', currency: 'USD', items, truncated: false, allowance: { limit: 3, used: 1, remaining: 2, period: 'total' }, ...extra } });
 const start = (page, tier, extra = {}) => signIn(page, user, { ...structuredClone(BAKERY), profiles: [{ id: user, full_name: 'Test Cook', subscription_tier: tier }], scan: answer(), ...extra });
-const row = (page, raw) => page.getByTestId('receipt-row').filter({ has: page.locator('p.font-mono', { hasText: new RegExp(raw.replace(/[?]/g, '\\?')) }) });
+const row = (page, raw) => page.getByTestId('receipt-row').filter({ has: page.locator('.font-mono', { hasText: new RegExp(raw.replace(/[?]/g, '\\?')) }) });
 const bar = (page) => page.getByTestId('save-bar');
 const upload = (page, ...names) => page.locator('input[type=file][multiple]').setInputFiles(names.map((name) => FILES + name));
 const read = async (page, ...names) => {
@@ -48,7 +48,9 @@ const ingredient = async (id) => (await db(user)).ingredients.find((item) => ite
 const events = (name) => net.events.filter((event) => event.event === name);
 
 test('free: from the Library to new prices, dishes that change, and the stock count', async ({ page }) => {
-  await start(page, 'free', { ingredient_stock: [{ ingredient_id: 'butter', user_id: user, quantity: 0.25, unit: 'kg', low_level: 1, counted_at: '2026-12-15T10:00:00Z' }] });
+  // Salt by weight, so every ingredient has a cost and a new price can be suggested
+  const recipe_ingredients = structuredClone(BAKERY.recipe_ingredients).map((item) => (item.id === 'c5' ? { ...item, unit: 'g' } : item));
+  await start(page, 'free', { recipe_ingredients, ingredient_stock: [{ ingredient_id: 'butter', user_id: user, quantity: 0.25, unit: 'kg', low_level: 1, counted_at: '2026-12-15T10:00:00Z' }] });
   await page.goto('/dashboard/library');
   await page.getByRole('link', { name: 'Scan receipt' }).click();
   await expect(page.getByText('3 of 3 free scans left')).toBeVisible();
@@ -77,6 +79,10 @@ test('free: from the Library to new prices, dishes that change, and the stock co
   await expect(row(page, 'DISH SOAP')).toHaveAttribute('data-status', 'skip');
   await expect(bar(page)).toContainText('2 ready · 1 unchanged');
   await expect(bar(page)).toContainText('4 lines need you');
+  // What needs the person comes first, the sure ones are short, the soap is folded away
+  await expect(page.getByTestId('lines-first').getByRole('heading')).toHaveText('Look at these 4 first');
+  await expect(page.getByTestId('lines-sure').getByTestId('receipt-row')).toHaveCount(3);
+  await expect(page.getByTestId('lines-unused')).toContainText('Not used: 1');
   await shot(page, 'scan-review');
   // Looking changes nothing
   expect((await ingredient('butter')).purchase_price).toBe(4);
@@ -112,6 +118,15 @@ test('free: from the Library to new prices, dishes that change, and the stock co
   await expect(impact).toContainText('$0.44 → $0.52 / piece');
   await expect(impact).toContainText('34.4% food cost, target 30.0% · now over');
   await expect(impact).toContainText('1 is over the food cost target');
+  // The new price is only an offer, and can be taken back
+  const price = async () => (await db(user)).recipe_selling_formats.find((item) => item.id === 'f1').selling_price;
+  expect(await price()).toBe(1.5);
+  await impact.getByRole('button', { name: /^Change price to/ }).click();
+  await expect(impact).toContainText('Price changed from $1.50 to');
+  expect(await price()).toBeGreaterThan(1.5);
+  await impact.getByRole('button', { name: 'Undo' }).click();
+  await expect(impact.getByRole('button', { name: /^Change price to/ })).toBeVisible();
+  expect(await price()).toBe(1.5);
 
   const stock = page.getByTestId('receipt-stock');
   expect((await db(user)).ingredient_stock[0].quantity).toBe(0.25);
