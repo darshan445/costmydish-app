@@ -41,3 +41,6 @@ verify_jwt = true
 
 [functions.scan-receipt]
 verify_jwt = true
+
+[functions.read-recipe]
+verify_jwt = true
