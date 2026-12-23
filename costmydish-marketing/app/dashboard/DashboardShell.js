@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { signOut } from '@/lib/web-auth';
 
 const iconProps = {
@@ -62,6 +62,49 @@ function StockIcon() {
   );
 }
 
+function QuoteIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M6 3h9l4 4v14H6z" />
+      <path d="M14 3v5h5M9 12h7M9 16h4" />
+    </svg>
+  );
+}
+
+function LabelIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M3 11V4h7l10 10-7 7z" />
+      <path d="M7.5 8h.01" />
+    </svg>
+  );
+}
+
+function NutritionIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M12 7c-2-2-7-1.5-7 4 0 4.5 3 9 5 9 1 0 1.3-.5 2-.5s1 .5 2 .5c2 0 5-4.5 5-9 0-5.5-5-6-7-4z" />
+      <path d="M12 7c0-2 1-4 3-4" />
+    </svg>
+  );
+}
+
+function BatchIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 10h20M9 6V4M15 6V4M12 6V3" />
+    </svg>
+  );
+}
+
+function MoreIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3.5" />
+    </svg>
+  );
+}
+
 function SettingsIcon() {
   return (
     <svg {...iconProps}>
@@ -88,14 +131,28 @@ function SignOutIcon() {
   );
 }
 
-const NAV = [
-  { href: '/dashboard', label: 'Home', Icon: HomeIcon },
-  { href: '/dashboard/dishes', label: 'Dishes', Icon: DishesIcon },
-  { href: '/dashboard/calculate', label: 'Calculate', Icon: CalculatorIcon },
-  { href: '/dashboard/library', label: 'Library', Icon: LibraryIcon },
-  { href: '/dashboard/stock', label: 'Inventory', Icon: StockIcon },
-  { href: '/dashboard/settings', label: 'Settings', Icon: SettingsIcon },
+// `also`: pages of the feature that live under another address
+const HOME = { href: '/dashboard', label: 'Home', Icon: HomeIcon };
+const DISHES = { href: '/dashboard/dishes', label: 'Dishes', Icon: DishesIcon };
+const CALCULATE = { href: '/dashboard/calculate', label: 'Calculate', Icon: CalculatorIcon };
+const QUOTES = { href: '/dashboard/quotes', label: 'Quotes', Icon: QuoteIcon };
+const LABELS = { href: '/dashboard/labels', label: 'Labels', Icon: LabelIcon, also: '/dashboard/dishes/label' };
+const NUTRITION = { href: '/dashboard/nutrition', label: 'Nutrition', Icon: NutritionIcon, also: '/dashboard/dishes/nutrition' };
+const BATCH = { href: '/dashboard/batch', label: 'Make a batch', Icon: BatchIcon, also: '/dashboard/dishes/batch' };
+const INVENTORY = { href: '/dashboard/stock', label: 'Inventory', Icon: StockIcon };
+const LIBRARY = { href: '/dashboard/library', label: 'Library', Icon: LibraryIcon };
+const SETTINGS = { href: '/dashboard/settings', label: 'Settings', Icon: SettingsIcon };
+
+const GROUPS = [
+  { items: [HOME, DISHES, CALCULATE] },
+  { title: 'Make', items: [QUOTES, LABELS, NUTRITION, BATCH] },
+  { title: 'Kitchen', items: [INVENTORY, LIBRARY] },
+  { items: [SETTINGS] },
 ];
+/** On a phone the rest is one tap away under More. */
+const TABS = [HOME, DISHES, CALCULATE, QUOTES];
+const MORE = [LABELS, NUTRITION, BATCH, INVENTORY, LIBRARY, SETTINGS];
+const ALL = GROUPS.flatMap(({ items }) => items);
 
 /** A small plain link: the website is the main place, the phone app is an extra. /get opens the phone's app store. */
 function GetAppLink({ className, ...props }) {
@@ -103,8 +160,12 @@ function GetAppLink({ className, ...props }) {
   return <a href="/get?c=dashboard-menu" className={`block px-3 py-2 text-xs text-text-secondary underline transition hover:text-text ${className ?? ''}`} {...props}>Get the phone app</a>;
 }
 
-function isActive(pathname, href) {
-  return href === '/dashboard' ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+const under = (pathname, href) => Boolean(href) && (pathname === href || pathname.startsWith(`${href}/`));
+
+/** The menu item of the page that is open. */
+function activeHref(pathname) {
+  if (pathname === '/dashboard') return pathname;
+  return (ALL.find(({ also }) => under(pathname, also)) ?? ALL.find(({ href }) => href !== '/dashboard' && under(pathname, href)))?.href;
 }
 
 function displayName(user) {
@@ -139,33 +200,36 @@ const secondaryLinkClass =
 
 function Sidebar({ user, pathname }) {
   const { signingOut, handleSignOut } = useSignOut();
+  const active = activeHref(pathname);
   return (
     <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-border bg-surface lg:flex">
-      <Link href="/dashboard" className="flex h-16 items-center gap-3 px-5">
+      <Link href="/dashboard" className="flex h-16 shrink-0 items-center gap-3 px-5">
         <Image src="/logo.png" alt="" width={32} height={32} className="rounded-full" />
         <span className="text-base font-bold text-text">CostMyDish</span>
       </Link>
 
-      <nav aria-label="Dashboard" className="mt-2 flex flex-col gap-1 px-3">
-        {NAV.map(({ href, label, Icon }) => {
-          const active = isActive(pathname, href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={active ? 'page' : undefined}
-              className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition ${
-                active ? 'bg-primary/10 text-primary' : 'text-text-secondary hover:bg-surface-alt hover:text-text'
-              }`}
-            >
-              <Icon />
-              {label}
-            </Link>
-          );
-        })}
+      <nav aria-label="Dashboard" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-2">
+        {GROUPS.map(({ title, items }) => (
+          <div key={title ?? items[0].href} role="group" aria-label={title} className="flex flex-col gap-0.5">
+            {title ? <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wide text-text-secondary" aria-hidden="true">{title}</p> : null}
+            {items.map(({ href, label, Icon }) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active === href ? 'page' : undefined}
+                className={`flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition ${
+                  active === href ? 'bg-primary/10 text-primary' : 'text-text-secondary hover:bg-surface-alt hover:text-text'
+                }`}
+              >
+                <Icon />
+                {label}
+              </Link>
+            ))}
+          </div>
+        ))}
       </nav>
 
-      <div className="mt-auto flex flex-col gap-1 px-3 pb-3">
+      <div className="flex flex-col gap-1 px-3 py-1">
         <Link href="/contact" className={secondaryLinkClass}>
           <HelpIcon />
           Help &amp; support
@@ -244,29 +308,60 @@ function MobileTopBar({ user }) {
   );
 }
 
+const tabClass = (active) => `flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition ${active ? 'text-primary' : 'text-text-secondary'}`;
+
 function MobileTabBar({ pathname }) {
+  const [open, setOpen] = useState(false);
+  const moreButton = useRef(null);
+  const active = activeHref(pathname);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- close the menu after navigating
+    setOpen(false);
+  }, [pathname]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (event) => {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      moreButton.current?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
   return (
-    <nav
-      aria-label="Dashboard"
-      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
-    >
-      {NAV.map(({ href, label, Icon }) => {
-        const active = isActive(pathname, href);
-        return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? 'page' : undefined}
-            className={`flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition ${
-              active ? 'text-primary' : 'text-text-secondary'
-            }`}
-          >
-            <Icon />
-            {label}
-          </Link>
-        );
-      })}
-    </nav>
+    <div className="lg:hidden">
+      {open ? <button type="button" aria-label="Close menu" onClick={() => setOpen(false)} className="fixed inset-0 z-40 cursor-default bg-black/20" /> : null}
+      <nav aria-label="Dashboard" className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]">
+        {open ? (
+          <div id="more-menu" className="absolute inset-x-0 bottom-full rounded-t-3xl border-t border-border bg-surface p-3 shadow-[0_-8px_24px_rgba(0,0,0,0.12)]">
+            <ul className="mx-auto grid max-w-lg grid-cols-3 gap-2">
+              {MORE.map(({ href, label, Icon }) => (
+                <li key={href}>
+                  <Link href={href} onClick={() => setOpen(false)} aria-current={active === href ? 'page' : undefined} className={`flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-center text-xs font-semibold ${active === href ? 'bg-primary/10 text-primary' : 'bg-surface-alt text-text'}`}>
+                    <Icon />
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        <div className="flex">
+          {TABS.map(({ href, label, Icon }) => (
+            <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={active === href ? 'page' : undefined} className={tabClass(active === href && !open)}>
+              <Icon />
+              {label}
+            </Link>
+          ))}
+          <button ref={moreButton} type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="more-menu" className={tabClass(open || MORE.some(({ href }) => href === active))}>
+            <MoreIcon />
+            More
+          </button>
+        </div>
+      </nav>
+    </div>
   );
 }
 

@@ -10,6 +10,11 @@ export const FREE_RECEIPT_SCANS = 3;
 export const HOBBYIST_RECEIPT_SCANS = 20;
 export const BUSINESS_RECEIPT_SCANS = 100;
 
+// Website only. The database holds the same limits (supabase/migrations/20261223122939_web_quotes_and_light_recipes.sql)
+export const FREE_QUOTES = 2;
+/** Recipes with ingredients and amounts but no prices, made for a label or nutrition facts. null: no limit. */
+export const UNPRICED_LIMITS = { free: 3, hobbyist: 15, business: null };
+
 export const HOBBYIST_MONTHLY_USD = 4.99;
 export const HOBBYIST_ANNUAL_USD = 39.99;
 export const BUSINESS_MONTHLY_USD = 9.99;
@@ -25,10 +30,12 @@ export const BUSINESS_MONTHLY_PRICE = usd(BUSINESS_MONTHLY_USD);
 export const BUSINESS_ANNUAL_PRICE = usd(BUSINESS_ANNUAL_USD);
 export const BUSINESS_ANNUAL_PER_MONTH_PRICE = usd(BUSINESS_ANNUAL_USD / 12);
 
-/** Paid features the app doesn't have. scans: receipt scans a month. */
-export const webFeatures = (scans) => [
+/** Paid features the app doesn't have. scans: receipt scans a month · unpriced: recipes without prices. */
+export const webFeatures = (scans, unpriced) => [
+  'Unlimited quotes and invoices, on the website',
   `${scans} receipt scans a month, on the website`,
   'Nutrition labels for every dish, on the website',
+  `${unpriced ? `Up to ${unpriced}` : 'Unlimited'} recipes without prices, for labels and nutrition`,
   'One shopping list for several dishes, on the website',
   'Past inventory counts & low-stock list, on the website',
 ];
@@ -48,7 +55,7 @@ export const PAID_PLANS = {
       'Ingredient price history',
       'Download cost sheets & library',
       'Cloud sync across devices',
-      ...webFeatures(HOBBYIST_RECEIPT_SCANS),
+      ...webFeatures(HOBBYIST_RECEIPT_SCANS, UNPRICED_LIMITS.hobbyist),
     ],
   },
   business: {
@@ -64,7 +71,7 @@ export const PAID_PLANS = {
       'Ingredient price history',
       'Download cost sheets & library',
       'Cloud sync across devices',
-      ...webFeatures(BUSINESS_RECEIPT_SCANS),
+      ...webFeatures(BUSINESS_RECEIPT_SCANS, UNPRICED_LIMITS.business),
     ],
   },
 };
@@ -92,9 +99,11 @@ export const editWithoutNewHint = (newCount) => (newCount === 1
   ? 'Remove the new ingredient, or swap it for one from your Library, and your other changes will save.'
   : 'Remove the new ingredients, or swap them for ones from your Library, and your other changes will save.');
 
-/** Paid-only features, with the same wording as the app's paywall (constants/copy.js → paywall). shoppingList, nutritionLabel, stockHistory, lowStock and receiptScan are website only. */
+/** Paid-only features, with the same wording as the app's paywall (constants/copy.js → paywall). quotes, unpriced, shoppingList, nutritionLabel, stockHistory, lowStock and receiptScan are website only. */
 export const PAID_FEATURE_COPY = {
   export: 'Downloading cost sheets and your library is available on Hobbyist and Business.',
+  quotes: `Unlimited quotes and invoices are available on Hobbyist and Business. Free accounts keep ${FREE_QUOTES}.`,
+  unpriced: `Hobbyist keeps ${UNPRICED_LIMITS.hobbyist} recipes without prices and Business any number. Free accounts keep ${UNPRICED_LIMITS.free}.`,
   shoppingList: 'One shopping list for several dishes is available on Hobbyist and Business.',
   nutritionLabel: 'Nutrition labels for every saved dish are available on Hobbyist and Business. Free accounts get one dish.',
   stockHistory: 'Past inventory counts, and how the value changed between them, are available on Hobbyist and Business.',

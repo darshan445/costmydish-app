@@ -120,7 +120,7 @@ export const StockRow = memo(function StockRow({ item, entry, symbol, onChange }
       {open ? (
         <div className="mb-1 flex flex-wrap items-end gap-3 rounded-xl bg-surface-alt p-3">
           <label className="block w-60">
-            <span className="mb-1 block text-xs font-semibold text-text-secondary">Put it on “To buy” when less than ({unit})</span>
+            <span className="mb-1 block text-xs font-semibold text-text-secondary">Tell me to buy when I have less than ({unit})</span>
             <input className={`${boxClass} ${lowError ? badBox : goodBox} !h-11 px-3 text-base`} inputMode="decimal" autoComplete="off" value={lowText} placeholder="No level" onChange={(event) => setLow(event.target.value)} onBlur={() => { if (!lowError) setTypedLow(null); }} />
             {lowError ? <span className="mt-1 block text-xs font-semibold text-red-600">{lowError}</span> : null}
           </label>

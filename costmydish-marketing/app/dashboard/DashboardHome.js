@@ -55,35 +55,39 @@ function AttentionRow({ dish, format, symbol }) {
   );
 }
 
-function FirstDish({ emptyLibrary }) {
+const JOBS = [
+  { job: 'price', href: '/dashboard/calculate', title: 'Price a dish', text: 'What it costs and what to charge' },
+  { job: 'quote', href: '/dashboard/quotes', title: 'Make a quote', text: 'A price for a customer’s order or event' },
+  { job: 'label', href: '/dashboard/labels', title: 'Make a food label', text: 'Ingredients and allergens, no prices needed' },
+  { job: 'nutrition', href: '/dashboard/nutrition', title: 'See the nutrition', text: 'Calories per serving, no prices needed' },
+  { job: 'batch', href: '/dashboard/batch', title: 'Make a batch', text: 'Bigger or smaller, with a shopping list' },
+];
+
+/** What a person can do here, each on its own. A new account can start with any of them. */
+function Jobs({ isNew, emptyLibrary }) {
   return (
-    <section className="mt-8 rounded-3xl border border-border bg-surface p-8 sm:p-10">
-      <p className="text-xs font-semibold uppercase tracking-wide text-primary">Get started</p>
-      <h2 className="mt-2 text-2xl font-extrabold text-text">Cost your first dish</h2>
-      <p className="mt-2 max-w-xl text-sm leading-relaxed text-text-secondary">
-        Add what you paid for each ingredient and how much the dish uses. You’ll see the cost per serving, a suggested
-        selling price and your food cost % — it takes about 2 minutes.
-      </p>
-      <ol className="mt-6 grid gap-3 sm:grid-cols-3">
-        {[
-          ['1', 'Name the dish', 'and how many it makes'],
-          ['2', 'Add ingredients', 'with what you paid'],
-          ['3', 'See your price', 'and food cost %'],
-        ].map(([step, title, body]) => (
-          <li key={step} className="flex items-start gap-3 rounded-2xl bg-surface-alt p-4">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">{step}</span>
-            <span>
-              <span className="block text-sm font-bold text-text">{title}</span>
-              <span className="block text-xs text-text-secondary">{body}</span>
-            </span>
+    <section className="mt-8">
+      <h2 className="text-lg font-extrabold text-text">What do you want to do?</h2>
+      <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {JOBS.map(({ job, href, title, text }, index) => (
+          <li key={job} className={index === 0 ? 'sm:col-span-2 lg:col-span-1' : undefined}>
+            <Link
+              href={href}
+              onClick={() => track('home_job_opened', { job, is_new: isNew })}
+              className={`flex h-full items-center justify-between gap-3 rounded-2xl border p-4 transition hover:shadow-sm lg:flex-col lg:items-start lg:justify-start lg:gap-1 ${index === 0 ? 'border-primary bg-primary text-white hover:bg-primary-dark' : 'border-border bg-surface text-text hover:border-primary/40'}`}
+            >
+              <span className="min-w-0"><span className="block font-bold">{title}</span><span className={`mt-0.5 block text-xs leading-relaxed ${index === 0 ? 'text-white' : 'text-text-secondary'}`}>{text}</span></span>
+              <span aria-hidden="true" className="shrink-0 text-lg lg:hidden">›</span>
+            </Link>
           </li>
         ))}
-      </ol>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <Link href="/dashboard/calculate" className={primaryButtonClass}>Calculate food cost</Link>
-        <Link href="/dashboard/library" className={secondaryButtonClass}>Add ingredients first</Link>
-        {emptyLibrary ? <Link href="/dashboard/library/scan" onClick={() => track('receipt_scan_opened', { source: 'home' })} className={secondaryButtonClass}>Scan a receipt</Link> : null}
-      </div>
+      </ul>
+      {isNew ? (
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Link href="/dashboard/library" className={secondaryButtonClass}>Add ingredients first</Link>
+          {emptyLibrary ? <Link href="/dashboard/library/scan" onClick={() => track('receipt_scan_opened', { source: 'home' })} className={secondaryButtonClass}>Scan a receipt</Link> : null}
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -125,7 +129,7 @@ export function DashboardHome() {
         <div>
           <h1 className="text-2xl font-extrabold text-text sm:text-3xl">{firstName ? `Hi, ${firstName}` : 'Welcome'}</h1>
           <p className="mt-1 text-sm text-text-secondary">
-            {hasDishes ? 'A quick look at your recent food costs' : 'Work out what your dishes cost and what to charge'}
+            {hasDishes ? 'A quick look at your recent food costs' : 'Costs and prices, quotes, labels and nutrition for the food you make'}
           </p>
         </div>
         {hasDishes ? <Link href="/dashboard/calculate" className={primaryButtonClass}>Calculate food cost</Link> : null}
@@ -190,9 +194,10 @@ export function DashboardHome() {
           <ListSkeleton rows={4} />
         </div>
       ) : !hasDishes ? (
-        <FirstDish emptyLibrary={home.ingredientCount === 0} />
+        <Jobs isNew emptyLibrary={home.ingredientCount === 0} />
       ) : (
         <>
+          <Jobs isNew={false} />
           <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
             <StatCard
               label="Total dishes"
