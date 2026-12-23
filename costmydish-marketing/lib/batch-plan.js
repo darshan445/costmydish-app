@@ -4,6 +4,7 @@
  */
 import { formatMoney, ingredientLineCost, unitFamily } from './food-cost.js';
 import { fullCost } from './full-cost.js';
+import { packsOf } from './stock.js';
 import { esc, printDocument } from './print-doc.js';
 import { amountText, kitchenFraction, scalingNote, tidyAmount } from './recipe-scale.js';
 
@@ -32,16 +33,19 @@ export function batchFactor(dish, makes) {
   return makes > 0 ? makes / dish.cost.main.quantity : null;
 }
 
+/** Every ingredient of the dish, with the ones that have no price from the user yet (lib/open-rows.js). */
+const allRows = (dish) => [...(dish.recipe_ingredients ?? []), ...(dish.open_ingredients ?? [])];
+
 /** The dish's ingredients at this factor. Ingredients deleted from the Library are only counted (`removed`). */
 export function batchAmounts(dish, factor) {
-  const rows = dish.recipe_ingredients ?? [];
+  const rows = allRows(dish);
   const lines = rows.filter((row) => row.ingredient).map((row) => {
     const saved = dish.cost.lines.find((line) => line.id === row.id);
     return {
       id: row.id,
       name: row.ingredient.name,
-      recipe: quantityLabel(Number(row.quantity), row.unit),
-      batch: quantityLabel(Number(row.quantity) * factor, row.unit),
+      recipe: row.quantity == null ? '—' : quantityLabel(Number(row.quantity), row.unit),
+      batch: row.quantity == null ? 'Not set' : quantityLabel(Number(row.quantity) * factor, row.unit),
       cost: saved?.cost == null ? null : saved.cost * factor,
       note: scalingNote(row.ingredient.name, factor),
     };
@@ -66,20 +70,23 @@ function packsLabel(packs, size, unit) {
 /**
  * What to buy, whole packs only, the same ingredient added up across dishes.
  * low: [{ item, packs }] from the stock count, a Library row and the packs to add for the shelf (parts of a pack are fine).
- * items: [{ key, name, need, buy, left, cost, low, check, packaging }]; cost null means no price or no pack size to go by.
+ * stock: Map of ingredient id → counted entry, to buy only what is missing. Never counted is not zero, so it is bought in full.
+ * items: [{ key, name, need, buy, left, cost, low, check, packaging, home, covered }]; cost null means no price or no pack size to go by.
+ * open: an ingredient without a price from the user. estimated: its pack and cost are an estimate.
+ * home: what the stock count has of it. covered: that is enough, nothing to buy.
  * check: part of the amount doesn't fit the pack, so it isn't in the packs to buy.
  */
-export function shoppingList(plan, low = []) {
+export function shoppingList(plan, low = [], stock = null) {
   const ingredients = new Map(low.map(({ item, packs }) => [item.id, { ingredient: item, packs, unknown: [], low: true }]));
   const packaging = new Map();
   for (const { dish, makes } of plan) {
     const factor = batchFactor(dish, makes);
     if (!factor) continue;
-    for (const row of dish.recipe_ingredients ?? []) {
+    for (const row of allRows(dish)) {
       if (!row.ingredient) continue;
-      const item = ingredients.get(row.ingredient.id) ?? { ingredient: row.ingredient, packs: 0, unknown: [] };
+      const item = ingredients.get(row.ingredient.id) ?? { ingredient: row.ingredient, packs: 0, unknown: [], open: row.open, estimated: row.estimated };
       const packs = packsUsed(row);
-      if (packs == null) item.unknown.push(quantityLabel(Number(row.quantity) * factor, row.unit));
+      if (packs == null) item.unknown.push(row.quantity == null ? '' : quantityLabel(Number(row.quantity) * factor, row.unit));
       else item.packs += packs * factor;
       ingredients.set(row.ingredient.id, item);
     }
@@ -91,25 +98,32 @@ export function shoppingList(plan, low = []) {
     }
   }
 
-  const items = [...ingredients.values()].map(({ ingredient, packs, unknown, low: isLow }) => {
+  const items = [...ingredients.values()].map(({ ingredient, packs, unknown, low: isLow, open, estimated }) => {
     const size = Number(ingredient.purchase_quantity);
     const unit = ingredient.purchase_unit;
     const price = Number(ingredient.purchase_price);
-    const base = { key: ingredient.id, name: ingredient.name, ...(isLow ? { low: true } : {}) };
+    const base = { key: ingredient.id, name: ingredient.name, ...(isLow ? { low: true } : {}), ...(open ? { open: true } : {}), ...(estimated ? { estimated: true } : {}) };
     // Part of the amount can't be turned into packs, so any pack count would be too low. Packs for the shelf are still worth buying
-    if (unknown.length && !isLow) return { ...base, need: [...(packs > 0 ? [quantityLabel(packs * size, unit)] : []), ...unknown].join(' + '), buy: null, left: '', cost: null };
-    const whole = Math.max(1, Math.ceil(packs - 1e-6));
+    if (unknown.length && !isLow) return { ...base, need: [...(packs > 0 ? [quantityLabel(packs * size, unit)] : []), ...unknown].filter(Boolean).join(' + '), buy: null, left: '', cost: null };
     // Eggs bought by the dozen are still counted one by one
     const amount = (value) => {
       const quantity = Number((value * size).toFixed(6));
       return unit === 'dozen' ? quantityLabel(quantity * 12, 'piece') : quantityLabel(quantity, unit);
     };
+    // Low items are already counted against the shelf. An amount we can't convert may need more than it looks, so it is bought in full
+    const entry = isLow || unknown.length ? null : stock?.get(ingredient.id);
+    const home = packsOf(ingredient, entry?.quantity == null ? null : Number(entry.quantity), entry?.unit);
+    const missing = packs - (home ?? 0);
+    const shelf = home > 0 ? { home: amount(home) } : {};
+    if (home > 0 && missing <= 1e-6) return { ...base, ...shelf, covered: true, need: amount(packs), buy: '', left: '', cost: 0 };
+    const whole = Math.max(1, Math.ceil(missing - 1e-6));
     return {
       ...base,
+      ...shelf,
       ...(unknown.length ? { check: true } : {}),
       need: [amount(packs), ...unknown].join(' + '),
       buy: packsLabel(whole, size, unit),
-      left: !unknown.length && whole - packs > 0.01 ? amount(whole - packs) : '',
+      left: !unknown.length && whole - missing > 0.01 ? amount(whole - missing) : '',
       cost: price > 0 ? whole * price : null,
     };
   }).sort((a, b) => a.name.localeCompare(b.name));
@@ -122,7 +136,7 @@ export function shoppingList(plan, low = []) {
 
 /** Total to spend, leaving out what is at home already. unpriced: how many items are not in the total. */
 export function shoppingTotal(items, have = new Set()) {
-  const wanted = items.filter((item) => !have.has(item.key));
+  const wanted = items.filter((item) => !item.covered && !have.has(item.key));
   return { count: wanted.length, total: wanted.reduce((sum, item) => sum + (item.cost ?? 0), 0), unpriced: wanted.filter((item) => item.cost == null).length };
 }
 
@@ -130,7 +144,7 @@ const totalLine = ({ total, unpriced }, symbol) => `Total to spend: ${formatMone
 
 /** sections: [{ title, yields, lines, removed }]. Plain text to paste into a note or message. */
 export function batchText({ sections, items, have, symbol }) {
-  const wanted = items.filter((item) => !have.has(item.key));
+  const wanted = items.filter((item) => !item.covered && !have.has(item.key));
   return [
     ...(wanted.length ? ['SHOPPING LIST', ...wanted.map((item) => `- ${item.name}: ${item.buy ?? item.need}${item.cost == null ? '' : ` (${formatMoney(item.cost, symbol)})`}`), totalLine(shoppingTotal(items, have), symbol), ''] : []),
     ...sections.flatMap(({ title, yields, lines }) => [`${title.toUpperCase()}: makes ${yields}`, ...lines.map((line) => `- ${line.batch} ${line.name}`), '']),
@@ -138,7 +152,7 @@ export function batchText({ sections, items, have, symbol }) {
 }
 
 export function batchHtml({ sections, items, have, symbol }) {
-  const wanted = items.filter((item) => !have.has(item.key));
+  const wanted = items.filter((item) => !item.covered && !have.has(item.key));
   const shopping = wanted.length ? `<h1>Shopping list</h1><p class="muted">For ${[...sections.map(({ title, yields }) => `${esc(title)} (${esc(yields)})`), ...(items.some((item) => item.low) ? ['low stock'] : [])].join(', ')}</p>
 <table><thead><tr><th class="box"></th><th>Item</th><th>Need</th><th>Buy</th><th class="num">Cost</th></tr></thead><tbody>${wanted.map((item) => `<tr><td>☐</td><td>${esc(item.name)}</td><td>${esc(item.need || item.buy)}</td><td>${esc(item.buy ?? 'Check the pack')}</td><td class="num">${esc(formatMoney(item.cost, symbol))}</td></tr>`).join('')}</tbody></table>
 <p><strong>${esc(totalLine(shoppingTotal(items, have), symbol))}</strong></p>` : '';

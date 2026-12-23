@@ -25,9 +25,9 @@ test('says what stops a save', () => {
   assert.match(saveBlocker({ ...base, extrasValid: false }), /packaging/);
 });
 
-test('an estimate alone is never enough, and an unsure amount has to be looked at', () => {
+test('estimates alone can be saved, and an unsure amount has to be looked at', () => {
   assert.equal(isConfirmedRow(estimated), false);
-  assert.match(saveBlocker({ ...base, rows: [estimated] }), /estimated price/);
+  assert.equal(saveBlocker({ ...base, rows: [estimated] }), null);
   assert.match(saveBlocker({ ...base, rows: [costed, { ...costed, name: 'Milk', unsure: true }] }), /Check the amount of “Milk”/);
 });
 

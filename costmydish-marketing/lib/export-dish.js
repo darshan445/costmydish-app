@@ -3,6 +3,7 @@
 // (lib/dashboard-data.js loadDish / loadLibrary). Pure functions, so tests can run them in Node.
 
 import { fullCost, hasExtras } from './full-cost.js';
+import { costNote } from './open-rows.js';
 import { MARGIN_LABELS, UNIT_OPTIONS, formatMoney, formatPercent } from './food-cost.js';
 
 const UNIT_LABELS = Object.fromEntries(UNIT_OPTIONS.flatMap((group) => group.units));
@@ -93,13 +94,13 @@ function categoryText(category) {
 
 /** Ingredient lines with the buy price of each Library item, in dish order. */
 function sheetLines(dish) {
-  const rows = new Map((dish?.recipe_ingredients ?? []).map((row) => [row.id, row.ingredient ?? null]));
+  const rows = new Map([...(dish?.recipe_ingredients ?? []), ...(dish?.open_ingredients ?? [])].map((row) => [row.id, row.ingredient ?? null]));
   const totalCost = Number(dish?.cost?.totalCost ?? 0);
   return (dish?.cost?.lines ?? []).map((line) => {
     const ingredient = rows.get(line.id) ?? null;
     const costed = line.cost != null && !line.error;
     return {
-      name: line.name ?? 'Unknown',
+      name: `${line.name ?? 'Unknown'}${line.estimated ? ' (estimated price)' : ''}`,
       quantity: line.quantity,
       unit: line.unit,
       cost: costed ? line.cost : null,
@@ -147,6 +148,7 @@ export function generateDishCsv({ dish, symbol = '$', generatedAt = new Date() }
   lines.push(csvRow(['Target food cost %', cost.target ?? dish?.target_food_cost_percent ?? '']));
   if (main.quantity != null) lines.push(csvRow(['Yield quantity', formatQuantity(main.quantity)]));
   lines.push(csvRow(['Total dish cost', hasAnyCost ? money(totalCost, symbol) : '']));
+  if (costNote(cost)) lines.push(csvRow(['Note', costNote(cost)]));
   lines.push(csvRow(['Downloaded', generatedAt.toISOString().slice(0, 10)]));
   lines.push('');
 
@@ -405,6 +407,7 @@ export function generateDishSheetHtml({ dish, symbol = '$', generatedAt = new Da
     <h2>Summary</h2>
     <div class="summary">
       <div class="summary-row total"><span>Total dish cost</span><span>${hasAnyCost ? m(totalCost) : '—'}</span></div>
+      ${costNote(cost) ? `<div class="summary-row"><strong>${escapeHtml(costNote(cost))}</strong></div>` : ''}
       ${profitText ? `<div class="summary-row"><span>${profits.length > 1 ? 'Dish profit range' : 'Dish profit'}</span><span>${escapeHtml(profitText)}</span></div>` : ''}
       ${fcpText ? `<div class="summary-row"><span>Food cost %</span><span>${escapeHtml(fcpText)}</span></div>` : ''}
     </div>

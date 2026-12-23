@@ -67,8 +67,7 @@ const panelFor = (row) => (['name', 'amount'].includes(rowNeeds(row)) ? 'details
  * plan: { isFree, libraryCount } for the free-plan notice. editing: the dish is already saved.
  * extrasFailed: the saved extra costs couldn't be loaded; after onRetryExtras works, loadedExtras holds them.
  * onDraftChange: called after each edit with the dish in the `initial` shape. draftStatus: autosave state to show.
- * renderSave: ({ blocker, dish, extras, left, onReview }) => the save panel. left: { ingredients, unread } not in this save;
- *   onReview goes to the first ingredient that still needs the user.
+ * renderSave: ({ blocker, dish, extras, left }) => the save panel. left: { ingredients, unread } without a price from the user.
  */
 export function DishEditor({
   initial, title, currencyCode, defaultTarget = 30, defaultRate = '', library, suggest, plan, editing = false, savedRowCount = 0,
@@ -446,7 +445,8 @@ export function DishEditor({
   const leftRows = filledRows.filter((row) => !isConfirmedRow(row));
   const blocker = saveBlocker({ dishName, makes, target, sellingPrice: price, rows, extrasValid: extrasFailed || extrasAreValid(extras), savedIds });
 
-  const newCount = new Set(filledRows.map((row) => nameKey(row.name)).filter((key) => key && !libraryByKey.has(key))).size;
+  // An estimate doesn't take a place in the Library until it is confirmed
+  const newCount = new Set(filledRows.filter((row) => row.priceFrom !== 'estimate').map((row) => nameKey(row.name)).filter((key) => key && !libraryByKey.has(key))).size;
   const overLimit = Boolean(plan) && overIngredientLimit({ ...plan, newCount, editing });
   const over = overLimit ? plan.libraryCount + newCount - FREE_INGREDIENT_LIMIT : 0;
 
@@ -644,7 +644,6 @@ export function DishEditor({
               blocker,
               extras,
               left: { ingredients: leftRows.map(draftRow), unread: notCosted.map(({ text }) => ({ text, reason: 'not_costed' })) },
-              onReview: openNext,
               dish: {
                 name: dishName,
                 yieldQty: makes,

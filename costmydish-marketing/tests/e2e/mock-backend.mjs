@@ -14,10 +14,10 @@ const SELLING_UNITS = ['piece', 'slice', 'pack', 'box', 'jar', 'plate', 'serving
   .map((name) => ({ id: `unit-${name}`, name, label: name[0].toUpperCase() + name.slice(1) }));
 const EMPTY = () => ({
   profiles: [], user_settings: [], ingredients: [], recipes: [], recipe_ingredients: [], recipe_selling_formats: [],
-  recipe_extra_costs: [], web_cost_settings: [], recipe_labels: [], ingredient_label_info: [], web_label_settings: [], ingredient_nutrition: [], recipe_nutrition: [], ingredient_stock: [], stock_counts: [], app_feedback: [], ingredient_price_history: [], selling_units: SELLING_UNITS,
+  recipe_extra_costs: [], recipe_open_rows: [], web_cost_settings: [], recipe_labels: [], ingredient_label_info: [], web_label_settings: [], ingredient_nutrition: [], recipe_nutrition: [], ingredient_stock: [], stock_counts: [], app_feedback: [], ingredient_price_history: [], selling_units: SELLING_UNITS,
   fails: [], refused: [], calls: [], saves: [], scans: [], scan: null, allowance: null, reads: [], read: null, readAllowance: null,
 });
-const KEYS = { user_settings: 'user_id', recipe_extra_costs: 'recipe_id', web_cost_settings: 'user_id', recipe_labels: 'recipe_id', ingredient_label_info: 'ingredient_id', web_label_settings: 'user_id', ingredient_nutrition: 'ingredient_id', recipe_nutrition: 'recipe_id', ingredient_stock: 'ingredient_id', stock_counts: 'user_id,counted_on' };
+const KEYS = { user_settings: 'user_id', recipe_extra_costs: 'recipe_id', recipe_open_rows: 'recipe_id', web_cost_settings: 'user_id', recipe_labels: 'recipe_id', ingredient_label_info: 'ingredient_id', web_label_settings: 'user_id', ingredient_nutrition: 'ingredient_id', recipe_nutrition: 'recipe_id', ingredient_stock: 'ingredient_id', stock_counts: 'user_id,counted_on' };
 
 function dbFor(id) {
   if (!users.has(id)) users.set(id, { ...EMPTY(), profiles: [{ id, full_name: 'Test Cook', subscription_tier: 'free' }] });
@@ -173,7 +173,7 @@ const server = http.createServer(async (req, res) => {
       table.push(row);
       return row;
     });
-    return send(201, prefer.includes('return=representation') ? out : undefined);
+    return send(201, !prefer.includes('return=representation') ? undefined : (req.headers.accept ?? '').includes('pgrst.object') ? out[0] : out);
   }
   if (req.method === 'PATCH') {
     table.filter((row) => matches(row, params)).forEach((row) => Object.assign(row, body));

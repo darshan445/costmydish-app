@@ -6,15 +6,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { DishEditor } from '@/components/dish-editor/DishEditor';
 import { SaveDishPanel } from '@/components/SaveDishPanel';
 import { DashboardError, loadAccountCurrency, loadDish, loadLibrary } from '@/lib/dashboard-data';
-import { libraryRowFields } from '@/lib/library-match';
+import { withLibraryItem } from '@/lib/dish-rows';
+import { libraryRowFields, nameKey } from '@/lib/library-match';
 import { loadExtraCosts, loadHourlyRate, saveExtraCosts } from '@/lib/extra-costs';
+import { costNote, fromOpenRows } from '@/lib/open-rows';
+import { saveOpenRows } from '@/lib/open-rows-store';
 import { noteSaved } from '@/lib/saved-notice';
-import { leftoverCount, readLeftovers, writeLeftovers } from '@/lib/wizard-draft';
 import { useDashboardUser } from '../../DashboardGate';
 import { ErrorState, ListSkeleton, PageBody } from '../../ui';
 
 /** A saved dish in the calculator's start shape, plus the extra selling formats to keep. */
-function toEditorDish(dish, leftovers) {
+function toEditorDish(dish, library) {
+  const open = fromOpenRows(dish.open_rows);
   const [main, ...others] = dish.cost.formats;
   const rows = (dish.recipe_ingredients ?? []).filter((row) => row.ingredient);
   return {
@@ -30,14 +33,13 @@ function toEditorDish(dish, leftovers) {
           useQty: String(Number(row.quantity)),
           useUnit: row.unit,
         })),
-        // Ingredients that had no price when the dish was saved in this browser
-        ...leftovers.ingredients,
+        // Without a price from the user yet, unless their Library has one by now
+        ...open.ingredients.map((row) => { const item = library.find((entry) => nameKey(entry.name) === nameKey(row.name)); return item ? withLibraryItem(row, item) : row; }),
       ],
-      unread: leftovers.unread,
+      unread: open.unread,
       extras: dish.extras ?? undefined,
     },
     savedRowCount: rows.length,
-    leftoverCount: leftoverCount(leftovers),
     extraFormats: others.map((format) => ({ unitName: format.unitName, unitQuantity: format.quantity, sellingPrice: format.price })),
     droppedCount: (dish.recipe_ingredients ?? []).length - rows.length,
   };
@@ -57,8 +59,10 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
       const loaded = await loadLibrary(user.id);
       setLibrary(loaded.items);
       setPlan({ isFree: loaded.isFree, libraryCount: loaded.items.length });
+      return loaded.items;
     } catch {
       // Suggestions are optional; saving still matches the Library by name
+      return [];
     }
   }, [user.id]);
 
@@ -69,8 +73,10 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
       return;
     }
     try {
-      const [dish, currency, hourlyRate] = await Promise.all([loadDish(id), loadAccountCurrency(user.id), loadHourlyRate(user.id), reloadLibrary()]);
-      setState({ dish, currency, hourlyRate, extrasFailed: dish.extrasFailed, ...toEditorDish(dish, readLeftovers(user.id, id)) });
+      const [dish, currency, hourlyRate, items] = await Promise.all([loadDish(id), loadAccountCurrency(user.id), loadHourlyRate(user.id), reloadLibrary()]);
+      // Saving without knowing them could lose them
+      if (dish.openFailed) throw new DashboardError('failed', 'Couldn’t load this dish.');
+      setState({ dish, currency, hourlyRate, extrasFailed: dish.extrasFailed, ...toEditorDish(dish, items) });
     } catch (loadError) {
       setError(loadError instanceof DashboardError ? loadError.code : 'failed');
     }
@@ -121,9 +127,9 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
                 {state.droppedCount === 1 ? ' it isn’t' : ' they aren’t'} shown. Saving removes {state.droppedCount === 1 ? 'it' : 'them'} from this dish.
               </p>
             ) : null}
-            {state.leftoverCount > 0 ? (
+            {state.dish.cost.missing + state.dish.cost.estimates > 0 ? (
               <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-xs text-amber-900" role="status">
-                {state.leftoverCount === 1 ? '1 ingredient still needs' : `${state.leftoverCount} ingredients still need`} a price. Add {state.leftoverCount === 1 ? 'it' : 'them'} below, then save.
+                {costNote(state.dish.cost)}. {state.dish.cost.missing ? 'Fill in what is missing below, then save.' : 'Put in what you pay to replace them. Until then they stay estimates.'}
               </p>
             ) : null}
             <DishEditor
@@ -140,20 +146,19 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
               loadedExtras={state.dish.extras}
               onRetryExtras={retryExtras}
               openExtras={window.location.hash === '#extra-costs'}
-              renderSave={({ blocker, dish, extras, left, onReview }) => (
+              renderSave={({ blocker, dish, extras, left }) => (
                 <SaveDishPanel
                   canSave={!blocker}
                   cantSaveHint={blocker}
                   dish={dish}
-                  left={{ names: left.ingredients.map((row) => row.name.trim() || 'One without a name'), estimates: left.ingredients.filter((row) => row.priceFrom === 'estimate').length }}
-                    onReview={onReview}
+                  left={left}
+                    saveLeft={(recipeId) => (left.ingredients.length + left.unread.length + state.dish.open_rows.length ? saveOpenRows(user.id, recipeId, left) : null)}
                   recipeId={state.dish.id}
                   extraFormats={state.extraFormats}
                   saveExtras={(recipeId) => (state.extrasFailed
                     ? null
                     : saveExtraCosts({ userId: user.id, recipeId, extras, saved: state.dish.extras, startRate: state.dish.extras?.labourRate || state.hourlyRate }))}
                   onSaved={({ recipeId, extrasFailed }) => {
-                    writeLeftovers(user.id, recipeId, left);
                     if (extrasFailed) return;
                     noteSaved(recipeId, 'changes');
                     router.push(`/dashboard/dishes/view?id=${recipeId}`);

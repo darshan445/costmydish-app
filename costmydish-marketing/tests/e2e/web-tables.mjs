@@ -26,6 +26,7 @@ export const WEB_TABLES = {
     defaults: { packaging: [], labour_minutes: null, labour_hourly_rate: null, overhead_type: 'amount', overhead_value: null },
     columns: { recipe_id: id, user_id: id, packaging: array(16384), labour_minutes: atLeast0, labour_hourly_rate: atLeast0, overhead_type: oneOf('amount', 'percent'), overhead_value: atLeast0, ...TIMES },
   },
+  recipe_open_rows: { ...parent('recipes', 'recipe_id'), required: ['recipe_id'], defaults: { rows: [] }, columns: { recipe_id: id, user_id: id, rows: array(32768), ...TIMES } },
   web_cost_settings: { unique: 'user_id', required: [], defaults: { labour_hourly_rate: null }, columns: { user_id: id, labour_hourly_rate: atLeast0, ...TIMES } },
   recipe_labels: {
     ...parent('recipes', 'recipe_id'), required: ['recipe_id'], defaults: { label: {}, recipe_fingerprint: null, checked_at: null },

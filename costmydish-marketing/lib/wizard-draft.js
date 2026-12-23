@@ -4,7 +4,6 @@
 // doesn't have until it is saved, so the two formats can't be shared.
 
 import { hasExtras, normalizeExtras } from './full-cost.js';
-import { isNotCosted } from './recipe-paste.js';
 
 const KEY_PREFIX = 'cmd-wizard-draft:';
 const VERSION = 1;
@@ -96,7 +95,7 @@ export function clearWizardDraft(userId) {
 }
 
 // ---- Ingredients left out of a saved dish because they had no price yet ----
-// The database needs a price for every ingredient, so they wait in this browser for the next edit.
+// They now go to the account (lib/open-rows-store.js); this reads what an earlier version kept in the browser.
 
 const leftoverKey = (userId, recipeId) => `cmd-dish-leftovers:${userId}:${recipeId}`;
 
@@ -110,9 +109,6 @@ export function writeLeftovers(userId, recipeId, { ingredients = [], unread = []
     // Storage unavailable: the save panel already said they are not part of the saved dish
   }
 }
-
-/** How many of them make the saved cost too low. "Salt to taste" doesn't count. */
-export const leftoverCount = ({ ingredients, unread }) => ingredients.length + unread.filter((line) => !isNotCosted(line)).length;
 
 export function readLeftovers(userId, recipeId) {
   try {

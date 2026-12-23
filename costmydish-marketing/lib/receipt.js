@@ -3,6 +3,7 @@
  * { raw_text, name, kind, packs, pack_size, pack_unit, line_total, unsure }. library: Library items.
  * A row is a line plus what the person decides about it; its number fields are strings, as typed.
  */
+import { costNote } from './open-rows.js';
 import { sureLibraryMatch } from './dish-rows.js';
 import { NAME_MAX_LENGTH, convertQuantity, ingredientLineCost, parseDecimal, positiveNumberError, priceError, unitFamily } from './food-cost.js';
 import { findLibraryMatch, nameKey, normalizeName } from './library-match.js';
@@ -158,8 +159,9 @@ const percentOf = (total, format) => Math.round((total / format.quantity / forma
 export function dishImpact(dishes, before) {
   const out = [];
   for (const dish of dishes) {
-    let old = 0;
-    let now = 0;
+    // Estimated ingredients are part of the dish's cost too
+    let old = (dish.cost.lines ?? []).reduce((sum, line) => sum + (line.estimated ? line.cost : 0), 0);
+    let now = old;
     let broken = false;
     for (const row of dish.recipe_ingredients ?? []) {
       if (!row.ingredient) continue;
@@ -179,7 +181,7 @@ export function dishImpact(dishes, before) {
     const share = each ? main.quantity : 1;
     out.push({
       id: dish.id, name: dish.name, broken, each: each || main.quantity === 1, unitName: main.unitName, unitLabel: main.unitLabel,
-      before: old / share, after: now / share, percent: old > 0 ? (now / old - 1) * 100 : null,
+      note: costNote(dish.cost), before: old / share, after: now / share, percent: old > 0 ? (now / old - 1) * 100 : null,
       over: over.length > 0, newlyOver: over.some((format) => percentOf(old, format) <= format.target),
       foodCost: shown && !broken ? percentOf(now, shown) : null, target: shown?.target ?? null,
     });

@@ -220,7 +220,7 @@ test('paid: low stock first, a list with changed packs, joined with a dish', asy
   await expect(shop('All-purpose flour')).toContainText('Need 1.78 kg');
   await expect(shop('Salt')).toContainText('3 × 500 g');
   await expect(shop('Salt')).toContainText('you may need more');
-  await page.getByLabel('Times the recipe').fill('2');
+  await page.getByRole('button', { name: '2×' }).click();
   await expect(shop('All-purpose flour')).toContainText('3 × 1 kg');
   await page.reload();
   await expect(shop('All-purpose flour')).toContainText('3 × 1 kg');

@@ -14,7 +14,7 @@ import { linesFromDish, nutritionRecord, nutritionStart } from '@/lib/nutrition-
 import { dropWork, readWork, SAVE_KEY, workForDish } from '@/lib/pending-nutrition';
 import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
 import { readNumber } from '@/lib/tool-number';
-import { readLeftovers } from '@/lib/wizard-draft';
+import { openNames } from '@/lib/open-rows';
 import { useDashboardUser } from '../../DashboardGate';
 import { ErrorState, ListSkeleton, PageBody, secondaryButtonClass, UpgradePrompt, unitWord, yieldText } from '../../ui';
 
@@ -27,10 +27,7 @@ function DishNutrition({ user, dish, loaded, work, onReload, appStoreHref, playS
   // What the database holds; comparing with it tells whether there is something to save
   const [stored, setStored] = useState({ record: loaded?.record ?? null, rows: loaded?.rows ?? [], values: work ? null : start.values });
   const [state, setState] = useState('');
-  const [missing] = useState(() => {
-    const left = readLeftovers(user.id, dish.id);
-    return { unfinished: [...left.ingredients, ...left.unread].map((row) => row.name || row.text).filter(Boolean), removed: (dish.recipe_ingredients ?? []).filter((row) => !row.ingredient).length };
-  });
+  const missing = { unfinished: openNames(dish), removed: (dish.recipe_ingredients ?? []).filter((row) => !row.ingredient).length };
   const recipeLines = useMemo(() => linesFromDish(dish), [dish]);
   const nutrition = useNutrition(recipeLines, values.choices);
   const { lines, counted, open, off, totals } = nutrition;
@@ -53,11 +50,11 @@ function DishNutrition({ user, dish, loaded, work, onReload, appStoreHref, playS
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty, loaded]);
 
-  const openNames = open.map((line) => line.name);
+  const unsettled = open.map((line) => line.name);
   async function save() {
     if (state === 'saving' || !loaded) return;
     setState('saving');
-    const { label, layout } = readLabelForm(values.label, { parts, open: openNames });
+    const { label, layout } = readLabelForm(values.label, { parts, open: unsettled });
     const printed = locked || !label ? null : { ...label, layout };
     const { rows, all, next } = nutritionRecord(dish, { values, lines, finished, printed, savedRows: stored.rows, record: stored.record, made: true });
     try {

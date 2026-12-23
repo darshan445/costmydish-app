@@ -7,6 +7,7 @@ import { track } from '@/lib/analytics';
 import { loadHome, worstFormat } from '@/lib/dashboard-data';
 import { readDishDraft } from '@/lib/dish-draft';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
+import { costNote } from '@/lib/open-rows';
 import { FREE_DISH_LIMIT, FREE_INGREDIENT_LIMIT } from '@/lib/plans';
 import { useDashboardUser } from './DashboardGate';
 import { DishRow } from './DishRow';
@@ -40,6 +41,7 @@ function AttentionRow({ dish, format, symbol }) {
             Target {formatPercent(format.target)}
             {multiple && format.price != null ? ` · ${formatMoney(format.price, symbol)} format` : ''}
           </p>
+          {costNote(dish.cost) ? <p className="mt-0.5 text-xs font-semibold text-amber-800">{costNote(dish.cost)}</p> : null}
         </div>
         <div className="flex shrink-0 flex-col items-end gap-0.5">
           <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-bold text-red-700">

@@ -84,3 +84,16 @@ test('the address keeps the batch', () => {
   assert.deepEqual(readPlanParam('a:60,b,a:3,c:x'), [{ id: 'a', makes: '60' }, { id: 'b', makes: '' }, { id: 'c', makes: '' }]);
   assert.equal(planParam([{ id: 'a', makes: '60' }, { id: 'b', makes: '' }]), 'a:60,b');
 });
+
+test('shopping list: only what the stock count misses', () => {
+  const butter = { id: 'b', name: 'Butter', purchase_price: 4, purchase_quantity: 250, purchase_unit: 'g', waste_percent: 0 };
+  const dish = { cost: { main: { quantity: 10 }, lines: [] }, recipe_ingredients: [{ id: 'l', ingredient: butter, quantity: 200, unit: 'g' }] };
+  const buy = (quantity, unit = 'g') => shoppingList([{ dish, makes: 20 }], [], new Map([['b', { quantity, unit }]]))[0];
+  assert.deepEqual([buy(null).buy, buy(null).home], ['2 × 250 g', undefined]);
+  assert.deepEqual([buy(0).buy, buy(0).home], ['2 × 250 g', undefined]);
+  assert.deepEqual([buy(0.2, 'kg').buy, buy(0.2, 'kg').home, buy(0.2, 'kg').left], ['1 × 250 g', '200 g', '50 g']);
+  assert.deepEqual([buy(400).covered, buy(400).cost], [true, 0]);
+  // Counted in a unit that no longer fits the pack: buy it all
+  assert.equal(buy(3, 'piece').buy, '2 × 250 g');
+  assert.equal(shoppingTotal([buy(400)]).count, 0);
+});

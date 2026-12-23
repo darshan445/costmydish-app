@@ -1,5 +1,5 @@
 // When the dish editor may save: as soon as the dish has a name, how many it makes and at least one ingredient
-// with the user's own price. Unfinished and estimated ingredients are left out of the save; the save panel asks first.
+// with a price. Ingredients without the user's own price are kept apart (lib/open-rows.js) and the dish says so.
 
 import { foodCostPercentError, ingredientLineCost, priceError, wholeNumberError } from './food-cost.js';
 
@@ -36,12 +36,12 @@ export function costState(rows) {
  */
 export function saveBlocker({ dishName, makes, target, sellingPrice, rows, extrasValid = true, savedIds = null }) {
   if (!rows.some(isFilledRow)) return 'Add your ingredients to see the cost and save.';
-  if (!rows.some(isConfirmedRow)) return rows.some(isCostedRow) ? 'Check at least one estimated price to save.' : 'Add the price of at least one ingredient to save.';
+  if (!rows.some(isCostedRow)) return 'Add the price of at least one ingredient to save.';
   if (!String(dishName ?? '').trim()) return 'Add a dish name to save.';
   if (!String(makes ?? '').trim()) return 'How many does it make? Fill that in to save.';
   const broken = rows.find((row) => savedIds?.has(row.id) && !isConfirmedRow(row));
   if (broken) return `Finish or remove “${broken.name.trim() || 'the unnamed ingredient'}” to save.`;
-  const unsure = rows.find((row) => row.unsure && isConfirmedRow(row));
+  const unsure = rows.find((row) => row.unsure && isCostedRow(row));
   if (unsure) return `Check the amount of “${unsure.name.trim()}” to save.`;
   if (!extrasValid) return 'Fix the marked packaging, labour or overhead field to save.';
   const fieldsOk = !wholeNumberError(makes) && !foodCostPercentError(target) && !(String(sellingPrice ?? '').trim() && priceError(sellingPrice));

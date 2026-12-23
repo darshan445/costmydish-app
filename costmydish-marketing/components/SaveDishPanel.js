@@ -3,12 +3,23 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { FREE_DISH_LIMIT, FREE_INGREDIENT_LIMIT, UPGRADE_HINT, UPGRADE_PATH, WEB_BILLING_ENABLED, editWithoutNewHint } from '@/lib/plans';
+import { isCostedRow } from '@/lib/dish-save-rule';
 import { DishSaveError, previewDishSave, saveDish } from '@/lib/save-dish';
 
 const buttonClass =
   'block w-full rounded-full bg-primary px-5 py-3 text-center text-sm font-bold text-white shadow-md transition hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50';
 const secondaryClass =
   'block w-full rounded-full border border-border bg-surface px-5 py-3 text-center text-sm font-bold text-text transition hover:border-primary/30';
+
+/** What saving does with the ingredients that have no price from the user. */
+function openText(rows) {
+  const estimates = rows.filter((row) => row.priceFrom === 'estimate' && isCostedRow(row)).length;
+  const missing = rows.length - estimates;
+  return [
+    estimates ? `${estimates} estimated ${estimates === 1 ? 'price stays marked as an estimate' : 'prices stay marked as estimates'}.` : '',
+    missing ? `${missing} ${missing === 1 ? 'ingredient isn’t finished, so the dish shows “cost so far” until it is' : 'ingredients aren’t finished, so the dish shows “cost so far” until they are'}.` : '',
+  ].filter(Boolean).join(' ');
+}
 
 function limitMessage(code) {
   return code === 'dish_limit'
@@ -23,8 +34,8 @@ function limitMessage(code) {
  * currencyCode: currency the prices were typed in; the user is warned when the account uses another.
  * autoStart: start saving on mount (the visitor already tapped Save before signing in).
  * onSignedOut: called instead of showing an error when the saved session turns out to be gone.
- * left: { names, estimates } of the ingredients this save would leave out because they have no price from the user. The panel
- *   asks before saving without them; onReview goes to the first one.
+ * left: { ingredients, unread } without a confirmed price (see DishEditor). They are saved with the dish, apart from the Library.
+ * saveLeft: async (recipeId) => void, run right after the dish is saved. It keeps what it can't send for a next try.
  * cantSaveHint: replaces the default "fill in everything" hint while saving isn't possible yet.
  * saveExtras: async (recipeId) => void, run after the dish is saved (packaging, labour and overhead). When it
  *   fails the dish stays saved; the panel says so and lets the user try that part again.
@@ -42,7 +53,7 @@ export function SaveDishPanel({
   recipeId = null,
   extraFormats = [],
   left = null,
-  onReview,
+  saveLeft,
   cantSaveHint,
   saveExtras,
   appStoreHref,
@@ -91,7 +102,8 @@ export function SaveDishPanel({
   async function runSave(current, ids) {
     setStep('saving');
     try {
-      const saved = await saveDish(current, { updateLibrary: ids, recipeId, extraFormats });
+      const saved = await saveDish(current, { updateLibrary: ids, recipeId, extraFormats, openCount: left?.ingredients.length ?? 0 });
+      if (saveLeft) await saveLeft(saved.recipeId);
       setSavedId(saved.recipeId ?? null);
       setSavedName(current.name.trim() || 'Your dish');
       await runExtras(saved.recipeId);
@@ -109,11 +121,6 @@ export function SaveDishPanel({
       return;
     }
     runSave(current, []);
-  }
-
-  function startSave() {
-    if (left?.names.length) setStep('partial');
-    else handleSave();
   }
 
   async function handleSave() {
@@ -224,24 +231,6 @@ export function SaveDishPanel({
     );
   }
 
-  if (step === 'partial' && left?.names.length) {
-    const { names, estimates } = left;
-    const one = names.length === 1;
-    return (
-      <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4" role="alert" data-testid="save-partial">
-        <p className="text-sm font-bold text-amber-900">{one ? '1 ingredient has' : `${names.length} ingredients have`} no price from you yet</p>
-        <p className="mt-1 text-xs leading-relaxed text-amber-900 [overflow-wrap:anywhere]">
-          {names.slice(0, 6).join(', ')}{names.length > 6 ? ` and ${names.length - 6} more` : ''}. We can’t save {one ? 'it' : 'them'} to your account without a price, so the saved dish would look too cheap, here and in the phone app.
-          {estimates ? ' An estimate only counts once you say it’s right.' : ''} {one ? 'It stays' : 'They stay'} in this browser until you finish {one ? 'it' : 'them'}.
-        </p>
-        <div className="mt-4 space-y-2">
-          <button type="button" onClick={() => { setStep('idle'); onReview?.(); }} className={buttonClass}>{estimates === names.length ? 'Check the prices first' : 'Add the prices first'}</button>
-          <button type="button" onClick={handleSave} className={secondaryClass}>Save without {one ? 'it' : 'them'}</button>
-        </div>
-      </div>
-    );
-  }
-
   if (step === 'currency') {
     return (
       <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4" role="alert">
@@ -302,9 +291,10 @@ export function SaveDishPanel({
   const busy = step === 'checking' || step === 'saving';
   return (
     <div className="mt-5 rounded-xl bg-primary/5 p-4">
-      <button type="button" onClick={startSave} disabled={!canSave || busy} className={buttonClass}>
+      <button type="button" onClick={handleSave} disabled={!canSave || busy} className={buttonClass}>
         {step === 'checking' ? 'Checking…' : step === 'saving' ? 'Saving…' : editing ? 'Save changes' : 'Save dish'}
       </button>
+      {left?.ingredients.length && canSave ? <p className="mt-3 text-xs font-semibold leading-relaxed text-amber-900" data-testid="save-open">{openText(left.ingredients)}</p> : null}
       {step === 'error' && message ? (
         <p className="mt-3 text-xs font-semibold text-red-600" role="alert">{message}</p>
       ) : (

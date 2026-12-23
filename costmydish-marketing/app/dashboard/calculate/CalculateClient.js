@@ -11,10 +11,11 @@ import { loadDishCount, loadLibrary } from '@/lib/dashboard-data';
 import { clearDishDraft, readDishDraft } from '@/lib/dish-draft';
 import { loadHourlyRate, saveExtraCosts } from '@/lib/extra-costs';
 import { FREE_DISH_LIMIT, UPGRADE_PATH, WEB_BILLING_ENABLED } from '@/lib/plans';
+import { saveOpenRows } from '@/lib/open-rows-store';
 import { noteSaved } from '@/lib/saved-notice';
 import { getSupabase } from '@/lib/supabase';
 import { useWizardAutosave } from '@/lib/use-wizard-autosave';
-import { readWizardDraft, writeLeftovers, writeWizardDraft } from '@/lib/wizard-draft';
+import { readWizardDraft, writeWizardDraft } from '@/lib/wizard-draft';
 import { useDashboardUser } from '../DashboardGate';
 
 async function loadSettings(userId) {
@@ -203,19 +204,18 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
                 suggest={{ userId: user.id, currency: settings.currency, unitSystem: settings.unitSystem }}
                 onDraftChange={autosave.schedule}
                 draftStatus={autosave.status}
-                renderSave={({ blocker, dish, extras, left, onReview }) => (
+                renderSave={({ blocker, dish, extras, left }) => (
                   <SaveDishPanel
                     canSave={!blocker}
                     dish={dish}
-                    left={{ names: left.ingredients.map((row) => row.name.trim() || 'One without a name'), estimates: left.ingredients.filter((row) => row.priceFrom === 'estimate').length }}
-                    onReview={onReview}
+                    left={left}
+                    saveLeft={(recipeId) => saveOpenRows(user.id, recipeId, left)}
                     cantSaveHint={blocker}
                     saveExtras={(recipeId) => saveExtraCosts({ userId: user.id, recipeId, extras, startRate: settings.hourlyRate })}
                     onSaved={({ recipeId, extrasFailed }) => {
                       clearDishDraft();
                       handoffRef.current = null;
                       autosave.pause();
-                      writeLeftovers(user.id, recipeId, left);
                       if (extrasFailed) return;
                       noteSaved(recipeId, 'new');
                       router.push(`/dashboard/dishes/view?id=${recipeId}`);

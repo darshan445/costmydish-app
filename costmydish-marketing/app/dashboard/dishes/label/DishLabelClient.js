@@ -9,19 +9,18 @@ import { DashboardError, loadDish } from '@/lib/dashboard-data';
 import { labelRecord, labelStart } from '@/lib/dish-label';
 import { LabelTooLongError, loadDishLabel, loadLabelSettings, saveDishLabel } from '@/lib/dish-label-store';
 import { currentLabel, loadDishNutrition, nutritionState } from '@/lib/dish-nutrition-store';
-import { readLeftovers } from '@/lib/wizard-draft';
+import { openNames } from '@/lib/open-rows';
 import { useDashboardUser } from '../../DashboardGate';
 import { ErrorState, ListSkeleton, PageBody, secondaryButtonClass } from '../../ui';
 
-const names = (rows) => rows.map((row) => row.name || row.text).filter(Boolean).join(', ');
-
 /** Things the label can't know about: they have to be sorted out in the dish or on the label itself. */
-function MissingIngredients({ dishId, removed, leftovers }) {
-  if (!removed && !leftovers.length) return null;
+function MissingIngredients({ dish, removed }) {
+  const open = openNames(dish);
+  if (!removed && !open.length) return null;
   return (
     <div role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" data-testid="label-missing">
       <p className="font-bold">This label may be missing ingredients</p>
-      {leftovers.length ? <p className="mt-1">Not finished in the dish yet: {names(leftovers)}. <Link href={`/dashboard/dishes/edit?id=${dishId}`} className="font-semibold underline">Finish the dish</Link> or add {leftovers.length === 1 ? 'it' : 'them'} below.</p> : null}
+      {open.length ? <p className="mt-1">Not finished in the dish yet: {open.join(', ')}. <Link href={`/dashboard/dishes/edit?id=${dish.id}`} className="font-semibold underline">Finish the dish</Link> or add {open.length === 1 ? 'it' : 'them'} below.</p> : null}
       {removed ? <p className="mt-1">{removed === 1 ? 'One ingredient of this dish was' : `${removed} ingredients of this dish were`} deleted from your Library. Add {removed === 1 ? 'it' : 'them'} below.</p> : null}
     </div>
   );
@@ -54,7 +53,6 @@ function DishLabel({ user, dish, loaded, nutrition, onReload }) {
   const [stored, setStored] = useState(() => labelRecord(dish, start.values));
   const [hasSaved, setHasSaved] = useState(Boolean(loaded?.record));
   const [state, setState] = useState('');
-  const [leftovers] = useState(() => { const left = readLeftovers(user.id, dish.id); return [...left.ingredients, ...left.unread]; });
   const dirty = JSON.stringify(labelRecord(dish, values)) !== JSON.stringify(stored);
 
   useEffect(() => {
@@ -97,7 +95,7 @@ function DishLabel({ user, dish, loaded, nutrition, onReload }) {
         </div>
       ) : null}
       {start.changed && !(hasSaved && stored.confirmed) ? <RecipeChanged changes={start.changes} /> : null}
-      <MissingIngredients dishId={dish.id} removed={start.removed} leftovers={leftovers} />
+      <MissingIngredients dish={dish} removed={start.removed} />
       <LabelForm
         start={start.values}
         markUsed={markUsed}

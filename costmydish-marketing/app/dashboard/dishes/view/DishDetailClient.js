@@ -12,11 +12,12 @@ import { downloadTextFile, printHtml } from '@/lib/download';
 import { dishSheetFilename, generateDishCsv, generateDishSheetHtml } from '@/lib/export-dish';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
 import { fullCost, hasExtras } from '@/lib/full-cost';
+import { costNote } from '@/lib/open-rows';
+import { clearLocalOpenRows } from '@/lib/open-rows-store';
 import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
 import { linesFromDish } from '@/lib/nutrition-recipe';
 import { readWork, SAVE_KEY, workForDish } from '@/lib/pending-nutrition';
 import { savedKind } from '@/lib/saved-notice';
-import { leftoverCount as countLeftovers, readLeftovers, writeLeftovers } from '@/lib/wizard-draft';
 import { useDashboardUser } from '../../DashboardGate';
 import {
   ConfirmDialog,
@@ -151,14 +152,17 @@ function SavedNotice({ isNew }) {
   );
 }
 
-/** Ingredients and pasted lines this browser kept because they weren't ready when the dish was saved. */
-function LeftoverNotice({ dishId, count }) {
+/** The cost isn't complete, or partly estimated. */
+function OpenNotice({ dish }) {
+  const { missing, estimates } = dish.cost;
   return (
-    <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2" role="status" data-testid="leftover-notice">
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-2" role="status" data-testid="open-notice">
       <p className="py-1 text-sm text-amber-900">
-        {count === 1 ? '1 ingredient isn’t' : `${count} ingredients aren’t`} in this cost yet, so the real cost is higher.
+        <strong>{costNote(dish.cost)}.</strong>{' '}
+        {missing ? 'The real cost is higher.' : estimates ? 'The real cost changes when you put in what you pay.' : ''}
+        {dish.openLocal ? ' We couldn’t send these ingredients to your account yet. They are safe in this browser, and we try again when you open this dish.' : ''}
       </p>
-      <Link href={`/dashboard/dishes/edit?id=${dishId}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-amber-900 underline">Finish {count === 1 ? 'it' : 'them'}</Link>
+      {missing + estimates ? <Link href={`/dashboard/dishes/edit?id=${dish.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-amber-900 underline">{missing ? 'Finish the dish' : 'Add my prices'}</Link> : null}
     </div>
   );
 }
@@ -295,7 +299,6 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
   const [symbol, setSymbol] = useState('$');
   const [tier, setTier] = useState(null);
   const [error, setError] = useState(null);
-  const [leftoverCount, setLeftoverCount] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -311,7 +314,6 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
       setSymbol(currency.symbol);
       setTier(plan);
       setDish(loaded);
-      setLeftoverCount(countLeftovers(readLeftovers(user.id, id)));
     } catch (loadError) {
       setError({ code: loadError instanceof DashboardError ? loadError.code : 'failed' });
     }
@@ -327,7 +329,7 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
     setDeleteError('');
     try {
       await deleteDish(dish.id);
-      writeLeftovers(user.id, dish.id, {});
+      clearLocalOpenRows(user.id, dish.id);
       router.replace('/dashboard/dishes');
     } catch (failure) {
       setDeleteError(failure instanceof DashboardError ? failure.message : 'Couldn’t delete this dish. Please try again.');
@@ -366,18 +368,19 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
   const { cost } = dish;
   const { main } = cost;
   const word = unitWord(main.unitName, main.unitLabel);
-  const missingCosts = cost.lines.some((line) => line.cost == null);
   // A cost that misses an ingredient is never shown as the dish's cost, price or margin
-  const pricedCount = cost.lines.filter((line) => line.cost != null).length;
-  const ingredientCount = cost.lines.length + leftoverCount;
-  const final = pricedCount === ingredientCount;
+  const ingredientCount = cost.lines.length;
+  const pricedCount = ingredientCount - cost.missing;
+  const final = cost.missing === 0;
+  const note = costNote(cost);
+  const noteShown = note && (cost.unchecked || dish.open_ingredients.length > 0);
 
   return (
     <PageBody>
       {backLink}
       {saved ? <SavedNotice isNew={saved === 'new'} /> : null}
-      {leftoverCount > 0 ? <LeftoverNotice dishId={dish.id} count={leftoverCount} /> : null}
-      <div className={`${saved || leftoverCount ? 'mt-5' : 'mt-2'} flex flex-wrap items-start justify-between gap-4`}>
+      {noteShown ? <OpenNotice dish={dish} /> : null}
+      <div className={`${saved || noteShown ? 'mt-5' : 'mt-2'} flex flex-wrap items-start justify-between gap-4`}>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="[overflow-wrap:anywhere] text-2xl font-extrabold text-text sm:text-3xl">{dish.name}</h1>
@@ -398,7 +401,7 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
       </div>
 
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label={final ? 'Total cost' : 'Cost so far'} value={formatMoney(cost.totalCost, symbol)} hint={final ? 'All ingredients' : `${pricedCount} of ${ingredientCount} ingredients priced`} />
+        <Stat label={final ? 'Total cost' : 'Cost so far'} value={formatMoney(cost.totalCost, symbol)} hint={final ? note || 'All ingredients' : `${pricedCount} of ${ingredientCount} ingredients priced`} />
         <Stat label={`Cost per ${word}`} value={formatMoney(final ? main.costPerUnit : null, symbol)} hint={final ? undefined : 'Shows when every ingredient has a price'} />
         <Stat
           label={main.price != null ? `Price per ${word}` : 'Suggested price'}
@@ -475,9 +478,10 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
                 <tr key={line.id} className="border-b border-border/70 last:border-0">
                   <td className="px-3 py-3 sm:px-4 font-medium text-text [overflow-wrap:anywhere]">
                     {line.name}
-                    {line.error ? <span className="mt-0.5 block text-xs font-normal text-red-600">{line.error}</span> : null}
+                    {line.estimated ? <span className="mt-0.5 block text-xs font-normal text-amber-800">Estimated price</span> : null}
+                    {line.error ? <span className={`mt-0.5 block text-xs font-normal ${line.open ? 'text-amber-800' : 'text-red-600'}`}>{line.error}</span> : null}
                   </td>
-                  <td className="px-3 py-3 sm:px-4 whitespace-nowrap text-right text-text-secondary">{quantityText(line.quantity)} {unitLabel(line.unit)}</td>
+                  <td className="px-3 py-3 sm:px-4 whitespace-nowrap text-right text-text-secondary">{line.quantity == null ? '—' : `${quantityText(line.quantity)} ${unitLabel(line.unit)}`}</td>
                   <td className="px-3 py-3 sm:px-4 text-right font-semibold">{formatMoney(line.cost, symbol)}</td>
                   <td className="hidden px-4 py-3 text-right text-text-secondary sm:table-cell">
                     {line.cost != null && cost.totalCost > 0 ? formatPercent((line.cost / cost.totalCost) * 100) : '—'}
@@ -487,14 +491,14 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
             </tbody>
             <tfoot>
               <tr className="border-t border-border">
-                <td className="px-3 py-3 sm:px-4 font-bold text-text" colSpan={2}>Total</td>
+                <td className="px-3 py-3 sm:px-4 font-bold text-text" colSpan={2}>{final ? 'Total' : 'Total so far'}</td>
                 <td className="px-3 py-3 sm:px-4 text-right font-bold">{formatMoney(cost.totalCost, symbol)}</td>
                 <td className="hidden sm:table-cell" />
               </tr>
             </tfoot>
           </table>
         </div>
-        {missingCosts ? (
+        {!final ? (
           <p className="mt-2 text-xs text-amber-700">Some ingredients have no cost yet, so the total may be low. Edit the dish to fix them.</p>
         ) : null}
         <p className="mt-3 text-xs text-text-secondary">

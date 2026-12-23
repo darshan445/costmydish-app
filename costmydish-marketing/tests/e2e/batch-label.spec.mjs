@@ -37,6 +37,24 @@ const lastPrint = async (page) => {
 };
 const shop = (page, name) => page.getByTestId('shopping-list').getByRole('listitem').filter({ hasText: name });
 
+test('batch: what the stock count has is not bought again', async ({ page }) => {
+  const counted = (id, quantity, unit) => ({ ingredient_id: id, user_id: user, quantity, unit, low_level: null, counted_at: '2026-12-20T10:00:00Z' });
+  await start(page, 'free', { ingredient_stock: [counted('flour', 2, 'kg'), counted('butter', 300, 'g')] });
+  await page.goto('/dashboard/dishes/batch?dishes=cookies:60');
+  // 550 g of butter, 300 g at home: one pack instead of three
+  await expect(shop(page, 'Butter')).toContainText('1 × 250 g');
+  await expect(shop(page, 'Butter')).toContainText('300 g in stock');
+  await expect(page.getByTestId('in-stock')).toContainText('Enough in stock: 1');
+  // Eggs were never counted, which is not zero: they are bought in full
+  await expect(shop(page, 'Eggs')).not.toContainText('in stock');
+  const less = await page.getByTestId('to-spend').innerText();
+  await page.getByLabel('Leave out what’s in my stock count').uncheck();
+  await expect(shop(page, 'Butter')).toContainText('3 × 250 g');
+  await expect(page.getByTestId('in-stock')).toHaveCount(0);
+  expect(Number((await page.getByTestId('to-spend').innerText()).slice(1))).toBeGreaterThan(Number(less.slice(1)));
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/batch-${page.viewportSize().width}.png`, fullPage: true });
+});
+
 test('batch: 60 cookies from a recipe for 24, whole packs, print, copy, nothing saved', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await catchPrints(page);
@@ -44,7 +62,8 @@ test('batch: 60 cookies from a recipe for 24, whole packs, print, copy, nothing 
   await page.goto('/dashboard/dishes/view?id=cookies');
   await page.getByRole('link', { name: 'Make a batch' }).click();
   await page.getByLabel('How many to make').fill('60');
-  await expect(page.getByLabel('Times the recipe')).toHaveValue('2.5');
+  await expect(page.getByText('Makes 24 pieces. You want')).toBeVisible();
+  await expect(page.getByText('That is 2.5 × the recipe.')).toBeVisible();
   await expect(page.getByRole('row', { name: /All-purpose flour/ })).toContainText('700 g');
   await expect(page.getByRole('row', { name: /Eggs/ })).toContainText('5');
   await expect(shop(page, 'Butter')).toContainText('3 × 250 g');
