@@ -31,7 +31,7 @@ function useRecipe(start, knownFoods) {
   const parts = portions(nutrition.totals, { servings: readNumber(work.servings, { allowZero: false, max: 100000 }), finished });
   const set = (patch) => setWork((before) => ({ ...before, ...patch }));
   const setChoice = (key, choice) => setWork((before) => ({ ...before, choices: { ...before.choices, [key]: choice } }));
-  return { work, set, setChoice, ...nutrition, lines, waiting, parts, finished };
+  return { work, set, setChoice, ...nutrition, waiting, parts, finished };
 }
 
 const MAX_ROWS = 100;
