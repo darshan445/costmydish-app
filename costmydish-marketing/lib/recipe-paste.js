@@ -25,6 +25,11 @@ const TIME_LINE = /^(prep|cook|cooking|bake|baking|total|active|rest|resting|chi
 const VAGUE = /\b(to taste|as needed|for (dusting|greasing|serving|garnish|frying|sprinkling)|optional|pinch|dash|handful|splash|drizzle|sprinkle|some|spray)\b/i;
 const TINY_AMOUNT = /^(small |large |big |good |generous )?(pinch(es)?|dash(es)?|handfuls?|splash(es)?|drizzles?|sprinkles?|knobs?)\b/i;
 
+/** "Salt to taste": used, but too vague to cost. */
+export const isVagueLine = (text) => VAGUE.test(text);
+/** A line kept with the dish on purpose without a cost, so it doesn't make the cost incomplete. */
+export const isNotCosted = (line) => line.reason === 'not_costed' || (line.reason === 'no_amount' && isVagueLine(line.text));
+
 const UNIT_FOR_YIELD = {
   people: 'serving', person: 'serving', portion: 'serving', loaf: 'whole', cake: 'whole', pie: 'whole', tart: 'whole', pizza: 'whole',
   cookie: 'piece', cupcake: 'piece', muffin: 'piece', brownie: 'piece', roll: 'piece', bun: 'piece', scone: 'piece', donut: 'piece', doughnut: 'piece',
@@ -170,7 +175,9 @@ function readSheet(text) {
       const get = (field) => (columns[field] == null ? '' : cells[columns[field]] ?? '');
       if (!get('name') || !get('qty')) return get('name') ? [{ text: get('name'), raw, ingredient: true }] : [{ unread: 'no_name', raw }];
       const amount = isAmountCell(get('qty')) ? get('qty') : `${get('qty')} ${get('unit') || columns.qtyUnit || ''}`;
-      const buy = { buyPrice: moneyValue(get('buyPrice')), buyQty: moneyValue(get('buyQty')), buyUnit: get('buyUnit'), wastePercent: moneyValue(get('waste')) };
+      // "Pack size | 1 kg" holds the unit as well
+      const pack = isAmountCell(get('buyQty')) ? parseIngredientLine(`${get('buyQty')} x`) : null;
+      const buy = { buyPrice: moneyValue(get('buyPrice')), buyQty: pack ? String(pack.qty) : moneyValue(get('buyQty')), buyUnit: get('buyUnit') || pack?.unit || '', wastePercent: moneyValue(get('waste')) };
       return [{ text: `${amount} ${get('name')}`, raw, ingredient: true, buy: buy.buyPrice && buy.buyQty && buy.buyUnit ? buy : null }];
     }
     if (readYield(filled.join(' '))) return [{ text: filled.join(' '), raw }];
@@ -190,6 +197,7 @@ const cleanTitle = (text) => text.replace(/^#+\s*/, '').replace(/\s+/g, ' ').tri
  *   lines: Array, unread: Array<{ text: string, reason: string }>, leftOut: Array<{ text: string, kind: string }>,
  *   ignoredColumns: string[], tooLong: boolean }}
  * lines: parseIngredientLine results, plus `buy` when the spreadsheet had pack prices.
+ * items: `lines` and `unread` together, in the recipe's own order.
  */
 export function readRecipe(input) {
   const text = String(input ?? '').replace(/\r\n?/g, '\n').replace(/[\u00a0\u2007\u202f]/g, ' ').replace(/[\u200b\ufeff]/g, '');
@@ -197,15 +205,16 @@ export function readRecipe(input) {
   const { entries, ignored } = spreadsheet
     ? readSheet(text)
     : { entries: text.split('\n').map((line) => ({ text: line.trim(), raw: line.trim() })), ignored: [] };
-  const result = { format: spreadsheet ? 'spreadsheet' : 'text', name: '', yieldQty: '', yieldUnit: null, lines: [], unread: [], leftOut: [], ignoredColumns: ignored, tooLong: false };
+  const result = { format: spreadsheet ? 'spreadsheet' : 'text', name: '', yieldQty: '', yieldUnit: null, lines: [], unread: [], items: [], leftOut: [], ignoredColumns: ignored, tooLong: false };
   // Lines with no letters or digits (lone bullets and tick boxes copied from a web page) count as blank
   const list = entries.map((entry) => (entry.text != null && !/[\p{L}\d½⅓⅔¼¾⅛⅜⅝⅞]/u.test(entry.text) ? { ...entry, text: '' } : entry));
   const firstText = list.findIndex((entry) => entry.text);
   let stopped = false;
+  const unread = (text, reason) => { result.unread.push({ text, reason }); result.items.push({ text, reason }); };
 
   list.forEach((entry, index) => {
     if (entry.left) { result.leftOut.push({ text: entry.raw, kind: entry.left }); return; }
-    if (entry.unread) { result.unread.push({ text: entry.raw, reason: entry.unread }); return; }
+    if (entry.unread) { unread(entry.raw, entry.unread); return; }
     if (entry.text === '') return;
     const plain = cleanTitle(entry.text);
 
@@ -222,7 +231,7 @@ export function readRecipe(input) {
       }
       const made = readYield(plain);
       if (made) {
-        if (made.unclear || result.yieldQty) result.unread.push({ text: entry.raw, reason: 'yield' });
+        if (made.unclear || result.yieldQty) unread(entry.raw, 'yield');
         else Object.assign(result, { yieldQty: String(made.qty), yieldUnit: made.unit });
         return;
       }
@@ -237,17 +246,19 @@ export function readRecipe(input) {
         const next = list[index + 1]?.text;
         const alone = next === '' || (next && (INGREDIENTS_HEADING.test(cleanTitle(next)) || readYield(next) || TIME_LINE.test(next)));
         if (/^#/.test(entry.text) || (alone && list.slice(index + 1).some((other) => other.text))) result.name = plain;
-        else result.unread.push({ text: plain, reason: 'name' });
+        else unread(plain, 'name');
         return;
       }
       if (!entry.ingredient && plain.split(' ').length > 12) result.leftOut.push({ text: entry.raw, kind: 'other' });
-      else result.unread.push({ text: entry.raw, reason: 'no_amount' });
+      else unread(entry.raw, 'no_amount');
       return;
     }
-    if (line.name === '') { result.unread.push({ text: entry.raw, reason: 'no_name' }); return; }
-    if (line.status === 'check') { result.unread.push({ text: entry.raw, reason: 'check' }); return; }
-    if (!line.unit && TINY_AMOUNT.test(line.name)) { result.unread.push({ text: entry.raw, reason: 'no_amount' }); return; }
-    result.lines.push({ ...line, raw: entry.raw.replace(/^\s*[-*•·▢☐]\s*/, ''), buy: entry.buy ?? null });
+    if (line.name === '') { unread(entry.raw, 'no_name'); return; }
+    if (line.status === 'check') { unread(entry.raw, 'check'); return; }
+    if (!line.unit && TINY_AMOUNT.test(line.name)) { unread(entry.raw, 'no_amount'); return; }
+    const read = { ...line, raw: entry.raw.replace(/^\s*[-*•·▢☐]\s*/, ''), buy: entry.buy ?? null };
+    result.lines.push(read);
+    result.items.push(read);
   });
 
   result.tooLong = result.lines.length + result.unread.length > MAX_PASTE_LINES;

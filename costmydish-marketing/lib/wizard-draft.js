@@ -4,6 +4,7 @@
 // doesn't have until it is saved, so the two formats can't be shared.
 
 import { hasExtras, normalizeExtras } from './full-cost.js';
+import { isNotCosted } from './recipe-paste.js';
 
 const KEY_PREFIX = 'cmd-wizard-draft:';
 const VERSION = 1;
@@ -28,8 +29,10 @@ export function normalizeWizardDish(dish) {
   return {
     ...pick(dish, DISH_FIELDS),
     ingredients: ingredients.filter((row) => row && typeof row === 'object')
-      // said: the recipe's own words for a pasted ingredient
-      .map((row) => ({ ...pick(row, ROW_FIELDS), ...(text(row.said) ? { said: row.said } : {}) })),
+      // said: the recipe's own words for a pasted ingredient · priceFrom 'estimate': not the user's own price yet · unsure: the reading still needs a look
+      .map((row) => ({
+        ...pick(row, ROW_FIELDS), ...(text(row.said) ? { said: row.said } : {}), ...(row.priceFrom === 'estimate' ? { priceFrom: 'estimate' } : {}), ...(row.unsure === true ? { unsure: true } : {}),
+      })),
     // Pasted lines still to fix or skip, and packaging, labour and overhead: only when there are any
     ...(unread.length ? { unread } : {}),
     ...(hasExtras(dish?.extras) ? { extras: normalizeExtras(dish.extras) } : {}),
@@ -107,6 +110,9 @@ export function writeLeftovers(userId, recipeId, { ingredients = [], unread = []
     // Storage unavailable: the save panel already said they are not part of the saved dish
   }
 }
+
+/** How many of them make the saved cost too low. "Salt to taste" doesn't count. */
+export const leftoverCount = ({ ingredients, unread }) => ingredients.length + unread.filter((line) => !isNotCosted(line)).length;
 
 export function readLeftovers(userId, recipeId) {
   try {

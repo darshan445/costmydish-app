@@ -71,3 +71,15 @@ export async function signIn(page, user, data = {}) {
     if (!window.localStorage.getItem('sb-127-auth-token')) window.localStorage.setItem('sb-127-auth-token', JSON.stringify(session));
   }, sessionFor(user));
 }
+
+/** A new dish without the start box: straight to the empty list. */
+export const byHand = (page) => page.getByRole('button', { name: 'Type it myself' }).click();
+
+/** Opens an ingredient's price, unless it is open already, and fills in what was paid. */
+export async function setPrice(page, name, price, size, unit) {
+  const field = page.getByLabel(`Price you paid for ${name}`);
+  if (!(await field.isVisible())) await page.getByTestId('ingredient-row').filter({ hasText: name }).getByRole('button', { name: new RegExp(` for ${name}`) }).click();
+  await field.fill(price);
+  if (unit) await page.getByLabel(`Pack unit of ${name}`).selectOption(unit);
+  if (size) await page.getByLabel(`Pack size of ${name}`).fill(size);
+}

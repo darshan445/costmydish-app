@@ -1,7 +1,7 @@
 // People who already have dishes, drafts or a paid plan must notice nothing but the new screen.
 // PAYLOADS and the old drafts were recorded from the version before extra costs existed (commit dc970e3).
 import { expect, test } from '@playwright/test';
-import { LIBRARY, OLD_DISH, db, isolate, refusals, signIn } from './helpers.mjs';
+import { LIBRARY, OLD_DISH, byHand, db, isolate, refusals, setPrice, signIn } from './helpers.mjs';
 
 let user;
 let net;
@@ -94,6 +94,7 @@ test('3a. new tables unreachable: an old dish still opens, edits and saves', asy
 test('3b. new tables unreachable: a new dish without extra costs saves', async ({ page }) => {
   await signIn(page, user, { ingredients: structuredClone(LIBRARY), fails: failing });
   await page.goto('/dashboard/calculate');
+  await byHand(page);
   await page.getByLabel('Dish name').fill('Toast');
   await page.getByLabel('How many it makes').fill('2');
   await page.locator('#quick-add').fill('20 g butter');
@@ -139,7 +140,7 @@ for (const [label, key, value] of [
     await expect(page.getByLabel('Food cost target')).toHaveValue('25');
     await expect(page.getByTestId('ingredient-row')).toHaveCount(2);
     await expect(page.getByTestId('ingredient-row').first()).toContainText('$2.00');
-    await expect(page.getByTestId('ingredient-row').nth(1)).toContainText('Needs a price');
+    await expect(page.getByTestId('ingredient-row').nth(1)).toContainText('Needs price');
     // Still there after another reload
     await page.reload();
     await expect(page.getByLabel('Dish name')).toHaveValue('Shortbread');
@@ -165,11 +166,12 @@ for (const tier of ['free', 'hobbyist', 'business']) {
 
     // A fourth dish with a new ingredient, 30 already in the Library
     await page.goto('/dashboard/calculate');
+    await byHand(page);
     await page.getByLabel('Dish name').fill('Fourth dish');
     await page.getByLabel('How many it makes').fill('2');
     await page.locator('#quick-add').fill('20 g saffron');
     await page.locator('#quick-add').press('Enter');
-    await page.getByLabel('Price you paid for Saffron').fill('5');
+    await setPrice(page, 'Saffron', '5');
     await expect(page.getByTestId('dish-limit')).toHaveCount(paid ? 0 : 1);
     await expect(page.getByTestId('ingredient-limit')).toHaveCount(paid ? 0 : 1);
     await save(page, 'Save dish').click();
@@ -203,7 +205,7 @@ test('6a. free with 25 ingredients: amounts, a price and extra costs of a saved 
   await expect(page.getByTestId('ingredient-limit')).toHaveCount(0);
   await page.getByRole('button', { name: 'Edit Beef mince' }).click();
   await page.getByLabel('Amount of Beef mince used').fill('250');
-  await page.getByLabel('Price you paid for Beef mince').fill('13');
+  await setPrice(page, 'Beef mince', '13');
   await page.getByLabel('Your price per plate').fill('15');
   const extras = page.getByRole('button', { name: /Packaging, labour and overhead/ });
   if ((await extras.getAttribute('aria-expanded')) === 'false') await extras.click();
@@ -240,7 +242,7 @@ test('6c. free with 25 ingredients: a new one is stopped with a way out, and not
   await page.getByRole('button', { name: 'Edit Beef mince' }).click();
   await page.getByLabel('Amount of Beef mince used').fill('250');
   await type(page, '2 g saffron');
-  await page.getByLabel('Price you paid for Saffron').fill('5');
+  await setPrice(page, 'Saffron', '5');
   await expect(page.getByTestId('ingredient-limit')).toContainText('The new ingredient doesn’t fit in the free plan. Your Library has 25; the free plan holds 20. Remove the new ingredient, or swap it for one from your Library, and your other changes will save.');
   await save(page).click();
   const note = result(page).getByRole('alert');
@@ -264,6 +266,7 @@ test('6c. free with 25 ingredients: a new one is stopped with a way out, and not
 test('6d. free with 25 ingredients: a new dish is stopped as before', async ({ page }) => {
   await signIn(page, user, overLimit());
   await page.goto('/dashboard/calculate');
+  await byHand(page);
   await page.getByLabel('Dish name').fill('Second dish');
   await page.getByLabel('How many it makes').fill('2');
   await type(page, '50 g cheddar');

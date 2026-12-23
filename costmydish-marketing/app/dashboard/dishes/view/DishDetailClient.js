@@ -16,7 +16,7 @@ import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/pl
 import { linesFromDish } from '@/lib/nutrition-recipe';
 import { readWork, SAVE_KEY, workForDish } from '@/lib/pending-nutrition';
 import { savedKind } from '@/lib/saved-notice';
-import { readLeftovers, writeLeftovers } from '@/lib/wizard-draft';
+import { leftoverCount as countLeftovers, readLeftovers, writeLeftovers } from '@/lib/wizard-draft';
 import { useDashboardUser } from '../../DashboardGate';
 import {
   ConfirmDialog,
@@ -311,8 +311,7 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
       setSymbol(currency.symbol);
       setTier(plan);
       setDish(loaded);
-      const left = readLeftovers(user.id, id);
-      setLeftoverCount(left.ingredients.length + left.unread.length);
+      setLeftoverCount(countLeftovers(readLeftovers(user.id, id)));
     } catch (loadError) {
       setError({ code: loadError instanceof DashboardError ? loadError.code : 'failed' });
     }
@@ -368,6 +367,10 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
   const { main } = cost;
   const word = unitWord(main.unitName, main.unitLabel);
   const missingCosts = cost.lines.some((line) => line.cost == null);
+  // A cost that misses an ingredient is never shown as the dish's cost, price or margin
+  const pricedCount = cost.lines.filter((line) => line.cost != null).length;
+  const ingredientCount = cost.lines.length + leftoverCount;
+  const final = pricedCount === ingredientCount;
 
   return (
     <PageBody>
@@ -378,7 +381,7 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="[overflow-wrap:anywhere] text-2xl font-extrabold text-text sm:text-3xl">{dish.name}</h1>
-            <StatusPill status={main.status} />
+            {final ? <StatusPill status={main.status} /> : null}
           </div>
           <p className="mt-1 text-sm text-text-secondary">
             Makes {yieldText(main.quantity, main.unitName, main.unitLabel)} · Target food cost {formatPercent(cost.target)}
@@ -395,24 +398,24 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
       </div>
 
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Total cost" value={formatMoney(cost.totalCost, symbol)} hint="All ingredients" />
-        <Stat label={`Cost per ${word}`} value={formatMoney(main.costPerUnit, symbol)} />
+        <Stat label={final ? 'Total cost' : 'Cost so far'} value={formatMoney(cost.totalCost, symbol)} hint={final ? 'All ingredients' : `${pricedCount} of ${ingredientCount} ingredients priced`} />
+        <Stat label={`Cost per ${word}`} value={formatMoney(final ? main.costPerUnit : null, symbol)} hint={final ? undefined : 'Shows when every ingredient has a price'} />
         <Stat
           label={main.price != null ? `Price per ${word}` : 'Suggested price'}
-          value={formatMoney(main.price ?? main.suggestedPrice, symbol)}
-          hint={main.price != null ? `Suggested ${formatMoney(main.suggestedPrice, symbol)}` : `At ${formatPercent(cost.target)} food cost`}
+          value={formatMoney(main.price ?? (final ? main.suggestedPrice : null), symbol)}
+          hint={!final ? (main.price != null ? 'Your price' : 'Needs every price first') : main.price != null ? `Suggested ${formatMoney(main.suggestedPrice, symbol)}` : `At ${formatPercent(cost.target)} food cost`}
         />
         <Stat
           label="Food cost"
-          value={formatPercent(main.foodCostPercent)}
-          tone={main.profit != null ? (main.profit < 0 ? 'bad' : 'good') : undefined}
-          hint={main.profit != null ? `${formatMoney(main.profit, symbol)} left per ${word} after ingredients` : 'Add a price to see profit'}
+          value={formatPercent(final ? main.foodCostPercent : null)}
+          tone={final && main.profit != null ? (main.profit < 0 ? 'bad' : 'good') : undefined}
+          hint={!final ? 'Needs every price first' : main.profit != null ? `${formatMoney(main.profit, symbol)} left per ${word} after ingredients` : 'Add a price to see profit'}
         />
       </div>
 
       <UseDishSection dish={dish} />
 
-      <FullCostSection dish={dish} symbol={symbol} word={word} />
+      {final || !hasExtras(dish.extras) ? <FullCostSection dish={dish} symbol={symbol} word={word} /> : null}
 
       <CostSheetCard
         dish={dish}

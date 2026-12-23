@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AuthLoading } from '@/components/AuthShell';
 import { DishEditor } from '@/components/dish-editor/DishEditor';
-import { leftNote } from '@/components/dish-editor/left-note';
 import { SaveDishPanel } from '@/components/SaveDishPanel';
 import { track } from '@/lib/analytics';
 import { isCurrencyCode } from '@/lib/currency';
@@ -176,7 +175,7 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
       <div className="mx-auto max-w-5xl">
         <h1 className="text-2xl font-extrabold text-text sm:text-3xl">Calculate food cost</h1>
         <p className="mt-1 text-sm text-text-secondary">
-          Paste a recipe or type it in, add the prices that are missing, and see what it costs.
+          Put in what you make and what you pay. See what it costs and what to charge.
         </p>
 
         <div className="mt-6">
@@ -204,11 +203,12 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
                 suggest={{ userId: user.id, currency: settings.currency, unitSystem: settings.unitSystem }}
                 onDraftChange={autosave.schedule}
                 draftStatus={autosave.status}
-                renderSave={({ blocker, dish, extras, left }) => (
+                renderSave={({ blocker, dish, extras, left, onReview }) => (
                   <SaveDishPanel
                     canSave={!blocker}
                     dish={dish}
-                    leftNote={leftNote(left)}
+                    left={{ names: left.ingredients.map((row) => row.name.trim() || 'One without a name'), estimates: left.ingredients.filter((row) => row.priceFrom === 'estimate').length }}
+                    onReview={onReview}
                     cantSaveHint={blocker}
                     saveExtras={(recipeId) => saveExtraCosts({ userId: user.id, recipeId, extras, startRate: settings.hourlyRate })}
                     onSaved={({ recipeId, extrasFailed }) => {

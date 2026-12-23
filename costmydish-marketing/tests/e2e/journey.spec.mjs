@@ -1,6 +1,6 @@
 // One visitor's whole way through the product, as Free, Hobbyist and Business.
 import { expect, test } from '@playwright/test';
-import { db, isolate, refusals } from './helpers.mjs';
+import { db, isolate, refusals, setPrice } from './helpers.mjs';
 
 const RECEIPT = new URL('./files/receipt.png', import.meta.url).pathname;
 let net;
@@ -39,9 +39,7 @@ for (const tier of ['free', 'hobbyist', 'business']) {
     // The two missing prices, packaging, and the dish is saved
     await expect(page.getByLabel('Dish name')).toHaveValue('Shortbread');
     for (const [name, price, size] of [['Butter', '4', '250'], ['Sugar', '1.5', '1000']]) {
-      await page.getByLabel(`Price you paid for ${name}`).fill(price);
-      await page.getByLabel(`Pack size of ${name}`).fill(size);
-      await page.getByTestId('ingredient-row').filter({ hasText: name }).getByRole('combobox', { name: /unit/i }).first().selectOption('g');
+      await setPrice(page, name, price, size, 'g');
     }
     const extras = page.getByRole('button', { name: /Packaging, labour and overhead/ });
     if ((await extras.getAttribute('aria-expanded')) === 'false') await extras.click();

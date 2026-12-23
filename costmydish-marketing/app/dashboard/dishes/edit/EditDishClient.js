@@ -4,13 +4,12 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { DishEditor } from '@/components/dish-editor/DishEditor';
-import { leftNote } from '@/components/dish-editor/left-note';
 import { SaveDishPanel } from '@/components/SaveDishPanel';
 import { DashboardError, loadAccountCurrency, loadDish, loadLibrary } from '@/lib/dashboard-data';
 import { libraryRowFields } from '@/lib/library-match';
 import { loadExtraCosts, loadHourlyRate, saveExtraCosts } from '@/lib/extra-costs';
 import { noteSaved } from '@/lib/saved-notice';
-import { readLeftovers, writeLeftovers } from '@/lib/wizard-draft';
+import { leftoverCount, readLeftovers, writeLeftovers } from '@/lib/wizard-draft';
 import { useDashboardUser } from '../../DashboardGate';
 import { ErrorState, ListSkeleton, PageBody } from '../../ui';
 
@@ -38,7 +37,7 @@ function toEditorDish(dish, leftovers) {
       extras: dish.extras ?? undefined,
     },
     savedRowCount: rows.length,
-    leftoverCount: leftovers.ingredients.length,
+    leftoverCount: leftoverCount(leftovers),
     extraFormats: others.map((format) => ({ unitName: format.unitName, unitQuantity: format.quantity, sellingPrice: format.price })),
     droppedCount: (dish.recipe_ingredients ?? []).length - rows.length,
   };
@@ -141,12 +140,13 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
               loadedExtras={state.dish.extras}
               onRetryExtras={retryExtras}
               openExtras={window.location.hash === '#extra-costs'}
-              renderSave={({ blocker, dish, extras, left }) => (
+              renderSave={({ blocker, dish, extras, left, onReview }) => (
                 <SaveDishPanel
                   canSave={!blocker}
                   cantSaveHint={blocker}
                   dish={dish}
-                  leftNote={leftNote(left)}
+                  left={{ names: left.ingredients.map((row) => row.name.trim() || 'One without a name'), estimates: left.ingredients.filter((row) => row.priceFrom === 'estimate').length }}
+                    onReview={onReview}
                   recipeId={state.dish.id}
                   extraFormats={state.extraFormats}
                   saveExtras={(recipeId) => (state.extrasFailed

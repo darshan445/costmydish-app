@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { LIBRARY, OLD_DISH, db, isolate, refusals, signIn } from './helpers.mjs';
+import { LIBRARY, OLD_DISH, byHand, db, isolate, refusals, setPrice, signIn } from './helpers.mjs';
 
 const RECIPE = `Chocolate chip cookies
 
@@ -17,7 +17,7 @@ Salt to taste
 Method
 Mix everything and bake for 10 minutes.`;
 
-const SHEET = 'Ingredient\tQty\tUnit\tPrice\tPack size\nFlour\t500\tg\t2.50\t1 kg\nVanilla extract\t10\tml\t\t\n';
+const SHEET = 'Ingredient\tQty\tUnit\tPrice paid\tPack size\nFlour\t500\tg\t2.50\t1 kg\nVanilla extract\t10\tml\t\t\n';
 
 let net;
 let user;
@@ -42,12 +42,15 @@ async function fitsScreen(page) {
 async function openNew(page, data = { ingredients: structuredClone(LIBRARY) }) {
   await signIn(page, user, data);
   await page.goto('/dashboard/calculate');
-  await expect(page.getByLabel('Dish name')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What are you making?' })).toBeVisible();
 }
-async function paste(page, text) {
-  await page.getByLabel('Paste your recipe').fill(text);
-  await page.getByRole('button', { name: 'Add these ingredients' }).click();
+async function fill(page, text) {
+  await page.locator('#start-text').fill(text);
+  await page.getByRole('button', { name: 'Fill in my recipe' }).click();
 }
+const paste = async (page, text) => { await fill(page, text); await expect(page.getByTestId('read-summary')).toBeVisible(); };
+const openRows = (page) => page.locator('[data-testid=ingredient-row]:not([data-needs=done])');
+const shot = (page, name) => (process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${name}-${page.viewportSize().width}.png`, fullPage: true }) : null);
 async function type(page, text) {
   await page.locator('#quick-add').fill(text);
   await page.locator('#quick-add').press('Enter');
@@ -68,46 +71,53 @@ async function fillExtras(page) {
 
 test('paste a recipe: fills the dish, uses Library prices, asks only for the rest, saves and reopens', async ({ page }) => {
   await openNew(page);
+  await shot(page, 'start');
   await paste(page, RECIPE);
-  await expect(page.getByTestId('paste-summary')).toContainText('5 ingredients added to Chocolate chip cookies');
-  await expect(page.getByTestId('paste-summary')).toContainText('3 prices came from your Library. 2 need a price');
+  const summary = page.getByTestId('read-summary');
+  await expect(summary).toContainText('5 ingredients added');
+  await expect(summary).toContainText('3 prices came from your Library. 2 need something from you.');
+  // The AI is away in this test: the recipe is still read, and it says there are no estimates
+  await expect(summary).toContainText('We read this without it');
   await expect(page.getByLabel('Dish name')).toHaveValue('Chocolate chip cookies');
   await expect(page.getByLabel('How many it makes')).toHaveValue('24');
   await expect(row(page, 'All-purpose flour')).toHaveAttribute('data-needs', 'done');
-  await expect(row(page, 'All-purpose flour')).toContainText('From your Library');
-  await expect(row(page, 'Baking soda')).toContainText('Needs a price');
+  await expect(row(page, 'All-purpose flour')).toContainText('Your price');
+  await expect(row(page, 'Baking soda')).toContainText('Needs price');
+  await expect(page.getByTestId('not-costed')).toContainText('Salt to taste · not costed');
+  await expect(page.getByTestId('ingredient-row')).toContainText([/flour/i, /soda/i, /butter/i, /sugar/i, /eggs/i]);
   await fitsScreen(page);
 
-  // Unread line: fix it
-  const unread = page.getByTestId('unread-lines');
-  await expect(unread).toContainText('1 line needs a look');
-  await unread.getByRole('button', { name: 'Add ingredient' }).click();
-  await expect(unread).toBeVisible();
-  await unread.getByRole('textbox').fill('1 tsp salt');
-  await unread.getByRole('button', { name: 'Add ingredient' }).click();
-  await expect(unread).toBeHidden();
+  // Not final: no price per piece, no suggested price, and the total says so
+  await expect(page.getByTestId('cost-so-far')).toContainText('3 of 5 priced');
+  await expect(page.getByTestId('cost-so-far')).toContainText('so far');
+  await expect(result(page)).toContainText('Cost per piece—');
+  await expect(result(page)).toContainText('Suggested price per piece—');
 
-  // Enter walks through the missing prices
-  await page.getByLabel('Price you paid for Baking soda').fill('1.20');
-  await page.getByLabel('Pack size of Baking soda').fill('200');
+  // Enter walks through the missing prices, then comes back to the add field
+  await setPrice(page, 'Baking soda', '1.20', '200');
   await page.getByLabel('Pack size of Baking soda').press('Enter');
   await expect(page.getByLabel('Price you paid for Granulated sugar')).toBeFocused();
-  await page.getByLabel('Price you paid for Granulated sugar').fill('1.50');
-  await page.getByLabel('Price you paid for Salt').fill('1');
-  await page.getByLabel('Pack size of Salt').fill('500');
-  await expect(page.locator('[data-testid=ingredient-row]:not([data-needs=done])')).toHaveCount(0);
+  await page.keyboard.type('1.50');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#quick-add')).toBeFocused();
+  await expect(openRows(page)).toHaveCount(0);
+  await expect(page.getByTestId('cost-so-far')).toHaveCount(0);
+  await expect(result(page)).toContainText(/Cost per piece\$/);
+  await shot(page, 'list-done');
   await save(page).click();
   await expect(page.getByTestId('saved-notice')).toContainText('Dish saved.');
   await expect(page.getByRole('heading', { name: 'Chocolate chip cookies' })).toBeVisible();
+  // Salt to taste is not a missing price
+  await expect(page.getByTestId('leftover-notice')).toHaveCount(0);
   await fitsScreen(page);
 
   const data = await db(user);
   expect(data.recipes).toHaveLength(1);
-  expect(data.recipe_ingredients).toHaveLength(6);
+  expect(data.recipe_ingredients).toHaveLength(5);
   expect(data.recipe_extra_costs).toHaveLength(0);
   await expect.poll(() => events('recipe_pasted').length).toBe(1);
   const { properties } = events('recipe_pasted')[0];
-  expect(properties).toMatchObject({ format: 'text', ingredient_count: 5, library_matches: 3, needs_input_count: 2, unread_count: 1 });
+  expect(properties).toMatchObject({ format: 'text', ai: false, ingredient_count: 5, library_matches: 3, needs_input_count: 2, not_costed_count: 1 });
   expect(JSON.stringify(properties)).not.toMatch(/butter|cookies/i);
   await expect.poll(() => events('calculator_used').length).toBe(1);
 
@@ -119,29 +129,43 @@ test('paste spreadsheet rows', async ({ page }) => {
   await openNew(page, {});
   await paste(page, SHEET);
   await expect(page.getByTestId('ingredient-row')).toHaveCount(2);
-  await expect(row(page, 'Vanilla extract')).toContainText('Uses 10 ml');
-  await expect(page.getByTestId('paste-summary')).toContainText('2 ingredients added');
+  await expect(row(page, 'Vanilla extract')).toContainText('10 ml');
+  await expect(row(page, 'Flour')).toContainText('$1.25');
+  await expect(page.getByTestId('read-summary')).toContainText('2 ingredients added');
   await expect.poll(() => events('recipe_pasted')[0]?.properties.format).toBe('spreadsheet');
   await fitsScreen(page);
 });
 
-test('unreadable text says so, undo brings the text back, skip drops a line', async ({ page }) => {
+test('unreadable text says so, undo brings the text back, a line can be removed', async ({ page }) => {
   await openNew(page);
-  await paste(page, '???');
-  await expect(page.getByText(/couldn’t find ingredients|needs a look/)).toBeVisible();
-  await page.reload();
-  const again = page.getByRole('button', { name: 'Start a blank dish instead' });
-  if (await again.isVisible()) await again.click();
-  await paste(page, '200 g butter\nSalt to taste');
-  await page.getByRole('button', { name: 'Skip Salt to taste' }).click();
-  await expect(page.getByTestId('unread-lines')).toBeHidden();
-  await page.getByRole('button', { name: 'Undo paste' }).click();
+  await fill(page, '???\n!!!');
+  await expect(page.getByRole('alert').filter({ hasText: /couldn’t/ })).toBeVisible();
+  await expect(page.locator('#start-text')).toHaveValue('???\n!!!');
+  await fill(page, '200 g butter\nSalt to taste');
+  await page.getByRole('button', { name: 'Remove Salt to taste' }).click();
+  await expect(page.getByTestId('not-costed')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByTestId('ingredient-row')).toHaveCount(0);
-  await expect(page.getByLabel('Paste your recipe')).toHaveValue('200 g butter\nSalt to taste');
+  await expect(page.locator('#start-text')).toHaveValue('200 g butter\nSalt to taste');
 });
 
-test('typing by hand, Library pick with the keyboard, remove', async ({ page }) => {
+test('both ways in are on the first screen, and typing starts with one tap', async ({ page }) => {
   await openNew(page);
+  for (const name of ['Fill in my recipe', 'Type it myself']) {
+    const box = await page.getByRole('button', { name }).boundingBox();
+    expect(box.y + box.height, name).toBeLessThan(page.viewportSize().height);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  await page.locator('#start-text').fill('Butter toast');
+  await byHand(page);
+  await expect(page.locator('#quick-add')).toBeFocused();
+  await expect(page.getByLabel('Dish name')).toHaveValue('Butter toast');
+  expect((await db(user)).reads).toEqual([]);
+});
+
+test('typing by hand, Library pick with the keyboard, edit, remove', async ({ page }) => {
+  await openNew(page);
+  await byHand(page);
   await type(page, '500 g');
   await expect(page.getByRole('alert').filter({ hasText: /./ }).first()).toBeVisible();
   await expect(page.getByRole('listbox')).toBeHidden();
@@ -155,33 +179,162 @@ test('typing by hand, Library pick with the keyboard, remove', async ({ page }) 
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(row(page, 'Butter')).toContainText('$2.00');
-  await expect(row(page, 'Butter')).toContainText('Uses 250 g');
+  await expect(row(page, 'Butter')).toContainText('250 g');
+  await expect(page.locator('#quick-add')).toBeFocused();
   await page.getByRole('button', { name: 'Remove Sugar' }).click();
   await expect(page.getByTestId('ingredient-row')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Edit Butter' }).click();
+  await page.getByRole('button', { name: /^Edit Butter/ }).click();
   await page.getByLabel('Amount of Butter used').fill('500');
-  await page.getByRole('button', { name: 'Close Butter' }).click();
+  await page.getByLabel('Amount of Butter used').press('Enter');
   await expect(row(page, 'Butter')).toContainText('$4.00');
   await expect(save(page)).toBeDisabled();
   await expect(result(page)).toContainText(/dish name/);
+  // No made-up yield: the batch has a cost, one piece has none, and saving asks
+  await page.getByLabel('Dish name').fill('Butter');
+  await expect(result(page)).toContainText('Whole batch$4.00');
+  await expect(result(page)).toContainText('Cost per piece—');
+  await expect(save(page)).toBeDisabled();
+  await result(page).getByRole('button', { name: /How many does it make/ }).click();
+  await expect(page.getByLabel('How many it makes')).toBeFocused();
+  await page.keyboard.type('8');
+  await expect(result(page)).toContainText('Cost per piece$0.50');
+  await expect(save(page)).toBeEnabled();
 });
 
-test('save with something missing: left out, kept in this browser, finished later', async ({ page }) => {
+test('save with something missing: asks first, kept in this browser, never shown as the final cost', async ({ page }) => {
   await openNew(page);
   await paste(page, 'Cake\nMakes 8 slices\n200 g butter\n150 g sugar\nSalt to taste');
   await page.getByLabel('Dish name').fill('Butter cake');
-  await expect(result(page)).toContainText('Not in this save yet: 1 ingredient without a full price and 1 pasted line to check');
   await save(page).click();
-  await expect(page.getByTestId('leftover-notice')).toContainText('2 ingredients aren’t in this cost yet');
+  const ask = page.getByTestId('save-partial');
+  await expect(ask).toContainText('1 ingredient has no price from you yet');
+  await expect(ask).toContainText('Sugar');
+  await shot(page, 'save-partial');
+  await ask.getByRole('button', { name: 'Add the prices first' }).click();
+  await expect(page.getByLabel('Price you paid for Sugar')).toBeFocused();
+  expect((await db(user)).recipes).toHaveLength(0);
+  await save(page).click();
+  await ask.getByRole('button', { name: 'Save without it' }).click();
+  await expect(page.getByTestId('leftover-notice')).toContainText('1 ingredient');
+  // The dish page and the list say the cost isn't complete
+  await expect(page.getByText('Cost so far')).toBeVisible();
+  await expect(page.getByText('1 of 2 ingredients priced')).toBeVisible();
   await fitsScreen(page);
-  await page.getByRole('link', { name: 'Finish them' }).click();
-  await expect(page.getByTestId('unread-lines')).toBeVisible();
-  await page.getByRole('button', { name: 'Skip Salt to taste' }).click();
-  await page.getByLabel('Price you paid for Sugar').fill('2');
+  await shot(page, 'dish-not-final');
+  // No suggested price is stored for a dish that misses an ingredient
+  expect((await db(user)).recipe_selling_formats[0].selling_price).toBeNull();
+  await page.goto('/dashboard/dishes');
+  await expect(page.getByText('1 without a price')).toBeVisible();
+  await fitsScreen(page);
+  await page.goBack();
+  await page.getByRole('link', { name: 'Finish them' }).or(page.getByRole('link', { name: 'Finish it' })).click();
+  await setPrice(page, 'Sugar', '2');
   await save(page, 'Save changes').click();
   await expect(page.getByTestId('saved-notice')).toContainText('Changes saved.');
   await expect(page.getByTestId('leftover-notice')).toBeHidden();
+  await expect(page.getByText('Total cost')).toBeVisible();
   expect((await db(user)).recipe_ingredients).toHaveLength(2);
+});
+
+// ---- The AI reader, with a made-up answer ----
+
+const line = (fields) => ({ raw_text: '', name: '', library_name: null, amount: null, unit: null, to_taste: false, unsure: false, estimate: null, ...fields });
+const ANSWER = {
+  dish_name: 'Chocolate chip cookies', makes: { count: 24, item: 'cookies' }, amounts_are_suggested: true, truncated: false, allowance: { limit: 5, used: 1, remaining: 4, period: 'total' },
+  ingredients: [
+    line({ name: 'Flour', library_name: 'All-purpose flour', amount: 280, unit: 'g' }),
+    line({ name: 'Brown sugar', amount: 200, unit: 'g', estimate: { price: 3, pack_size: 1, pack_unit: 'kg' } }),
+    line({ name: 'Milk', raw_text: 'a splash of milk', unsure: true, estimate: { price: 1, pack_size: 1, pack_unit: 'l' } }),
+    line({ name: 'Salt', raw_text: 'Salt to taste', to_taste: true }),
+  ],
+};
+const answer = { status: 200, body: ANSWER };
+
+test('AI: a dish name becomes a list; an estimate never reaches the Library until it is confirmed', async ({ page }) => {
+  await openNew(page, { ingredients: structuredClone(LIBRARY), read: answer });
+  await expect(page.getByText('5 of 5 AI fills left')).toBeVisible();
+  await fill(page, 'chocolate chip cookies');
+  const summary = page.getByTestId('read-summary');
+  await expect(summary).toContainText('3 ingredients added');
+  await expect(summary).toContainText('The amounts are suggestions');
+  await expect(row(page, 'All-purpose flour')).toHaveAttribute('data-price', 'own');
+  await expect(row(page, 'Brown sugar')).toHaveAttribute('data-price', 'estimate');
+  await expect(page.getByTestId('not-costed')).toContainText('Salt to taste');
+  await fitsScreen(page);
+  await shot(page, 'ai-list');
+  expect((await db(user)).reads).toEqual([{ kind: 'name', text: 'chocolate chip cookies', currency: 'USD', region: 'US', unit_system: 'metric', library_names: LIBRARY.map((item) => item.name) }]);
+
+  await row(page, 'Milk').getByRole('button', { name: /^Edit Milk/ }).click();
+  await page.getByLabel('Amount of Milk used').fill('100');
+  await expect(page.getByTestId('estimate-note')).toContainText('2 of 3 prices are estimates');
+  await save(page).click();
+  const ask = page.getByTestId('save-partial');
+  await expect(ask).toContainText('Brown sugar, Milk');
+  await ask.getByRole('button', { name: 'Check the prices first' }).click();
+  // One tap takes an estimate over, or the person types their own
+  await expect(page.getByLabel('Price you paid for Brown sugar')).toBeFocused();
+  await page.getByRole('button', { name: 'Use this price' }).click();
+  await page.getByLabel('Price you paid for Milk').fill('1.40');
+  await page.getByLabel('Price you paid for Milk').press('Enter');
+  await expect(page.getByTestId('estimate-note')).toHaveCount(0);
+  await save(page).click();
+  await expect(page.getByTestId('saved-notice')).toBeVisible();
+  const saved = (await db(user)).ingredients;
+  expect(saved.find((item) => item.name === 'Milk').purchase_price).toBe(1.4);
+  expect(saved.find((item) => item.name === 'All-purpose flour').purchase_price).toBe(2.5);
+  expect(saved).toHaveLength(5);
+  const filled = events('recipe_filled')[0].properties;
+  expect(filled).toMatchObject({ kind: 'name', ai: true, estimate_count: 2 });
+  expect(JSON.stringify(filled)).not.toMatch(/cookies|sugar/i);
+});
+
+test('AI: saving without the estimates leaves them out of the Library', async ({ page }) => {
+  await openNew(page, { ingredients: structuredClone(LIBRARY), read: answer });
+  await fill(page, 'chocolate chip cookies');
+  await save(page).click();
+  await page.getByTestId('save-partial').getByRole('button', { name: 'Save without them' }).click();
+  await expect(page.getByTestId('leftover-notice')).toBeVisible();
+  const data = await db(user);
+  expect(data.ingredients.map((item) => item.name)).toEqual(LIBRARY.map((item) => item.name));
+  expect(data.recipe_ingredients).toHaveLength(1);
+});
+
+test('AI used up: text is read without it, a name says so and typing still works', async ({ page }) => {
+  const used = { limit: 5, used: 5, remaining: 0, period: 'total' };
+  await openNew(page, { ingredients: structuredClone(LIBRARY), readAllowance: used, read: { status: 402, body: { error: 'Used up.', code: 'limit', allowance: used } } });
+  await fill(page, '200 g butter\n100 g sugar');
+  await expect(page.getByTestId('read-summary')).toContainText('You’ve used all your AI fills. We read this without AI');
+  await expect(page.getByTestId('ingredient-row')).toHaveCount(2);
+  await fitsScreen(page);
+});
+
+test('AI slow: it can be cancelled, and a late answer changes nothing', async ({ page }) => {
+  await openNew(page, { ingredients: structuredClone(LIBRARY), read: { ...answer, delay: 1500 } });
+  await fill(page, 'chocolate chip cookies');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.locator('#start-text')).toHaveValue('chocolate chip cookies');
+  await page.waitForTimeout(2000);
+  await expect(page.getByTestId('ingredient-row')).toHaveCount(0);
+  await byHand(page);
+  await expect(page.locator('#quick-add')).toBeFocused();
+});
+
+test('AI: a link that can’t be read says what to do instead', async ({ page }) => {
+  await openNew(page, { read: { status: 422, body: { error: 'That website did not let us read the page. Copy the recipe text and paste it instead.', code: 'not_readable' } } });
+  await fill(page, 'https://example.com/cake');
+  await expect(page.getByText('That website did not let us read the page')).toBeVisible();
+  expect((await db(user)).reads[0]).toMatchObject({ kind: 'link', url: 'https://example.com/cake' });
+  await fitsScreen(page);
+});
+
+test('the example: prices are marked, nothing is saved as yours by accident', async ({ page }) => {
+  await openNew(page, {});
+  await page.getByRole('button', { name: 'Try an example' }).click();
+  await expect(page.getByTestId('read-summary')).toContainText('This is an example with example prices');
+  await expect(page.locator('[data-price=own]')).toHaveCount(0);
+  await expect(save(page)).toBeDisabled();
+  await expect(result(page)).toContainText('estimated price');
+  expect((await db(user)).reads).toEqual([]);
 });
 
 test('free plan: ingredient limit is shown early and blocks the save', async ({ page }) => {
@@ -191,8 +344,8 @@ test('free plan: ingredient limit is shown early and blocks the save', async ({ 
   await expect(page.getByTestId('ingredient-limit')).toContainText('Over the free plan by 1 ingredient');
   await page.getByLabel('Dish name').fill('Cake');
   await page.getByLabel('How many it makes').fill('8');
-  await page.getByLabel('Price you paid for Butter').fill('8');
-  await page.getByLabel('Price you paid for Sugar').fill('2');
+  await setPrice(page, 'Butter', '8');
+  await setPrice(page, 'Sugar', '2');
   await save(page).click();
   await expect(result(page).getByRole('alert')).toContainText(/free plan|ingredients/i);
   await fitsScreen(page);
@@ -203,6 +356,7 @@ test('free plan: dish limit is shown before anything is typed', async ({ page })
   const recipes = [1, 2, 3].map((n) => ({ ...OLD_DISH.recipes[0], id: `r${n}`, name: `Dish ${n}` }));
   await openNew(page, { ingredients: structuredClone(LIBRARY), recipes });
   await expect(page.getByTestId('dish-limit')).toBeVisible();
+  await byHand(page);
   await type(page, '200 g butter');
   await page.getByLabel('Dish name').fill('Fourth');
   await page.getByLabel('How many it makes').fill('8');
@@ -220,7 +374,7 @@ test('autosave: the unsaved dish comes back after a reload', async ({ page }) =>
   await page.reload();
   await expect(page.getByText('Welcome back')).toContainText('Chocolate chip cookies');
   await expect(page.getByTestId('ingredient-row')).toHaveCount(5);
-  await expect(page.getByTestId('unread-lines')).toBeVisible();
+  await expect(page.getByTestId('not-costed')).toBeVisible();
   await expect(page.locator('#extra-costs').getByLabel('What')).toHaveValue('Burger box');
   await page.getByRole('button', { name: 'Start a blank dish instead' }).click();
   await expect(page.getByTestId('ingredient-row')).toHaveCount(0);
@@ -273,6 +427,7 @@ test('old dish: opens as before, food cost is unchanged by extra costs, real pro
 
   // The hourly pay is remembered for the next dish
   await page.goto('/dashboard/calculate');
+  await byHand(page);
   await openExtras(page);
   await expect(page.locator('#extra-costs').getByLabel('Pay per hour')).toHaveValue('15');
 });
@@ -308,6 +463,7 @@ test('PDF sheet includes the full cost', async ({ page }) => {
 
 test('extra costs fail to save: the dish is saved, it says so, and trying again works', async ({ page }) => {
   await openNew(page);
+  await byHand(page);
   await type(page, '200 g butter');
   await page.getByLabel('Dish name').fill('Butter box');
   await page.getByLabel('How many it makes').fill('4');
@@ -339,6 +495,7 @@ test('extra costs fail to load: the dish still opens and an edit keeps them', as
 
 test('packaging that is already an ingredient gets a note', async ({ page }) => {
   await openNew(page);
+  await byHand(page);
   await type(page, '1 cake box');
   await openExtras(page);
   await expect(page.locator('#extra-costs')).toContainText('already in your ingredients');

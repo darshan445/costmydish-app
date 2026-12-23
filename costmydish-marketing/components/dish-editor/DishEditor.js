@@ -8,25 +8,36 @@ import { IngredientNameInput } from '@/components/IngredientNameInput';
 import { SuggestIngredientsDialog } from '@/components/SuggestIngredientsDialog';
 import { track } from '@/lib/analytics';
 import { getCurrency } from '@/lib/currency';
-import { rowFromLine, rowNeeds, sureLibraryMatch, withBuyUnit, withLibraryItem } from '@/lib/dish-rows';
-import { isCostedRow, isFilledRow, saveBlocker } from '@/lib/dish-save-rule';
+import { editorRow, rowFromWords, rowNeeds, withBuyUnit, withLibraryItem, withUseUnit } from '@/lib/dish-rows';
+import { costState, isConfirmedRow, isCostedRow, isFilledRow, saveBlocker } from '@/lib/dish-save-rule';
 import {
   NAME_MAX_LENGTH, dishSummary, foodCostPercentError, formatMoney, ingredientLineCost, priceError as sellingPriceErrorOf, sellingUnitWord, toSellingUnit, typedError, wholeNumberError,
 } from '@/lib/food-cost';
 import { EMPTY_EXTRAS, extrasAreValid, fullCost, normalizeExtras } from '@/lib/full-cost';
 import { nameKey } from '@/lib/library-match';
 import { FREE_INGREDIENT_LIMIT, UPGRADE_PATH, WEB_BILLING_ENABLED, editWithoutNewHint, overIngredientLimit } from '@/lib/plans';
-import { MAX_PASTE_LINES, UNREAD_REASONS, readRecipe } from '@/lib/recipe-paste';
+import { exampleRows, PRESETS } from '@/lib/presets';
+import { UNREAD_REASONS } from '@/lib/recipe-paste';
+import { MAX_AI_TEXT, dishFromAnswer, dishFromText, kindOf, readLink, rowsFromUnread } from '@/lib/recipe-reader';
+import { RECIPE_AI, readWithAi } from '@/lib/recipe-reader-store';
 import { parseIngredientLine } from '@/lib/recipe-scale';
-import { findLibraryMatch, hasMoreStoredSuggestions, namesLooselyMatch, resolveSuggestedIngredientNames } from '@/lib/suggest-ingredients';
+import { browserRegion, findLibraryMatch, hasMoreStoredSuggestions, namesLooselyMatch, resolveSuggestedIngredientNames } from '@/lib/suggest-ingredients';
 import { DishResult } from './DishResult';
 import { ExtraCosts } from './ExtraCosts';
 import { Field, SELLING_UNIT_OPTIONS, SelectField, cardClass, inputClass, linkButtonClass } from './fields';
-import { IngredientRow } from './IngredientRow';
-import { PasteRecipe, PasteSummary, UnreadLines } from './PasteRecipe';
+import { IngredientRow, NotCostedRow } from './IngredientRow';
+import { ReadSummary } from './ReadSummary';
+import { StartCard } from './StartCard';
 
 const EMPTY_ROW = { name: '', buyPrice: '', buyQty: '1', buyUnit: 'kg', useQty: '', useUnit: 'g', wastePercent: '', said: '' };
+// The same ingredient twice in a dish has one price, so it only needs typing once
 const PRICE_FIELDS = ['buyPrice', 'buyQty', 'buyUnit', 'wastePercent'];
+const AI_PROBLEMS = {
+  limit: 'You’ve used all your AI fills.',
+  too_many_failed: 'Too many tries failed today. Try again tomorrow, or type the ingredients yourself.',
+  signed_out: 'Please sign in again to use this.',
+};
+const AI_FAILED = { photo: 'We couldn’t read that photo. Try a flat, well-lit one, or type the recipe.', link: 'We couldn’t read that page. Copy the recipe and paste it here instead.' };
 
 let lastId = 0;
 function nextId(prefix) {
@@ -34,32 +45,30 @@ function nextId(prefix) {
   return `${prefix}-${lastId}`;
 }
 
-/** How a new row opens: finished ones on one line, the rest asking only for what is missing. */
-function modeFor(row) {
-  const needs = rowNeeds(row);
-  if (needs === 'done') return 'closed';
-  return needs === 'price' ? 'price' : needs === 'name' ? 'edit' : 'use';
-}
-
 function makeRow(fields) {
   const row = { ...EMPTY_ROW, ...fields, id: nextId('row') };
-  return { ...row, mode: fields.mode ?? modeFor(row) };
+  // A pack size nobody typed is marked as our guess until it is changed or gets a price
+  return { ...row, packGuess: !row.buyPrice.trim() && row.buyQty.trim() !== '' };
 }
 
 const countNeeds = (rows) => rows.filter((row) => rowNeeds(row) !== 'done').length;
 
 const rowFields = ({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent }) => ({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent });
+/** The row as kept in this browser, with what the database has no place for. */
+const draftRow = (row) => ({ ...rowFields(row), said: row.said, priceFrom: row.priceFrom, unsure: row.unsure });
+const panelFor = (row) => (['name', 'amount'].includes(rowNeeds(row)) ? 'details' : 'price');
 
 /**
- * The dashboard's dish form, for a new dish and for editing one: paste or type the ingredients, fill in the
- * missing prices, see the cost, save.
+ * The dashboard's dish form, for a new dish and for editing one. A new dish starts with one box (StartCard): a name or a
+ * recipe to fill in the list, or straight to typing. Then it is one short list with prices, the cost beside it, and save.
  *
  * initial: { name, yieldQty, yieldUnit, targetPercent, sellingPrice, ingredients, unread, extras }, all as typed.
  * savedRowCount: how many of initial.ingredients are already saved with the dish (editing).
  * plan: { isFree, libraryCount } for the free-plan notice. editing: the dish is already saved.
  * extrasFailed: the saved extra costs couldn't be loaded; after onRetryExtras works, loadedExtras holds them.
  * onDraftChange: called after each edit with the dish in the `initial` shape. draftStatus: autosave state to show.
- * renderSave: ({ blocker, dish, extras, left }) => the save panel. left: { ingredients, unread } not in this save.
+ * renderSave: ({ blocker, dish, extras, left, onReview }) => the save panel. left: { ingredients, unread } not in this save;
+ *   onReview goes to the first ingredient that still needs the user.
  */
 export function DishEditor({
   initial, title, currencyCode, defaultTarget = 30, defaultRate = '', library, suggest, plan, editing = false, savedRowCount = 0,
@@ -72,9 +81,13 @@ export function DishEditor({
   const [yieldUnit, setYieldUnit] = useState(() => toSellingUnit(initial?.yieldUnit || 'piece'));
   const [target, setTarget] = useState(String(initial?.targetPercent || defaultTarget));
   const [price, setPrice] = useState(initial?.sellingPrice ?? '');
-  const [rows, setRows] = useState(() => (initial?.ingredients ?? []).map(makeRow));
+  const [older] = useState(() => rowsFromUnread(initial?.unread ?? [], { library, unitSystem: suggest?.unitSystem === 'imperial' ? 'imperial' : 'metric' }));
+  const [rows, setRows] = useState(() => [...(initial?.ingredients ?? []), ...older.rows].map(makeRow));
   const [savedIds] = useState(() => new Set(rows.slice(0, savedRowCount).map((row) => row.id)));
-  const [unread, setUnread] = useState(() => (initial?.unread ?? []).map((line) => ({ ...line, id: nextId('line') })));
+  const [notCosted, setNotCosted] = useState(() => older.notCosted.map((text) => ({ text, id: nextId('line') })));
+  // The one row that is open: { id, panel: 'price' | 'details' }
+  const [open, setOpen] = useState(null);
+  const [started, setStarted] = useState(() => editing || Boolean(initial));
   const [extras, setExtras] = useState(() => {
     const start = normalizeExtras(initial?.extras ?? EMPTY_EXTRAS);
     return start.labourRate.trim() ? start : { ...start, labourRate: defaultRate };
@@ -84,8 +97,12 @@ export function DishEditor({
     setSawFailure(false);
     if (loadedExtras) setExtras(loadedExtras);
   }
-  const [pasteText, setPasteText] = useState('');
-  const [pasting, setPasting] = useState(false);
+  const [startText, setStartText] = useState('');
+  const [reading, setReading] = useState('');
+  const [problem, setProblem] = useState(null);
+  const [allowance, setAllowance] = useState(null);
+  const [makesNote, setMakesNote] = useState('');
+  const readingRef = useRef(null);
   const [summary, setSummary] = useState(null);
   const [quick, setQuick] = useState('');
   const [quickError, setQuickError] = useState('');
@@ -93,8 +110,9 @@ export function DishEditor({
   const listRef = useRef(null);
   const quickRef = useRef(null);
   const summaryRef = useRef(null);
-  // What to focus once the change is on the page: { row: id } · { summary: true } · { quick: true }
-  const focusNext = useRef(null);
+  const makesRef = useRef(null);
+  // What to focus once the change is on the page: { row: id } · { summary: true } · { quick: true } · { start: true }
+  const [focusNext, setFocusNext] = useState(null);
   const used = useRef(false);
 
   // One calculator_used per page view, on the first edit (same event as the public calculators)
@@ -105,18 +123,20 @@ export function DishEditor({
   }
 
   useEffect(() => {
-    const goal = focusNext.current;
+    const goal = focusNext;
     if (!goal) return;
-    focusNext.current = null;
     if (goal.summary) {
       summaryRef.current?.focus({ preventScroll: true });
-      summaryRef.current?.scrollIntoView({ block: 'center' });
+      window.scrollTo({ top: 0 });
     } else if (goal.quick) quickRef.current?.focus();
+    else if (goal.start) document.getElementById('start-text')?.focus();
     else if (goal.row) {
       const row = listRef.current?.querySelector(`[data-row="${goal.row}"]`);
-      (row?.querySelector('[data-missing]') ?? row?.querySelector(goal.amount ? '[data-amount]' : 'input'))?.focus();
+      const field = row?.querySelector('[data-missing]') ?? row?.querySelector('[data-f]');
+      field?.focus({ preventScroll: true });
+      row?.scrollIntoView({ block: 'nearest' });
     }
-  });
+  }, [focusNext]);
 
   // ---- Rows ----
 
@@ -124,28 +144,63 @@ export function DishEditor({
   const existingNames = rows.map((row) => row.name).filter((name) => name.trim());
   const usedKeysExcept = (id) => new Set(rows.filter((row) => row.id !== id && row.name.trim()).map((row) => nameKey(row.name)));
 
-  function updateRow(id, field, value) {
+  function updateRow(id, patch) {
     setRows((current) => {
       const key = nameKey(current.find((row) => row.id === id)?.name);
       return current.map((row) => {
-        // The same ingredient twice in a dish has one price, so it only needs typing once
-        const twin = row.id !== id && key && PRICE_FIELDS.includes(field) && nameKey(row.name) === key;
+        const twin = row.id !== id && key && nameKey(row.name) === key;
         if (row.id !== id && !twin) return row;
-        const next = field === 'buyUnit' ? withBuyUnit(row, value) : { ...row, [field]: value };
-        if (row.mode === 'price' && rowNeeds(next) === 'weight') next.mode = 'use';
-        if (row.mode === 'closed' && rowNeeds(next) !== 'done') next.mode = modeFor(next);
+        const changes = twin ? Object.fromEntries(Object.entries(patch).filter(([field]) => PRICE_FIELDS.includes(field))) : { ...patch };
+        if (Object.keys(changes).length === 0) return row;
+        let next = row;
+        if ('buyUnit' in changes) next = withBuyUnit(next, changes.buyUnit);
+        if ('useUnit' in changes) next = withUseUnit('useQty' in changes ? { ...next, useQty: changes.useQty } : next, changes.useUnit, metric ? 'metric' : 'imperial');
+        delete changes.useUnit;
+        delete changes.buyUnit;
+        next = { ...next, ...changes };
+        // A price the user typed is theirs, and so is an amount they changed
+        if ('buyPrice' in patch) next = { ...next, priceFrom: undefined };
+        if ('buyQty' in patch || 'buyUnit' in patch) next = { ...next, packGuess: false };
+        if (!twin && ('useQty' in patch || 'useUnit' in patch)) next = { ...next, unsure: undefined };
         return next;
       });
     });
   }
-  // Edit opens on the amount: the name's Library list would cover the other fields
-  const setMode = (id, mode) => {
-    if (mode === 'edit') focusNext.current = { row: id, amount: true };
-    setRows((current) => current.map((row) => (row.id === id ? { ...row, mode: mode === 'closed' ? modeFor(row) : mode } : row)));
-  };
+  function openRow(id, panel) {
+    if (panel) setFocusNext({ row: id });
+    setOpen(panel ? { id, panel } : null);
+  }
+  /** Ingredients that still need the user, in list order. */
+  const waiting = rows.filter((row) => isFilledRow(row) && (rowNeeds(row) !== 'done' || row.unsure));
+  /** Next / Done: takes over what the row shows, then opens the next one that needs something. */
+  function nextRow(id) {
+    const at = rows.findIndex((row) => row.id === id);
+    const row = rows[at];
+    const key = nameKey(row.name);
+    const wasEstimate = open.panel === 'price' && row.priceFrom === 'estimate' && isCostedRow(row);
+    if (wasEstimate) setRows((current) => current.map((other) => (nameKey(other.name) === key ? { ...other, priceFrom: undefined } : other)));
+    if (rowNeeds(row) === 'fix') return;
+    const later = [...rows.slice(at + 1), ...rows.slice(0, at)];
+    const needy = (other) => waiting.includes(other) && rowNeeds(other) !== 'done';
+    const estimate = (other) => isCostedRow(other) && other.priceFrom === 'estimate' && nameKey(other.name) !== key;
+    // The same row first when it now asks for something else, like the price after the amount
+    const next = needy(row) && panelFor(row) !== open.panel ? row : later.find(needy) ?? (wasEstimate ? later.find(estimate) : null);
+    if (next) openRow(next.id, panelFor(next));
+    else if (needy(row)) setFocusNext({ row: id });
+    else {
+      setOpen(null);
+      setFocusNext({ quick: true });
+    }
+  }
+  function openNext() {
+    const next = waiting[0] ?? rows.find((row) => isCostedRow(row) && row.priceFrom === 'estimate');
+    if (next) openRow(next.id, panelFor(next.unsure ? { ...next, useQty: '' } : next));
+  }
+  const markSure = (id) => setRows((current) => current.map((row) => (row.id === id ? { ...row, unsure: undefined } : row)));
   const pickLibraryItem = (id, item) => setRows((current) => current.map((row) => (row.id === id ? withLibraryItem(row, item) : row)));
   const removeRow = (id) => {
-    focusNext.current = { quick: true };
+    setFocusNext({ quick: true });
+    if (open?.id === id) setOpen(null);
     setRows((current) => current.filter((row) => row.id !== id));
   };
 
@@ -154,7 +209,7 @@ export function DishEditor({
   // A twin of a row that already has its price takes it over
   const withKnownPrice = (row, others) => {
     const twin = !row.buyPrice && others.find((other) => nameKey(other.name) === nameKey(row.name) && other.buyPrice.trim());
-    return twin ? { ...withBuyUnit(row, twin.buyUnit), buyPrice: twin.buyPrice, buyQty: twin.buyQty, wastePercent: twin.wastePercent } : row;
+    return twin ? { ...withBuyUnit(row, twin.buyUnit), buyPrice: twin.buyPrice, buyQty: twin.buyQty, wastePercent: twin.wastePercent, priceFrom: twin.priceFrom } : row;
   };
   function addRows(fields) {
     const added = fields.map((row) => makeRow(withKnownPrice(row, rows)));
@@ -169,17 +224,15 @@ export function DishEditor({
     const line = parseIngredientLine(text);
     if (line.status === 'blank') return null;
     if (line.status === 'check' || line.status === 'heading') return line.name ? 'check' : 'no_name';
-    let fields;
-    if (line.status === 'none') {
-      const match = item ?? sureLibraryMatch(line.name, library);
-      const start = { ...EMPTY_ROW, name: line.name.slice(0, NAME_MAX_LENGTH), buyUnit: metric ? 'kg' : 'lb', useUnit: metric ? 'g' : 'oz' };
-      fields = match ? withLibraryItem(start, match) : start;
-    } else {
-      fields = rowFromLine(line, item ? { ...lineOptions, library: [item] } : lineOptions);
-      if (item) fields = withLibraryItem(fields, item);
-    }
-    const [added] = addRows([fields]);
-    focusNext.current = rowNeeds(added) === 'done' ? { quick: true } : { row: added.id };
+    if (line.status !== 'none' && !line.name) return 'no_name';
+    const fields = line.status === 'none' && item
+      ? withLibraryItem({ ...EMPTY_ROW, name: item.name, useUnit: metric ? 'g' : 'oz' }, item)
+      : line.status === 'none' ? { ...rowFromWords(line.name, lineOptions), said: '' } : editorRow(line, item ? { ...lineOptions, library: [item] } : lineOptions);
+    const [added] = addRows([item ? withLibraryItem(fields, item) : fields]);
+    if (rowNeeds(added) === 'done') {
+      setFocusNext({ quick: true });
+      setOpen(null);
+    } else openRow(added.id, panelFor(added));
     return null;
   }
   function submitQuick(text, item) {
@@ -189,60 +242,146 @@ export function DishEditor({
     if (!problem) setQuick('');
   }
 
-  // ---- Pasting ----
+  // ---- Filling in from the start box, a photo, a link or a paste ----
 
-  /** Returns an error message, or null when the text was read. */
-  function readPaste(text) {
-    markUsed();
-    const result = readRecipe(text);
-    if (result.tooLong) return `That’s a long list. Paste up to ${MAX_PASTE_LINES} ingredients at a time.`;
-    if (result.lines.length + result.unread.length === 0 && !result.name) return 'We couldn’t find ingredients in this text. Put one on each line, like “200 g butter”.';
-
-    const undo = { rows, unread, dishName, makes, yieldUnit, text };
-    const added = addRows(result.lines.map((line) => rowFromLine(line, lineOptions)));
-    const takeName = Boolean(result.name) && !dishName.trim();
-    const takeYield = Boolean(result.yieldQty) && !makes.trim();
-    if (takeName) setDishName(result.name.slice(0, NAME_MAX_LENGTH));
-    if (takeYield) {
-      setMakes(result.yieldQty);
-      if (result.yieldUnit) setYieldUnit(result.yieldUnit);
-    }
-    setUnread([...unread, ...result.unread.map((line) => ({ ...line, id: nextId('line') }))]);
-    const matched = added.filter((row) => libraryByKey.has(nameKey(row.name))).length;
+  /** Puts a read dish into the form. dish: see lib/recipe-reader.js. */
+  function addDish(dish, { kind, text = '', source = 'recipe', note = '' }) {
+    const undo = { rows, notCosted, dishName, makes, yieldUnit, makesNote, started, text };
+    const added = addRows(dish.rows);
+    const takeName = Boolean(dish.name) && !dishName.trim();
+    const takeYield = Boolean(dish.makes) && !makes.trim();
+    if (takeName) setDishName(dish.name.slice(0, NAME_MAX_LENGTH));
+    if (takeYield) setMakes(dish.makes);
+    if (takeYield && dish.yieldUnit) setYieldUnit(dish.yieldUnit);
+    setMakesNote(!takeYield && !makes.trim() ? dish.makesNote ?? '' : '');
+    setNotCosted([...notCosted, ...dish.notCosted.map((line) => ({ text: line, id: nextId('line') }))]);
+    const matched = added.filter((row) => row.buyPrice && row.priceFrom !== 'estimate' && libraryByKey.has(nameKey(row.name))).length;
+    const estimates = added.filter((row) => row.priceFrom === 'estimate').length;
     const needs = countNeeds(added);
     setSummary({
-      added: added.length, ids: new Set(added.map((row) => row.id)), matched, undo,
-      name: takeName ? result.name : '',
-      yieldText: takeYield ? yieldText(result.yieldQty, result.yieldUnit ?? yieldUnit) : '',
-      keptName: result.name && !takeName && nameKey(result.name) !== nameKey(dishName) ? result.name : '',
+      added: added.length, ids: new Set(added.map((row) => row.id)), matched, estimates, undo, source, note,
+      suggested: dish.suggested, truncated: dish.truncated, ignoredColumns: dish.ignoredColumns,
+      keptName: dish.name && !takeName && nameKey(dish.name) !== nameKey(dishName) ? dish.name : '',
       leftOut: [
-        ...result.leftOut,
-        ...(result.yieldQty && !takeYield && result.yieldQty !== makes.trim() ? [{ text: `Makes ${result.yieldQty} (we kept your ${makes.trim()})`, kind: 'other' }] : []),
+        ...dish.leftOut,
+        ...(dish.makes && !takeYield && dish.makes !== makes.trim() ? [{ text: `Makes ${yieldText(dish.makes, dish.yieldUnit ?? yieldUnit)} (we kept your ${makes.trim()})` }] : []),
       ],
-      ignoredColumns: result.ignoredColumns,
     });
-    setPasteText('');
-    setPasting(false);
-    focusNext.current = { summary: true };
-    // Counts only: the recipe itself never leaves the browser
-    track('recipe_pasted', {
-      format: result.format, ingredient_count: added.length, library_matches: matched, needs_input_count: needs,
-      unread_count: result.unread.length, left_out_count: result.leftOut.length, found_name: Boolean(result.name), found_yield: Boolean(result.yieldQty),
+    setStarted(true);
+    setStartText('');
+    setProblem(null);
+    setOpen(null);
+    setFocusNext({ summary: true });
+    // Counts only: the recipe itself is never sent to analytics
+    track(kind === 'text' ? 'recipe_pasted' : 'recipe_filled', {
+      kind, ai: Boolean(dish.ai), format: dish.format, ingredient_count: added.length, library_matches: matched, estimate_count: estimates, needs_input_count: needs,
+      not_costed_count: dish.notCosted.length, unsure_count: added.filter((row) => row.unsure).length, left_out_count: dish.leftOut.length, found_name: Boolean(dish.name), found_yield: Boolean(dish.makes),
     });
+  }
+  /** Reads pasted text in the browser. Returns an error message, or null when it was added. */
+  function readHere(text, note = '') {
+    const dish = dishFromText(text, lineOptions, { hasName: Boolean(dishName.trim()) });
+    if (dish.error) return dish.error;
+    addDish(dish, { kind: 'text', text, note });
     return null;
   }
-  function undoPaste() {
+  /** Without the AI reader a dish name still gets its usual ingredients, without amounts. */
+  async function fillFromName(name, note, signal) {
+    const result = suggest ? await resolveSuggestedIngredientNames({
+      userId: suggest.userId, dishName: name, currency: suggest.currency, unitSystem: suggest.unitSystem, existingNames: [], libraryNames: (library ?? []).map((item) => item.name),
+    }) : { error: 'off' };
+    if (signal.aborted) return;
+    if (result.error || !result.names.length) {
+      setProblem({ message: `${note ? `${note} ` : ''}We couldn’t suggest ingredients for that. Try another name, or type them yourself.`, upgrade: Boolean(note) });
+      return;
+    }
+    const rowsFor = result.names.map((item) => {
+      const match = findLibraryMatch(item, library);
+      return match ? withLibraryItem({ ...EMPTY_ROW, name: match.name, useUnit: metric ? 'g' : 'oz' }, match) : { ...rowFromWords(item, lineOptions), said: '' };
+    });
+    addDish({ name, makes: '', yieldUnit: null, rows: rowsFor, notCosted: [], leftOut: [], ignoredColumns: [], suggested: false, format: 'names' }, { kind: 'name', text: name, note: `${note ? `${note} ` : ''}These are the usual ingredients. Remove what you don’t use and add the amounts.` });
+  }
+  async function fill(source) {
+    markUsed();
+    const text = source.text?.trim() ?? '';
+    const kind = source.kind ?? kindOf(text);
+    const request = kind === 'link' ? { kind, url: source.url ?? readLink(text) } : { ...source, kind, ...(text ? { text } : {}) };
+    setProblem(null);
+    if (kind === 'link' && (!RECIPE_AI || !request.url)) {
+      setProblem({ message: 'We can’t open that link. Copy the recipe from the page and paste it here.' });
+      return;
+    }
+    if (kind === 'text' && (!RECIPE_AI || text.length > MAX_AI_TEXT)) {
+      const message = readHere(text);
+      if (message) setProblem({ message });
+      return;
+    }
+    const controller = new AbortController();
+    readingRef.current = controller;
+    setReading(kind);
+    try {
+      const result = RECIPE_AI ? await readWithAi(request, { currency: currencyCode, region: browserRegion(), unitSystem: lineOptions.unitSystem, library: library ?? [] }, controller.signal) : null;
+      if (controller.signal.aborted) return;
+      if (result?.allowance) setAllowance(result.allowance);
+      if (result?.answer) {
+        const dish = dishFromAnswer(result.answer, lineOptions);
+        addDish(kind === 'name' && !dish.name ? { ...dish, name: text } : dish, { kind, text });
+        return;
+      }
+      const code = result?.error.code;
+      const spent = code === 'limit' ? `${AI_PROBLEMS.limit}` : '';
+      if (code) track('recipe_read_failed', { kind, code });
+      if (kind === 'text') {
+        const message = readHere(text, spent ? `${spent} We read this without AI, so there are no estimated prices.` : code ? 'The AI reader isn’t available right now. We read this without it, so there are no estimated prices.' : '');
+        if (message) setProblem({ message: `${spent ? `${spent} ` : ''}${message}`, upgrade: Boolean(spent) });
+      } else if (kind === 'name') await fillFromName(text, spent, controller.signal);
+      else setProblem({ message: AI_PROBLEMS[code] ? `${AI_PROBLEMS[code]}${code === 'limit' ? ' You can still paste or type the recipe.' : ''}` : code === 'not_readable' && result.error.message ? result.error.message : AI_FAILED[kind], upgrade: code === 'limit' });
+    } finally {
+      if (readingRef.current === controller) setReading('');
+    }
+  }
+  function cancelReading() {
+    readingRef.current?.abort();
+    readingRef.current = null;
+    setReading('');
+  }
+  useEffect(() => () => readingRef.current?.abort(), []);
+  function startByHand(text) {
+    markUsed();
+    const kind = kindOf(text);
+    if (kind === 'name') setDishName(text.trim().slice(0, NAME_MAX_LENGTH));
+    else if (kind === 'text' && !/\n/.test(text.trim())) setQuick(text.trim());
+    setStarted(true);
+    setProblem(null);
+    setFocusNext({ quick: true });
+    track('dish_typed_by_hand', { had_text: Boolean(kind) });
+  }
+  function startExample() {
+    markUsed();
+    const example = PRESETS.cookies;
+    const dish = { name: example.dishName, makes: example.makes, yieldUnit: toSellingUnit(example.unitWord), rows: exampleRows('cookies', currencyCode).map((row) => ({ ...row, said: '', priceFrom: 'estimate' })), notCosted: [], leftOut: [], ignoredColumns: [], format: 'example' };
+    addDish(dish, { kind: 'example', source: 'example' });
+  }
+  function undoFill() {
     const { undo } = summary;
     setRows(undo.rows);
-    setUnread(undo.unread);
+    setNotCosted(undo.notCosted);
     setDishName(undo.dishName);
     setMakes(undo.makes);
     setYieldUnit(undo.yieldUnit);
-    setPasteText(undo.text);
-    setPasting(true);
+    setMakesNote(undo.makesNote);
+    setStarted(undo.started);
+    if (undo.started) setQuick('');
+    else setStartText(undo.text);
     setSummary(null);
+    setOpen(null);
+    setFocusNext(undo.started ? { quick: true } : { start: true });
   }
-  const dropUnread = (id) => setUnread((current) => current.filter((line) => line.id !== id));
+  function costNotCosted(line) {
+    setNotCosted((current) => current.filter((other) => other.id !== line.id));
+    const [added] = addRows([{ ...rowFromWords(line.text, lineOptions), said: line.text }]);
+    openRow(added.id, 'details');
+  }
 
   // ---- AI suggestions: same Edge Function, stored-list rule and events as before ----
 
@@ -273,8 +412,7 @@ export function DishEditor({
     const picked = selected.filter((name) => !existingNames.some((existing) => namesLooselyMatch(existing, name)));
     const fields = picked.map((name) => {
       const match = findLibraryMatch(name, library);
-      const start = { ...EMPTY_ROW, name, buyUnit: metric ? 'kg' : 'lb', useUnit: metric ? 'g' : 'oz' };
-      return match ? withLibraryItem(start, match) : start;
+      return match ? withLibraryItem({ ...EMPTY_ROW, name: match.name, useUnit: metric ? 'g' : 'oz' }, match) : { ...rowFromWords(name, lineOptions), said: '' };
     });
     track('dish_auto_fill_confirmed', {
       selected_count: selected.length,
@@ -282,7 +420,10 @@ export function DishEditor({
       new_count: fields.filter((row) => !row.buyPrice).length,
     });
     setSuggestion(null);
-    if (fields.length) focusNext.current = { row: addRows(fields)[0].id };
+    if (fields.length) {
+      const [first] = addRows(fields);
+      openRow(first.id, panelFor(first));
+    }
   }
 
   // ---- Costs ----
@@ -299,30 +440,27 @@ export function DishEditor({
   const showFull = !extrasFailed && full.packaging + full.labour + full.overhead > 0;
 
   const filledRows = rows.filter(isFilledRow);
-  const costedRows = rows.filter(isCostedRow);
-  const openRows = filledRows.filter((row) => !isCostedRow(row));
+  const state = costState(rows);
+  const ready = state.final && makesSet;
+  const savedRows = rows.filter(isConfirmedRow);
+  const leftRows = filledRows.filter((row) => !isConfirmedRow(row));
   const blocker = saveBlocker({ dishName, makes, target, sellingPrice: price, rows, extrasValid: extrasFailed || extrasAreValid(extras), savedIds });
 
   const newCount = new Set(filledRows.map((row) => nameKey(row.name)).filter((key) => key && !libraryByKey.has(key))).size;
   const overLimit = Boolean(plan) && overIngredientLimit({ ...plan, newCount, editing });
   const over = overLimit ? plan.libraryCount + newCount - FREE_INGREDIENT_LIMIT : 0;
 
-  function goToNextMissing(after) {
-    const fields = [...(listRef.current?.querySelectorAll('[data-missing]') ?? [])];
-    const next = fields.find((field) => !after || after.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING) ?? fields.find((field) => field !== after);
-    if (next) {
-      next.focus({ preventScroll: true });
-      next.scrollIntoView({ block: 'center' });
-    } else if (after) quickRef.current?.focus();
-    else listRef.current?.querySelector('[data-needs]:not([data-needs="done"]) :is(input, select)')?.focus();
+  function askMakes() {
+    makesRef.current?.focus({ preventScroll: true });
+    makesRef.current?.scrollIntoView({ block: 'center' });
   }
 
   // Report every edit so the page can autosave the draft
   const draftKey = onDraftChange
     ? JSON.stringify({
       name: dishName, yieldQty: makes, yieldUnit, targetPercent: target, sellingPrice: price,
-      ingredients: filledRows.map((row) => ({ ...rowFields(row), said: row.said })),
-      unread: unread.map(({ text, reason }) => ({ text, reason })),
+      ingredients: filledRows.map(draftRow),
+      unread: notCosted.map(({ text }) => ({ text, reason: 'not_costed' })),
       extras,
     })
     : '';
@@ -337,8 +475,21 @@ export function DishEditor({
     onDraftChangeRef.current?.(JSON.parse(draftKey));
   }, [draftKey]);
 
-  const empty = rows.length === 0 && unread.length === 0;
-  const showPaste = empty || pasting;
+  if (!started) {
+    return (
+      <StartCard
+        text={startText}
+        onText={(text) => { setStartText(text); setProblem(null); }}
+        onFill={fill}
+        onManual={startByHand}
+        onExample={startExample}
+        busy={reading}
+        onCancel={cancelReading}
+        problem={problem}
+        allowance={allowance}
+      />
+    );
+  }
 
   return (
     <div onChangeCapture={markUsed} className="@container/editor">
@@ -347,9 +498,10 @@ export function DishEditor({
           <section aria-label="Dish" className={cardClass}>
             <div className="grid grid-cols-2 items-start gap-3 @lg:grid-cols-[minmax(0,1fr)_110px_140px]">
               <Field className="col-span-2 @lg:col-span-1" label="Dish name" numeric="text" value={dishName} onChange={setDishName} placeholder="e.g. Brownies" maxLength={NAME_MAX_LENGTH} />
-              <Field label="Makes" numeric="integer" value={makes} onChange={setMakes} error={makesError} placeholder="e.g. 12" maxLength={6} aria-label="How many it makes" />
+              <Field label="Makes" numeric="integer" value={makes} onChange={setMakes} error={makesError} missing={state.count > 0 && !makes.trim()} inputRef={makesRef} placeholder="e.g. 12" maxLength={6} aria-label="How many it makes" />
               <SelectField label="Sold by the" value={yieldUnit} onChange={setYieldUnit} options={SELLING_UNIT_OPTIONS} />
             </div>
+            {makesNote && !makes.trim() ? <p className="mt-2 text-xs leading-relaxed text-amber-900">Recipe says “{makesNote}”. Pick one number.</p> : null}
           </section>
 
           <section aria-labelledby="ingredients-heading" className={cardClass}>
@@ -359,26 +511,7 @@ export function DishEditor({
             </div>
 
             <div className="space-y-3">
-              {showPaste ? (
-                <PasteRecipe text={pasteText} onText={setPasteText} onRead={readPaste} onCancel={empty ? null : () => { setPasting(false); setPasteText(''); }} />
-              ) : null}
-              {summary ? <PasteSummary summary={summary} needs={countNeeds(rows.filter((row) => summary.ids.has(row.id)))} summaryRef={summaryRef} onUndo={undoPaste} onDismiss={() => setSummary(null)} /> : null}
-              {unread.length ? (
-                <UnreadLines
-                  lines={unread}
-                  canName={!dishName.trim()}
-                  onAdd={(id, text) => {
-                    const line = parseIngredientLine(text);
-                    // Here a line without an amount is still unread; typing one by hand below may leave it for later
-                    const problem = line.status === 'none' || line.status === 'blank' ? 'no_amount' : addTyped(text);
-                    if (!problem) dropUnread(id);
-                    return problem;
-                  }}
-                  onName={(id, text) => { setDishName(text.trim().slice(0, NAME_MAX_LENGTH)); dropUnread(id); }}
-                  onSkip={dropUnread}
-                  onSkipAll={() => setUnread([])}
-                />
-              ) : null}
+              {summary ? <ReadSummary summary={summary} needs={countNeeds(rows.filter((row) => summary.ids.has(row.id)))} summaryRef={summaryRef} onUndo={undoFill} onDismiss={() => setSummary(null)} /> : null}
               {overLimit ? (
                 <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900" role="status" data-testid="ingredient-limit">
                   {editing ? (
@@ -391,34 +524,37 @@ export function DishEditor({
                 </p>
               ) : null}
 
-              {rows.length ? (
-                <ul ref={listRef} className="space-y-2" aria-label="Ingredients">
+              {rows.length || notCosted.length ? (
+                <ul ref={listRef} className="divide-y divide-border rounded-xl border border-border" aria-label="Ingredients">
                   {rows.map((row) => (
                     <IngredientRow
                       key={row.id}
                       row={row}
+                      open={open?.id === row.id ? open.panel : ''}
                       cost={lines.get(row.id)?.cost}
-                      error={lines.get(row.id)?.error}
                       currency={currency}
+                      unitSystem={lineOptions.unitSystem}
                       library={library}
                       libraryItem={libraryByKey.get(nameKey(row.name))}
                       usedKeys={usedKeysExcept(row.id)}
+                      hasNext={waiting.some((other) => other.id !== row.id)}
                       onChange={updateRow}
-                      onMode={setMode}
+                      onOpen={openRow}
                       onPick={pickLibraryItem}
                       onRemove={removeRow}
-                      onNext={goToNextMissing}
+                      onNext={nextRow}
+                      onSure={markSure}
                     />
                   ))}
+                  {notCosted.map((line) => <NotCostedRow key={line.id} text={line.text} onAmount={() => costNotCosted(line)} onRemove={() => setNotCosted((current) => current.filter((other) => other.id !== line.id))} />)}
                 </ul>
               ) : null}
 
               <form
                 noValidate
                 onSubmit={(event) => { event.preventDefault(); submitQuick(quick); }}
-                className={rows.length ? 'pt-1' : ''}
               >
-                <label htmlFor="quick-add" className="block text-sm font-bold text-text">{empty ? 'Or type one at a time' : 'Add an ingredient'}</label>
+                <label htmlFor="quick-add" className="block text-sm font-bold text-text">{rows.length ? 'Add an ingredient' : 'First ingredient'}</label>
                 <div className="mt-1.5 flex items-start gap-2">
                   <IngredientNameInput
                     id="quick-add"
@@ -426,7 +562,7 @@ export function DishEditor({
                     onChange={(value) => { setQuick(value); setQuickError(''); }}
                     onPick={(item) => submitQuick(parseIngredientLine(quick).qty ? quick : item.name, item)}
                     onSubmit={submitQuick}
-                    onPasteLines={(text) => { const problem = readPaste(text); if (problem) setQuickError(problem); }}
+                    onPasteLines={(text) => { markUsed(); setQuickError(readHere(text) ?? ''); }}
                     searchFor={(value) => parseIngredientLine(value).name ?? value}
                     library={library}
                     usedKeys={usedKeysExcept(null)}
@@ -437,11 +573,12 @@ export function DishEditor({
                   />
                   <button type="submit" disabled={!quick.trim()} className="min-h-11 shrink-0 rounded-lg border border-primary px-4 text-sm font-bold text-primary transition hover:bg-primary/5 disabled:border-border disabled:text-text-secondary">Add</button>
                 </div>
-                {quickError ? <p role="alert" className="mt-1 text-xs font-semibold text-red-600">{quickError}</p> : null}
+                {quickError
+                  ? <p role="alert" className="mt-1 text-xs font-semibold text-red-600">{quickError}</p>
+                  : rows.length ? null : <p className="mt-1 text-xs text-text-secondary">Amount and name on one line. Ingredients in your Library bring their price. You can paste several lines too.</p>}
               </form>
 
               <div className="-mb-2 flex flex-wrap gap-x-5">
-                {showPaste ? null : <button type="button" onClick={() => setPasting(true)} className={linkButtonClass}>Paste more ingredients</button>}
                 {suggest && (existingNames.length === 0 || canSuggestMore) ? (
                   <button type="button" onClick={openSuggest} className={linkButtonClass}>
                     {existingNames.length === 0 ? 'Suggest ingredients from the dish name' : 'Add from suggestions'}
@@ -463,18 +600,21 @@ export function DishEditor({
             startOpen={openExtras}
           />
 
-          {costedRows.length > 0 || openRows.length > 0 ? (
+          {state.count > 0 ? (
             <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 flex items-center justify-between gap-3 rounded-2xl bg-primary-dark px-4 py-2.5 text-white shadow-lg lg:bottom-3 @4xl/editor:hidden" data-testid="cost-bar">
               <p className="min-w-0">
-                <span className="block text-xs text-white/80">{makesSet ? `Cost per ${word}` : 'Cost so far'}</span>
-                <span className="block text-lg font-extrabold leading-tight">{formatMoney(costedRows.length ? (makesSet ? dishNumbers.costPerUnit : totalCost) : null, currency)}</span>
+                <span className="block text-xs text-white/80">{ready ? `Cost per ${word}` : state.final ? 'Whole batch' : `${state.priced} of ${state.count} priced`}</span>
+                <span className="block text-lg font-extrabold leading-tight">
+                  {ready ? formatMoney(dishNumbers.costPerUnit, currency) : `${formatMoney(state.priced ? totalCost : null, currency)}${state.final ? '' : ' so far'}`}
+                </span>
+                {ready ? <span className="block text-xs text-white/80">{state.estimates ? `${state.estimates} of ${state.count} prices are estimates` : `Suggested price ${formatMoney(dishNumbers.suggestedPrice, currency)}`}</span> : null}
               </p>
-              {openRows.length > 0 ? (
-                <button type="button" onClick={() => goToNextMissing(document.activeElement?.closest?.('[data-row]') ? document.activeElement : null)} className="min-h-11 shrink-0 rounded-full bg-white px-4 text-sm font-bold text-primary-dark">
-                  Next to fill · {openRows.length} left
-                </button>
+              {waiting.length > 0 ? (
+                <button type="button" onClick={openNext} className="min-h-11 shrink-0 rounded-full bg-white px-4 text-sm font-bold text-primary-dark">Next · {waiting.length} left</button>
+              ) : !makesSet ? (
+                <button type="button" onClick={askMakes} className="min-h-11 shrink-0 rounded-full bg-white px-4 text-sm font-bold text-primary-dark">How many?</button>
               ) : (
-                <a href="#calculator-result" className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-white px-4 text-sm font-bold text-primary-dark">See price and save</a>
+                <a href="#calculator-result" className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-white px-4 text-sm font-bold text-primary-dark">Price and save</a>
               )}
             </div>
           ) : null}
@@ -496,25 +636,25 @@ export function DishEditor({
             price={price}
             onPrice={setPrice}
             priceError={priceError}
-            missingCount={openRows.length}
-            onNext={() => goToNextMissing(null)}
+            state={state}
+            onNext={openNext}
+            onMakes={askMakes}
           >
             {renderSave({
               blocker,
               extras,
-              left: {
-                ingredients: openRows.map((row) => ({ ...rowFields(row), said: row.said })),
-                unread: unread.map(({ text, reason }) => ({ text, reason })),
-              },
+              left: { ingredients: leftRows.map(draftRow), unread: notCosted.map(({ text }) => ({ text, reason: 'not_costed' })) },
+              onReview: openNext,
               dish: {
                 name: dishName,
                 yieldQty: makes,
                 yieldUnit,
                 targetPercent: targetError ? String(defaultTarget) : target,
                 sellingPrice: priceError ? '' : price,
-                suggestedPrice: dishNumbers.suggestedPrice,
-                // Ingredients that can't be costed yet are left out of the save
-                ingredients: costedRows.map(rowFields),
+                // A price worked out from only some of the ingredients would be too low, so then the dish is saved without one
+                suggestedPrice: ready && leftRows.length === 0 ? dishNumbers.suggestedPrice : null,
+                // Only ingredients with the user's own price: an estimate never becomes a Library price
+                ingredients: savedRows.map(rowFields),
               },
             })}
           </DishResult>

@@ -13,7 +13,7 @@ import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/pl
 import { numberError, readNumber } from '@/lib/tool-number';
 import { lowParam, readLowParam, stockRow } from '@/lib/stock';
 import { flushPending, loadStock, loadStockItems } from '@/lib/stock-store';
-import { readLeftovers } from '@/lib/wizard-draft';
+import { leftoverCount, readLeftovers } from '@/lib/wizard-draft';
 import { useDashboardUser } from '../../DashboardGate';
 import { ErrorState, ListSkeleton, PageBody, UpgradePrompt, secondaryButtonClass, yieldText } from '../../ui';
 import { BatchStock } from './BatchStock';
@@ -146,7 +146,7 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
       const query = new URLSearchParams(window.location.search);
       const wanted = readPlanParam(query.get('dishes'))
         .map(({ id, makes }) => ({ dish: known.find((item) => item.id === id), makes })).filter(({ dish }) => dish).slice(0, paid ? undefined : 1);
-      setData({ dishes: known, symbol: currency.symbol, paid, shelf, packagingFailed: !extras, leftovers: Object.fromEntries(known.map((dish) => { const left = readLeftovers(user.id, dish.id); return [dish.id, left.ingredients.length + left.unread.length]; })) });
+      setData({ dishes: known, symbol: currency.symbol, paid, shelf, packagingFailed: !extras, leftovers: Object.fromEntries(known.map((dish) => [dish.id, leftoverCount(readLeftovers(user.id, dish.id))])) });
       setLow(paid ? readLowParam(query.get('low')) : []);
       setEntries(wanted.map(({ dish, makes }) => entryFor(dish, makes)));
       track('batch_viewed', { dish_count: wanted.length });

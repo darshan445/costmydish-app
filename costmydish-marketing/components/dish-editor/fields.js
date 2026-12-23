@@ -45,11 +45,12 @@ export function Field({ label, value, onChange, error, hint, placeholder, numeri
 
 const selectClass = `${inputClass} pr-1`;
 
-export function UnitSelect({ label, value, onChange, options = UNIT_OPTIONS, className = '' }) {
+/** name: a fuller name for screen readers when several rows show the same label. */
+export function UnitSelect({ label, name, value, onChange, options = UNIT_OPTIONS, className = '' }) {
   return (
     <label className={`block min-w-0 ${className}`}>
       <span className={labelClass}>{label}</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)} className={selectClass} data-missing={value ? undefined : true}>
+      <select aria-label={name} value={value} onChange={(event) => onChange(event.target.value)} className={selectClass} data-missing={value ? undefined : true}>
         {value ? null : <option value="" disabled>Choose</option>}
         {options.map((group) => (
           <optgroup key={group.group} label={group.group}>

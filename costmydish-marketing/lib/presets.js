@@ -89,3 +89,6 @@ export function pizzaExample(code = BASE_CURRENCY) {
     wholePercent: (totalCost / wholePrice) * 100,
   };
 }
+
+/** An example recipe's rows with its prices in this currency. */
+export const exampleRows = (key, currencyCode) => localizeRows(PRESETS[key].rows, currencyCode).map(rowObject);
