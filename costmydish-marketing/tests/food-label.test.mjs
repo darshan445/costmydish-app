@@ -66,12 +66,13 @@ test('blank labels and dates', () => {
 });
 
 test('a state’s sentence is recognised word for word and printed at its smallest legal size', () => {
+  assert.deepEqual(STATES.map(({ id }) => id).join(' '), 'AZ CA FL GA IL MD MI MN MT OH SC TX VA WA');
   for (const state of STATES) {
     assert.equal(stateOf(` ${state.text} `), state);
-    assert.match(state.href, /^https:\/\/[^/]*(\.gov|flsenate\.gov|scstatehouse\.gov|virginia\.gov|legmt\.gov)\//);
+    assert.match(state.href, /^https:\/\/[^/]*(\.gov|legislature\.ca\.gov|flsenate\.gov|scstatehouse\.gov|virginia\.gov|legmt\.gov)\//);
   }
   assert.equal(stateOf('Made in a home kitchen.'), null);
-  const label = { name: 'Cookies', ingredients: 'flour, '.repeat(60), contains: '', netWeight: '', business: '', bestBy: '', price: '', statement: STATES[1].text };
+  const label = { name: 'Cookies', ingredients: 'flour, '.repeat(60), contains: '', netWeight: '', business: '', bestBy: '', price: '', statement: STATES.find(({ id }) => id === 'FL').text };
   const sheet = LABEL_SHEETS[1];
   assert.ok(labelFontSize({ ...label, statementPoints: 11 }, sheet).size < labelFontSize(label, sheet).size);
   assert.match(labelSheetHtml({ ...label, statementPoints: 10 }, '4x2', 1), /font-size:max\(1em,10pt\)/);

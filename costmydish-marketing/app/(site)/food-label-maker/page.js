@@ -83,10 +83,10 @@ export default function FoodLabelMakerPage() {
         {
           h2: 'Cottage food label requirements differ by state',
           body: [
-            'If you sell from home, your state’s cottage food law sets extra words, and often the exact sentence and type size. Tick the home-kitchen box in the tool and pick your state. We have the exact words for the ten states below, copied from the state’s own law. For another state, type its words yourself.',
+            'If you sell from home, your state’s cottage food law sets extra words, and often the exact sentence and type size. Tick the home-kitchen box in the tool and pick your state. We have the exact words for the fourteen states below, copied from the state’s own law. For another state, type its words yourself.',
           ],
           table: {
-            caption: 'Cottage food label rules in ten states',
+            caption: 'Cottage food label rules in fourteen states',
             head: ['State', 'Smallest type for the sentence', 'Also on the label'],
             rows: [
               ...STATES.map((state) => [state.name, state.points ? `${state.points} pt` : 'No size given', state.also ? state.also[0].toUpperCase() + state.also.slice(1) : 'Nothing more in the part we read']),
