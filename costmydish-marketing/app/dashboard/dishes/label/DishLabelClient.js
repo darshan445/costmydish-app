@@ -7,6 +7,7 @@ import { LabelForm } from '@/components/FoodLabelMaker';
 import { useToolTracking } from '@/components/ToolKit';
 import { DashboardError, loadDish } from '@/lib/dashboard-data';
 import { labelRecord, labelStart } from '@/lib/dish-label';
+import { countryOf } from '@/lib/country';
 import { LabelTooLongError, loadDishLabel, loadLabelSettings, saveDishLabel } from '@/lib/dish-label-store';
 import { currentLabel, loadDishNutrition, nutritionState } from '@/lib/dish-nutrition-store';
 import { useDashboardUser } from '../../DashboardGate';
@@ -46,7 +47,7 @@ function nutritionPart(dish, loaded) {
 /** saveLabel: where the label is kept · above: ({ leave }) => what shows over the form; leave(next) saves first, then goes on. */
 export function DishLabel({ user, dish, loaded, nutrition, onReload, saveLabel = saveDishLabel, above }) {
   const { markUsed, event } = useToolTracking('dish-label', 'Dish label');
-  const [start] = useState(() => labelStart(dish, loaded ?? {}));
+  const [start] = useState(() => labelStart(dish, loaded ?? {}, countryOf(user)));
   const [values, setValues] = useState(start.values);
   const [stored, setStored] = useState(() => labelRecord(dish, start.values));
   const [hasSaved, setHasSaved] = useState(Boolean(loaded?.record));
@@ -102,6 +103,7 @@ export function DishLabel({ user, dish, loaded, nutrition, onReload, saveLabel =
         start={start.values}
         markUsed={markUsed}
         event={event}
+        user={user}
         dish={{ light: dish.light, onChange: setValues, onPrint: (current) => { if (loaded && (dirty || !hasSaved)) save(current); }, status, nutrition: nutritionPart(dish, nutrition) }}
       />
     </>

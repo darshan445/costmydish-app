@@ -6,14 +6,17 @@ import { useCallback, useEffect, useState } from 'react';
 import { FoodCostCalculator } from '@/components/FoodCostCalculator';
 import { SaveDishPanel } from '@/components/SaveDishPanel';
 import { DashboardError, loadAccountCurrency, loadDish, loadLibrary } from '@/lib/dashboard-data';
+import { loadHourlyRate } from '@/lib/extra-costs';
+import { EMPTY_EXTRAS, hasExtras } from '@/lib/full-cost';
+import { applyAmounts, readAmountsParam } from '@/lib/try-amounts';
 import { libraryRowFields } from '@/lib/library-match';
 import { useDashboardUser } from '../../DashboardGate';
 import { ErrorState, ListSkeleton, PageBody } from '../../ui';
 
 /** A saved dish in the calculator's start shape, plus the extra selling formats to keep. */
-function toEditorDish(dish) {
+function toEditorDish(dish, amounts = []) {
   const [main, ...others] = dish.cost.formats;
-  const rows = (dish.recipe_ingredients ?? []).filter((row) => row.ingredient);
+  const rows = applyAmounts((dish.recipe_ingredients ?? []).filter((row) => row.ingredient), amounts, (row) => ({ id: row.ingredient.id, unit: row.unit, qty: Number(row.quantity) }), (row, quantity) => ({ ...row, quantity }));
   return {
     initial: {
       name: dish.name,
@@ -21,6 +24,7 @@ function toEditorDish(dish) {
       yieldUnit: main?.unitName ?? 'piece',
       targetPercent: String(dish.cost.target),
       sellingPrice: main?.price != null ? String(main.price) : '',
+      ...(dish.extras ? { extras: dish.extras } : {}),
       ingredients: rows.map((row) => ({
         ...libraryRowFields(row.ingredient),
         useQty: String(Number(row.quantity)),
@@ -28,13 +32,16 @@ function toEditorDish(dish) {
       })),
     },
     extraFormats: others.map((format) => ({ unitName: format.unitName, unitQuantity: format.quantity, sellingPrice: format.price })),
-    droppedCount: (dish.recipe_ingredients ?? []).length - rows.length,
+    droppedCount: (dish.recipe_ingredients ?? []).filter((row) => !row.ingredient).length,
   };
 }
 
 export function EditDishClient({ appStoreHref, playStoreHref }) {
   const user = useDashboardUser();
-  const id = useSearchParams().get('id');
+  const params = useSearchParams();
+  const id = params.get('id');
+  // Amounts tried on the nutrition page: filled in here, saved by the person
+  const amounts = params.get('amounts');
   const [state, setState] = useState(null);
   const [library, setLibrary] = useState([]);
   const [error, setError] = useState(null);
@@ -55,12 +62,12 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
       return;
     }
     try {
-      const [dish, currency] = await Promise.all([loadDish(id), loadAccountCurrency(user.id), reloadLibrary()]);
-      setState({ dish, currency, ...toEditorDish(dish) });
+      const [dish, currency, labourRate] = await Promise.all([loadDish(id), loadAccountCurrency(user.id), loadHourlyRate(user.id), reloadLibrary()]);
+      setState({ dish, currency, savedExtras: dish.extras, startExtras: { ...EMPTY_EXTRAS, labourRate }, ...toEditorDish(dish, readAmountsParam(amounts)), tried: Boolean(amounts) });
     } catch (loadError) {
       setError(loadError instanceof DashboardError ? loadError.code : 'failed');
     }
-  }, [id, user.id, reloadLibrary]);
+  }, [id, amounts, user.id, reloadLibrary]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loads remote data once the user is known
@@ -86,6 +93,7 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
           <ListSkeleton rows={4} />
         ) : (
           <>
+            {state.tried ? <p role="status" className="mb-4 rounded-xl bg-primary/5 px-4 py-3 text-sm text-primary-dark" data-testid="tried-amounts">We filled in the amounts you tried. Check the cost, then save.</p> : null}
             {state.extraFormats.length > 0 ? (
               <p className="mb-4 rounded-xl bg-primary/5 px-4 py-3 text-xs text-primary-dark">
                 This dish is also sold {state.extraFormats.length === 1 ? 'one other way' : `${state.extraFormats.length} other ways`}. Those prices stay as they are.
@@ -103,7 +111,9 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
               title={state.dish.name}
               currencyCode={state.currency.code}
               library={library}
-              suggest={{ userId: user.id, currency: state.currency.code, unitSystem: state.currency.code === 'USD' ? 'imperial' : 'metric' }}
+              suggest={{ userId: user.id, currency: state.currency.code, unitSystem: state.currency.unitSystem }}
+              fullCost={!state.dish.extrasFailed}
+              startExtras={state.startExtras}
               renderSave={({ canSave, dish }) => (
                 <SaveDishPanel
                   key={panelKey}
@@ -111,7 +121,12 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
                   dish={dish}
                   recipeId={state.dish.id}
                   extraFormats={state.extraFormats}
-                  onSaved={reloadLibrary}
+                  savedExtras={state.savedExtras}
+                  startRate={state.dish.extras?.labourRate || state.startExtras.labourRate}
+                  onSaved={(savedId, dish) => {
+                    setState((before) => ({ ...before, savedExtras: dish.extras && hasExtras(dish.extras) ? dish.extras : null }));
+                    reloadLibrary();
+                  }}
                   onReset={() => setPanelKey((key) => key + 1)}
                   resetLabel="Keep editing"
                   appStoreHref={appStoreHref}

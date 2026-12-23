@@ -59,7 +59,7 @@ export default function CateringInvoiceTemplatePage() {
               ['Menu', '80 × $24', '$1,920.00'],
               ['Service charge', '18% of $1,920', '$345.60'],
               ['Delivery and setup', 'Flat fee', '$75.00'],
-              ['Sales tax', '7% of the menu only', '$134.40'],
+              ['Tax', '7% of the menu only', '$134.40'],
               ['Total', 'Sum of the lines', '$2,475.00'],
               ['Deposit paid', '50% of the total', '−$1,237.50'],
               ['Balance due', '$2,475.00 − $1,237.50', '$1,237.50'],

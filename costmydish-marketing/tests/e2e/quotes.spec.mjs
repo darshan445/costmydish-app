@@ -73,7 +73,7 @@ test('a quote from saved dishes and a typed line: profit for me, only prices for
   await page.getByLabel('Delivery and setup').fill('10');
   await page.getByLabel('Discount', { exact: true }).fill('10');
   await page.getByLabel('Discount: amount or percent').selectOption('percent');
-  await page.getByLabel('Sales tax').fill('8');
+  await page.getByLabel('Tax').fill('8');
   // 152 − 15.20 + 10 + 10.94
   await expect(totals(page)).toContainText('$157.74');
   await expect(totals(page)).toContainText('$78.87');

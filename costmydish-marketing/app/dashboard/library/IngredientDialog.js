@@ -37,11 +37,11 @@ function nameError(name) {
  * Add or edit a Library item. `ingredient` is null when adding; `start` then fills the form ({ name, price, quantity, unit }).
  * onSave(values) must throw an Error with a user-friendly message on failure.
  */
-export function IngredientDialog({ ingredient, start = null, symbol, canViewPriceHistory = false, onPriceHistory = null, onSave, onClose }) {
+export function IngredientDialog({ ingredient, start = null, defaultUnit = 'kg', symbol, canViewPriceHistory = false, onPriceHistory = null, onSave, onClose }) {
   const [name, setName] = useState(ingredient?.name ?? start?.name ?? '');
   const [price, setPrice] = useState(ingredient ? String(ingredient.purchase_price) : start ? String(start.price) : '');
   const [quantity, setQuantity] = useState(ingredient ? String(ingredient.purchase_quantity) : start ? String(start.quantity) : '1');
-  const [unit, setUnit] = useState(ingredient?.purchase_unit ?? start?.unit ?? 'kg');
+  const [unit, setUnit] = useState(ingredient?.purchase_unit ?? start?.unit ?? defaultUnit);
   const [waste, setWaste] = useState(ingredient && Number(ingredient.waste_percent) > 0 ? String(ingredient.waste_percent) : '');
   const [notes, setNotes] = useState(ingredient?.notes ?? '');
   const [errors, setErrors] = useState({});

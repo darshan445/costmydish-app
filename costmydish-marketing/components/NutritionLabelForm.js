@@ -1,13 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import { RulesNotice, SellingCountry } from '@/components/SellingCountry';
 import { CheckField, Choice, Field, PrintButton, SelectField } from '@/components/ToolKit';
 import { amountWords, NUTRIENTS } from '@/lib/nutrition';
 import { factRule, gramRule, readLabelForm } from '@/lib/nutrition-form';
 import {
   EXEMPTION_URL, LABEL_KEYS, layoutOf, NUTRITION_CSS, nutritionLabelHtml, nutritionSheetHtml, packageOf, PACKAGES, RULE_URL, servingGramsText, sheetsFor,
 } from '@/lib/nutrition-label';
+import { countryRules } from '@/lib/country';
 import { numberError, readNumber } from '@/lib/tool-number';
+import { useCountry } from '@/lib/use-country';
 
 const trimmed = (value) => String(Number(value.toFixed(value < 10 ? 2 : 1)));
 const joined = (items) => [...new Set(items)].join(', ');
@@ -39,9 +42,12 @@ function OfficialLinks() {
  * values/onChange: see LABEL_START; typed corrections are for one serving.
  * totals, parts: from lib/nutrition.js · null when the person types every number (manual).
  * finished: weight after cooking, or null · open: names of ingredients that still aren't counted: they block printing · off: food left out on purpose.
+ * user: the signed-in person, whose country is kept with the account.
  * onPrint: called when it prints · status: save state of a dish.
  */
-export function NutritionLabelForm({ values, onChange, totals, parts, finished = null, manual = false, open = [], off = [], name = '', event, onPrint, status, blank = false }) {
+export function NutritionLabelForm({ values, onChange, totals, parts, finished = null, manual = false, open = [], off = [], name = '', event, onPrint, status, blank = false, user }) {
+  const { country, choose, failed } = useCountry(user);
+  const { paper } = countryRules(country);
   const [copies, setCopies] = useState('');
   const { typed } = values;
   const set = (patch) => onChange({ ...values, confirmed: false, ...patch });
@@ -52,7 +58,7 @@ export function NutritionLabelForm({ values, onChange, totals, parts, finished =
   };
   const { label, perServing, missing, without, wrong, weight, container, problems, pack, layout } = readLabelForm(values, { parts, manual, open });
 
-  const sheets = sheetsFor(layout);
+  const sheets = sheetsFor(layout, paper);
   const sheet = sheets.find((item) => item.id === values.sheetId) ?? sheets[0];
   const count = copies.trim() === '' ? sheet.perPage[layout] : readNumber(copies, { allowZero: false, max: 300 });
 
@@ -76,6 +82,7 @@ export function NutritionLabelForm({ values, onChange, totals, parts, finished =
   return (
     <div className="grid gap-6 @3xl/calc:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
       <div className="min-w-0 space-y-5">
+        <SellingCountry country={country} onChoose={choose} failed={failed} ask={Boolean(user)} />
         <fieldset className="space-y-3">
           <legend className="text-sm font-bold text-text">Serving</legend>
           <Field className="mt-2" label="Serving size in kitchen words" type="text" maxLength={40} value={values.size} onChange={(size) => set({ size })} placeholder="1 cookie" hint={manual ? undefined : weight ? `The weight goes behind it: ${servingGramsText(weight)}.` : undefined} />
@@ -153,9 +160,10 @@ export function NutritionLabelForm({ values, onChange, totals, parts, finished =
               <SelectField label="Print on" value={sheet.id} onChange={(sheetId) => { onChange({ ...values, sheetId }); setCopies(''); }} options={sheets.map((item) => [item.id, item.label])} />
               <Field label="Labels" type="numeric" value={copies} placeholder={String(sheet.perPage[layout])} onChange={setCopies} error={numberError(copies, { optional: true, allowZero: false, max: 300 })} />
             </div>
+            <RulesNotice country={country} nutrition />
             <div className="mt-4 flex flex-wrap gap-2">
-              <PrintButton build={() => nutritionSheetHtml(label, { layout, sheetId: sheet.id, copies: count, name })} title={`${name || 'Recipe'} nutrition label`} event={event} onPrint={onPrint} disabled={!ready}>Print or save as PDF</PrintButton>
-              {blank ? <PrintButton quiet build={() => nutritionSheetHtml(null, { layout, sheetId: sheet.id })} title="Blank nutrition labels" event={event}>Print blank template</PrintButton> : null}
+              <PrintButton build={() => nutritionSheetHtml(label, { layout, sheetId: sheet.id, copies: count, name, paper })} title={`${name || 'Recipe'} nutrition label`} event={event} onPrint={onPrint} disabled={!ready}>Print or save as PDF</PrintButton>
+              {blank ? <PrintButton quiet build={() => nutritionSheetHtml(null, { layout, sheetId: sheet.id, paper })} title="Blank nutrition labels" event={event}>Print blank template</PrintButton> : null}
             </div>
         {label && !ready ? <p className="mt-2 text-xs font-semibold text-text-secondary">To print: {todo.join('; ')}.</p> : null}
         {status}

@@ -229,7 +229,7 @@ export function DashboardHome() {
           {attention.length > 0 ? (
             <section className="mt-8">
               <h2 className="text-lg font-extrabold text-red-600">Needs attention</h2>
-              <p className="mt-0.5 text-sm text-text-secondary">These dishes cost more than your target. Raise the price or trim the cost.</p>
+              <p className="mt-0.5 text-sm text-text-secondary">These dishes cost more than your target or lose money. Raise the price or trim the cost.</p>
               <ul className="mt-3 space-y-3">
                 {attention.map(({ dish, format }) => (
                   <AttentionRow key={dish.id} dish={dish} format={format} symbol={home.symbol} />

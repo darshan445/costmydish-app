@@ -154,7 +154,7 @@ test('label: filled from the dish, saved, reused, checked again when the recipe 
   const print = page.getByRole('button', { name: 'Print or save as PDF' });
   await expect(page.getByLabel('Product name')).toHaveValue('Chocolate chip cookies');
   // What we could fill in is one line each; only the eggs are open
-  await expect(page.getByTestId('label-row-short').filter({ hasText: 'Salt' })).toContainText('conversion chart');
+  await expect(page.getByTestId('label-row-short').filter({ hasText: 'Salt' })).toContainText('usual weight');
   await expect(page.getByTestId('label-row-short')).toHaveCount(4);
   await expect(page.getByTestId('allergens-found')).toContainText('in Butter');
   if (await page.getByTestId('label-mini').isVisible()) await expect(page.getByTestId('label-mini')).toBeInViewport();

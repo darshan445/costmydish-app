@@ -10,11 +10,12 @@ import { isPaidTier, loadAccountCurrency, loadTier } from '@/lib/dashboard-data'
 import { saveDishDraft } from '@/lib/dish-draft';
 import { loadLabelSettings } from '@/lib/dish-label-store';
 import { hasOtherLabel } from '@/lib/dish-nutrition-store';
-import { emptyLightRow, lightDish, lightProblem, lightToForm, tidyLightRows } from '@/lib/light-recipe';
+import { emptyLightRow, lightDish, lightProblem, lightToForm, lightWithAmounts, tidyLightRows } from '@/lib/light-recipe';
 import { deleteLightRecipe, LightLimitError, loadLightRecipe, loadLightRecipes, saveLightLabel, saveLightNutrition, saveLightRecipe } from '@/lib/light-store';
 import { dropLocalDraft, readLocalDraft, writeLocalDraft } from '@/lib/local-draft';
 import { DISH_FEATURES, newDishHref } from '@/lib/make-features';
 import { PAID_FEATURE_COPY, UNPRICED_LIMITS, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
+import { startUnits } from '@/lib/unit-system';
 import { useDashboardUser } from '../DashboardGate';
 import { DishLabel } from '../dishes/label/DishLabelClient';
 import { DishNutrition } from '../dishes/nutrition/DishNutritionClient';
@@ -32,11 +33,14 @@ const KINDS = {
 };
 const OTHER = { label: ['/dashboard/nutrition/edit', 'See its nutrition'], nutrition: ['/dashboard/labels/edit', 'Make a food label'] };
 
-const blank = () => ({ name: '', rows: [emptyLightRow(), emptyLightRow(), emptyLightRow()] });
+const blank = (unit) => ({ name: '', rows: [emptyLightRow(unit), emptyLightRow(unit), emptyLightRow(unit)] });
+
+/** The unit new amounts start in: ounces for an imperial account. */
+const startUnit = (userId) => loadAccountCurrency(userId).then(({ unitSystem }) => startUnits(unitSystem)[1], () => 'g');
 
 /** Name, ingredients and amounts. recipe: the saved one, or null for a new one, which is kept in this browser until it is saved. */
-function RecipeForm({ user, recipe, button, onSaved, onCancel }) {
-  const [work, setWork] = useState(() => recipe ?? readLocalDraft('light', user.id) ?? blank());
+function RecipeForm({ user, recipe, unit, button, onSaved, onCancel }) {
+  const [work, setWork] = useState(() => recipe ?? readLocalDraft('light', user.id) ?? blank(unit));
   const [problem, setProblem] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -62,7 +66,7 @@ function RecipeForm({ user, recipe, button, onSaved, onCancel }) {
   return (
     <div className="mx-auto max-w-2xl">
       <ToolShell title="What’s in it?">
-        <RecipeInput state={{ work, set }} />
+        <RecipeInput state={{ work, set, unit }} />
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <button type="button" onClick={save} disabled={saving} className={primaryButtonClass}>{saving ? 'Saving…' : button}</button>
           {onCancel ? <button type="button" onClick={onCancel} disabled={saving} className={secondaryButtonClass}>Cancel</button> : null}
@@ -143,17 +147,17 @@ export function LightClient({ kind, appStoreHref, playStoreHref }) {
     setEditing(false);
     try {
       if (!id) {
-        const [recipes, tier] = await Promise.all([loadLightRecipes(), loadTier(user.id)]);
+        const [recipes, tier, unit] = await Promise.all([loadLightRecipes(), loadTier(user.id), startUnit(user.id)]);
         const limit = tier in UNPRICED_LIMITS ? UNPRICED_LIMITS[tier] : UNPRICED_LIMITS.free;
-        setState({ fresh: true, tier, full: limit != null && recipes.length >= limit });
+        setState({ fresh: true, tier, unit, full: limit != null && recipes.length >= limit });
         return;
       }
       const recipe = await loadLightRecipe(id);
       if (!recipe) { setError('not_found'); return; }
       // It has prices now: the dish has the label and the nutrition
       if (recipe.dish_id) { router.replace(DISH_FEATURES[kind].href(recipe.dish_id)); return; }
-      const [settings, tier, otherLabel] = await Promise.all([loadLabelSettings(user.id), loadTier(user.id), hasOtherLabel(id)]);
-      setState({ recipe, dish: lightDish(recipe), settings, isPaid: isPaidTier(tier), otherLabel, key: Date.now() });
+      const [settings, tier, otherLabel, unit] = await Promise.all([loadLabelSettings(user.id), loadTier(user.id), hasOtherLabel(id), startUnit(user.id)]);
+      setState({ recipe, unit, dish: lightDish(recipe), settings, isPaid: isPaidTier(tier), otherLabel, key: Date.now() });
     } catch {
       setError('failed');
     }
@@ -171,6 +175,12 @@ export function LightClient({ kind, appStoreHref, playStoreHref }) {
     router.push(newDishHref(kind, { recipeId: id }));
   }
 
+  async function saveAmounts(changes) {
+    const current = await loadLightRecipe(id);
+    await saveLightRecipe({ id, name: current.name, rows: lightWithAmounts(current, changes) });
+    await refresh();
+  }
+
   const recipe = state?.recipe;
   const above = recipe ? ({ leave, busy }) => <RecipeBar kind={kind} recipe={recipe} busy={busy} leave={leave} onEdit={() => setEditing(true)} onPrices={addPrices} onDelete={() => setDeleting(true)} /> : undefined;
   return (
@@ -184,8 +194,8 @@ export function LightClient({ kind, appStoreHref, playStoreHref }) {
             : !state ? <ListSkeleton rows={4} />
               : state.fresh ? (
                 state.full ? <LimitReached kind={kind} tier={state.tier} appStoreHref={appStoreHref} playStoreHref={playStoreHref} />
-                  : <RecipeForm user={user} recipe={null} button={page.next} onSaved={(newId) => router.replace(`${page.edit}?id=${newId}`)} />
-              ) : editing ? <RecipeForm user={user} recipe={{ id, name: recipe.name, rows: tidyLightRows(recipe.rows) }} button="Save changes" onSaved={refresh} onCancel={refresh} />
+                  : <RecipeForm user={user} unit={state.unit} recipe={null} button={page.next} onSaved={(newId) => router.replace(`${page.edit}?id=${newId}`)} />
+              ) : editing ? <RecipeForm user={user} unit={state.unit} recipe={{ id, name: recipe.name, rows: tidyLightRows(recipe.rows) }} button="Save changes" onSaved={refresh} onCancel={refresh} />
                 : kind === 'label' ? (
                   <DishLabel
                     key={state.key} user={user} dish={state.dish} onReload={refresh} saveLabel={saveLightLabel} above={above}
@@ -194,7 +204,7 @@ export function LightClient({ kind, appStoreHref, playStoreHref }) {
                   />
                 ) : (
                   <DishNutrition
-                    key={state.key} user={user} dish={state.dish} work={null} onReload={refresh} saveNutrition={saveLightNutrition} above={above}
+                    key={state.key} user={user} dish={state.dish} work={null} onReload={refresh} saveNutrition={saveLightNutrition} saveAmounts={saveAmounts} above={above}
                     loaded={{ record: recipe.nutrition?.record ?? null, rows: recipe.nutrition?.rows ?? [], isPaid: state.isPaid, otherLabel: state.otherLabel }}
                     wantsLabel={params.has('label')} appStoreHref={appStoreHref} playStoreHref={playStoreHref}
                   />

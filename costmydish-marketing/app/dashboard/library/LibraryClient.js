@@ -35,6 +35,7 @@ import {
   secondaryButtonClass,
   unitLabel,
 } from '../ui';
+import { startUnits } from '@/lib/unit-system';
 import { IngredientDialog } from './IngredientDialog';
 import { PriceHistoryDialog } from './PriceHistoryDialog';
 import { PriceImpact } from './PriceImpact';
@@ -50,6 +51,7 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
   const user = useDashboardUser();
   const [library, setLibrary] = useState(null);
   const [symbol, setSymbol] = useState('$');
+  const [defaultUnit, setDefaultUnit] = useState('kg');
   const [currencyCode, setCurrencyCode] = useState('');
   // The pack price brought from the unit price calculator
   const [kept, setKept] = useState(null);
@@ -72,6 +74,7 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
     try {
       const [loaded, currency] = await Promise.all([loadLibrary(user.id), loadAccountCurrency(user.id)]);
       setSymbol(currency.symbol);
+      setDefaultUnit(startUnits(currency.unitSystem)[0]);
       setCurrencyCode(currency.code ?? '');
       setLibrary(loaded);
     } catch {
@@ -313,6 +316,7 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
         <IngredientDialog
           ingredient={editing === 'new' ? null : editing}
           start={editing === 'new' ? kept : null}
+          defaultUnit={defaultUnit}
           symbol={symbol}
           canViewPriceHistory={canExport}
           onPriceHistory={editing === 'new' ? null : () => openPriceHistory(editing)}

@@ -7,16 +7,28 @@ import { layoutOf, NUTRITION_CSS, nutritionLabelHtml } from './nutrition-label.j
 import { esc, escLines, printDocument } from './print-doc.js';
 
 export const ALLERGENS = [
-  { id: 'milk', label: 'Milk', words: ['milk', 'butter', 'cream', 'cheese', 'yogurt', 'yoghurt', 'whey', 'casein', 'caseinate', 'ghee', 'buttermilk', 'custard', 'lactose', 'mascarpone', 'ricotta', 'mozzarella', 'parmesan', 'cheddar', 'dulce de leche', 'milk chocolate', 'white chocolate', 'half and half'] },
-  { id: 'egg', label: 'Egg', words: ['egg', 'eggs', 'albumen', 'albumin', 'meringue', 'mayonnaise', 'mayo'] },
-  { id: 'fish', label: 'Fish', specific: true, words: ['fish', 'anchovy', 'anchovies', 'salmon', 'tuna', 'cod', 'bass', 'flounder', 'tilapia', 'fish sauce', 'worcestershire'] },
-  { id: 'shellfish', label: 'Crustacean shellfish', specific: true, words: ['shrimp', 'prawn', 'prawns', 'crab', 'lobster', 'crayfish', 'crawfish'] },
-  { id: 'tree-nuts', label: 'Tree nuts', specific: true, words: ['almond', 'almonds', 'pecan', 'pecans', 'walnut', 'walnuts', 'cashew', 'cashews', 'pistachio', 'pistachios', 'hazelnut', 'hazelnuts', 'macadamia', 'macadamias', 'brazil nut', 'brazil nuts', 'pine nut', 'pine nuts', 'praline', 'marzipan', 'nutella', 'tree nuts'] },
-  { id: 'wheat', label: 'Wheat', words: ['wheat', 'flour', 'semolina', 'spelt', 'farro', 'durum', 'farina', 'graham', 'breadcrumbs', 'bread crumbs', 'couscous', 'bulgur', 'seitan', 'biscuit', 'cookie', 'cookies', 'pasta'] },
-  { id: 'peanut', label: 'Peanut', words: ['peanut', 'peanuts', 'peanut butter', 'groundnut', 'groundnuts'] },
-  { id: 'soy', label: 'Soy', words: ['soy', 'soya', 'soybean', 'soybeans', 'tofu', 'edamame', 'miso', 'tempeh', 'tamari', 'soy lecithin'] },
-  { id: 'sesame', label: 'Sesame', words: ['sesame', 'tahini', 'halva', 'halvah', 'za’atar', "za'atar"] },
+  { id: 'milk', label: 'Milk', words: ['milk', 'butter', 'cream', 'cheese', 'yogurt', 'yoghurt', 'whey', 'casein', 'caseinate', 'ghee', 'buttermilk', 'custard', 'lactose', 'mascarpone', 'ricotta', 'mozzarella', 'parmesan', 'cheddar', 'dulce de leche', 'milk chocolate', 'white chocolate', 'half and half', 'creme fraiche', 'crème fraîche', 'feta', 'brie', 'gouda', 'gruyere', 'gruyère', 'halloumi', 'kefir', 'quark', 'condensed milk', 'toffee', 'paneer', 'khoya', 'khoa', 'mawa', 'curd', 'dahi', 'malai', 'rabri', 'lassi'] },
+  { id: 'egg', label: 'Egg', words: ['egg', 'eggs', 'albumen', 'albumin', 'meringue', 'mayonnaise', 'mayo', 'aioli'] },
+  { id: 'fish', label: 'Fish', specific: true, words: ['fish', 'anchovy', 'anchovies', 'salmon', 'tuna', 'cod', 'bass', 'flounder', 'tilapia', 'fish sauce', 'worcestershire', 'barramundi', 'haddock', 'halibut', 'mackerel', 'pollock', 'sardine', 'sardines', 'snapper', 'trout', 'hilsa', 'rohu', 'surimi'] },
+  { id: 'shellfish', label: 'Crustacean shellfish', specific: true, words: ['shrimp', 'prawn', 'prawns', 'crab', 'lobster', 'crayfish', 'crawfish', 'krill', 'langoustine', 'scampi'] },
+  { id: 'tree-nuts', label: 'Tree nuts', specific: true, words: ['almond', 'almonds', 'pecan', 'pecans', 'walnut', 'walnuts', 'cashew', 'cashews', 'pistachio', 'pistachios', 'hazelnut', 'hazelnuts', 'macadamia', 'macadamias', 'brazil nut', 'brazil nuts', 'pine nut', 'pine nuts', 'praline', 'marzipan', 'nutella', 'gianduja', 'frangipane', 'tree nuts', 'badam', 'kaju', 'pista', 'akhrot'] },
+  { id: 'wheat', label: 'Wheat', words: ['wheat', 'flour', 'semolina', 'spelt', 'farro', 'durum', 'farina', 'graham', 'breadcrumbs', 'bread crumbs', 'couscous', 'bulgur', 'seitan', 'biscuit', 'cookie', 'cookies', 'biscuits', 'digestives', 'pasta', 'spaghetti', 'macaroni', 'noodles', 'bread', 'cracker', 'crackers', 'filo', 'phyllo', 'panko', 'pretzel', 'pretzels', 'maida', 'atta', 'suji', 'sooji', 'rava', 'rawa', 'dalia', 'naan', 'roti', 'chapati', 'freekeh', 'kamut'] },
+  { id: 'peanut', label: 'Peanut', words: ['peanut', 'peanuts', 'peanut butter', 'groundnut', 'groundnuts', 'moongphali', 'mungfali'] },
+  { id: 'soy', label: 'Soy', words: ['soy', 'soya', 'soybean', 'soybeans', 'tofu', 'edamame', 'miso', 'tempeh', 'tamari', 'soy lecithin', 'bean curd', 'natto', 'shoyu'] },
+  { id: 'sesame', label: 'Sesame', words: ['sesame', 'tahini', 'halva', 'halvah', 'za’atar', "za'atar", 'gingelly', 'til', 'tahina'] },
 ];
+
+/** Not major allergens in the US, but other countries want them on the label. Only for people who sell outside the US. */
+export const OTHER_ALLERGENS = [
+  { id: 'celery', label: 'Celery', words: ['celery', 'celeriac'] },
+  { id: 'mustard', label: 'Mustard', words: ['mustard', 'piccalilli', 'sarson', 'rai'] },
+  { id: 'sulphites', label: 'Sulphites', words: ['sulphite', 'sulphites', 'sulfite', 'sulfites', 'metabisulphite', 'metabisulfite', 'sulphur dioxide', 'sulfur dioxide', 'e220', 'wine', 'dried apricot', 'dried apricots'] },
+  { id: 'gluten-cereals', label: 'Barley, rye or oats', words: ['barley', 'rye', 'oat', 'oats', 'oatmeal', 'malt', 'malted'] },
+  { id: 'lupin', label: 'Lupin', words: ['lupin', 'lupine'] },
+  { id: 'molluscs', label: 'Molluscs', words: ['mollusc', 'molluscs', 'mussel', 'mussels', 'oyster', 'oysters', 'clam', 'clams', 'squid', 'calamari', 'octopus', 'scallop', 'scallops', 'snail', 'snails', 'oyster sauce'] },
+];
+/** The allergens that are looked for: the US nine, and the others for people who sell elsewhere. */
+export const allergensFor = (outside) => (outside ? [...ALLERGENS, ...OTHER_ALLERGENS] : ALLERGENS);
 
 // Names that hold an allergen word without the allergen
 const NOT_ALLERGEN = [
@@ -28,7 +40,8 @@ const NOT_ALLERGEN = [
   /\bbuckwheat\b/g,
   /\beggplants?\b/g,
   /\bbutternut\b/g,
-  /\brice (?:pasta|noodles)\b/g,
+  /\b(?:rice|glass|gluten[- ]free) (?:pasta|noodles|bread|crackers|spaghetti)\b/g,
+  /\b(?:bean|tofu) curd\b/g,
 ];
 
 const wordPattern = (word) => new RegExp(`(^|[^a-z])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z])`);
@@ -39,19 +52,19 @@ export function suggestAllergens(ingredients) {
 }
 
 /** Which ingredients suggest each allergen: { milk: ['Butter'], wheat: ['All-purpose flour'] }, in the order of ALLERGENS. */
-export function allergenSources(ingredients) {
+export function allergenSources(ingredients, allergens = ALLERGENS) {
   const has = ({ id, words }, row) => {
     const full = `${row.name ?? ''} ${row.sub ?? ''}`.toLowerCase();
     // Milk, wheat and egg words are checked after removing look-alikes such as "coconut milk" and "rice flour"
     const text = ['milk', 'wheat', 'egg'].includes(id) ? NOT_ALLERGEN.reduce((value, pattern) => value.replace(pattern, ' '), full) : full;
     return words.some((word) => wordPattern(word).test(text));
   };
-  return Object.fromEntries(ALLERGENS.map((item) => [item.id, ingredients.filter((row) => has(item, row)).map((row) => String(row.name ?? '').trim())]).filter(([, names]) => names.length));
+  return Object.fromEntries(allergens.map((item) => [item.id, ingredients.filter((row) => has(item, row)).map((row) => String(row.name ?? '').trim())]).filter(([, names]) => names.length));
 }
 
 /** "Contains: Wheat, Milk, Tree nuts (almonds)". details: { 'tree-nuts': 'almonds' }. */
-export function containsLine(ids, details = {}) {
-  const names = ALLERGENS.filter((item) => ids.includes(item.id)).map((item) => {
+export function containsLine(ids, details = {}, allergens = ALLERGENS) {
+  const names = allergens.filter((item) => ids.includes(item.id)).map((item) => {
     const detail = item.specific ? String(details[item.id] ?? '').trim() : '';
     return detail ? `${item.label} (${detail})` : item.label;
   });
@@ -77,31 +90,40 @@ export function ingredientList(sorted) {
 }
 
 const trim = (value, digits) => String(Number(value.toFixed(digits)));
+/** Rounded down, like the ounces. */
+const metricText = (grams) => (grams >= 1000 ? `${trim(Math.floor(grams + 1e-6) / 1000, 3)} kg` : grams >= 10 ? `${Math.floor(grams + 1e-6)} g` : `${trim(Math.floor(grams * 10 + 1e-6) / 10, 1)} g`);
 
-/** "Net Wt 12 oz (340 g)", or "Net Wt 24 oz (1 lb 8 oz) 680 g" from one pound up. Empty when there's no weight. */
-export function netWeightText(weight, unit) {
+/** "Net Wt 12 oz (340 g)", or "Net Wt 24 oz (1 lb 8 oz) 680 g" from one pound up. Empty when there's no weight. metric: grams only, for people who sell outside the US. */
+export function netWeightText(weight, unit, metric = false) {
   if (!(weight > 0)) return '';
   const grams = weight * GRAMS[unit];
+  if (metric) return `Net weight ${metricText(grams)}`;
   const ounces = grams / GRAMS.oz;
   // Rounded down, so the label never promises more than is in the pack
   const oz = Math.floor(ounces * 10 + 1e-6) / 10;
-  const metric = grams >= 1000 ? `${trim(Math.floor(grams + 1e-6) / 1000, 3)} kg` : grams >= 10 ? `${Math.floor(grams + 1e-6)} g` : `${trim(Math.floor(grams * 10 + 1e-6) / 10, 1)} g`;
-  if (oz < 16) return `Net Wt ${trim(oz, 1)} oz (${metric})`;
+  if (oz < 16) return `Net Wt ${trim(oz, 1)} oz (${metricText(grams)})`;
   const pounds = Math.floor(oz / 16 + 1e-6);
   const rest = trim(oz - pounds * 16, 1);
-  return `Net Wt ${trim(oz, 1)} oz (${pounds} lb${rest === '0' ? '' : ` ${rest} oz`}) ${metric}`;
+  return `Net Wt ${trim(oz, 1)} oz (${pounds} lb${rest === '0' ? '' : ` ${rest} oz`}) ${metricText(grams)}`;
 }
 
 /** Example home-kitchen wording. Many states set their own exact words, so the box stays editable. */
 export const HOME_KITCHEN_EXAMPLE = 'Made in a home kitchen that has not been inspected by the health department.';
 
-/** US Letter label sheets by size: inches. gap = space between labels. */
+const MM = 1 / 25.4;
+/** Label sheets by size, in inches; paper: 'letter' (US), 'a4', or none for a label printer. gap = space between labels. */
 export const LABEL_SHEETS = [
-  { id: '4x3.33', label: '4 × 3⅓ in, 6 per sheet', width: 4, height: 10 / 3, cols: 2, rows: 3, top: 0.5, left: 0.15625, gapX: 0.1875, gapY: 0 },
-  { id: '4x2', label: '4 × 2 in, 10 per sheet', width: 4, height: 2, cols: 2, rows: 5, top: 0.5, left: 0.15625, gapX: 0.1875, gapY: 0 },
-  { id: '2.63x1', label: '2⅝ × 1 in, 30 per sheet', width: 2.625, height: 1, cols: 3, rows: 10, top: 0.5, left: 0.1875, gapX: 0.125, gapY: 0 },
+  { id: '4x3.33', label: '4 × 3⅓ in, 6 per sheet', paper: 'letter', width: 4, height: 10 / 3, cols: 2, rows: 3, top: 0.5, left: 0.15625, gapX: 0.1875, gapY: 0 },
+  { id: '4x2', label: '4 × 2 in, 10 per sheet', paper: 'letter', width: 4, height: 2, cols: 2, rows: 5, top: 0.5, left: 0.15625, gapX: 0.1875, gapY: 0 },
+  { id: '2.63x1', label: '2⅝ × 1 in, 30 per sheet', paper: 'letter', width: 2.625, height: 1, cols: 3, rows: 10, top: 0.5, left: 0.1875, gapX: 0.125, gapY: 0 },
   { id: '4x6', label: '4 × 6 in, single label printer', width: 4, height: 6, cols: 1, rows: 1, top: 0, left: 0, gapX: 0, gapY: 0, single: true },
+  { id: 'a4-99x68', label: '99 × 68 mm, 8 per sheet', paper: 'a4', width: 99.1 * MM, height: 67.7 * MM, cols: 2, rows: 4, top: 13.1 * MM, left: 4.65 * MM, gapX: 2.5 * MM, gapY: 0 },
+  { id: 'a4-99x38', label: '99 × 38 mm, 14 per sheet', paper: 'a4', width: 99.1 * MM, height: 38.1 * MM, cols: 2, rows: 7, top: 15.15 * MM, left: 4.65 * MM, gapX: 2.5 * MM, gapY: 0 },
+  { id: 'a4-64x38', label: '64 × 38 mm, 21 per sheet', paper: 'a4', width: 63.5 * MM, height: 38.1 * MM, cols: 3, rows: 7, top: 15.15 * MM, left: 7.25 * MM, gapX: 2.5 * MM, gapY: 0 },
 ];
+
+/** Sheets for the paper someone prints on, the usual one first. */
+export const labelSheets = (paper) => LABEL_SHEETS.filter((sheet) => sheet.paper === paper || !sheet.paper).sort((a, b) => Boolean(a.single) - Boolean(b.single));
 
 export function getSheet(id) {
   return LABEL_SHEETS.find((sheet) => sheet.id === id) ?? LABEL_SHEETS[0];
@@ -150,14 +172,16 @@ export function labelSheetHtml(label, sheetId, copies, nutrition = null) {
   const panel = label && panelFits(nutrition, sheet) ? nutrition : null;
   const size = label ? labelFontSize(label, sheet, panel).size : 9;
   const cell = `<div class="label">${label ? labelHtml(label, panel ? panelHtml(panel) : '') : blankHtml(sheet)}</div>`;
+  const a4 = sheet.paper === 'a4';
+  const n = (value) => Number(value.toFixed(4));
   const pages = [];
   for (let done = 0; done < count; done += perPage) pages.push(`<div class="sheet">${cell.repeat(Math.min(perPage, count - done))}</div>`);
   return printDocument({
     title: `${label?.name || 'Food'} label`,
-    page: sheet.single ? `size:${sheet.width}in ${sheet.height}in;margin:0` : 'size:letter;margin:0',
+    page: sheet.single ? `size:${sheet.width}in ${sheet.height}in;margin:0` : `size:${a4 ? 'A4' : 'letter'};margin:0`,
     body: pages.join(''),
     css: `${panel ? `${NUTRITION_CSS}.fit{display:flow-root}` : ''}
-.sheet{width:${sheet.single ? sheet.width : 8.5}in;height:${sheet.single ? sheet.height : 10.98}in;padding:${sheet.top}in 0 0 ${sheet.left}in;display:grid;grid-template-columns:repeat(${sheet.cols},${sheet.width}in);grid-auto-rows:${Number(sheet.height.toFixed(4))}in;column-gap:${sheet.gapX}in;row-gap:${sheet.gapY}in;break-after:page;overflow:hidden}
+.sheet{width:${sheet.single ? sheet.width : a4 ? 8.2677 : 8.5}in;height:${sheet.single ? sheet.height : a4 ? 11.67 : 10.98}in;padding:${n(sheet.top)}in 0 0 ${n(sheet.left)}in;display:grid;grid-template-columns:repeat(${sheet.cols},${n(sheet.width)}in);grid-auto-rows:${Number(sheet.height.toFixed(4))}in;column-gap:${n(sheet.gapX)}in;row-gap:${sheet.gapY}in;break-after:page;overflow:hidden}
 .sheet:last-child{break-after:auto}
 .label{overflow:hidden;padding:.08in .1in;font-size:${size}pt;line-height:1.2}
 .name{font-weight:700;font-size:1.35em;margin-bottom:.2em}.contains,.net{font-weight:700}.ing,.contains,.state{margin-bottom:.25em}
@@ -166,10 +190,11 @@ export function labelSheetHtml(label, sheetId, copies, nutrition = null) {
   });
 }
 
-/** '2026-12-31' → 'Dec 31, 2026' ('' when it isn't a date). */
-export function labelDate(value) {
+/** '2026-12-31' → 'Dec 31, 2026', or '31 Dec 2026' with dates 'dmy' ('' when it isn't a date). */
+export function labelDate(value, dates = 'mdy') {
   const match = String(value ?? '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) return '';
   const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(match[2]) - 1];
-  return month ? `${month} ${Number(match[3])}, ${match[1]}` : '';
+  if (!month) return '';
+  return dates === 'dmy' ? `${Number(match[3])} ${month} ${match[1]}` : `${month} ${Number(match[3])}, ${match[1]}`;
 }

@@ -14,7 +14,6 @@ import {
   foodCostPercentError,
   formatMoney,
   formatPercent,
-  ingredientLineCost,
   parsePositive,
   portionCost,
   positiveNumberError,
@@ -32,11 +31,14 @@ import { PublicExtraCosts } from '@/components/PublicExtraCosts';
 import { PublicSaveDish } from '@/components/PublicSaveDish';
 import { SuggestIngredientsDialog } from '@/components/SuggestIngredientsDialog';
 import { track } from '@/lib/analytics';
+import { rowCost, unitCanStay, usedUnitOptions } from '@/lib/dish-rows';
 import { canSaveEarly, isCostedRow, isFilledRow, unfinishedRowCount } from '@/lib/dish-save-rule';
+import { EMPTY_EXTRAS, extrasAreValid, fullCost as countFullCost, fullPrice, hasExtras } from '@/lib/full-cost';
 import { libraryRowFields, nameKey, sameAsLibrary } from '@/lib/library-match';
 import { findLibraryMatch, hasMoreStoredSuggestions, namesLooselyMatch, resolveSuggestedIngredientNames } from '@/lib/suggest-ingredients';
 import { BASE_CURRENCY, getCurrency, localPriceText, localizeRows } from '@/lib/currency';
 import { CAKE_EXTRAS, PRESETS } from '@/lib/presets';
+import { startUnits, unitSystemFor } from '@/lib/unit-system';
 import { useCurrencyCode } from '@/lib/use-currency';
 
 let rowId = 0;
@@ -125,6 +127,8 @@ function StatusPill({ status }) {
     </span>
   );
 }
+
+const USED_UNIT_WORDS = { cup: 'cups', fl_oz: 'fl oz', l: 'L' };
 
 /** Autosave state of the new-dish draft (dashboard). */
 function DraftStatus({ status }) {
@@ -374,7 +378,7 @@ function LibraryNote({ row, item, currency, onUseLibrary }) {
   );
 }
 
-function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BASE_CURRENCY, defaultTarget, pricing, costLabel, fullCost, blank = false, initial, library, renderSave, suggest, draftMode = false, onDraftChange, draftStatus }) {
+function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BASE_CURRENCY, defaultTarget, pricing, costLabel, fullCost, startExtras, blank = false, initial, library, renderSave, suggest, draftMode = false, onDraftChange, draftStatus }) {
   const [initialStart] = useState(() => (initial ? startFromDish(initial) : null));
   const start = initialStart ?? (blank ? BLANK_START : recipe ?? PRESETS[preset] ?? PRESETS.cookies);
   const fixedPrices = blank || Boolean(initialStart);
@@ -409,7 +413,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
       if (row.id !== id) return row;
       const next = { ...row, [field]: value };
       // Same as the app: changing the purchase unit resets the used unit to a matching one
-      if (field === 'buyUnit' && unitFamily(value) !== unitFamily(row.useUnit)) next.useUnit = defaultUsedUnit(value);
+      if (field === 'buyUnit' && !unitCanStay(row, value)) next.useUnit = defaultUsedUnit(value);
       return next;
     }));
   const removeRow = (id) => setRows((current) => current.filter((row) => row.id !== id));
@@ -420,14 +424,20 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
     setRows((current) => current.map((row) => {
       if (row.id !== id) return row;
       const next = { ...row, ...libraryRowFields(item) };
-      if (unitFamily(next.buyUnit) !== unitFamily(row.useUnit)) next.useUnit = defaultUsedUnit(next.buyUnit);
+      if (!unitCanStay(next, next.buyUnit)) next.useUnit = defaultUsedUnit(next.buyUnit);
       return next;
     }));
-  const addRow = () => setRows((current) => [...current, makeRow()]);
+  // New rows start in the units the person buys in; read on the click, so the server and the browser agree on the first page
+  const newRow = (name = '') => {
+    const [buyUnit, useUnit] = startUnits(suggest?.unitSystem ?? unitSystemFor(code));
+    return makeRow([name, '', '1', buyUnit, '', useUnit]);
+  };
+  const addRow = () => setRows((current) => [...current, newRow()]);
   const clearAll = () => {
     setDishName('');
     setSellingPrice('');
-    setEditedRows(blank ? [] : [makeRow()]);
+    setExtras(startExtras ?? EMPTY_EXTRAS);
+    setEditedRows(blank ? [] : [newRow()]);
   };
 
   // AI ingredient suggestions (dashboard only): same Edge Function and stored-list rule as the app
@@ -465,7 +475,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
     const picked = selected.filter((name) => !existingNames.some((existing) => namesLooselyMatch(existing, name)));
     const newRows = picked.map((name) => {
       const match = findLibraryMatch(name, library);
-      if (!match) return makeRow([name, '', '1', 'kg', '', 'g']);
+      if (!match) return newRow(name);
       const fields = libraryRowFields(match);
       return { ...makeRow(), ...fields, useUnit: defaultUsedUnit(fields.buyUnit) };
     });
@@ -479,7 +489,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
   }
 
   const { lines, totalCost } = useMemo(() => {
-    const computed = rows.map((row) => ({ id: row.id, ...ingredientLineCost(row) }));
+    const computed = rows.map((row) => ({ id: row.id, ...rowCost(row) }));
     const total = computed.reduce((sum, line) => sum + (line.cost ?? 0), 0);
     return { lines: Object.fromEntries(computed.map((line) => [line.id, line])), totalCost: total };
   }, [rows]);
@@ -488,19 +498,28 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
   const targetError = typedError(foodCostPercentError, target);
   const sellingPriceError = typedError(priceError, sellingPrice);
 
-  const summary = dishSummary({
+  const ingredientSummary = dishSummary({
     totalCost,
     quantityMade: validMakes,
     targetPercent: validTarget,
     sellingPrice: sellingPriceError ? '' : sellingPrice,
   });
   const word = sellingUnitWord(yieldUnit);
+  // Packaging, time and overheads are paid from the price too, so the suggested price covers them
+  const [extras, setExtras] = useState(() => initial?.extras ?? startExtras ?? EMPTY_EXTRAS);
+  const withExtras = pricing !== 'cake' && fullCost;
+  const added = withExtras ? countFullCost(extras, { ingredientCost: totalCost, makes: ingredientSummary.qty, price: null }).total - totalCost : 0;
+  const suggestedPrice = totalCost > 0 && added > 0 ? fullPrice(ingredientSummary.costPerUnit, ingredientSummary.target, added / ingredientSummary.qty) : ingredientSummary.suggestedPrice;
+  const [extrasOpen, setExtrasOpen] = useState(fullCost === 'open' || hasExtras(extras));
+  const losesMoney = ingredientSummary.profit != null && added > 0 && ingredientSummary.profit - added / ingredientSummary.qty < -0.000001;
+  const summary = { ...ingredientSummary, suggestedPrice, status: losesMoney ? 'loss' : ingredientSummary.status };
+  const keptExtras = withExtras && hasExtras(extras) ? { extras } : {};
 
   const filledRows = rows.filter(isFilledRow);
   const costedRows = rows.filter(isCostedRow);
   const yieldSet = makes.trim() !== '' && !makesError;
-  const canSave = dishIsSaveable({ rows, lines, makes, target, sellingPrice })
-    || (draftMode && canSaveEarly({ dishName, makes, target, sellingPrice, rows }));
+  const canSave = (!withExtras || extrasAreValid(extras)) && (dishIsSaveable({ rows, lines, makes, target, sellingPrice })
+    || (draftMode && canSaveEarly({ dishName, makes, target, sellingPrice, rows })));
 
   // Dashboard new dish: report every edit so the page can autosave the draft
   const draftKey = draftMode
@@ -510,6 +529,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
       yieldUnit,
       targetPercent: target,
       sellingPrice,
+      ...keptExtras,
       ingredients: filledRows.map(({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent }) => ({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent })),
     })
     : '';
@@ -686,12 +706,13 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
                           label="Used unit"
                           value={row.useUnit}
                           onChange={(v) => updateRow(row.id, 'useUnit', v)}
-                          options={compatibleUnitOptions(row.buyUnit)}
+                          options={usedUnitOptions(row.buyUnit) ?? compatibleUnitOptions(row.buyUnit)}
                         />
                       </label>
                     </div>
                   </div>
                 </div>
+                {line?.converted ? <p className="mt-2 text-xs text-text-secondary" data-testid="converted">{row.useQty} {USED_UNIT_WORDS[row.useUnit] ?? row.useUnit} = {line.converted.quantity} {line.converted.unit}. It’s saved that way, so the phone app can cost it too.</p> : null}
                 {line?.error ? <p className="mt-2 text-xs font-semibold text-red-600">{line.error}</p> : null}
               </div>
             );
@@ -790,11 +811,16 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
               </div>
               <p className="-mt-1 mb-2 text-xs text-text-secondary">Leave the price empty to use the suggested price at your target food cost %. Not sure of a target? Start at 30%.</p>
               <ResultRow label={`Suggested per ${word}`} value={formatMoney(summary.suggestedPrice, currency)} strong tone="good" />
+              {withExtras && totalCost > 0 ? (
+                <p className="mb-2 text-xs text-text-secondary" data-testid="suggested-note">
+                  {added > 0 ? `Covers ingredients at ${formatPercent(summary.target)}, plus your packaging, time and overheads.` : <>Counts ingredients only. <button type="button" onClick={() => setExtrasOpen(true)} className="inline-flex min-h-11 items-center font-semibold text-primary underline">Add packaging and your time</button></>}
+                </p>
+              ) : null}
               {summary.foodCostPercent != null ? (
                 <>
                   <ResultRow label="Food cost" value={formatPercent(summary.foodCostPercent)} />
                   <ResultRow
-                    label={`Profit per ${word}`}
+                    label={added > 0 ? `Left per ${word} after ingredients` : `Profit per ${word}`}
                     value={formatMoney(summary.profit, currency)}
                     tone={summary.profit < 0 ? 'bad' : 'good'}
                   />
@@ -805,7 +831,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
               )}
             </>
           )}
-          {fullCost && pricing !== 'cake' ? <PublicExtraCosts currency={currency} ingredientCost={totalCost} makes={validMakes} price={sellingPriceError || !sellingPrice.trim() ? summary.suggestedPrice : Number(sellingPrice)} word={word} startOpen={fullCost === 'open'} /> : null}
+          {withExtras ? <PublicExtraCosts extras={extras} onChange={setExtras} currency={currency} ingredientCost={totalCost} makes={validMakes} price={sellingPriceError || !sellingPrice.trim() ? summary.suggestedPrice : Number(sellingPrice)} word={word} open={extrasOpen} onOpen={setExtrasOpen} /> : null}
           {(renderSave ?? ((state) => <PublicSaveDish {...state} currencyCode={code} />))({
             canSave,
             // Started cards that can't be costed yet are left out of an early save
@@ -817,6 +843,8 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
               targetPercent: validTarget,
               sellingPrice: sellingPriceError ? '' : sellingPrice,
               suggestedPrice: summary.suggestedPrice,
+              // undefined leaves saved extra costs alone, empty ones remove them
+              extras: withExtras ? extras : undefined,
               ingredients: (draftMode ? costedRows : filledRows)
                 .map(({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent }) => ({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent })),
             },
@@ -838,7 +866,8 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
  * @param {number} [props.defaultTarget]
  * @param {string} [props.title]
  * @param {'food-cost'|'cake'} [props.pricing] 'cake' prices with packaging, time, overheads and profit
- * @param {boolean|'open'} [props.fullCost] adds optional packaging, time and overheads under the result
+ * @param {boolean|'open'} [props.fullCost] optional packaging, time and overheads under the result, counted in the suggested price
+ * @param {object} [props.startExtras] packaging, time and overheads to start from when `initial` has none (the saved hourly pay)
  * @param {boolean} [props.blank] start with an empty dish instead of an example (dashboard)
  * @param {string} [props.currencyCode] fixed currency (the signed-in user's), hides the currency picker
  * @param {(state: { canSave: boolean, dish: object }) => import('react').ReactNode} [props.renderSave]
@@ -863,7 +892,8 @@ export function FoodCostCalculator({
   defaultTarget,
   title,
   pricing = 'food-cost',
-  fullCost = false,
+  fullCost = true,
+  startExtras,
   blank = false,
   currencyCode,
   initial,
@@ -911,6 +941,7 @@ export function FoodCostCalculator({
           pricing={pricing}
           costLabel={costLabel}
           fullCost={fullCost}
+          startExtras={startExtras}
           blank={blank}
           initial={initial}
           library={library}

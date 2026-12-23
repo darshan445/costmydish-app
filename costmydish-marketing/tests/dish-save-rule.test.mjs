@@ -38,5 +38,6 @@ test('row helpers', () => {
   assert.equal(isFilledRow(unfinished), true);
   assert.equal(isCostedRow(costed), true);
   assert.equal(isCostedRow({ ...costed, name: '' }), false);
-  assert.equal(isCostedRow({ ...costed, useUnit: 'ml' }), false);
+  assert.equal(isCostedRow({ ...costed, name: 'Mystery mix', useUnit: 'ml' }), false);
+  assert.equal(isCostedRow({ ...costed, name: 'Flour', buyUnit: 'lb', useQty: '3', useUnit: 'cup' }), true);
 });

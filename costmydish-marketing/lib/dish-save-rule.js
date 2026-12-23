@@ -1,7 +1,8 @@
 // When the dashboard's new-dish calculator may save: as soon as the dish has a name and at least
 // one ingredient that can be costed. Unfinished ingredient cards are left out of the save.
 
-import { foodCostPercentError, ingredientLineCost, priceError, wholeNumberError } from './food-cost.js';
+import { foodCostPercentError, priceError, wholeNumberError } from './food-cost.js';
+import { rowCost } from './dish-rows.js';
 
 /** The user has typed something into this ingredient card. */
 export function isFilledRow(row) {
@@ -10,7 +11,7 @@ export function isFilledRow(row) {
 
 /** Named and complete enough to cost (valid price, quantities, units and waste). */
 export function isCostedRow(row) {
-  return Boolean(String(row.name ?? '').trim()) && ingredientLineCost(row).cost != null;
+  return Boolean(String(row.name ?? '').trim()) && rowCost(row).cost != null;
 }
 
 /**

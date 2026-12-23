@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { track } from '@/lib/analytics';
-import { DashboardError, deleteDish, isPaidTier, loadAccountCurrency, loadDish, loadTier } from '@/lib/dashboard-data';
+import { DashboardError, deleteDish, isPaidTier, loadAccountCurrency, loadDish, loadTier, updateSellingPrice } from '@/lib/dashboard-data';
 import { recipeFingerprint } from '@/lib/dish-label';
 import { loadDishLabel } from '@/lib/dish-label-store';
 import { loadHourlyRate, saveExtraCosts } from '@/lib/extra-costs';
@@ -12,7 +12,7 @@ import { loadDishNutrition, nutritionState } from '@/lib/dish-nutrition-store';
 import { downloadTextFile, printHtml } from '@/lib/download';
 import { dishSheetFilename, generateDishCsv, generateDishSheetHtml } from '@/lib/export-dish';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
-import { EMPTY_EXTRAS, extrasAreValid, fullCost, hasExtras } from '@/lib/full-cost';
+import { EMPTY_EXTRAS, extrasAreValid, fullCost, hasExtras, withFullCost } from '@/lib/full-cost';
 import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
 import { linesFromDish } from '@/lib/nutrition-recipe';
 import { readWork, SAVE_KEY, workForDish } from '@/lib/pending-nutrition';
@@ -33,6 +33,7 @@ import {
   yieldText,
 } from '../../ui';
 import { ExtraCosts } from './ExtraCosts';
+import { WholesalePrice } from './WholesalePrice';
 
 function Stat({ label, value, tone, hint }) {
   const toneClass = tone === 'bad' ? 'text-red-600' : tone === 'good' ? 'text-emerald-700' : 'text-text';
@@ -214,7 +215,7 @@ function ExtraCostsForm({ dish, symbol, word, onSaved, onClose }) {
     return () => { current = false; };
   }, [dish, user.id]);
 
-  const price = main.price ?? main.suggestedPrice;
+  const price = main.price ?? withFullCost(dish.ingredientCost, extras).main.suggestedPrice;
   const full = fullCost(extras, { ingredientCost: totalCost, makes: main.quantity, price });
   const valid = extrasAreValid(extras);
 
@@ -250,7 +251,29 @@ function ExtraCostsForm({ dish, symbol, word, onSaved, onClose }) {
   );
 }
 
-function FullCostSection({ dish, symbol, word, onSaved }) {
+/** The price doesn't pay for everything: offers the one that does. Nothing changes until the person taps it. */
+function RaiseToSuggested({ formatId, from, to, symbol, onDone }) {
+  const [state, setState] = useState('');
+  async function change() {
+    setState('saving');
+    try {
+      await updateSellingPrice(formatId, to);
+      track('dish_price_raised', { percent: Math.round((to / from - 1) * 100), from: 'full_cost' });
+      onDone();
+    } catch {
+      setState('failed');
+    }
+  }
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" data-testid="loses-money">
+      <p><strong>You lose money at {formatMoney(from, symbol)}.</strong> {formatMoney(to, symbol)} covers everything and leaves a profit.</p>
+      <button type="button" disabled={state === 'saving'} onClick={change} className={secondaryButtonClass}>{state === 'saving' ? 'Saving…' : `Change my price to ${formatMoney(to, symbol)}`}</button>
+      {state === 'failed' ? <span role="alert" className="text-xs font-semibold">Couldn’t change the price. Try again.</span> : null}
+    </div>
+  );
+}
+
+function FullCostSection({ dish, symbol, word, onSaved, onPrice }) {
   const { main, totalCost } = dish.cost;
   const [editing, setEditing] = useState(false);
   if (dish.extrasFailed) {
@@ -286,6 +309,7 @@ function FullCostSection({ dish, symbol, word, onSaved }) {
         <Stat label={`Full cost per ${word}`} value={formatMoney(full.perItem, symbol)} hint={`A price of ${formatMoney(full.breakEvenPrice, symbol)} covers everything. Charge more to earn.`} />
         <Stat label={`Real profit per ${word}`} value={formatMoney(full.realProfit, symbol)} tone={full.realProfit < 0 ? 'bad' : 'good'} hint={`At ${main.price != null ? 'your price' : 'the suggested price'} of ${formatMoney(price, symbol)}`} />
       </div>
+      {full.realProfit < 0 && main.suggestedPrice > main.price ? <RaiseToSuggested formatId={main.id} from={main.price} to={main.suggestedPrice} symbol={symbol} onDone={onPrice} /> : null}
       <div className="mt-3 overflow-hidden rounded-2xl border border-border bg-surface">
         <table className="w-full text-sm">
           <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-text-secondary">
@@ -430,7 +454,7 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
         <Stat
           label={main.price != null ? `Price per ${word}` : 'Suggested price'}
           value={formatMoney(main.price ?? (final ? main.suggestedPrice : null), symbol)}
-          hint={!final ? (main.price != null ? 'Your price' : 'Needs every price first') : main.price != null ? `Suggested ${formatMoney(main.suggestedPrice, symbol)}` : `At ${formatPercent(cost.target)} food cost`}
+          hint={!final ? (main.price != null ? 'Your price' : 'Needs every price first') : main.price != null ? `Suggested ${formatMoney(main.suggestedPrice, symbol)}` : cost.pricedInFull ? `Covers ingredients at ${formatPercent(cost.target)}, plus packaging, labour and overhead` : `Ingredients only, at ${formatPercent(cost.target)} food cost`}
         />
         <Stat
           label="Food cost"
@@ -442,7 +466,9 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
 
       <UseDishSection dish={dish} />
 
-      {final || !hasExtras(dish.extras) ? <FullCostSection dish={dish} symbol={symbol} word={word} onSaved={(extras) => setDish((current) => ({ ...current, extras }))} /> : null}
+      {final || !hasExtras(dish.extras) ? <FullCostSection dish={dish} symbol={symbol} word={word} onSaved={(extras) => setDish((current) => ({ ...current, extras, cost: withFullCost(current.ingredientCost, extras) }))} onPrice={refresh} /> : null}
+
+      {final ? <WholesalePrice user={user} dish={dish} symbol={symbol} word={word} /> : null}
 
       <CostSheetCard
         dish={dish}

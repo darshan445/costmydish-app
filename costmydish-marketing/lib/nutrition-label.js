@@ -217,10 +217,12 @@ export const NUTRITION_SHEETS = [
   { id: '4x3.33', label: '4 × 3⅓ in sheet, 6 labels', layouts: ['linear'], perPage: { linear: 6 }, cellHeight: 10 / 3 },
   { id: '4x2', label: '4 × 2 in sheet, 10 labels', layouts: ['linear'], perPage: { linear: 10 }, cellHeight: 2 },
 ];
-export const sheetsFor = (layout) => NUTRITION_SHEETS.filter((sheet) => sheet.layouts.includes(layout));
+/** paper 'a4': the letter label sheets drop out, and plain paper is A4. */
+export const sheetsFor = (layout, paper = 'letter') => NUTRITION_SHEETS.filter((sheet) => sheet.layouts.includes(layout) && !(paper === 'a4' && sheet.cellHeight))
+  .map((sheet) => (paper === 'a4' && sheet.id === 'letter' ? { ...sheet, label: 'Plain A4 paper, to cut out', page: 'size:A4;margin:0' } : sheet));
 
-export function nutritionSheetHtml(label, { layout = 'vertical', sheetId = 'letter', copies, name = '' } = {}) {
-  const sheet = sheetsFor(layout).find((item) => item.id === sheetId) ?? NUTRITION_SHEETS[0];
+export function nutritionSheetHtml(label, { layout = 'vertical', sheetId = 'letter', copies, name = '', paper } = {}) {
+  const sheet = sheetsFor(layout, paper).find((item) => item.id === sheetId) ?? NUTRITION_SHEETS[0];
   const perPage = sheet.perPage[layout];
   const count = Math.max(1, Math.min(300, Math.round(copies) || perPage));
   const html = nutritionLabelHtml(label, layout);

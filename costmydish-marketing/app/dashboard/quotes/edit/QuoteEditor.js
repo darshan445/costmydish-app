@@ -6,12 +6,13 @@ import { useMemo, useState } from 'react';
 import { addButton, CheckField, CopyButton, Field, inputClass, PrintButton, Row, SelectField, TextArea, ToolShell, useToolTracking } from '@/components/ToolKit';
 import { track } from '@/lib/analytics';
 import { planParam } from '@/lib/batch-plan';
+import { countryOf, countryRules } from '@/lib/country';
 import { getCurrency } from '@/lib/currency';
 import { formatPercent } from '@/lib/food-cost';
 import { newDishHref } from '@/lib/make-features';
 import { FREE_QUOTES, PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
 import {
-  amountRule, changedLines, countRule, dishLine, documentName, MAX_LINES, percentRule, quoteHtml, quoteMoney, quotePlan, quoteProfit, quoteText, quoteTotals, refreshLines, typedLine, usedLines,
+  amountRule, changedLines, countRule, dishLine, documentName, MAX_LINES, percentRule, quoteHtml, quoteMoney, quotePlan, quoteProfit, quoteText, quoteTotals, refreshLines, typedLine, usedLines, whatsappUrl,
 } from '@/lib/quote';
 import { STATUS_OPTIONS } from '@/lib/quote-status';
 import { deleteQuote } from '@/lib/quote-store';
@@ -56,9 +57,9 @@ function Profit({ profit, money }) {
 }
 
 /**
- * One quote or invoice. start: { quote, id, number, stored, full, business, note } · dishes: with their extra costs · onId(id): it is in the database now.
+ * One quote or invoice. start: { quote, id, number, stored, full, business, note } · dishes: with their extra costs · wholesale: Map of dish id → price for shops · onId(id): it is in the database now.
  */
-export function QuoteEditor({ user, start, dishes, isFree, accountCurrency, onId }) {
+export function QuoteEditor({ user, start, dishes, wholesale, isFree, accountCurrency, onId }) {
   const router = useRouter();
   const { markUsed, event } = useToolTracking('quote', 'Quote');
   const [quote, setQuote] = useState(start.quote);
@@ -74,6 +75,8 @@ export function QuoteEditor({ user, start, dishes, isFree, accountCurrency, onId
   const set = (field) => (value) => changeDoc({ [field]: value });
   const setLine = (id) => (patch) => setQuote((before) => ({ ...before, doc: { ...before.doc, lines: before.doc.lines.map((line) => (line.id === id ? { ...line, ...patch } : line)) } }));
 
+  const country = countryOf(user);
+  const { tax: taxName } = countryRules(country);
   const { symbol } = getCurrency(doc.currency);
   const money = quoteMoney(doc.currency);
   const totals = quoteTotals(doc);
@@ -150,7 +153,7 @@ export function QuoteEditor({ user, start, dishes, isFree, accountCurrency, onId
                 {doc.lines.length ? (
                   <ul className="mb-3 space-y-3">
                     {doc.lines.map((line, index) => (
-                      <QuoteLine key={line.id} line={line} index={index} result={profit.lines.get(line.id)} money={money} symbol={symbol} guests={guests} unpriced={(byId.get(line.dishId)?.cost.lines ?? []).filter((item) => item.cost == null).map((item) => item.name)} onChange={setLine(line.id)} onRemove={() => changeDoc({ lines: doc.lines.filter((item) => item.id !== line.id) })} />
+                      <QuoteLine key={line.id} line={line} index={index} result={profit.lines.get(line.id)} money={money} symbol={symbol} guests={guests} wholesale={doc.currency === accountCurrency ? wholesale.get(line.dishId) : undefined} unpriced={(byId.get(line.dishId)?.cost.lines ?? []).filter((item) => item.cost == null).map((item) => item.name)} onChange={setLine(line.id)} onRemove={() => changeDoc({ lines: doc.lines.filter((item) => item.id !== line.id) })} />
                     ))}
                   </ul>
                 ) : null}
@@ -181,7 +184,7 @@ export function QuoteEditor({ user, start, dishes, isFree, accountCurrency, onId
                   <Field label="Staff" prefix={symbol} value={doc.staff} onChange={set('staff')} error={numberError(doc.staff, amountRule)} />
                   <Field label="Service charge" suffix="%" value={doc.service} onChange={set('service')} error={numberError(doc.service, percentRule)} />
                   <AmountOrPercent label="Discount" value={doc.discount} type={doc.discountType} symbol={symbol} onValue={set('discount')} onType={set('discountType')} />
-                  <Field label="Sales tax" suffix="%" value={doc.tax} onChange={set('tax')} error={numberError(doc.tax, percentRule)} hint="On items. Rules differ by place" />
+                  <Field label={taxName} suffix="%" value={doc.tax} onChange={set('tax')} error={numberError(doc.tax, percentRule)} hint="On items. Rules differ by place" />
                   {invoice ? <Field label="Paid so far" prefix={symbol} value={doc.paid} onChange={set('paid')} error={numberError(doc.paid, amountRule)} />
                     : <AmountOrPercent label="Deposit" value={doc.deposit} type={doc.depositType} symbol={symbol} onValue={set('deposit')} onType={set('depositType')} hint="What the customer pays to book" />}
                 </div>
@@ -223,6 +226,7 @@ export function QuoteEditor({ user, start, dishes, isFree, accountCurrency, onId
               <section aria-label="Your business">
                 <Title hint="Kept for your next quote.">Your business</Title>
                 <TextArea label="Name and contact details" rows={3} value={doc.business} onChange={set('business')} placeholder={'Business name\nPhone, email, address'} maxLength={600} />
+                <Field className="mt-3" label="How to pay (optional)" type="text" value={doc.payment} onChange={set('payment')} placeholder="e.g. Venmo @yourname, or Zelle to your phone number" maxLength={300} hint="Shown on the quote, the invoice and in the message." />
                 <TextArea className="mt-3" label="Terms (change them to match how you work)" rows={4} value={doc.terms} onChange={set('terms')} maxLength={3000} />
               </section>
             </div>
@@ -235,7 +239,7 @@ export function QuoteEditor({ user, start, dishes, isFree, accountCurrency, onId
                 {totals.service ? <Row label="Service charge" value={money(totals.service)} /> : null}
                 {totals.delivery ? <Row label="Delivery and setup" value={money(totals.delivery)} /> : null}
                 {totals.staff ? <Row label="Staff" value={money(totals.staff)} /> : null}
-                {totals.tax ? <Row label="Sales tax" value={money(totals.tax)} /> : null}
+                {totals.tax ? <Row label={taxName} value={money(totals.tax)} /> : null}
                 <Row label="Total" value={money(totals.total)} strong />
                 {guests > 0 ? <Row label="For each guest" value={money(totals.total / guests)} /> : null}
                 {invoice && totals.paid ? <Row label="Paid so far" value={`−${money(totals.paid)}`} /> : null}
@@ -244,10 +248,11 @@ export function QuoteEditor({ user, start, dishes, isFree, accountCurrency, onId
               </div>
               <Profit profit={profit} money={money} />
               <div className="mt-5 flex flex-wrap items-start gap-2">
-                <PrintButton build={() => quoteHtml(paper)} title={name} event={given} disabled={!ready || waiting} />
-                {ready ? <CopyButton text={() => quoteText(paper)} event={given}>Copy as message</CopyButton> : null}
+                <PrintButton build={() => quoteHtml(paper, country)} title={name} event={given} disabled={!ready || waiting} />
+                {ready ? <CopyButton text={() => quoteText(paper, country)} event={given}>Copy as message</CopyButton> : null}
+                {ready ? <a href={waiting ? undefined : whatsappUrl(quoteText(paper, country), doc.contact)} aria-disabled={waiting || undefined} target="_blank" rel="noopener noreferrer" onClick={() => given('tool_shared', { method: 'whatsapp' })} className={secondaryButtonClass}>Send on WhatsApp</a> : null}
               </div>
-              <p className="mt-2 text-xs text-text-secondary">We don’t send anything. You send the PDF or the message yourself.</p>
+              <p className="mt-2 text-xs text-text-secondary">We don’t send anything. You send the PDF or the message yourself, and WhatsApp opens with the message ready.</p>
               {handed && quote.status === 'draft' ? <button type="button" onClick={() => setStatusTo('sent')} className={`mt-2 ${secondaryButtonClass}`}>I sent it: mark as sent</button> : null}
               <div className="mt-4 border-t border-border pt-4">
                 <SelectField label="Status" value={quote.status} onChange={setStatusTo} options={STATUS_OPTIONS[kind]} />
@@ -266,7 +271,7 @@ export function QuoteEditor({ user, start, dishes, isFree, accountCurrency, onId
           {ready ? (
             <details className="mt-6 rounded-2xl border border-border bg-surface px-4" data-testid="quote-preview">
               <summary className="flex min-h-12 cursor-pointer items-center font-bold text-primary">See what your customer gets</summary>
-              <iframe title="What your customer gets" sandbox="" srcDoc={quoteHtml(paper).replace('<body>', '<body style="padding:16px;zoom:.8">')} className="mb-4 h-[36rem] w-full rounded-lg border border-border bg-white" />
+              <iframe title="What your customer gets" sandbox="" srcDoc={quoteHtml(paper, country).replace('<body>', '<body style="padding:16px;zoom:.8">')} className="mb-4 h-[36rem] w-full rounded-lg border border-border bg-white" />
             </details>
           ) : null}
         </ToolShell>

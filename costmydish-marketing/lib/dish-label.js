@@ -5,7 +5,8 @@
  */
 import { jsonbSize, LABEL_MAX_BYTES } from './jsonb-size.js';
 import { usedWeight } from './dish-rows.js';
-import { GRAMS, HOME_KITCHEN_EXAMPLE, LABEL_SHEETS } from './food-label.js';
+import { countryRules } from './country.js';
+import { GRAMS, HOME_KITCHEN_EXAMPLE, labelSheets, LABEL_SHEETS } from './food-label.js';
 import { packagingIngredients } from './full-cost.js';
 import { quantityLabel } from './batch-plan.js';
 import { readNumber } from './tool-number.js';
@@ -92,9 +93,11 @@ function savedWeight(saved, uses) {
 
 /**
  * Start values for the form.
+ * country: where the person sells ('' works as the US); it only fills in what the label has no choice for yet.
  * record: the row of recipe_labels or null · madeOf: { ingredientId: text } · settings: the row of web_label_settings or null.
  */
-export function labelStart(dish, { record = null, madeOf = {}, settings = null } = {}) {
+export function labelStart(dish, { record = null, madeOf = {}, settings = null } = {}, country = '') {
+  const rules = countryRules(country);
   const saved = object(record?.label);
   const names = object(saved.names);
   const weights = object(saved.weights);
@@ -140,10 +143,10 @@ export function labelStart(dish, { record = null, madeOf = {}, settings = null }
       details: Object.fromEntries(Object.entries(object(saved.details)).map(([id, value]) => [id, text(value)])),
       confirmed: checked && !changed,
       weight: text(saved.weight),
-      weightUnit: text(saved.weightUnit) || 'oz',
-      dateLabel: text(saved.dateLabel) || 'Best by',
+      weightUnit: text(saved.weightUnit) || rules.weightUnit,
+      dateLabel: text(saved.dateLabel) || rules.dateLabel,
       price: text(saved.price, 20),
-      sheetId: LABEL_SHEETS.some((sheet) => sheet.id === saved.sheetId) ? saved.sheetId : LABEL_SHEETS[0].id,
+      sheetId: LABEL_SHEETS.some((sheet) => sheet.id === saved.sheetId) ? saved.sheetId : labelSheets(rules.paper)[0].id,
       nutrition: saved.nutrition === true,
       business: text(settings?.business, 500),
       homeKitchen: Boolean(settings?.home_kitchen),

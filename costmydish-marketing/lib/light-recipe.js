@@ -8,12 +8,13 @@ import { dishRow } from './dish-rows.js';
 import { GRAMS } from './food-label.js';
 import { nameKey, normalizeName } from './library-match.js';
 import { choicesFromRows, linesFromRows, nutritionFingerprint, nutritionSource, readAmount } from './nutrition-recipe.js';
+import { applyAmounts } from './try-amounts.js';
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const object = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
 
 const newId = () => `i${Math.random().toString(36).slice(2, 10)}`;
-export const emptyLightRow = () => ({ id: newId(), name: '', amount: '', unit: 'g' });
+export const emptyLightRow = (unit = 'g') => ({ id: newId(), name: '', amount: '', unit });
 
 /** Rows to store: the ones with a name, each with an id that stays the same while the recipe is edited. */
 export function tidyLightRows(rows) {
@@ -51,6 +52,12 @@ export function lightDish(recipe) {
     extras: null,
     cost: { lines: [], missing: lines.length, totalCost: 0, formats: [], listStatus: null, main: { quantity: null, unitName: 'serving', unitLabel: null, price: null, suggestedPrice: null } },
   };
+}
+
+/** The recipe's rows with amounts tried on the nutrition page (lib/try-amounts.js). */
+export function lightWithAmounts(recipe, changes) {
+  const uses = new Map(lightDish(recipe).recipe_ingredients.map((row) => [row.id, { id: row.ingredient.id, unit: row.unit, qty: row.quantity }]));
+  return applyAmounts(list(recipe.rows), changes, (row) => uses.get(row.id) ?? {}, (row, amount) => ({ ...row, amount }));
 }
 
 /** The Add a dish form filled with this recipe. Prices are left for the person. */

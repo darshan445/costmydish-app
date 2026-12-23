@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { saveExtraCosts } from '@/lib/extra-costs';
 import { FREE_DISH_LIMIT, FREE_INGREDIENT_LIMIT, UPGRADE_HINT, UPGRADE_PATH, WEB_BILLING_ENABLED, editWithoutNewHint } from '@/lib/plans';
 import { DishSaveError, previewDishSave, saveDish } from '@/lib/save-dish';
 
@@ -24,6 +25,8 @@ function limitMessage(code) {
  * autoStart: start saving on mount (the visitor already tapped Save before signing in).
  * onSignedOut: called instead of showing an error when the saved session turns out to be gone.
  * unfinishedCount: started ingredients that are left out of this save (new dish saved early).
+ * savedExtras: packaging, time and overheads this dish has already (null when none) · startRate: the hourly pay the form opened with.
+ * onSaved(id, dish): called once everything is saved.
  * cantSaveHint: replaces the default "fill in everything" hint while saving isn't possible yet.
  */
 export function SaveDishPanel({
@@ -39,6 +42,8 @@ export function SaveDishPanel({
   extraFormats = [],
   unfinishedCount = 0,
   cantSaveHint,
+  savedExtras = null,
+  startRate = '',
   appStoreHref,
   playStoreHref,
 }) {
@@ -53,6 +58,7 @@ export function SaveDishPanel({
   const [newCount, setNewCount] = useState(0);
   const [savedName, setSavedName] = useState('');
   const [savedId, setSavedId] = useState(null);
+  const [extrasFailed, setExtrasFailed] = useState(false);
   const started = useRef(false);
 
   function handleError(error, fallback) {
@@ -73,10 +79,15 @@ export function SaveDishPanel({
     setStep('saving');
     try {
       const saved = await saveDish(current, { updateLibrary: ids, recipeId, extraFormats });
+      if (current.extras) {
+        // The dish itself is safe by now; its extra costs can be added again on its page
+        await saveExtraCosts({ userId: saved.userId, recipeId: saved.recipeId, extras: current.extras, saved: savedExtras, startRate })
+          .then(() => setExtrasFailed(false), () => setExtrasFailed(true));
+      }
       setSavedId(saved.recipeId ?? null);
       setSavedName(current.name.trim() || 'Your dish');
       setStep('saved');
-      onSaved?.(saved.recipeId ?? null);
+      onSaved?.(saved.recipeId ?? null, current);
     } catch (error) {
       handleError(error, 'Couldn’t save this dish. Please try again.');
     }
@@ -138,6 +149,7 @@ export function SaveDishPanel({
             ? 'The app shows the same changes. New ingredients were added to your Library.'
             : 'It’s in your account now — open the CostMyDish app to see it there too. New ingredients were added to your Library.'}
         </p>
+        {extrasFailed ? <p role="alert" className="mt-2 text-xs font-semibold text-amber-800">Your packaging, time and overheads weren’t saved. Open the dish and add them there.</p> : null}
         <div className="mt-4 space-y-2">
           {onReset ? (
             <button type="button" onClick={onReset} className={buttonClass}>

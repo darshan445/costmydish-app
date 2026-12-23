@@ -9,6 +9,8 @@ import { track } from '@/lib/analytics';
 import { isCurrencyCode } from '@/lib/currency';
 import { loadLibrary } from '@/lib/dashboard-data';
 import { clearDishDraft, readDishDraft } from '@/lib/dish-draft';
+import { loadHourlyRate } from '@/lib/extra-costs';
+import { EMPTY_EXTRAS } from '@/lib/full-cost';
 import { moveToDish } from '@/lib/light-store';
 import { DISH_FEATURES } from '@/lib/make-features';
 import { getSupabase } from '@/lib/supabase';
@@ -137,7 +139,7 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
   const refresh = useCallback(async () => {
     setLoadError(false);
     try {
-      const [loaded] = await Promise.all([loadSettings(user.id), reloadLibrary()]);
+      const [loaded, labourRate] = await Promise.all([loadSettings(user.id), loadHourlyRate(user.id), reloadLibrary()]);
       // A dish handed over from a public calculator wins; otherwise pick up this user's unsaved dish.
       // The hand-off moves into this user's autosaved draft (so a reload keeps it) and leaves storage;
       // it is never saved to the account until they tap Save dish.
@@ -157,7 +159,7 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
       const handoff = handoffRef.current;
       setDraft(handoff);
       setRestored(handoff ? null : readWizardDraft(user.id));
-      setSettings(loaded);
+      setSettings({ ...loaded, startExtras: { ...EMPTY_EXTRAS, labourRate } });
     } catch {
       setLoadError(true);
     }
@@ -219,6 +221,7 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
                 title="New dish"
                 currencyCode={settings.currency}
                 defaultTarget={settings.target}
+                startExtras={settings.startExtras}
                 library={library}
                 suggest={{ userId: user.id, currency: settings.currency, unitSystem: settings.unitSystem }}
                 draftMode
@@ -230,6 +233,7 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
                     canSave={canSave && !(params.get('recipe') && unfinishedCount)}
                     dish={dish}
                     unfinishedCount={unfinishedCount}
+                    startRate={settings.startExtras.labourRate}
                     cantSaveHint={params.get('recipe') ? 'Add what you pay for each ingredient, so your label and nutrition come along complete.' : 'Add a dish name and one ingredient with its price and quantities to save. You can finish the rest later.'}
                     onSaved={(id) => {
                       clearDishDraft();

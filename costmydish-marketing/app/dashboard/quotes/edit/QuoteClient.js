@@ -5,13 +5,13 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadAccountCurrency, loadDishes, loadTier } from '@/lib/dashboard-data';
 import { loadLabelSettings } from '@/lib/dish-label-store';
-import { loadAllExtraCosts } from '@/lib/extra-costs';
 import { readLocalDraft, writeLocalDraft } from '@/lib/local-draft';
 import { takePendingQuote } from '@/lib/pending-quote';
 import { FREE_QUOTES } from '@/lib/plans';
 import { businessOf, dishLine, emptyQuote, normalizeQuote } from '@/lib/quote';
 import { countQuotes, loadQuote, loadQuoteBusiness, quoteColumns } from '@/lib/quote-store';
 import { localDate } from '@/lib/stock';
+import { loadAllWholesale } from '@/lib/wholesale';
 import { useDashboardUser } from '../../DashboardGate';
 import { ErrorState, ListSkeleton, PageBody } from '../../ui';
 import { QuoteEditor } from './QuoteEditor';
@@ -61,17 +61,16 @@ export function QuoteClient() {
     let current = true;
     const query = new URLSearchParams(search);
     async function load() {
-      const [dishes, extras, currency, tier, own] = await Promise.all([loadDishes(), loadAllExtraCosts().catch(() => new Map()), loadAccountCurrency(user.id), loadTier(user.id), loadQuoteBusiness(user.id)]);
+      const [dishes, currency, tier, own, wholesale] = await Promise.all([loadDishes(), loadAccountCurrency(user.id), loadTier(user.id), loadQuoteBusiness(user.id), loadAllWholesale().catch(() => new Map())]);
       const business = own ?? { details: (await loadLabelSettings(user.id).catch(() => null))?.business ?? '' };
       const start = await startQuote(query, user.id, { code: currency.code, business });
       if (!start) return { error: 'not_found' };
       const isFree = tier === 'free';
       const full = !start.id && isFree && (await countQuotes()) >= FREE_QUOTES;
-      const known = dishes.map((dish) => ({ ...dish, extras: extras.get(dish.id) ?? null }));
       const stored = start.id ? quoteColumns(start.quote) : null;
-      const added = known.find((dish) => dish.id === query.get('add'));
+      const added = dishes.find((dish) => dish.id === query.get('add'));
       const quote = added ? { ...start.quote, doc: { ...start.quote.doc, lines: [...start.quote.doc.lines, dishLine(added, { code: start.quote.doc.currency, guests: Number(start.quote.doc.guests) || null })] } } : start.quote;
-      return { dishes: known, isFree, currency: currency.code, start: { ...start, quote, stored, full, business: own ?? businessOf(emptyQuote({ business })) } };
+      return { dishes, wholesale, isFree, currency: currency.code, start: { ...start, quote, stored, full, business: own ?? businessOf(emptyQuote({ business })) } };
     }
      
     setState(null);
@@ -93,7 +92,7 @@ export function QuoteClient() {
         {error === 'not_found' ? <div className="mt-4"><ErrorState message="This quote doesn’t exist or was deleted." /></div>
           : error ? <div className="mt-4"><ErrorState message="Couldn’t load your quote." onRetry={() => setRound(round + 1)} /></div>
             : !state ? <div className="mt-4"><ListSkeleton rows={4} /></div>
-              : <QuoteEditor key={state.key} user={user} start={state.start} dishes={state.dishes} isFree={state.isFree} accountCurrency={state.currency} onId={onId} />}
+              : <QuoteEditor key={state.key} user={user} start={state.start} dishes={state.dishes} wholesale={state.wholesale} isFree={state.isFree} accountCurrency={state.currency} onId={onId} />}
       </div>
     </PageBody>
   );

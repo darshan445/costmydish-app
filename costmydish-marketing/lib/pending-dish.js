@@ -2,7 +2,9 @@
 // as stored in this browser while they sign up. Pure functions only, so they can be tested in Node;
 // lib/dish-draft.js does the localStorage side.
 
-import { SELLING_UNITS, UNIT_OPTIONS, dishSummary, ingredientLineCost, sellingUnitWord } from './food-cost.js';
+import { SELLING_UNITS, UNIT_OPTIONS, dishSummary, sellingUnitWord } from './food-cost.js';
+import { rowCost } from './dish-rows.js';
+import { hasExtras, normalizeExtras } from './full-cost.js';
 
 export const PENDING_DISH_VERSION = 1;
 export const PENDING_DISH_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -36,6 +38,7 @@ export function normalizePendingDish(dish) {
     yieldUnit: KNOWN_SELLING_UNITS.has(yieldUnit) ? yieldUnit : 'piece',
     targetPercent: text(dish?.targetPercent),
     sellingPrice: text(dish?.sellingPrice),
+    ...(hasExtras(dish?.extras) ? { extras: normalizeExtras(dish.extras) } : {}),
     ingredients: ingredients
       .filter((row) => row && typeof row === 'object')
       .map((row) => {
@@ -47,7 +50,7 @@ export function normalizePendingDish(dish) {
 
 /** Ingredients with a name and everything needed to cost them. */
 export function costedIngredients(dish) {
-  return (dish?.ingredients ?? []).filter((row) => text(row.name).trim() && ingredientLineCost(row).cost != null);
+  return (dish?.ingredients ?? []).filter((row) => text(row.name).trim() && rowCost(row).cost != null);
 }
 
 /** Worth offering "Save this free": it has a name or at least one costed ingredient. */
@@ -62,7 +65,7 @@ export function hasSaveableStart(dish) {
 export function pendingDishSummary(dish) {
   const d = normalizePendingDish(dish);
   const costed = costedIngredients(d);
-  const totalCost = costed.reduce((sum, row) => sum + ingredientLineCost(row).cost, 0);
+  const totalCost = costed.reduce((sum, row) => sum + rowCost(row).cost, 0);
   const summary = dishSummary({ totalCost, quantityMade: d.yieldQty, targetPercent: d.targetPercent || '30', sellingPrice: '' });
   return {
     name: d.name.trim(),

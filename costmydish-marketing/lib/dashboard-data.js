@@ -4,8 +4,9 @@
 // (stores/recipeStore.js, stores/ingredientStore.js, lib/calculations.js).
 
 import { getCurrency, isCurrencyCode } from '@/lib/currency';
-import { loadExtraCosts } from '@/lib/extra-costs';
+import { loadAllExtraCosts, loadExtraCosts } from '@/lib/extra-costs';
 import { ingredientLineCost, roundPriceUp } from '@/lib/food-cost';
+import { withFullCost } from '@/lib/full-cost';
 import { UPGRADE_HINT } from '@/lib/plans';
 import { FREE_INGREDIENT_LIMIT } from '@/lib/save-dish';
 import { getSupabase } from '@/lib/supabase';
@@ -25,11 +26,11 @@ function ensure(result, message = LOAD_FAILED) {
   return result.data;
 }
 
-/** Currency symbol and code from the user's settings (falls back to USD). */
+/** Currency symbol and code, and the unit system, from the user's settings (falls back to USD and metric). */
 export async function loadAccountCurrency(userId) {
-  const { data } = await getSupabase().from('user_settings').select('currency').eq('user_id', userId).maybeSingle();
+  const { data } = await getSupabase().from('user_settings').select('currency, unit_system').eq('user_id', userId).maybeSingle();
   const code = isCurrencyCode(data?.currency) ? data.currency : 'USD';
-  return { code, symbol: getCurrency(code).symbol };
+  return { code, symbol: getCurrency(code).symbol, unitSystem: data?.unit_system === 'imperial' ? 'imperial' : 'metric' };
 }
 
 /** 'free' | 'hobbyist' | 'business' — profiles.subscription_tier, the same field the app reads. */
@@ -124,20 +125,25 @@ const DISH_SELECT = `
 `;
 const FORMAT_SELECT = 'id, recipe_id, name, unit_quantity, selling_price, is_default, created_at, selling_unit:selling_units ( name, label )';
 
-/** Dishes newest first, each with its cost picture. */
+/** Dishes newest first, each with its cost picture and its extra costs (null when none, or when they didn't load). */
 export async function loadDishes() {
   const supabase = getSupabase();
   const recipes = ensure(
     await supabase.from('recipes').select(DISH_SELECT).eq('is_archived', false).order('created_at', { ascending: false }),
   ) ?? [];
   if (recipes.length === 0) return [];
-  const formats = ensure(
-    await supabase.from('recipe_selling_formats').select(FORMAT_SELECT).in('recipe_id', recipes.map((r) => r.id)).order('created_at'),
-  ) ?? [];
-  return recipes.map((recipe) => ({ ...recipe, cost: dishCost(recipe, formats.filter((f) => f.recipe_id === recipe.id)) }));
+  const [formatRows, extraCosts] = await Promise.all([
+    supabase.from('recipe_selling_formats').select(FORMAT_SELECT).in('recipe_id', recipes.map((r) => r.id)).order('created_at'),
+    loadAllExtraCosts().catch(() => new Map()),
+  ]);
+  const formats = ensure(formatRows) ?? [];
+  return recipes.map((recipe) => {
+    const extras = extraCosts.get(recipe.id) ?? null;
+    return { ...recipe, extras, cost: withFullCost(dishCost(recipe, formats.filter((f) => f.recipe_id === recipe.id)), extras) };
+  });
 }
 
-/** One dish with its cost picture, plus its website-only extra costs (null when none, extrasFailed when they didn't load). */
+/** One dish with its cost picture (ingredientCost: the same before the extra costs), plus its website-only extra costs (null when none, extrasFailed when they didn't load). */
 export async function loadDish(id) {
   const supabase = getSupabase();
   const recipe = ensure(await supabase.from('recipes').select(DISH_SELECT).eq('id', id).eq('is_archived', false).maybeSingle());
@@ -146,7 +152,8 @@ export async function loadDish(id) {
     supabase.from('recipe_selling_formats').select(FORMAT_SELECT).eq('recipe_id', id).order('created_at'),
     loadExtraCosts(id).then((extras) => ({ extras, extrasFailed: false }), () => ({ extras: null, extrasFailed: true })),
   ]);
-  return { ...recipe, cost: dishCost(recipe, ensure(formats) ?? []), ...extra };
+  const ingredientCost = dishCost(recipe, ensure(formats) ?? []);
+  return { ...recipe, ingredientCost, cost: withFullCost(ingredientCost, extra.extras), ...extra };
 }
 
 /** Changes only the price of one way a dish is sold. */

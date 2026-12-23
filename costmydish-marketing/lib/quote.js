@@ -3,6 +3,7 @@
  * price on the day it was added. Costs and profit are for the cook only: quoteHtml and quoteText never read them.
  */
 import { isCurrencyCode, getCurrency } from './currency.js';
+import { countryRules } from './country.js';
 import { formatMoney } from './food-cost.js';
 import { labelDate } from './food-label.js';
 import { fullCost, hasExtras } from './full-cost.js';
@@ -71,13 +72,13 @@ export const usedLines = (doc) => doc.lines.filter(isUsed);
 // ---- The document ----
 
 export function emptyQuote({ code = 'USD', business = {}, today = '' } = {}) {
-  return normalizeQuote({ currency: code, date: today, business: business.details, terms: business.terms ?? DEFAULT_TERMS, tax: business.tax, taxFees: business.taxFees, deposit: business.deposit ?? '50', depositType: business.depositType, lines: [] });
+  return normalizeQuote({ currency: code, date: today, business: business.details, payment: business.payment, terms: business.terms ?? DEFAULT_TERMS, tax: business.tax, taxFees: business.taxFees, deposit: business.deposit ?? '50', depositType: business.depositType, lines: [] });
 }
 
 const FIELDS = {
   guests: 20, discount: 20, service: 20, delivery: 20, staff: 20, tax: 20, deposit: 20, paid: 20,
   deliveryCost: 20, staffCost: 20, otherCost: 20,
-  date: 10, validUntil: 10, invoiceDate: 10, dueDate: 10, contact: 200, eventName: 200, venue: 300, notes: 3000, terms: 3000, business: 600,
+  date: 10, validUntil: 10, invoiceDate: 10, dueDate: 10, contact: 200, eventName: 200, venue: 300, notes: 3000, terms: 3000, business: 600, payment: 300,
 };
 
 /** Only known fields, as text: for what comes from the database or the browser's storage. */
@@ -98,7 +99,7 @@ export function normalizeQuote(doc) {
 }
 
 /** What stays the same on the next quote. */
-export const businessOf = (doc) => ({ details: doc.business.trim(), terms: doc.terms, tax: doc.tax, taxFees: doc.taxFees, deposit: doc.deposit, depositType: doc.depositType });
+export const businessOf = (doc) => ({ details: doc.business.trim(), payment: doc.payment.trim(), terms: doc.terms, tax: doc.tax, taxFees: doc.taxFees, deposit: doc.deposit, depositType: doc.depositType });
 
 /** Is there something worth keeping? Business details and terms alone are not a quote. */
 export const hasContent = ({ customer, doc }) => Boolean(customer.trim() || doc.contact.trim() || doc.eventName.trim() || usedLines(doc).length);
@@ -195,51 +196,63 @@ export function quotePlan(doc) {
 
 export const documentName = ({ kind, number }) => `${kind === 'invoice' ? 'Invoice' : 'Quote'}${number ? ` ${number}` : ''}`;
 
-/** The printed page. quote: { kind, number, customer, neededOn, doc }. */
-export function quoteHtml({ kind, number, customer, neededOn, doc }) {
+/** The printed page. quote: { kind, number, customer, neededOn, doc } · country: where the cook sells, for the dates and the name of the tax. */
+export function quoteHtml({ kind, number, customer, neededOn, doc }, country = '') {
+  const { tax: taxName, dates } = countryRules(country);
+  const day = (value) => labelDate(value, dates);
   const invoice = kind === 'invoice';
   const money = quoteMoney(doc.currency);
   const totals = quoteTotals(doc);
   const guests = readNumber(doc.guests, countRule);
-  const sums = sumRows(totals, '', { stage: invoice ? 'invoice' : 'before', servicePercent: readNumber(doc.service, percentRule) ?? 0, taxPercent: readNumber(doc.tax, percentRule), money });
+  const sums = sumRows(totals, '', { stage: invoice ? 'invoice' : 'before', servicePercent: readNumber(doc.service, percentRule) ?? 0, taxPercent: readNumber(doc.tax, percentRule), taxName, money });
   if (guests > 0) sums.splice(sums.findIndex(([label]) => label === 'Total') + 1, 0, ['Total per guest', money(totals.total / guests)]);
   return orderDocumentHtml({
     heading: invoice ? 'Invoice' : 'Quote',
     business: doc.business.trim(),
     meta: invoice
-      ? [['Invoice no.', number], ['Date', labelDate(doc.invoiceDate)], ['Payment due', labelDate(doc.dueDate)]]
-      : [['Quote no.', number], ['Date', labelDate(doc.date)], ['Valid until', labelDate(doc.validUntil)]],
-    fields: [['Customer', customer.trim()], ['Phone or email', doc.contact], ['For', doc.eventName], ['Date needed', labelDate(neededOn)], ['Place', doc.venue], ['Guests', guests > 0 ? String(guests) : '']],
+      ? [['Invoice no.', number], ['Date', day(doc.invoiceDate)], ['Payment due', day(doc.dueDate)]]
+      : [['Quote no.', number], ['Date', day(doc.date)], ['Valid until', day(doc.validUntil)]],
+    fields: [['Customer', customer.trim()], ['Phone or email', doc.contact], ['For', doc.eventName], ['Date needed', day(neededOn)], ['Place', doc.venue], ['Guests', guests > 0 ? String(guests) : '']],
     columns: ['Item', 'Quantity', 'Price each', 'Total'],
     lines: totals.rows.map((row) => [row.name || 'Item', row.qty ?? '', row.price == null ? '' : money(row.price), money(row.total)]),
     sums,
     notesTitle: 'Notes and terms',
-    notes: [doc.notes.trim(), doc.terms.trim()].filter(Boolean).join('\n\n'),
+    notes: [doc.notes.trim(), doc.payment.trim() && `How to pay: ${doc.payment.trim()}`, doc.terms.trim()].filter(Boolean).join('\n\n'),
     sign: !invoice,
   });
 }
 
 /** The same as a message for WhatsApp or email. */
-export function quoteText({ kind, number, customer, neededOn, doc }) {
+export function quoteText({ kind, number, customer, neededOn, doc }, country = '') {
+  const { tax: taxName, dates } = countryRules(country);
+  const day = (value) => labelDate(value, dates);
   const invoice = kind === 'invoice';
   const money = quoteMoney(doc.currency);
   const totals = quoteTotals(doc);
   const guests = readNumber(doc.guests, countRule);
-  const from = doc.business.trim().split('\n')[0];
-  const sums = sumRows(totals, '', { stage: invoice ? 'invoice' : 'before', servicePercent: readNumber(doc.service, percentRule) ?? 0, taxPercent: readNumber(doc.tax, percentRule), money }).filter(([label]) => label !== 'Items' || totals.items !== totals.total);
+  const [from, ...contact] = doc.business.trim().split('\n');
+  const sums = sumRows(totals, '', { stage: invoice ? 'invoice' : 'before', servicePercent: readNumber(doc.service, percentRule) ?? 0, taxPercent: readNumber(doc.tax, percentRule), taxName, money }).filter(([label]) => label !== 'Items' || totals.items !== totals.total);
   return [
     customer.trim() ? `Hi ${customer.trim()},` : 'Hi,',
-    `Here is your ${invoice ? 'invoice' : 'quote'}${number ? ` (no. ${number})` : ''}${from ? ` from ${from}` : ''}${labelDate(neededOn) ? ` for ${labelDate(neededOn)}` : ''}.`,
+    `Here is your ${invoice ? 'invoice' : 'quote'}${number ? ` (no. ${number})` : ''}${from ? ` from ${from}` : ''}${day(neededOn) ? ` for ${day(neededOn)}` : ''}.`,
     '',
     ...totals.rows.map((row) => `- ${row.qty ?? 1} × ${row.name || 'Item'}: ${money(row.total)}`),
     '',
     ...sums.map(([label, value]) => `${label}: ${value}`),
     ...(guests > 0 ? [`That is ${money(totals.total / guests)} per guest.`] : []),
-    ...(!invoice && labelDate(doc.validUntil) ? ['', `This price is valid until ${labelDate(doc.validUntil)}.`] : []),
-    ...(invoice && labelDate(doc.dueDate) ? ['', `Please pay by ${labelDate(doc.dueDate)}.`] : []),
+    ...(!invoice && day(doc.validUntil) ? ['', `This price is valid until ${day(doc.validUntil)}.`] : []),
+    ...(invoice && day(doc.dueDate) ? ['', `Please pay by ${day(doc.dueDate)}.`] : []),
+    ...(doc.payment.trim() ? ['', `How to pay: ${doc.payment.trim()}`] : []),
     ...(doc.notes.trim() ? ['', doc.notes.trim()] : []),
     ...(doc.terms.trim() ? ['', doc.terms.trim()] : []),
+    ...(contact.join('').trim() ? ['', [from, ...contact].join('\n')] : []),
   ].join('\n');
+}
+
+/** Opens WhatsApp with the message ready. The customer's chat opens when their number starts with a country code, else WhatsApp asks who it is for. */
+export function whatsappUrl(message, contact = '') {
+  const number = contact.match(/\+[\d\s().-]{7,20}/)?.[0].replace(/\D/g, '') ?? '';
+  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 }
 
 // ---- From the public forms ----

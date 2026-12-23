@@ -90,7 +90,7 @@ export function BakeryOrderForm() {
               <h3 className="text-lg font-bold text-text">{heading}</h3>
               <Row label="Items" value={formatMoney(totals.items, symbol)} />
               <Row label="Delivery" value={formatMoney(totals.delivery, symbol)} />
-              <Row label="Sales tax" value={formatMoney(totals.tax, symbol)} />
+              <Row label="Tax" value={formatMoney(totals.tax, symbol)} />
               <Row label="Total" value={formatMoney(totals.total, symbol)} strong />
               {invoice ? (
                 <Row label={totals.balance < 0 ? 'Overpaid' : 'Balance due'} value={formatMoney(Math.abs(totals.balance), symbol)} strong tone={totals.balance < 0 ? 'bad' : 'good'} />
@@ -134,7 +134,7 @@ export function BakeryOrderForm() {
             <OrderLines rows={items} onChange={setItems} symbol={symbol} />
             <div className="grid gap-3 @md/calc:grid-cols-3">
               <Field label="Delivery and setup" prefix={symbol} value={delivery} onChange={setDelivery} error={numberError(delivery, optional)} />
-              <Field label="Sales tax" suffix="%" value={tax} onChange={setTax} error={numberError(tax, percentRule)} hint="On items. Rules vary by state" />
+              <Field label="Tax" suffix="%" value={tax} onChange={setTax} error={numberError(tax, percentRule)} hint="On items. Rules vary by state" />
               {invoice
                 ? <Field label="Paid so far" prefix={symbol} value={paid} onChange={setPaid} error={numberError(paid, optional)} />
                 : <Field label="Deposit" suffix="%" value={deposit} onChange={setDeposit} error={numberError(deposit, percentRule)} />}

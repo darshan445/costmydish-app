@@ -1,0 +1,74 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Field, Row } from '@/components/ToolKit';
+import { formatMoney, formatPercent } from '@/lib/food-cost';
+import { fullCost, hasExtras } from '@/lib/full-cost';
+import { numberError, readNumber } from '@/lib/tool-number';
+import { loadWholesale, saveWholesale } from '@/lib/wholesale';
+import { secondaryButtonClass } from '../../ui';
+
+const priceRule = { optional: true, allowZero: false, max: 10000000 };
+
+/** A second price for shops and cafés, with its own profit. Hidden when it can't be loaded, so it never shows a price that isn't there. */
+export function WholesalePrice({ user, dish, symbol, word }) {
+  const [saved, setSaved] = useState(undefined);
+  const [typed, setTyped] = useState('');
+  const [state, setState] = useState('');
+
+  useEffect(() => {
+    let current = true;
+    loadWholesale(dish.id).then((price) => {
+      if (!current) return;
+      setSaved(price);
+      setTyped(price == null ? '' : String(price));
+    }, () => {});
+    return () => { current = false; };
+  }, [dish.id]);
+
+  if (saved === undefined) return null;
+  const { main, totalCost } = dish.cost;
+  const error = numberError(typed, priceRule);
+  const price = error ? null : readNumber(typed, priceRule);
+  const full = fullCost(dish.extras, { ingredientCost: totalCost, makes: main.quantity, price });
+  const money = (value) => (value < 0 ? `−${formatMoney(-value, symbol)}` : formatMoney(value, symbol));
+
+  async function save(event) {
+    event.preventDefault();
+    setState('saving');
+    try {
+      await saveWholesale({ userId: user.id, recipeId: dish.id, price });
+      setSaved(price);
+      setState('saved');
+    } catch {
+      setState('failed');
+    }
+  }
+
+  return (
+    <section className="mt-8" aria-label="Wholesale price" data-testid="wholesale">
+      <h2 className="text-lg font-bold text-text">Wholesale price</h2>
+      <p className="mt-0.5 text-sm text-text-secondary">What a shop or café pays you for one {word}. You can use it on quotes.</p>
+      <div className="mt-3 grid gap-4 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-2">
+        <form onSubmit={save}>
+          <Field label={`Wholesale price per ${word}`} prefix={symbol} value={typed} onChange={(value) => { setTyped(value); setState(''); }} error={error} placeholder="0.00" hint={`Below ${formatMoney(full.perItem, symbol)} you lose money.`} />
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <button type="submit" disabled={Boolean(error) || state === 'saving' || price === saved} className={secondaryButtonClass}>{state === 'saving' ? 'Saving…' : 'Save price'}</button>
+            <span role="status" className="text-xs text-text-secondary">{state === 'saved' ? (saved == null ? 'Removed' : 'Saved') : ''}</span>
+          </div>
+          {state === 'failed' ? <p role="alert" className="mt-2 text-xs font-semibold text-red-600">Not saved. Please try again.</p> : null}
+        </form>
+        {price == null ? null : (
+          <div aria-live="polite" data-testid="wholesale-result">
+            <Row label={`Cost per ${word}`} value={formatMoney(full.perItem, symbol)} />
+            <Row label={`You keep per ${word}`} value={money(full.realProfit)} strong tone={full.realProfit < 0 ? 'bad' : 'good'} />
+            <Row label="Your margin" value={full.realProfit < 0 ? 'Loss' : formatPercent((full.realProfit / price) * 100)} />
+            {main.price > price ? <Row label={`Shop’s margin at ${formatMoney(main.price, symbol)}`} value={formatPercent((1 - price / main.price) * 100)} /> : null}
+            {main.price != null && main.price <= price ? <p className="mt-1 text-xs font-semibold text-amber-800">This isn’t lower than your normal price of {formatMoney(main.price, symbol)}.</p> : null}
+            {hasExtras(dish.extras) ? null : <p className="mt-1 text-xs text-text-secondary">Counts ingredients only. Add packaging and labour above to see what you really keep.</p>}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -71,6 +71,32 @@ export function fullCost(extras, { ingredientCost, makes, price }) {
   };
 }
 
+/**
+ * A price at the food cost target that also pays for packaging, time and overhead.
+ * costEach: ingredients of one item · addedEach: everything else for one item.
+ */
+export const fullPrice = (costEach, target, addedEach = 0) => (costEach > 0 ? roundPriceUp(costEach / (target / 100) + addedEach) : null);
+
+/**
+ * The cost picture of a dish (lib/dashboard-data.js dishCost) with its extra costs counted in: every suggested price pays for them,
+ * and a price that loses money once everything is counted says so. Food cost % stays ingredients only.
+ */
+export function withFullCost(cost, extras) {
+  if (!extras || !hasExtras(extras) || !(cost.totalCost > 0)) return cost;
+  const added = fullCost(extras, { ingredientCost: cost.totalCost, makes: cost.main.quantity, price: null }).total - cost.totalCost;
+  if (!(added > 0)) return cost;
+  const update = (format) => {
+    const each = added / format.quantity;
+    const realProfit = format.price == null ? null : format.price - format.costPerUnit - each;
+    return { ...format, suggestedPrice: fullPrice(format.costPerUnit, format.target, each), realProfit, status: realProfit != null && realProfit < -0.000001 ? 'loss' : format.status };
+  };
+  const formats = cost.formats.map(update);
+  return {
+    ...cost, formats, main: formats[0] ?? update(cost.main), pricedInFull: true,
+    listStatus: formats.some((format) => format.status && format.status !== 'good') ? 'over_target' : cost.listStatus,
+  };
+}
+
 // ---- Database shape (public.recipe_extra_costs) ----
 
 export function extrasToRecord(extras) {

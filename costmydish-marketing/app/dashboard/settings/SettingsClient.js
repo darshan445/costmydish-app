@@ -4,6 +4,7 @@ import { track } from '@/lib/analytics';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { openBillingPortal, startCheckout, waitForPlan } from '@/lib/billing';
+import { COUNTRIES, COUNTRY_OPTIONS, countryOf } from '@/lib/country';
 import { CURRENCIES, getCurrency } from '@/lib/currency';
 import {
   changePassword,
@@ -27,6 +28,7 @@ import {
   PAID_FEATURE_COPY,
   webFeatures,
 } from '@/lib/plans';
+import { saveCountry } from '@/lib/use-country';
 import { passwordError, signOut } from '@/lib/web-auth';
 import { useDashboardUser } from '../DashboardGate';
 import {
@@ -476,6 +478,38 @@ function CurrencyDialog({ current, dishCount, onSave, onClose }) {
   );
 }
 
+function CountryDialog({ current, onSave, onClose }) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  async function choose(value) {
+    if (value === current) return onClose();
+    setSaving(true);
+    setError('');
+    try {
+      await onSave(value);
+    } catch (err) {
+      setError(err.message);
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Dialog title="Country you sell in" onClose={onClose} busy={saving}>
+      <p className="text-sm text-text-secondary">Sets dates, the name of the tax, paper size and the first choices on labels. Our label rules are the US ones, so sellers elsewhere see a reminder to check their own.</p>
+      <div className="mt-4 space-y-2">
+        {COUNTRY_OPTIONS.map(([code, name]) => (
+          <button key={code} type="button" onClick={() => choose(code)} disabled={saving} aria-pressed={code === current} className={`flex min-h-11 w-full items-center justify-between rounded-xl border px-4 text-left text-sm font-semibold text-text transition ${code === current ? 'border-primary bg-emerald-50' : 'border-border hover:bg-surface-alt'}`}>
+            {name}
+            {code === current ? <span className="font-bold text-primary" aria-hidden>✓</span> : null}
+          </button>
+        ))}
+      </div>
+      {error ? <p className="mt-3 text-sm font-semibold text-red-600" role="alert">{error}</p> : null}
+    </Dialog>
+  );
+}
+
 function UnitSystemDialog({ current, onSave, onClose }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -494,7 +528,7 @@ function UnitSystemDialog({ current, onSave, onClose }) {
 
   return (
     <Dialog title="Select unit system" onClose={onClose} busy={saving}>
-      <p className="text-sm text-text-secondary">Sets which units the CostMyDish app lists first when you add ingredients.</p>
+      <p className="text-sm text-text-secondary">New ingredients start in these units, here and in the app. You can still pick any unit for each one.</p>
       <div className="mt-4 space-y-2">
         {UNIT_SYSTEMS.map((system) => {
           const selected = system.value === current;
@@ -713,6 +747,7 @@ function ConfirmAction({ title, message, confirmLabel, busyLabel, cancelLabel = 
 
 export function SettingsClient() {
   const user = useDashboardUser();
+  const country = countryOf(user);
   const [settings, setSettings] = useState(null);
   const [loadError, setLoadError] = useState(false);
   const [dialog, setDialog] = useState(null);
@@ -851,6 +886,7 @@ export function SettingsClient() {
             <Section title="Preferences">
               <Card>
                 <Row label="Currency" value={`${currency.code} (${currency.symbol})`} onClick={() => setDialog('currency')} />
+                <Row label="Country you sell in" description="Dates, tax name, paper size and labels" value={country ? COUNTRIES[country].name : 'Not chosen'} onClick={() => setDialog('country')} />
                 <Row
                   label="Unit system"
                   value={UNIT_SYSTEMS.find((s) => s.value === settings.unitSystem)?.label}
@@ -892,6 +928,7 @@ export function SettingsClient() {
       {dialog === 'password' ? (
         <PasswordDialog email={user.email} onDone={() => done('Password updated')} onClose={closeDialog} />
       ) : null}
+      {dialog === 'country' ? <CountryDialog current={country} onSave={async (next) => { await saveCountry(next); done('Country updated'); }} onClose={closeDialog} /> : null}
       {dialog === 'currency' ? (
         <CurrencyDialog
           current={settings.currency}

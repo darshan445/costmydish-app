@@ -1,11 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { NutritionLabelForm } from '@/components/NutritionLabelForm';
 import { CalculatorLayout, finishedGrams, IngredientCheck, NutritionResult, PortionFields, useNutrition } from '@/components/NutritionParts';
 import { ToolShell, useToolTracking } from '@/components/ToolKit';
+import { TryAmounts } from '@/components/TryAmounts';
+import { track } from '@/lib/analytics';
 import { DashboardError, isPaidTier, loadDish, loadTier } from '@/lib/dashboard-data';
 import { hasOtherLabel, loadDishNutrition, saveDishNutrition } from '@/lib/dish-nutrition-store';
 import { portions } from '@/lib/nutrition';
@@ -14,13 +16,15 @@ import { linesFromDish, nutritionRecord, nutritionStart } from '@/lib/nutrition-
 import { dropWork, readWork, SAVE_KEY, workForDish } from '@/lib/pending-nutrition';
 import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
 import { readNumber } from '@/lib/tool-number';
+import { amountsParam } from '@/lib/try-amounts';
 import { useDashboardUser } from '../../DashboardGate';
 import { ErrorState, ListSkeleton, PageBody, secondaryButtonClass, UpgradePrompt, unitWord, yieldText } from '../../ui';
 
 const noticeClass = 'mb-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900';
 
-/** saveNutrition: where it is kept · above: ({ leave }) => what shows over the numbers; leave(next) saves first, then goes on. */
-export function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, appStoreHref, playStoreHref, saveNutrition = saveDishNutrition, above }) {
+/** saveNutrition: where it is kept · saveAmounts(changes): keeps tried amounts; without it they open in the dish form · above: ({ leave }) => what shows over the numbers; leave(next) saves first, then goes on. */
+export function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, appStoreHref, playStoreHref, saveNutrition = saveDishNutrition, saveAmounts, above }) {
+  const router = useRouter();
   const { markUsed, event } = useToolTracking('dish-nutrition', 'Dish nutrition');
   const [start] = useState(() => nutritionStart(dish, loaded ?? {}, work));
   const [values, setValues] = useState(start.values);
@@ -73,6 +77,14 @@ export function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, 
   }
   // While foods are still being looked up there is nothing to save yet, and leaving loses nothing that was typed
   const leave = async (next) => { if (!loaded || !dirty || loading || await save()) next(); };
+
+  async function useAmounts(changes) {
+    track('nutrition_amounts_used', { changed_count: changes.length, unpriced: Boolean(dish.light) });
+    // The food choices are saved first; when that fails nothing moves, so the person can try again
+    if (loaded && dirty && !loading && !(await save())) throw new Error('not saved');
+    if (saveAmounts) await saveAmounts(changes);
+    else router.push(`/dashboard/dishes/edit?id=${dish.id}&amounts=${encodeURIComponent(amountsParam(changes))}`);
+  }
 
   const saveRow = loaded ? (
     <div className="mt-4 border-t border-border pt-4">
@@ -128,6 +140,19 @@ export function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, 
           </>}
           check={<IngredientCheck state={nutrition} onChoice={setChoice} />}
         />
+        {counted.length ? (
+          <details className="mt-6 rounded-2xl border border-border bg-surface-alt px-4" data-testid="try-amounts">
+            <summary className="flex min-h-12 cursor-pointer items-center font-bold text-primary">Try other amounts to hit a protein or calorie goal</summary>
+            <TryAmounts
+              nutrition={nutrition}
+              servings={readNumber(values.servings, { allowZero: false, max: 100000 })}
+              complete={!open.length && !removed}
+              onUse={useAmounts}
+              useText={saveAmounts ? 'Save these amounts' : 'Use in my dish'}
+              useHint={saveAmounts ? 'Changes your recipe. Check its label again after this.' : 'Opens the dish with these amounts, so you see the new cost before you save.'}
+            />
+          </details>
+        ) : null}
       </ToolShell>
       <section className="mt-6" aria-label="Nutrition Facts label">
         {locked ? (
@@ -150,6 +175,7 @@ export function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, 
         ) : (
           <ToolShell title="Nutrition Facts label" onUse={markUsed}>
             <NutritionLabelForm
+              user={user}
               values={values.label}
               onChange={(label) => setValues((before) => ({ ...before, label }))}
               totals={totals}

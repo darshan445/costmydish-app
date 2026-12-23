@@ -104,7 +104,7 @@ export function CateringInvoice() {
               {totals.discount ? <Row label="Discount" value={`−${formatMoney(totals.discount, symbol)}`} /> : null}
               <Row label="Service charge" value={formatMoney(totals.service, symbol)} />
               <Row label="Delivery and setup" value={formatMoney(totals.delivery, symbol)} />
-              <Row label="Sales tax" value={formatMoney(totals.tax, symbol)} />
+              <Row label="Tax" value={formatMoney(totals.tax, symbol)} />
               <Row label="Total" value={formatMoney(totals.total, symbol)} strong />
               {guestCount ? <Row label="Total per guest" value={formatMoney(totals.total / guestCount, symbol)} /> : null}
               {invoice ? (
@@ -136,7 +136,7 @@ export function CateringInvoice() {
               <Field label="Service charge" suffix="%" value={service} onChange={setService} error={numberError(service, percentRule)} />
               <Field label="Delivery and setup" prefix={symbol} value={delivery} onChange={setDelivery} error={numberError(delivery, optional)} />
               <Field label="Discount" prefix={symbol} value={discount} onChange={setDiscount} error={numberError(discount, optional)} />
-              <Field label="Sales tax" suffix="%" value={tax} onChange={setTax} error={numberError(tax, percentRule)} />
+              <Field label="Tax" suffix="%" value={tax} onChange={setTax} error={numberError(tax, percentRule)} />
               {invoice
                 ? <Field label="Paid so far" prefix={symbol} value={paid} onChange={setPaid} error={numberError(paid, optional)} />
                 : <Field label="Deposit" suffix="%" value={deposit} onChange={setDeposit} error={numberError(deposit, percentRule)} />}

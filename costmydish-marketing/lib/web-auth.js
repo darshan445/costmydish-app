@@ -7,6 +7,7 @@ import { getCurrency } from '@/lib/currency';
 import { signupSourceMetadata } from '@/lib/signup-source';
 import { siteConfig } from '@/lib/site';
 import { getSupabase } from '@/lib/supabase';
+import { unitSystemFor } from '@/lib/unit-system';
 
 export const MIN_PASSWORD_LENGTH = 6;
 export const DASHBOARD_PATH = '/dashboard';
@@ -64,12 +65,6 @@ export function friendlyAuthError(error) {
     return 'Could not reach the server. Check your connection and try again.';
   }
   return 'Something went wrong. Please try again.';
-}
-
-function unitSystemFor(currencyCode) {
-  if (currencyCode !== 'USD') return 'metric';
-  const region = (navigator.language || '').split('-')[1];
-  return !region || region.toUpperCase() === 'US' ? 'imperial' : 'metric';
 }
 
 /** Saves the visitor's currency to user_settings, as the app's signup does. Never blocks sign-up. */

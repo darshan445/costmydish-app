@@ -29,10 +29,11 @@ function Private({ line, result, money, unpriced, onChange }) {
 }
 
 /** One line of the quote: a saved dish or something typed by hand. unpriced: names of the dish's ingredients without a cost. */
-export function QuoteLine({ line, index, result, money, symbol, guests, unpriced, onChange, onRemove }) {
+export function QuoteLine({ line, index, result, money, symbol, guests, wholesale, unpriced, onChange, onRemove }) {
   const { dish } = line;
   const price = readNumber(line.price, amountRule);
   const unit = line.unit ? yieldText(2, line.unit).replace(/^\S+ /, '') : '';
+  const differs = (other) => other != null && Math.abs((price ?? -1) - other) >= 0.005;
   const asGuests = guests > 0 && String(guests) !== line.qty;
   return (
     <li className="rounded-xl border border-border bg-surface p-3" data-testid="quote-line">
@@ -43,9 +44,10 @@ export function QuoteLine({ line, index, result, money, symbol, guests, unpriced
         <RemoveButton label={`Remove ${line.name || `item ${index + 1}`}`} onClick={onRemove} />
       </div>
       {numberError(line.qty, countRule) || numberError(line.price, amountRule) ? <p className="mt-1 text-xs font-semibold text-red-600">{numberError(line.qty, countRule) ?? numberError(line.price, amountRule)}</p> : null}
-      {(dish?.price != null && Math.abs((price ?? -1) - dish.price) >= 0.005) || asGuests ? (
+      {differs(dish?.price) || differs(wholesale) || asGuests ? (
         <div className="flex flex-wrap gap-x-4 text-xs">
-          {dish?.price != null && Math.abs((price ?? -1) - dish.price) >= 0.005 ? <button type="button" className={link} onClick={() => onChange({ price: String(Number(dish.price.toFixed(2))) })}>{dish.own ? 'Use your usual price' : 'Use the suggested price'}: {money(dish.price)}</button> : null}
+          {differs(dish?.price) ? <button type="button" className={link} onClick={() => onChange({ price: String(Number(dish.price.toFixed(2))) })}>{dish.own ? 'Use your usual price' : 'Use the suggested price'}: {money(dish.price)}</button> : null}
+          {differs(wholesale) ? <button type="button" className={link} onClick={() => onChange({ price: String(wholesale) })}>Use your wholesale price: {money(wholesale)}</button> : null}
           {asGuests ? <button type="button" className={link} onClick={() => onChange({ qty: String(guests) })}>One per guest: {guests}</button> : null}
         </div>
       ) : null}

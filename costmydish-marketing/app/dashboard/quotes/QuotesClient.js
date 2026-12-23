@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { loadTier } from '@/lib/dashboard-data';
+import { countryOf, countryRules } from '@/lib/country';
 import { labelDate } from '@/lib/food-label';
 import { FREE_QUOTES, PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
 import { documentName, quoteMoney } from '@/lib/quote';
@@ -16,12 +17,13 @@ const EDIT = '/dashboard/quotes/edit';
 const NEW = `${EDIT}?new=1`;
 
 function QuoteRow({ quote }) {
+  const { dates } = countryRules(countryOf(useDashboardUser()));
   return (
     <li>
       <Link href={`${EDIT}?id=${quote.id}`} className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-4 transition hover:border-primary/30 hover:shadow-sm">
         <span className="min-w-0 flex-1">
           <span className="block font-bold text-text [overflow-wrap:anywhere]">{quote.customer || quote.doc.eventName || 'No customer yet'}</span>
-          <span className="block text-xs text-text-secondary">{documentName(quote)}{labelDate(quote.neededOn) ? ` · for ${labelDate(quote.neededOn)}` : ''}</span>
+          <span className="block text-xs text-text-secondary">{documentName(quote)}{labelDate(quote.neededOn) ? ` · for ${labelDate(quote.neededOn, dates)}` : ''}</span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
           <span className="font-extrabold text-text">{quoteMoney(quote.doc.currency)(quote.total)}</span>

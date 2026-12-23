@@ -46,10 +46,10 @@ test('net weight in oz and metric, never rounded up', () => {
   assert.equal(netWeightText(0, 'g'), '');
 });
 
-test('sheets fit on US Letter and typed text is escaped', () => {
+test('sheets fit on their paper and typed text is escaped', () => {
   for (const sheet of LABEL_SHEETS.filter((item) => !item.single)) {
-    assert.ok(sheet.left + sheet.cols * sheet.width + (sheet.cols - 1) * sheet.gapX <= 8.5, sheet.id);
-    assert.ok(sheet.top + sheet.rows * sheet.height + (sheet.rows - 1) * sheet.gapY <= 11, sheet.id);
+    assert.ok(sheet.left + sheet.cols * sheet.width + (sheet.cols - 1) * sheet.gapX <= (sheet.paper === 'a4' ? 8.268 : 8.5), sheet.id);
+    assert.ok(sheet.top + sheet.rows * sheet.height + (sheet.rows - 1) * sheet.gapY <= (sheet.paper === 'a4' ? 11.693 : 11), sheet.id);
   }
   const html = labelSheetHtml({ name: '<script>x</script>', ingredients: 'Flour & salt' }, '4x2', 12);
   assert.ok(!html.includes('<script>'));

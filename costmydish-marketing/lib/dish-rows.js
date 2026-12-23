@@ -1,9 +1,10 @@
 /**
  * Ingredient names and amounts: comparing names, matching them to the Library, and what a cup or spoon weighs.
  */
-import { NAME_MAX_LENGTH, unitFamily } from './food-cost.js';
+import { ingredientLineCost, NAME_MAX_LENGTH, parsePositive, UNIT_OPTIONS, unitFamily } from './food-cost.js';
 import { nameKey, normalizeName } from './library-match.js';
 import { SPOON_NAMES, WEIGHT_NAMES, cupWeight } from './recipe-scale.js';
+import { USUAL_WEIGHTS } from './usual-weights.js';
 
 // ---- Names ----
 
@@ -80,6 +81,16 @@ export function gramsPerCup(name) {
   return tsp ? tsp * 48 : null;
 }
 
+/** The same with USDA's cup weights for everyday foods we have no chart for: vanilla, garlic, tomatoes. */
+export const anyGramsPerCup = (name) => gramsPerCup(name) ?? (USUAL_WEIGHTS[plainName(name)]?.[0] || null);
+
+const SIZE_IN_NAME = /\b(extra large|extra small|jumbo|large|medium|small)\b/i;
+/** Grams of one egg, banana or garlic clove (USDA), or null. A size in the name counts. */
+export function gramsOfOne(name) {
+  const [, one, sizes] = USUAL_WEIGHTS[plainName(name)] ?? [];
+  return sizes?.[String(name).match(SIZE_IN_NAME)?.[1].toLowerCase()] ?? (one || null);
+}
+
 export const CUP_SHARE = { cup: 1, tbsp: 1 / 16, tsp: 1 / 48, fl_oz: 1 / 8, pint: 2, quart: 4, gallon: 16, ml: 1 / 240, l: 1000 / 240 };
 const GRAMS = { g: 1, kg: 1000, oz: 28.3495, lb: 453.592 };
 const numberText = (value) => String(Number(value.toFixed(value < 10 ? 2 : 1)));
@@ -90,14 +101,14 @@ function convertUse(name, useQty, useUnit, buyUnit) {
   const to = unitFamily(buyUnit);
   if (from === to) return { useQty, useUnit };
   const quantity = Number(useQty);
-  const cup = gramsPerCup(name);
+  const cup = anyGramsPerCup(name);
   if (!cup || !(quantity > 0)) return null;
   if (from === 'volume' && to === 'weight') return { useQty: numberText(quantity * CUP_SHARE[useUnit] * cup), useUnit: 'g' };
   if (from === 'weight' && to === 'volume') return { useQty: numberText((quantity * GRAMS[useUnit] * 240) / cup), useUnit: 'ml' };
   return null;
 }
 
-/** { weight, unit, estimated } of a used amount, or null when we don't know what it weighs (an egg, a can). */
+/** { weight, unit, estimated } of a used amount, or null when we don't know what it weighs (a can). */
 export function usedWeight(name, quantity, unit) {
   const family = unitFamily(unit);
   if (!(quantity > 0)) return null;
@@ -106,7 +117,52 @@ export function usedWeight(name, quantity, unit) {
     const converted = convertUse(name, quantity, unit, 'g');
     return converted ? { weight: converted.useQty, unit: 'g', estimated: true } : null;
   }
+  const one = family === 'count' ? gramsOfOne(name) : null;
+  return one ? { weight: numberText(quantity * (unit === 'dozen' ? 12 : 1) * one), unit: 'g', estimated: true } : null;
+}
+
+// ---- A row of the dish form ----
+
+const isWeightAndVolume = (a, b) => [a, b].sort().join() === 'volume,weight';
+const familyUnits = (family) => UNIT_OPTIONS.find((group) => group.group.toLowerCase() === family);
+
+/** Units to choose for the used amount. What is bought by weight can be used in cups and spoons, and the other way round. */
+export function usedUnitOptions(buyUnit) {
+  const family = unitFamily(buyUnit);
+  if (family === 'weight') return [familyUnits('weight'), familyUnits('volume')];
+  if (family === 'volume') return [familyUnits('volume'), familyUnits('weight')];
   return null;
+}
+
+/** Can the used unit stay when the pack is bought in this unit? */
+export const unitCanStay = (row, buyUnit) => unitFamily(row.useUnit) === unitFamily(buyUnit)
+  || (isWeightAndVolume(unitFamily(row.useUnit), unitFamily(buyUnit)) && parsePositive(row.useQty) != null && anyGramsPerCup(row.name) != null);
+
+/**
+ * The row as it is saved: the used amount in the pack's kind of unit, because the mobile app can't compare a cup with a kilo.
+ * The same row when there is nothing to convert, null when we don't know what a cup of it weighs.
+ */
+export function savedRow(row) {
+  if (!isWeightAndVolume(unitFamily(row.useUnit), unitFamily(row.buyUnit))) return row;
+  if (parsePositive(row.useQty) == null) return row;
+  const use = convertUse(row.name, row.useQty, row.useUnit, row.buyUnit);
+  return use && { ...row, ...use };
+}
+
+/** ingredientLineCost for a named row, cups and spoons included. converted: { quantity, unit } when the amount was turned into grams or ml. */
+export function rowCost(row) {
+  const saved = savedRow(row);
+  if (saved === row) {
+    // Not typed yet: no reason to complain about the units
+    return isWeightAndVolume(unitFamily(row.useUnit), unitFamily(row.buyUnit)) ? { cost: null, error: null } : ingredientLineCost(row);
+  }
+  if (!saved) {
+    const name = normalizeName(row.name);
+    const choose = unitFamily(row.buyUnit) === 'weight' ? 'Weigh it and choose g or oz.' : 'Measure it and choose cups or ml.';
+    return { cost: null, error: name ? `We don’t know what a cup of ${name} weighs. ${choose}` : 'Type the ingredient’s name, so we know what a cup of it weighs.' };
+  }
+  const { cost, error } = ingredientLineCost(saved);
+  return { cost, error, converted: { quantity: saved.useQty, unit: saved.useUnit } };
 }
 
 // ---- A recipe line as a dish row ----

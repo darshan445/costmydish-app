@@ -5,6 +5,7 @@
 // then the save_recipe RPC writes the dish, its ingredient lines and one default selling format.
 
 import { parseDecimal, parsePositive, SELLING_UNITS } from '@/lib/food-cost';
+import { savedRow } from '@/lib/dish-rows';
 import { nameKey, normalizeName } from '@/lib/library-match';
 import { FREE_DISH_LIMIT, FREE_INGREDIENT_LIMIT, UPGRADE_HINT, overIngredientLimit } from '@/lib/plans';
 import { getSupabase } from '@/lib/supabase';
@@ -62,7 +63,9 @@ function sameLibraryItem(existing, row) {
   );
 }
 
-function toLibraryRow(ingredient) {
+function toLibraryRow(typed) {
+  // Cups of something bought by weight are saved in grams, so the phone app can cost them too
+  const ingredient = savedRow(typed) ?? { ...typed, useQty: '' };
   return {
     key: nameKey(ingredient.name),
     name: normalizeName(ingredient.name),
@@ -174,7 +177,7 @@ function validateDish(dish) {
  * extraFormats: the dish's other selling formats to keep when updating,
  *   [{ unitName, unitQuantity, sellingPrice }]; they are renamed for the dish name like the app does.
  *
- * Returns { recipeId }. Throws DishSaveError with a user-friendly message.
+ * Returns { recipeId, userId }. Throws DishSaveError with a user-friendly message.
  */
 export async function saveDish(dish, { updateLibrary = [], recipeId = null, extraFormats = [] } = {}) {
   const rows = validateDish(dish);
@@ -280,7 +283,7 @@ export async function saveDish(dish, { updateLibrary = [], recipeId = null, extr
       ],
     });
     if (error) throw error;
-    return { recipeId: savedId };
+    return { recipeId: savedId, userId };
   } catch (error) {
     if (error instanceof DishSaveError) throw error;
     if (error?.code === '23505') {

@@ -17,11 +17,11 @@ function store(target, values) {
   return { record: { label: JSON.parse(JSON.stringify(next.label)), recipe_fingerprint: next.confirmed ? next.fingerprint : null, checked_at: next.confirmed ? '2026-12-22' : null }, madeOf: next.madeOf, settings: next.settings };
 }
 
-test('weights: cups from our chart, eggs are asked for, heaviest first', () => {
+test('weights: cups from our chart, eggs from USDA, heaviest first', () => {
   const start = labelStart(dish);
   assert.deepEqual([row(start, 'flour').unit, row(start, 'flour').estimated], ['g', true]);
   assert.ok(Number(row(start, 'flour').weight) > 200);
-  assert.equal(row(start, 'eggs').weight, '');
+  assert.deepEqual([row(start, 'eggs').weight, row(start, 'eggs').estimated], ['100', true]);
   const order = sortByWeight(start.values.rows.map((item) => ({ ...item, weight: item.weight ? Number(item.weight) : null }))).map((item) => item.id);
   assert.deepEqual(order, ['flour', 'chips', 'eggs']);
   assert.equal(start.values.confirmed, false);

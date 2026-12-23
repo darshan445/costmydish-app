@@ -35,11 +35,11 @@ function useRecipe(start, knownFoods) {
 }
 
 const MAX_ROWS = 100;
-const emptyRow = () => ({ id: nextId('food'), name: '', amount: '', unit: 'g' });
+const emptyRow = (unit = 'g') => ({ id: nextId('food'), name: '', amount: '', unit });
 
-/** Name, ingredients, amounts and units. state: { work: { name, rows }, set(patch) }. No prices. */
+/** Name, ingredients, amounts and units. state: { work: { name, rows }, set(patch), unit (new rows start in it) }. No prices. */
 export function RecipeInput({ state }) {
-  const { work, set } = state;
+  const { work, set, unit = 'g' } = state;
   const { rows } = work;
   const update = (id, patch) => set({ rows: rows.map((row) => (row.id === id ? { ...row, ...patch } : row)) });
   return (
@@ -57,7 +57,7 @@ export function RecipeInput({ state }) {
                   <Field className="col-span-3" label="Ingredient" type="text" value={row.name} onChange={(value) => update(row.id, { name: value })} placeholder="e.g. Butter" maxLength={120} />
                   <Field label="Amount used" type="text" value={row.amount} onChange={(amount) => update(row.id, { amount })} placeholder="e.g. 200" maxLength={20} />
                   <SelectField label="Unit" value={row.unit} onChange={(unit) => update(row.id, { unit })} options={UNIT_OPTIONS} />
-                  <RemoveButton label={`Remove ${name}`} onClick={() => set({ rows: rows.length > 1 ? rows.filter((item) => item.id !== row.id) : [emptyRow()] })} />
+                  <RemoveButton label={`Remove ${name}`} onClick={() => set({ rows: rows.length > 1 ? rows.filter((item) => item.id !== row.id) : [emptyRow(unit)] })} />
                 </div>
                 {wrong ? <p className="mt-1 text-xs font-semibold text-red-600">Type a number, like 200, 1.5 or 1/2.</p>
                   : row.name.trim() && !row.amount.trim() ? <p className="mt-1 text-xs font-semibold text-amber-800">Add how much you use, so it counts.</p> : null}
@@ -65,7 +65,7 @@ export function RecipeInput({ state }) {
             );
           })}
         </ul>
-        {rows.length < MAX_ROWS ? <button type="button" className={`mt-3 ${addButton}`} onClick={() => set({ rows: [...rows, emptyRow()] })}>+ Add ingredient</button> : null}
+        {rows.length < MAX_ROWS ? <button type="button" className={`mt-3 ${addButton}`} onClick={() => set({ rows: [...rows, emptyRow(unit)] })}>+ Add ingredient</button> : null}
       </fieldset>
     </div>
   );
