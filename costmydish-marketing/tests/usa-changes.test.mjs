@@ -2,16 +2,17 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { countryOf, countryRules, outsideUS } from '../lib/country.js';
 import { gramsOfOne, rowCost, savedRow, unitCanStay } from '../lib/dish-rows.js';
-import { ALLERGENS, allergensFor, allergenSources, containsLine, labelDate, labelSheetHtml, labelSheets, netWeightText } from '../lib/food-label.js';
+import { ALLERGENS, allergensFor, allergenSources, containsLine, getSheet, labelDate, labelFontSize, labelSheetHtml, labelSheets, netWeightText } from '../lib/food-label.js';
 import { EMPTY_EXTRAS, fullPrice, withFullCost } from '../lib/full-cost.js';
 import { lightWithAmounts } from '../lib/light-recipe.js';
 import { nutritionSheetHtml, sheetsFor } from '../lib/nutrition-label.js';
+import { normalizeList, priceListHtml } from '../lib/price-list.js';
 import { emptyQuote, quoteHtml, quoteText, typedLine, whatsappUrl } from '../lib/quote.js';
 import { amountsParam, applyAmounts, changedAmounts, readAmountsParam, triedTotals } from '../lib/try-amounts.js';
 
 const row = (patch) => ({ name: 'Bread flour', buyPrice: '16.50', buyQty: '25', buyUnit: 'lb', useQty: '3', useUnit: 'cup', wastePercent: '', ...patch });
 
-test('the suggested price pays for packaging and labour', () => {
+test('the suggested price pays for packaging and labor', () => {
   const main = { id: 'm', quantity: 24, price: 0.5, target: 30, costPerUnit: 0.19, suggestedPrice: 0.64, foodCostPercent: 38, profit: 0.31, status: 'high', isDefault: true };
   const cost = { totalCost: 4.56, target: 30, missing: 0, formats: [main], main, listStatus: 'high' };
   const extras = { ...EMPTY_EXTRAS, packaging: [{ name: 'Bag', cost: '0.60', quantity: '1', per: 'item' }], labourMinutes: '60', labourRate: '15' };
@@ -86,4 +87,22 @@ test('trying amounts: totals follow, the recipe only on request', () => {
   assert.deepEqual(applyAmounts(rows, changes, ({ i, q }) => ({ id: i, unit: 'g', qty: q }), (item, q) => ({ ...item, q })).map((item) => item.q), ['90', '60', 1]);
   const light = { id: 'l', name: 'Bowl', rows: [{ id: 'i1', name: 'Chicken', amount: '1/2', unit: 'lb' }, { id: 'i2', name: 'Rice', amount: '200', unit: 'g' }] };
   assert.deepEqual(lightWithAmounts(light, [{ id: 'i1', unit: 'lb', from: 0.5, to: 0.75 }]).map((item) => item.amount), ['0.75', '200']);
+});
+
+test('the price list for shops shows prices, never costs', () => {
+  const list = normalizeList({ business: 'Sarah’s <b>Cookies</b>\n512 555 0100', from: '2027-01-02', minimum: '24 pieces', off: [1, 'x'], junk: true });
+  assert.deepEqual(list.off, ['x']);
+  assert.equal('junk' in list, false);
+  const html = priceListHtml({ items: [{ name: 'Cookie', unit: 'piece', price: 1.25, retail: 2.5, profit: 0.4321 }], list, payment: 'Zelle', currency: 'USD' });
+  for (const text of ['$1.25', '$2.50', 'Suggested shop price', 'Jan 2, 2027', '24 pieces', 'Zelle', '&lt;b&gt;']) assert.ok(html.includes(text), text);
+  assert.ok(!html.includes('0.43'));
+  assert.ok(!priceListHtml({ items: [{ name: 'Cookie', unit: 'piece', price: 1.25, retail: 2.5 }], list: { ...list, shopPrices: false }, currency: 'USD' }).includes('$2.50'));
+});
+
+test('a Texas label with everything on it fits the 4 × 2 in sticker', () => {
+  const label = { name: 'Brown Sugar Cookies', ingredients: 'Bread flour, Brown sugar, Unsalted butter, Vanilla extract', contains: 'Contains: Milk, Wheat', statement: 'THIS PRODUCT WAS PRODUCED IN A PRIVATE RESIDENCE THAT IS NOT SUBJECT TO GOVERNMENTAL LICENSING OR INSPECTION.', netWeight: 'Net Wt 2 oz (56 g)', bestBy: 'Best by Jan 20, 2027', price: '', business: 'Sarah’s Cookies\n12 Oak St, Austin, TX 78701' };
+  const { size, tight } = labelFontSize(label, getSheet('4x2'));
+  assert.equal(tight, false);
+  assert.ok(size >= 7 && size < 10, String(size));
+  assert.equal(labelFontSize({ ...label, ingredients: label.ingredients.repeat(30) }, getSheet('4x2')).tight, true);
 });

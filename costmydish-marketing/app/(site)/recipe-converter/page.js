@@ -24,7 +24,7 @@ const FAQS = [
   },
   {
     q: 'Can I just double the yeast, baking powder and salt?',
-    a: 'Be careful. The Culinary Institute of America suggests starting with about 75% of the calculated amount for yeast, gelatine and starches when you scale up, and about two-thirds for flavourings. Then test and adjust.',
+    a: 'Be careful. The Culinary Institute of America suggests starting with about 75% of the calculated amount for yeast, gelatin and starches when you scale up, and about two-thirds for flavorings. Then test and adjust.',
   },
   {
     q: 'Does the recipe calculator also show the cost?',
@@ -100,7 +100,7 @@ export default function RecipeConverterPage() {
           h2: 'Cups to grams for the whole recipe',
           body: [
             'Under “Show amounts in”, pick “Grams and ml” or “Cups and spoons”. The tool uses the same weights as our cups to grams chart, so 2 cups of flour shows as 240 g. If the recipe already gives a gram figure in brackets, that figure is used.',
-            'Ingredients we have no weight for go from cups to millilitres, not grams, and small spoon amounts stay in spoons.',
+            'Ingredients we have no weight for go from cups to milliliters, not grams, and small spoon amounts stay in spoons.',
           ],
         },
         {
@@ -110,7 +110,7 @@ export default function RecipeConverterPage() {
             { h3: 'Baking time', body: 'More trays of the same cookies bake in about the same time, though a full oven can be slower. One deeper cake takes longer. Check early and use a skewer or thermometer.' },
             { h3: 'Pan size', body: 'Keep the depth of the batter the same. Double the batter needs double the pan area, so two pans are usually easier than one large one.' },
             { h3: 'Yeast, baking powder and thickeners', body: 'The Culinary Institute of America suggests starting at about 75% of the calculated amount when you scale up.' },
-            { h3: 'Salt, spices and strong flavours', body: 'Start with about two-thirds of the calculated amount, taste, and add more.' },
+            { h3: 'Salt, spices and strong flavors', body: 'Start with about two-thirds of the calculated amount, taste, and add more.' },
           ],
           sources: [
             { href: 'https://www.ciafoodies.com/scaling-baking-recipes-up-and-down', label: 'CIA Foodies: scaling baking recipes up and down' },

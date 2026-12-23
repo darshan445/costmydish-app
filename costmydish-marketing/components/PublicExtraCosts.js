@@ -44,7 +44,6 @@ export function PublicExtraCosts({ extras, onChange, currency, ingredientCost, m
             <Row label="Added per batch" value={formatMoney(added, currency)} />
             <Row label={`Full cost per ${word}`} value={formatMoney(full.perItem, currency)} strong />
             {full.realProfit != null ? <Row label={`Real profit per ${word}`} value={full.realProfit < 0 ? `−${formatMoney(-full.realProfit, currency)}` : formatMoney(full.realProfit, currency)} tone={full.realProfit < 0 ? 'bad' : 'good'} /> : null}
-            {full.realProfit < 0 ? <p className="text-xs font-semibold text-red-700" data-testid="loses-money">You lose money at this price.</p> : null}
           </div>
         ) : null}
         <p className="text-xs text-text-secondary">Food cost % still counts ingredients only.{full.minutes > 0 && !(full.rate > 0) ? ' Add the pay per hour to count your time.' : ''} These costs are saved with the dish. They show on the website, not in the phone app.</p>

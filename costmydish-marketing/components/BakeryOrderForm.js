@@ -22,7 +22,7 @@ Cancellations: tell us as early as you can. The deposit covers time and ingredie
 Tell us about any food allergies before you order.`;
 const START_ITEMS = [{ id: 'cake-1', name: 'Custom cake', qty: '1', price: '' }, { id: 'cake-2', name: 'Cupcakes', qty: '12', price: '' }];
 const CAKE_FIELDS = [
-  ['occasion', 'Occasion'], ['servings', 'Servings'], ['size', 'Size and tiers'], ['flavour', 'Cake flavour'], ['filling', 'Filling'], ['frosting', 'Frosting'], ['colours', 'Colours and theme'], ['message', 'Message on the cake'],
+  ['occasion', 'Occasion'], ['servings', 'Servings'], ['size', 'Size and tiers'], ['flavour', 'Cake flavor'], ['filling', 'Filling'], ['frosting', 'Frosting'], ['colours', 'Colors and theme'], ['message', 'Message on the cake'],
 ];
 const optional = { optional: true };
 const percentRule = { optional: true, max: 100 };

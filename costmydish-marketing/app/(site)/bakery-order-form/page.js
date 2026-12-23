@@ -5,14 +5,14 @@ import { buildPageMetadata } from '@/lib/seo';
 const PATH = '/bakery-order-form';
 const TITLE = 'Bakery Order Form Template: Free Cake Order Form';
 const DESCRIPTION =
-  'Take cake orders with every detail in one place: date, flavours, allergies, price, deposit and balance. Fill in on screen, print blank or edit in Excel.';
+  'Take cake orders with every detail in one place: date, flavors, allergies, price, deposit and balance. Fill in on screen, print blank or edit in Excel.';
 
 export const metadata = buildPageMetadata({ title: TITLE, description: DESCRIPTION, pathname: PATH });
 
 const FAQS = [
   {
     q: 'What should a cake order form include?',
-    a: 'Customer name and contact, date and time needed, pickup or delivery, servings, size, flavour, filling, frosting, colours, message, allergies, price, deposit, balance and your order terms. Leave space for a signature.',
+    a: 'Customer name and contact, date and time needed, pickup or delivery, servings, size, flavor, filling, frosting, colors, message, allergies, price, deposit, balance and your order terms. Leave space for a signature.',
   },
   {
     q: 'How much deposit should I ask for a custom cake?',
@@ -45,7 +45,7 @@ export default function BakeryOrderFormPage() {
       campaign="bakery-order-form"
       quickAnswer={{
         q: 'How do I take a cake order without missing anything?',
-        a: 'Use the same form every time. This bakery order form asks for the date, size, flavours, colours, message and allergies, then adds up the price, the deposit and what is left to pay. Fill it in here and save it as a PDF, or print it blank.',
+        a: 'Use the same form every time. This bakery order form asks for the date, size, flavors, colors, message and allergies, then adds up the price, the deposit and what is left to pay. Fill it in here and save it as a PDF, or print it blank.',
       }}
       tool={<BakeryOrderForm />}
       sections={[
@@ -57,8 +57,8 @@ export default function BakeryOrderFormPage() {
             rows: [
               ['Date, time, pickup or delivery', 'A right cake on the wrong day is still a refund'],
               ['Servings', 'Sets the size and tiers, and so the price'],
-              ['Flavour, filling and frosting', 'Fillings change the cost and how the cake must be stored'],
-              ['Colours, theme and a photo', 'Ask for a picture: “blush pink” means different things'],
+              ['Flavor, filling and frosting', 'Fillings change the cost and how the cake must be stored'],
+              ['Colors, theme and a photo', 'Ask for a picture: “blush pink” means different things'],
               ['Exact message', 'Have the customer write it, with the spelling they want'],
               ['Allergies', 'Ask every time, even for regular customers'],
               ['Price, deposit and balance', 'Both sides know what is owed, and when'],

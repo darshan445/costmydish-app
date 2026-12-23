@@ -26,7 +26,7 @@ export const SPOON_ITEMS = [
 ];
 
 /** ml of each measure. The US cup is taken as 240 ml, so a tablespoon is 15 ml and a teaspoon 5 ml. */
-export const VOLUMES = [['tsp', 'Teaspoons', 5], ['tbsp', 'Tablespoons', 15], ['fl_oz', 'Fluid ounces', 30], ['cup', 'Cups', 240], ['pint', 'Pints', 480], ['quart', 'Quarts', 960], ['ml', 'Millilitres', 1], ['l', 'Litres', 1000]];
+export const VOLUMES = [['tsp', 'Teaspoons', 5], ['tbsp', 'Tablespoons', 15], ['fl_oz', 'Fluid ounces', 30], ['cup', 'Cups', 240], ['pint', 'Pints', 480], ['quart', 'Quarts', 960], ['ml', 'Milliliters', 1], ['l', 'Liters', 1000]];
 export const WEIGHTS = [['g', 'Grams', 1], ['kg', 'Kilograms', 1000], ['oz', 'Ounces', 28.349523125], ['lb', 'Pounds', 453.59237]];
 const VOLUME = Object.fromEntries(VOLUMES.map(([id, , ml]) => [id, ml]));
 const WEIGHT = Object.fromEntries(WEIGHTS.map(([id, , g]) => [id, g]));

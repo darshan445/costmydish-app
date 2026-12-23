@@ -53,7 +53,7 @@ test('a quote from saved dishes and a typed line: profit for me, only prices for
   await pick(page, 'Chocolate chip cookies');
   await expect(lines(page).first().getByLabel('How many')).toHaveValue('24');
   await expect(lines(page).first().getByLabel('Price for one')).toHaveValue('1.50');
-  await expect(lines(page).first()).toContainText('Packaging, labour and other costs of the dish are in it');
+  await expect(lines(page).first()).toContainText('Packaging, labor and other costs of the dish are in it');
   await expect(lines(page).first()).toContainText('Profit');
   await saved(page);
   await expect(page.getByRole('heading', { name: 'Quote 1', level: 1 })).toBeVisible();

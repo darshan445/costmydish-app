@@ -127,7 +127,7 @@ export function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, 
             <PortionFields
               servings={values.servings}
               onServings={(servings) => change({ servings })}
-              servingsHint={dish.light ? 'How many people or pieces this recipe makes.' : `The dish makes ${yieldText(main.quantity, main.unitName, main.unitLabel)}. ${['whole dish', 'dozen', 'box', 'pack'].includes(word) ? 'Type how many people or pieces that is.' : `One serving is one ${word}, unless you change this.`}`}
+              servingsHint={dish.light ? 'How many people or pieces this recipe makes.' : `The dish makes ${yieldText(main.quantity, main.unitName, main.unitLabel)}. ${['whole dish', 'dozen', 'box', 'pack'].includes(word) ? 'Type how many people or pieces that is.' : word === 'serving' ? 'Change this if you serve bigger or smaller portions.' : `One serving is one ${word}, unless you change this.`}`}
               finished={values.finished}
               onFinished={(value) => change({ finished: value })}
               unit={values.finishedUnit}
@@ -235,7 +235,7 @@ export function DishNutritionClient({ appStoreHref, playStoreHref }) {
         {error === 'not_found' ? <ErrorState message="This dish doesn’t exist or was deleted." />
           : error ? <ErrorState message="Couldn’t load this dish." onRetry={refresh} />
             : !state ? <ListSkeleton rows={4} />
-              : <DishNutrition key={state.key} user={user} {...state} onReload={refresh} wantsLabel={params.has('label')} appStoreHref={appStoreHref} playStoreHref={playStoreHref} />}
+              : <DishNutrition key={state.key} user={user} dish={state.dish} loaded={state.loaded} work={state.work} onReload={refresh} wantsLabel={params.has('label')} appStoreHref={appStoreHref} playStoreHref={playStoreHref} />}
       </div>
     </PageBody>
   );

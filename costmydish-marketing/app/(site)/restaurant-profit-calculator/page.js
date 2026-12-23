@@ -5,7 +5,7 @@ import { buildPageMetadata } from '@/lib/seo';
 const PATH = '/restaurant-profit-calculator';
 const TITLE = 'Restaurant Profit Calculator: Margin and Prime Cost';
 const DESCRIPTION =
-  'Turn sales, stock, wages and rent into a one-page profit and loss. See what you keep, your labour share and the sales you need each month to break even.';
+  'Turn sales, stock, wages and rent into a one-page profit and loss. See what you keep, your labor share and the sales you need each month to break even.';
 
 export const metadata = buildPageMetadata({ title: TITLE, description: DESCRIPTION, pathname: PATH });
 
@@ -20,14 +20,14 @@ const FAQS = [
   },
   {
     q: 'What percentage should labor cost be in a restaurant?',
-    a: 'ChowNow gives 20–30% of revenue on average, up to 30–35% for fine dining. Look at it together with food cost: a kitchen that buys prepared food has lower labour and higher food cost.',
+    a: 'ChowNow gives 20–30% of revenue on average, up to 30–35% for fine dining. Look at it together with food cost: a kitchen that buys prepared food has lower labor and higher food cost.',
   },
   {
     q: 'How do I calculate break-even sales for a restaurant?',
     a: 'Divide fixed costs by the share of each sale left after variable costs. With $35,700 of fixed costs and 33% variable costs, 35,700 ÷ 0.67 = $53,284 of sales a month.',
   },
   {
-    q: 'Should I pay myself in the labour cost?',
+    q: 'Should I pay myself in the labor cost?',
     a: 'Yes. Put in what you would pay someone else to do your job. Without it, a profit may only be your unpaid wages.',
   },
 ];
@@ -45,7 +45,7 @@ export default function RestaurantProfitCalculatorPage() {
       campaign="restaurant-profit-calculator"
       quickAnswer={{
         q: 'How do you calculate restaurant profit?',
-        a: 'Restaurant profit = sales − cost of goods sold − labour − rent and other costs. Divide it by sales for the restaurant profit margin. On $60,000 of monthly sales with $55,500 of costs, profit is $4,500, or 7.5%.',
+        a: 'Restaurant profit = sales − cost of goods sold − labor − rent and other costs. Divide it by sales for the restaurant profit margin. On $60,000 of monthly sales with $55,500 of costs, profit is $4,500, or 7.5%.',
       }}
       tool={<RestaurantProfitCalculator />}
       sections={[
@@ -54,7 +54,7 @@ export default function RestaurantProfitCalculatorPage() {
           formula: ['Break-even sales = fixed costs ÷ (1 − variable costs ÷ sales)'],
           body: [
             'The break even calculator is the first number in the result box. In the example month, food and card fees take 33% of each sale, so 67% is left to pay $35,700 of fixed costs: 35,700 ÷ 0.67 = $53,284.',
-            'Fixed costs stay the same on a quiet day: rent, insurance, salaries. Variable costs move with sales: food, card fees, delivery commission. This restaurant break even calculator treats all labour as fixed unless you enter the share that changes, which is the careful choice.',
+            'Fixed costs stay the same on a quiet day: rent, insurance, salaries. Variable costs move with sales: food, card fees, delivery commission. This restaurant break even calculator treats all labor as fixed unless you enter the share that changes, which is the careful choice.',
             'Divide the monthly number by your opening days for a daily target. $53,284 over 26 days is about $2,050 a day. The tool shows this for a kitchen open 6 days a week.',
           ],
         },
@@ -66,7 +66,7 @@ export default function RestaurantProfitCalculatorPage() {
             rows: [
               ['Sales', '$60,000', '100%'],
               ['Cost of goods sold', '$18,000', '30%'],
-              ['Labour', '$19,200', '32%'],
+              ['Labor', '$19,200', '32%'],
               ['Rent', '$4,800', '8%'],
               ['Utilities', '$2,100', '3.5%'],
               ['Other fixed costs', '$9,600', '16%'],
@@ -87,7 +87,7 @@ export default function RestaurantProfitCalculatorPage() {
         },
         {
           h2: 'Prime cost formula',
-          formula: ['Prime cost = cost of goods sold + labour', 'Prime cost % = prime cost ÷ sales × 100'],
+          formula: ['Prime cost = cost of goods sold + labor', 'Prime cost % = prime cost ÷ sales × 100'],
           body: [
             'In the example, $18,000 + $19,200 = $37,200, and 37,200 ÷ 60,000 = 62%. Many owners check restaurant prime cost every week, because a monthly statement arrives too late to act on.',
           ],
@@ -136,7 +136,7 @@ export default function RestaurantProfitCalculatorPage() {
             'Rent, property tax and shared building fees',
             'Power, gas, water, waste collection and internet',
             'Card fees and delivery app commission',
-            'Insurance, licences and permits',
+            'Insurance, licenses and permits',
             'Repairs, cleaning, linen and small equipment',
             'Marketing, software and accounting',
             'Loan payments (for cash; only the interest is a cost in the accounts)',

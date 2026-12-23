@@ -26,7 +26,7 @@ const FAQS = [
   },
   {
     q: 'What permits does a food truck need?',
-    a: 'Usually a business licence, a health permit for the truck, food safety training, a fire check if you cook with gas, and an agreement with a commissary kitchen. Cities add rules about where you may park. Your county health department has the exact list.',
+    a: 'Usually a business license, a health permit for the truck, food safety training, a fire check if you cook with gas, and an agreement with a commissary kitchen. Cities add rules about where you may park. Your county health department has the exact list.',
   },
   {
     q: 'What is a commissary?',
@@ -78,7 +78,7 @@ export default function FoodTruckGuidePage() {
             rows: [
               ['Truck, used', '$40,000–80,000', 'Age, engine, whether the kitchen passes'],
               ['Truck, new', '$75,000–150,000', 'Size and equipment'],
-              ['Permits and licences', '$1,864–28,276', 'The city. This includes yearly compliance'],
+              ['Permits and licenses', '$1,864–28,276', 'The city. This includes yearly compliance'],
               ['Paint or wrap', '$2,500–8,000', 'Full wrap or a painted logo'],
               ['Fuel and repairs', '$500–1,000 a month', 'Distance and generator hours'],
             ],
@@ -89,7 +89,7 @@ export default function FoodTruckGuidePage() {
           h2: 'Food truck permits: the same truck, very different bills',
           body: [
             'Square quotes the U.S. Chamber of Commerce’s Food Truck Index: $28,276 on average to start and stay compliant for a year. Permit fees alone were $590 in Indianapolis, $6,211 in Seattle and $17,066 in Boston.',
-            'Two examples of what an office asks for. Texas moved to one state licence on 1 July 2026: a truck that cooks pays an $876 application fee and a $500 inspection fee. Sonoma County in California wants plans checked before you build, a state insignia on the truck, a commissary, and an agreement for a restroom if you park for more than an hour.',
+            'Two examples of what an office asks for. Texas moved to one state license on 1 July 2026: a truck that cooks pays an $876 application fee and a $500 inspection fee. Sonoma County in California wants plans checked before you build, a state insignia on the truck, a commissary, and an agreement for a restroom if you park for more than an hour.',
           ],
           sources: [SQUARE, TEXAS, SONOMA],
           link: { href: '/how-to-start-a-catering-business', label: 'Private events need fewer spots and permits: how to start in catering' },

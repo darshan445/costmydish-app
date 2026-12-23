@@ -60,7 +60,7 @@ export const COMPETITORS = [
   {
     key: 'apicbase',
     name: 'Apicbase',
-    price: 'Not published: one HQ licence plus one licence per outlet',
+    price: 'Not published: one HQ license plus one license per outlet',
     platforms: 'Web',
     bestFor: 'Multi-site restaurant, hotel and catering groups',
     inventory: 'Yes: purchasing, inventory and 40+ POS integrations',
@@ -70,7 +70,7 @@ export const COMPETITORS = [
   {
     key: 'galley',
     name: 'Galley',
-    price: 'Quoted: corporate licence plus a monthly rate per location (Recipe Book from $26/location/mo at 401+ locations)',
+    price: 'Quoted: corporate license plus a monthly rate per location (Recipe Book from $26/location/mo at 401+ locations)',
     platforms: 'Web',
     bestFor: 'Independent and multi-unit kitchens up to enterprise, multi-brand operators',
     inventory: 'Invoices from Essentials; inventory and purchasing from Growth',

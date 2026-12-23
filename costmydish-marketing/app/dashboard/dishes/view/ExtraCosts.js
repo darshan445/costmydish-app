@@ -38,7 +38,7 @@ export function ExtraCosts({ extras, onChange, full, currency, word, ingredientN
       </fieldset>
 
       <fieldset>
-        <legend className="text-sm font-bold text-text">Labour</legend>
+        <legend className="text-sm font-bold text-text">Labor</legend>
         <div className="mt-2 grid grid-cols-2 items-start gap-3">
           <Field label="Minutes per batch" value={extras.labourMinutes} onChange={(labourMinutes) => update({ labourMinutes })} error={extraCostError(extras.labourMinutes, 'minutes')} placeholder="e.g. 45" />
           <Field label="Pay per hour" prefix={currency} value={extras.labourRate} onChange={(labourRate) => update({ labourRate })} error={extraCostError(extras.labourRate, 'rate')} placeholder="0.00" />

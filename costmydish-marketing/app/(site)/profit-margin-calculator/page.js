@@ -29,7 +29,7 @@ const FAQS = [
   },
   {
     q: 'Is this a gross margin calculator or a net margin calculator?',
-    a: 'Both, depending on the cost you enter. With ingredients or cost of goods only, the result is gross margin. Put in every cost, including labour, rent and fees, and the same formula gives net margin.',
+    a: 'Both, depending on the cost you enter. With ingredients or cost of goods only, the result is gross margin. Put in every cost, including labor, rent and fees, and the same formula gives net margin.',
   },
   {
     q: 'How do profit margin and food cost % relate?',
@@ -100,12 +100,12 @@ export default function ProfitMarginCalculatorPage() {
               ['Sales', '$20,000', '100%'],
               ['Food, drink and packaging', '$6,000', '30%'],
               ['Gross profit', '$14,000', '70% (gross margin)'],
-              ['Labour, rent, energy, fees', '$13,000', '65%'],
+              ['Labor, rent, energy, fees', '$13,000', '65%'],
               ['Net profit before tax', '$1,000', '5% (net margin)'],
             ],
           },
           body: [
-            'Gross margin tells you whether your prices are right. Net margin tells you whether the business works. A menu can have a healthy gross margin and still lose money when labour or rent is too high for the sales.',
+            'Gross margin tells you whether your prices are right. Net margin tells you whether the business works. A menu can have a healthy gross margin and still lose money when labor or rent is too high for the sales.',
           ],
         },
         {

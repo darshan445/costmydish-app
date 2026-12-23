@@ -232,7 +232,7 @@ export const SEO_LANDING_PAGES = [
         items: [
           {
             h3: 'Restaurant food cost calculator',
-            body: 'Cost each dish on the menu with its trim, then check which ones are over your target. It works as a restaurant cost calculator for ingredients only: labour, rent and energy have to come out of the profit it shows.',
+            body: 'Cost each dish on the menu with its trim, then check which ones are over your target. It works as a restaurant cost calculator for ingredients only: labor, rent and energy have to come out of the profit it shows.',
           },
           {
             h3: 'Plate cost calculator',
@@ -261,7 +261,7 @@ export const SEO_LANDING_PAGES = [
           'Cost per serving (plate cost): all the ingredients one guest gets',
           'Food cost %: the share of the menu price that goes on ingredients',
           'Suggested menu price: the price that hits your target food cost %',
-          'Profit per plate: menu price minus plate cost, before labour and overheads',
+          'Profit per plate: menu price minus plate cost, before labor and overheads',
         ],
       },
     ],
@@ -280,7 +280,7 @@ export const SEO_LANDING_PAGES = [
       },
       {
         q: 'How does this food cost calculator work?',
-        a: 'For each ingredient it divides what you paid by the amount you bought, converts units (kg to g, litres to ml, cups to ml and so on), multiplies by the amount you use, and adds waste. It adds the lines up, divides by how many servings the recipe makes, and divides that by your target food cost % to suggest a price.',
+        a: 'For each ingredient it divides what you paid by the amount you bought, converts units (kg to g, liters to ml, cups to ml and so on), multiplies by the amount you use, and adds waste. It adds the lines up, divides by how many servings the recipe makes, and divides that by your target food cost % to suggest a price.',
       },
       {
         q: 'Can I use it as a food price calculator for things I sell?',
@@ -296,7 +296,7 @@ export const SEO_LANDING_PAGES = [
       },
       {
         q: 'What does a 30% food cost mean?',
-        a: (c) => `It means ingredients take 30% of the selling price. A dish that costs ${c.m(c.p(3))} to make and sells for ${c.m(c.p(3) / 0.3)} has a 30% food cost; the other 70% has to cover labour, rent, other costs and profit.`,
+        a: (c) => `It means ingredients take 30% of the selling price. A dish that costs ${c.m(c.p(3))} to make and sells for ${c.m(c.p(3) / 0.3)} has a 30% food cost; the other 70% has to cover labor, rent, other costs and profit.`,
       },
       {
         q: 'Is there a free app that calculates food cost?',
@@ -499,7 +499,7 @@ export const SEO_LANDING_PAGES = [
     faqs: [
       {
         q: 'What food cost % should a bakery aim for?',
-        a: 'Many bakeries aim for 25–35% ingredient cost. Home bakers who sell custom cakes often land well below that, because their time is the biggest cost. See our guide on how to price cakes for including labour.',
+        a: 'Many bakeries aim for 25–35% ingredient cost. Home bakers who sell custom cakes often land well below that, because their time is the biggest cost. See our guide on how to price cakes for including labor.',
       },
       {
         q: 'How do I price a cake by the slice?',
@@ -561,7 +561,7 @@ export const SEO_LANDING_PAGES = [
             rows: [
               ['Food cost %', 'Plate cost ÷ target %', `${c.m(cost)} ÷ 0.30 = ${c.m(cost / 0.3)}`, 'A first price for any dish'],
               ['Pricing factor (mark-up)', '1 ÷ target %, then multiply', `1 ÷ 0.30 = 3.33; ${c.m(cost)} × 3.33 = ${c.m(cost * 3.33)}`, 'Pricing many dishes quickly'],
-              ['Contribution margin (gross profit)', 'Plate cost + what each plate must earn', `${c.w(costs).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} labour, rent and profit ÷ 3,000 plates = ${c.m(perPlate)}; ${c.m(cost)} + ${c.m(perPlate)} = ${c.m(cost + perPlate)}`, 'Expensive mains such as steak'],
+              ['Contribution margin (gross profit)', 'Plate cost + what each plate must earn', `${c.w(costs).replace(/\B(?=(\d{3})+(?!\d))/g, ',')} labor, rent and profit ÷ 3,000 plates = ${c.m(perPlate)}; ${c.m(cost)} + ${c.m(perPlate)} = ${c.m(cost + perPlate)}`, 'Expensive mains such as steak'],
               ['Competitor pricing', 'Start from local prices, then check your cost', `Nearby price ${c.m(rival)}; ${c.m(cost)} ÷ ${c.m(rival)} = ${pct((cost / rival) * 100)} food cost`, 'Dishes guests compare, like burgers'],
               ['Value pricing', 'Charge for what makes it special', `A signature version at ${c.m(c.p(17))}: ${pct((cost / c.p(17)) * 100)} food cost, ${c.m(c.p(17) - cost)} left`, 'Dishes only you serve'],
             ],
@@ -574,7 +574,7 @@ export const SEO_LANDING_PAGES = [
         items: (c) => [
           { h3: 'Mix your targets', body: 'One food cost % for the whole menu makes steak look too expensive and leaves money behind on soup. Set a higher % for costly mains and a lower one for drinks, soup and desserts, then check the average.' },
           { h3: 'Price by section', body: 'Keep dishes in one section within a narrow range, so guests choose what they feel like eating rather than the cheapest line.' },
-          { h3: 'Offer sizes', body: `A small and a large plate share the same labour. If the large uses ${c.m(c.p(1.4))} more food and sells for ${c.m(c.p(4))} more, it adds ${c.m(c.p(2.6))} of profit.` },
+          { h3: 'Offer sizes', body: `A small and a large plate share the same labor. If the large uses ${c.m(c.p(1.4))} more food and sells for ${c.m(c.p(4))} more, it adds ${c.m(c.p(2.6))} of profit.` },
           { h3: 'Re-cost when supplier prices move', body: 'A menu price is only right for the ingredient prices it was set on. Re-check your best sellers first, because a small loss on each one adds up fastest.' },
         ],
         link: { href: '/menu-engineering', label: 'Next step: sort your dishes with the menu engineering matrix →' },
@@ -610,7 +610,7 @@ export const SEO_LANDING_PAGES = [
     faqs: [
       {
         q: 'What is the 30% rule in restaurants?',
-        a: 'It is the rule of thumb that ingredients should cost about 30% of a dish’s menu price, leaving 70% for labour, rent, other costs and profit. Most restaurants aim for 28–35%.',
+        a: 'It is the rule of thumb that ingredients should cost about 30% of a dish’s menu price, leaving 70% for labor, rent, other costs and profit. Most restaurants aim for 28–35%.',
       },
       {
         q: 'How do I calculate the cost of a whole menu?',
@@ -697,7 +697,7 @@ export const SEO_LANDING_PAGES = [
       {
         h2: 'What is food cost?',
         body: [
-          'Food cost is what you spend on the ingredients in the food you sell. It does not include labour, rent or energy.',
+          'Food cost is what you spend on the ingredients in the food you sell. It does not include labor, rent or energy.',
           'What is food cost percentage, then? It is that spend as a share of the selling price. A percentage lets you compare a sandwich with a steak, or this month with last month.',
           'Restaurant food cost is worth tracking both ways: per dish when you write the menu, and per week or month to check that the kitchen is hitting the numbers you planned.',
         ],
@@ -724,7 +724,7 @@ export const SEO_LANDING_PAGES = [
         list: (c) => {
           const pasta = pastaExample(c);
           return [
-            `Write down what you paid and the pack size: fettuccine ${c.m(pasta.fettuccine.price)} for 500 g, chicken breast ${c.m(pasta.chicken.price)} per kg, cream ${c.m(pasta.cream.price)} per litre. Use today’s prices, not last year’s.`,
+            `Write down what you paid and the pack size: fettuccine ${c.m(pasta.fettuccine.price)} for 500 g, chicken breast ${c.m(pasta.chicken.price)} per kg, cream ${c.m(pasta.cream.price)} per liter. Use today’s prices, not last year’s.`,
             'Write down what one batch uses: 400 g pasta, 500 g chicken, 300 ml cream, 80 g parmesan, 40 g butter, 15 g garlic. Weigh where you can.',
             `Convert units and cost each line. Cream: 300 ÷ 1,000 × ${c.m(pasta.cream.price)} = ${c.m(pasta.cream.cost)}. Pasta: 400 ÷ 500 × ${c.m(pasta.fettuccine.price)} = ${c.m(pasta.fettuccine.cost)}.`,
             `Add waste and trim by dividing by the usable share. Chicken at 10% trim: ${c.m(pasta.chickenBeforeWaste)} ÷ 0.90 = ${c.m(pasta.chicken.cost)}.`,
@@ -771,7 +771,7 @@ export const SEO_LANDING_PAGES = [
       {
         h2: 'What is a good food cost percentage?',
         body: [
-          'For most restaurants, a good food cost percentage is between 28% and 35%. There is no single ideal food cost percentage: a steakhouse normally runs higher than a pizza shop, and a kitchen with high rent or labour needs a lower number than one without.',
+          'For most restaurants, a good food cost percentage is between 28% and 35%. There is no single ideal food cost percentage: a steakhouse normally runs higher than a pizza shop, and a kitchen with high rent or labor needs a lower number than one without.',
           'Real results sit in the same range. In the National Restaurant Association’s 2024 data, food and non-alcoholic drinks took a median 31.0% of sales at full-service restaurants selling $2 million or more a year, and 33.7% at smaller ones.',
           'If you are not sure where to start, set 30%, cost your five best sellers and see how far off they are. Count takeaway boxes and cups in the cost if every order leaves in one.',
         ],
@@ -848,7 +848,7 @@ export const SEO_LANDING_PAGES = [
       },
       {
         q: 'What is the ideal food cost percentage for a restaurant?',
-        a: 'Most restaurants aim for 28–35%. The right target for yours depends on your labour, rent and price level: a dish that needs little prep can carry a higher food cost than one that takes a cook half an hour.',
+        a: 'Most restaurants aim for 28–35%. The right target for yours depends on your labor, rent and price level: a dish that needs little prep can carry a higher food cost than one that takes a cook half an hour.',
       },
       {
         q: 'Should food cost % include packaging?',
@@ -864,7 +864,7 @@ export const SEO_LANDING_PAGES = [
       },
       {
         q: 'What is the 30/30/30 rule for restaurants?',
-        a: 'A budgeting rule of thumb: about 30% of sales on food cost, 30% on labour, 30% on rent and other costs, and 10% left as profit. Treat it as a starting point; actual splits vary by concept.',
+        a: 'A budgeting rule of thumb: about 30% of sales on food cost, 30% on labor, 30% on rent and other costs, and 10% left as profit. Treat it as a starting point; actual splits vary by concept.',
       },
       {
         q: 'How do I calculate food cost for a day or a week?',
@@ -1042,7 +1042,7 @@ export const SEO_LANDING_PAGES = [
       },
       {
         q: 'How do I calculate the cost of making a cake?',
-        a: 'For each ingredient: (price paid ÷ pack size) × amount used. Add them all together for the ingredient cost, then add packaging. The calculator converts units (kg to g, litres to ml, dozen to each) for you.',
+        a: 'For each ingredient: (price paid ÷ pack size) × amount used. Add them all together for the ingredient cost, then add packaging. The calculator converts units (kg to g, liters to ml, dozen to each) for you.',
       },
       {
         q: 'Should I charge for my time?',
@@ -1084,7 +1084,7 @@ export const SEO_LANDING_PAGES = [
         list: [
           'Recipe cost card: recipe name, how many portions it makes, your target food cost % and selling price',
           'Up to 30 ingredient lines: price paid, pack size and unit, amount used and unit, waste %',
-          'Automatic unit conversion: kg ↔ g ↔ oz ↔ lb, litres ↔ ml ↔ cups ↔ spoons, each ↔ dozen',
+          'Automatic unit conversion: kg ↔ g ↔ oz ↔ lb, liters ↔ ml ↔ cups ↔ spoons, each ↔ dozen',
           'Results: total batch cost, cost per portion, suggested price, food cost % and profit per portion',
           'Clear warnings when units can’t be converted (weight to volume) or a unit is misspelled',
           'Menu costing sheet: every dish with its food cost, menu price, food cost % and profit, and the price that would hit your target',
@@ -1258,7 +1258,7 @@ export const SEO_LANDING_PAGES = [
         body: (c) => {
           const cake = cakeExample(c);
           return [
-            `Slices take more handling and packaging, so they usually carry a higher price per portion. For a café, cost per slice is often priced at 25–35% food cost; a 12-slice cake costing ${c.m(cake.perSlice)} a slice suggests at least ${c.m(cake.sliceAt30)} a slice for ingredients alone at 30%, before labour.`,
+            `Slices take more handling and packaging, so they usually carry a higher price per portion. For a café, cost per slice is often priced at 25–35% food cost; a 12-slice cake costing ${c.m(cake.perSlice)} a slice suggests at least ${c.m(cake.sliceAt30)} a slice for ingredients alone at 30%, before labor.`,
           'In a free account you can add both ways to sell the same cake, by the slice and whole, and see the profit on each.',
           ];
         },
@@ -1466,7 +1466,7 @@ export const SEO_LANDING_PAGES = [
       },
       {
         q: 'What food cost percentage should caterers use?',
-        a: 'The calculator starts at 30% as an example. Use a lower target when your price has to cover more kitchen labour and overheads, and check the profit left after staff, delivery and rentals before you send the quote.',
+        a: 'The calculator starts at 30% as an example. Use a lower target when your price has to cover more kitchen labor and overheads, and check the profit left after staff, delivery and rentals before you send the quote.',
       },
       {
         q: 'Should I charge a minimum for small catering orders?',

@@ -27,7 +27,7 @@ export const PRICING_CATEGORIES = {
     target: 30,
     range: '28–35%',
     timeNote:
-      'Food cost % only covers ingredients. Your menu price also has to pay for kitchen labour, rent, energy, card and delivery-app fees — which is why most restaurants keep food cost around 28–35%.',
+      'Food cost % only covers ingredients. Your menu price also has to pay for kitchen labor, rent, energy, card and delivery-app fees — which is why most restaurants keep food cost around 28–35%.',
   },
 };
 
@@ -76,7 +76,7 @@ export function pricingItemFaqs(item, code = BASE_CURRENCY) {
     },
     {
       q: `What food cost % should I use for ${item.name}?`,
-      a: `For ${example.targetLabel} most businesses aim for ${example.range}. At ${example.target}%, the example works out to at least ${money.m(example.suggestedPrice)} per ${unit} before labour and overheads.`,
+      a: `For ${example.targetLabel} most businesses aim for ${example.range}. At ${example.target}%, the example works out to at least ${money.m(example.suggestedPrice)} per ${unit} before labor and overheads.`,
     },
     ...item.faqs.map((faq) => ({ q: faq.q, a: fill(faq.a) })),
   ];

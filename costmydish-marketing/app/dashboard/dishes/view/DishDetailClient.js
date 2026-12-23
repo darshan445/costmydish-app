@@ -234,7 +234,7 @@ function ExtraCostsForm({ dish, symbol, word, onSaved, onClose }) {
 
   return (
     <form onSubmit={save} className="@container mt-6 rounded-2xl border border-border bg-surface p-4 sm:p-5" data-testid="extra-costs-form">
-      <h2 className="text-lg font-bold text-text">Packaging, labour and overhead</h2>
+      <h2 className="text-lg font-bold text-text">Packaging, labor and overhead</h2>
       <p className="mb-4 mt-0.5 text-xs text-text-secondary">All optional. They show on the website only, not in the phone app. Your food cost % still counts ingredients only.</p>
       <ExtraCosts extras={extras} onChange={setExtras} full={full} currency={symbol} word={word} ingredientNames={lines.map((line) => line.name)} />
       <p className="mt-5 flex flex-wrap justify-between gap-x-6 gap-y-1 border-t border-border pt-4 text-sm text-text" aria-live="polite">
@@ -277,7 +277,7 @@ function FullCostSection({ dish, symbol, word, onSaved, onPrice }) {
   const { main, totalCost } = dish.cost;
   const [editing, setEditing] = useState(false);
   if (dish.extrasFailed) {
-    return <p className="mt-6 rounded-2xl border border-border bg-surface p-4 text-sm text-text-secondary" role="alert">Couldn’t load the packaging, labour and overhead of this dish. Reload the page to try again.</p>;
+    return <p className="mt-6 rounded-2xl border border-border bg-surface p-4 text-sm text-text-secondary" role="alert">Couldn’t load the packaging, labor and overhead of this dish. Reload the page to try again.</p>;
   }
   if (editing) return <ExtraCostsForm dish={dish} symbol={symbol} word={word} onSaved={onSaved} onClose={() => setEditing(false)} />;
   if (!hasExtras(dish.extras)) {
@@ -285,7 +285,7 @@ function FullCostSection({ dish, symbol, word, onSaved, onPrice }) {
       <section className="mt-6 flex flex-col items-start gap-3 rounded-2xl border border-dashed border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="font-bold text-text">What do you really earn?</h2>
-          <p className="mt-0.5 text-xs leading-relaxed text-text-secondary">Add packaging, labour and overhead to see your real profit. It’s free and optional.</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-text-secondary">Add packaging, labor and overhead to see your real profit. It’s free and optional.</p>
         </div>
         <button type="button" onClick={() => setEditing(true)} className={`${secondaryButtonClass} shrink-0`}>Add these costs</button>
       </section>
@@ -297,7 +297,7 @@ function FullCostSection({ dish, symbol, word, onSaved, onPrice }) {
   const rows = [
     ['Ingredients', totalCost],
     ...full.packagingRows.map((row) => [row.name, row.cost]),
-    ...(full.labour > 0 ? [[`Labour, ${quantityText(full.minutes)} min at ${formatMoney(full.rate, symbol)} an hour`, full.labour]] : []),
+    ...(full.labour > 0 ? [[`Labor, ${quantityText(full.minutes)} min at ${formatMoney(full.rate, symbol)} an hour`, full.labour]] : []),
     ...(full.overhead > 0 ? [[full.overheadType === 'percent' ? `Overhead, ${quantityText(full.overheadValue)}% of ingredients` : 'Overhead', full.overhead]] : []),
   ];
   const single = main.quantity === 1;
@@ -454,7 +454,7 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
         <Stat
           label={main.price != null ? `Price per ${word}` : 'Suggested price'}
           value={formatMoney(main.price ?? (final ? main.suggestedPrice : null), symbol)}
-          hint={!final ? (main.price != null ? 'Your price' : 'Needs every price first') : main.price != null ? `Suggested ${formatMoney(main.suggestedPrice, symbol)}` : cost.pricedInFull ? `Covers ingredients at ${formatPercent(cost.target)}, plus packaging, labour and overhead` : `Ingredients only, at ${formatPercent(cost.target)} food cost`}
+          hint={!final ? (main.price != null ? 'Your price' : 'Needs every price first') : main.price != null ? `Suggested ${formatMoney(main.suggestedPrice, symbol)}` : cost.pricedInFull ? `Covers ingredients at ${formatPercent(cost.target)}, plus packaging, labor and overhead` : `Ingredients only, at ${formatPercent(cost.target)} food cost`}
         />
         <Stat
           label="Food cost"

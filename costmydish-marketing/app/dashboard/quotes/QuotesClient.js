@@ -64,7 +64,8 @@ export function QuotesClient() {
           subtitle={data?.isFree ? `${Math.min(quotes.length, FREE_QUOTES)} of ${FREE_QUOTES} free quotes used` : 'Prices for a customer’s order or event, with your profit next to it'}
           action={quotes.length && !full ? <Link href={NEW} className={primaryButtonClass}>+ New quote</Link> : null}
         />
-        <div className="mt-6 space-y-4">
+        <Link href="/dashboard/quotes/price-list" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline">Wholesale price list for shops</Link>
+        <div className="mt-4 space-y-4">
           {failed ? <ErrorState message="Couldn’t load your quotes." onRetry={refresh} />
             : !data ? <ListSkeleton rows={3} />
               : !quotes.length ? <EmptyState title="No quotes yet" description="Add your saved dishes or type your own lines, such as “Custom cake”. You see your cost and profit; your customer sees only the price. Print it, save a PDF or copy it as a message." actionLabel="+ New quote" actionHref={NEW} />

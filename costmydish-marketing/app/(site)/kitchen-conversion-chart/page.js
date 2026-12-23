@@ -88,7 +88,7 @@ export default function KitchenConversionChartPage() {
         {
           h2: 'Using the converter',
           body: [
-            'As a cooking conversion calculator, it handles spoons, cups, fluid ounces, pints, quarts, millilitres, litres, grams, ounces and pounds. When you go between weight and volume it asks for the ingredient, because a cup has no fixed weight.',
+            'As a cooking conversion calculator, it handles spoons, cups, fluid ounces, pints, quarts, milliliters, liters, grams, ounces and pounds. When you go between weight and volume it asks for the ingredient, because a cup has no fixed weight.',
             'It works as a baking conversion calculator for salt, baking powder and yeast too, which are too light for many kitchen scales. As a cooking measurement converter for soups and sauces, close is good enough. For bread and cakes, weigh what you can.',
           ],
           links: [

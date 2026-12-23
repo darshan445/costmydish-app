@@ -49,7 +49,7 @@ export default function UnitPriceCalculatorPage() {
       campaign="unit-price-calculator"
       quickAnswer={{
         q: 'What is a unit price?',
-        a: 'It is the price of one ounce, pound, litre or piece: price ÷ amount in the pack. This unit price calculator works it out for packs of different sizes, converts the units, and marks the cheapest. A $15.99 bag of 25 lb is $0.64 a pound; a $3.49 bag of 5 lb is $0.70.',
+        a: 'It is the price of one ounce, pound, liter or piece: price ÷ amount in the pack. This unit price calculator works it out for packs of different sizes, converts the units, and marks the cheapest. A $15.99 bag of 25 lb is $0.64 a pound; a $3.49 bag of 5 lb is $0.70.',
       }}
       tool={<UnitPriceCalculator />}
       sections={[

@@ -24,6 +24,18 @@ const SaveDishPanel = dynamic(() => import('@/components/SaveDishPanel').then((m
   ),
 });
 
+/** "Save this dish" beside the warning that a price loses money: takes the dish along into the account, or to sign-up. */
+export function SaveLosingDish({ dish, currencyCode }) {
+  const pathname = usePathname();
+  const signedIn = useSignedIn();
+  if (!hasSaveableStart(dish)) return null;
+  const keep = () => {
+    saveDishDraft(dish, currencyCode, pathname);
+    track('save_dish_cta_clicked', { page: pathname, ingredient_count: dish.ingredients.length, costed_count: costedIngredients(dish).length, via: 'losing_money' });
+  };
+  return <Link href={signedIn ? AFTER_AUTH_PATH : `/signup?next=${encodeURIComponent(AFTER_AUTH_PATH)}&from=calculator`} onClick={keep} className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-primary px-5 text-sm font-bold text-white transition hover:bg-primary-dark">Save this dish</Link>;
+}
+
 /**
  * Save panel under every public calculator result. Signed in: saves to the account right here.
  * Signed out: "Save this free" keeps the dish in this browser and sends them to sign-up;

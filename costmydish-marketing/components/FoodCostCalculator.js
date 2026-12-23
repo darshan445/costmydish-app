@@ -28,7 +28,7 @@ import {
 import { CurrencySelect } from '@/components/CurrencySelect';
 import { IngredientNameInput } from '@/components/IngredientNameInput';
 import { PublicExtraCosts } from '@/components/PublicExtraCosts';
-import { PublicSaveDish } from '@/components/PublicSaveDish';
+import { PublicSaveDish, SaveLosingDish } from '@/components/PublicSaveDish';
 import { SuggestIngredientsDialog } from '@/components/SuggestIngredientsDialog';
 import { track } from '@/lib/analytics';
 import { rowCost, unitCanStay, usedUnitOptions } from '@/lib/dish-rows';
@@ -521,6 +521,19 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
   const canSave = (!withExtras || extrasAreValid(extras)) && (dishIsSaveable({ rows, lines, makes, target, sellingPrice })
     || (draftMode && canSaveEarly({ dishName, makes, target, sellingPrice, rows })));
 
+  const currentDish = {
+    name: dishName,
+    yieldQty: makes,
+    yieldUnit,
+    targetPercent: validTarget,
+    sellingPrice: sellingPriceError ? '' : sellingPrice,
+    suggestedPrice: summary.suggestedPrice,
+    // undefined leaves saved extra costs alone, empty ones remove them
+    extras: withExtras ? extras : undefined,
+    ingredients: (draftMode ? costedRows : filledRows)
+      .map(({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent }) => ({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent })),
+  };
+
   // Dashboard new dish: report every edit so the page can autosave the draft
   const draftKey = draftMode
     ? JSON.stringify({
@@ -824,7 +837,12 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
                     value={formatMoney(summary.profit, currency)}
                     tone={summary.profit < 0 ? 'bad' : 'good'}
                   />
-                  <div className="mt-3"><StatusPill status={summary.status} /></div>
+                  {summary.status === 'loss' ? (
+                    <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="status" data-testid="loses-money">
+                      <p><strong>You lose money at this price.</strong> One {word} costs you {formatMoney(ingredientSummary.costPerUnit + added / ingredientSummary.qty, currency)} and you charge {formatMoney(Number(sellingPrice), currency)}. We suggest {formatMoney(summary.suggestedPrice, currency)}.</p>
+                      {renderSave ? null : <div className="mt-3"><SaveLosingDish dish={currentDish} currencyCode={code} /></div>}
+                    </div>
+                  ) : <div className="mt-3"><StatusPill status={summary.status} /></div>}
                 </>
               ) : (
                 <p className="mt-2 text-xs text-text-secondary">Enter your price to see food cost % and profit.</p>
@@ -836,18 +854,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
             canSave,
             // Started cards that can't be costed yet are left out of an early save
             unfinishedCount: draftMode ? unfinishedRowCount(rows) : 0,
-            dish: {
-              name: dishName,
-              yieldQty: makes,
-              yieldUnit,
-              targetPercent: validTarget,
-              sellingPrice: sellingPriceError ? '' : sellingPrice,
-              suggestedPrice: summary.suggestedPrice,
-              // undefined leaves saved extra costs alone, empty ones remove them
-              extras: withExtras ? extras : undefined,
-              ingredients: (draftMode ? costedRows : filledRows)
-                .map(({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent }) => ({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent })),
-            },
+            dish: currentDish,
           })}
         </div>
       </div>

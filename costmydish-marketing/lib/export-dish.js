@@ -126,7 +126,7 @@ function sheetFullCost(dish) {
   const rows = [
     ['Ingredients', Number(dish.cost?.totalCost ?? 0)],
     ...full.packagingRows.map((row) => [`${row.name} (${formatQuantity(row.quantity)} per ${row.per === 'item' ? sellingUnitWord(main.unitName, main.unitLabel) : 'batch'})`, row.cost]),
-    ...(full.labour > 0 ? [[`Labour (${formatQuantity(full.minutes)} min)`, full.labour]] : []),
+    ...(full.labour > 0 ? [[`Labor (${formatQuantity(full.minutes)} min)`, full.labour]] : []),
     ...(full.overhead > 0 ? [[full.overheadType === 'percent' ? `Overhead (${formatQuantity(full.overheadValue)}% of ingredients)` : 'Overhead', full.overhead]] : []),
   ].map(([label, amount]) => ({ label, amount, each: amount / makes }));
   return { ...full, rows, word: sellingUnitWord(main.unitName, main.unitLabel), profitLabel: main.price != null ? 'at your price' : 'at the suggested price' };

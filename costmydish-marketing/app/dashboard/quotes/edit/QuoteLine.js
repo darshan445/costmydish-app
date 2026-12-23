@@ -21,7 +21,7 @@ function Private({ line, result, money, unpriced, onChange }) {
             : <>Costs you {money(result.cost)}{result.profit == null ? '' : <> · Profit <strong>{money(result.profit)}</strong>{result.margin == null ? '' : ` (${formatPercent(result.margin)})`}</>}</>}
         </p>
       ) : <p className="font-semibold text-amber-800">{dish && !known ? <>Cost not known: {unpriced.length ? unpriced.join(', ') : 'an ingredient'} has no cost in this dish. <Link href={`/dashboard/dishes/view?id=${line.dishId}`} className="inline-flex min-h-11 items-center underline">Open the dish</Link></> : 'Cost not known, so no profit is shown.'}</p>}
-      {known ? <p className="mt-0.5">{money(dish.cost)} for one. {dish.full ? 'Packaging, labour and other costs of the dish are in it.' : 'Ingredients only: no packaging or labour is saved with this dish.'}</p>
+      {known ? <p className="mt-0.5">{money(dish.cost)} for one. {dish.full ? 'Packaging, labor and other costs of the dish are in it.' : 'Ingredients only: no packaging or labor is saved with this dish.'}</p>
         : <Field className="mt-2 max-w-52" label="What one costs you (optional)" value={line.ownCost} onChange={(ownCost) => onChange({ ownCost })} error={numberError(line.ownCost, amountRule)} />}
       <p className="mt-1 flex items-center gap-1"><LockIcon size={12} /> Only you see this</p>
     </div>

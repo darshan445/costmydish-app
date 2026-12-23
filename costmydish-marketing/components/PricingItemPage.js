@@ -149,7 +149,7 @@ export function PricingItemPage({ item }) {
             {item.category === 'bakery' ? (
               <p className="mt-3 text-sm">
                 <Link href="/how-to-price-cakes" className="font-semibold text-primary underline">
-                  See how to add labour and overheads to a bakery price →
+                  See how to add labor and overheads to a bakery price →
                 </Link>
               </p>
             ) : null}

@@ -33,6 +33,7 @@ export const BUSINESS_ANNUAL_PER_MONTH_PRICE = usd(BUSINESS_ANNUAL_USD / 12);
 /** Paid features the app doesn't have. scans: receipt scans a month · unpriced: recipes without prices. */
 export const webFeatures = (scans, unpriced) => [
   'Unlimited quotes and invoices, on the website',
+  'A wholesale price list for shops, on the website',
   `${scans} receipt scans a month, on the website`,
   'Nutrition labels for every dish, on the website',
   `${unpriced ? `Up to ${unpriced}` : 'Unlimited'} recipes without prices, for labels and nutrition`,
@@ -99,10 +100,11 @@ export const editWithoutNewHint = (newCount) => (newCount === 1
   ? 'Remove the new ingredient, or swap it for one from your Library, and your other changes will save.'
   : 'Remove the new ingredients, or swap them for ones from your Library, and your other changes will save.');
 
-/** Paid-only features, with the same wording as the app's paywall (constants/copy.js → paywall). quotes, unpriced, shoppingList, nutritionLabel, stockHistory, lowStock and receiptScan are website only. */
+/** Paid-only features, with the same wording as the app's paywall (constants/copy.js → paywall). quotes, priceList, unpriced, shoppingList, nutritionLabel, stockHistory, lowStock and receiptScan are website only. */
 export const PAID_FEATURE_COPY = {
   export: 'Downloading cost sheets and your library is available on Hobbyist and Business.',
   quotes: `Unlimited quotes and invoices are available on Hobbyist and Business. Free accounts keep ${FREE_QUOTES}.`,
+  priceList: 'A one-page wholesale price list for shops is available on Hobbyist and Business.',
   unpriced: `Hobbyist keeps ${UNPRICED_LIMITS.hobbyist} recipes without prices and Business any number. Free accounts keep ${UNPRICED_LIMITS.free}.`,
   shoppingList: 'One shopping list for several dishes is available on Hobbyist and Business.',
   nutritionLabel: 'Nutrition labels for every saved dish are available on Hobbyist and Business. Free accounts get one dish.',

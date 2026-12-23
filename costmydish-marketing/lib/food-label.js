@@ -141,6 +141,35 @@ function labelHtml(label, panel) {
   return `<div class="fit">${part('name', esc(label.name))}${panel}${part('ing', esc(label.ingredients), '<b>Ingredients:</b> ')}${part('contains', esc(label.contains))}${label.statement ? `<div class="state"${label.statementPoints ? ` style="font-size:max(1em,${label.statementPoints}pt)"` : ''}>${escLines(label.statement)}</div>` : ''}<div class="foot">${part('net', esc(label.netWeight))}${part('best', esc(label.bestBy))}${part('price', esc(label.price))}</div>${part('biz', escLines(label.business))}</div>`;
 }
 
+// Arial letter widths, in thousandths of the text size
+const WIDTHS = { ...Object.fromEntries([...'ijl'].map((c) => [c, 222])), ...Object.fromEntries([..." ftI!,./:;'’|[]()"].map((c) => [c, 300])), r: 333, ...Object.fromEntries([...'cksvxyz'].map((c) => [c, 500])), m: 833, w: 722, M: 833, W: 944, ...Object.fromEntries([...'ABEKPSVXY&'].map((c) => [c, 667])), ...Object.fromEntries([...'CDHNRU'].map((c) => [c, 722])), ...Object.fromEntries([...'GOQ'].map((c) => [c, 778])), '%': 889 };
+/** Width of a text in em. Bold letters are a little wider. */
+const textWidth = (text, bold = false) => [...text].reduce((sum, char) => sum + (WIDTHS[char] ?? 560), 0) / (bold ? 930 : 1000);
+
+/** Lines a text takes when a line holds `room` em. */
+function lineCount(text, room, bold) {
+  return String(text).split('\n').reduce((lines, line) => {
+    let used = 0;
+    let count = 1;
+    for (const word of line.split(/\s+/).filter(Boolean)) {
+      const width = textWidth(word, bold);
+      if (used && used + 0.28 + width > room) { count += 1; used = width; } else used += (used ? 0.28 : 0) + width;
+    }
+    return lines + count;
+  }, 0);
+}
+
+/** Height in pt of the label's text at a size, laid out as labelHtml does. width: pt. */
+function textHeight(label, size, width) {
+  const part = (text, at, bold, gap) => (text ? (lineCount(text, width / at, bold) * 1.2 + gap) * at : 0);
+  const foot = [label.netWeight, label.bestBy, label.price].filter(Boolean).reduce((state, text, index) => {
+    const wide = textWidth(text, index === 0);
+    return state.used && state.used + 1 + wide > width / size ? { used: wide, lines: state.lines + 1 } : { used: state.used + (state.used ? 1 : 0) + wide, lines: Math.max(1, state.lines) };
+  }, { used: 0, lines: 0 }).lines;
+  return part(label.name, size * 1.35, true, 0.2) + part(label.ingredients && `Ingredients: ${label.ingredients}`, size, false, 0.25) + part(label.contains, size, true, 0.25)
+    + part(label.statement, Math.max(size, label.statementPoints ?? 0), false, 0.25) + foot * 1.2 * size + part(label.business, size, false, 0);
+}
+
 /** Biggest text size (pt) likely to fit, from how much text there is and the label's area. 6 pt is about 1/16 inch tall. */
 export function labelFontSize(label, sheet, nutrition = null) {
   const characters = [label.name, label.name, label.ingredients, label.contains, label.statement, label.netWeight, label.bestBy, label.price, label.business].join(' ').length + 60;
@@ -153,7 +182,12 @@ export function labelFontSize(label, sheet, nutrition = null) {
   // A state's sentence has a smallest size of its own, so the rest gets what is left
   const own = label.statement ? label.statementPoints ?? 0 : 0;
   if (own > size) size = Math.sqrt(Math.max(0, area - label.statement.length * perCharacter * own * own) / ((characters - label.statement.length) * perCharacter));
-  return { size: Math.max(6, Math.min(12, Math.floor(size * 2) / 2)), tight: size < 6 };
+  const guess = size;
+  size = Math.max(6, Math.min(12, Math.floor(size * 2) / 2));
+  // The area is a guess: capitals and long words take more room, so go down until every line fits
+  const fits = () => textHeight(label, size, (sheet.width - 0.2) * 72) <= (sheet.height - 0.16) * 72;
+  while (!nutrition && size > 6 && !fits()) size -= 0.5;
+  return { size, tight: guess < 6 || (!nutrition && !fits()) };
 }
 
 const BLANK = ['Product', 'Ingredients', '', '', 'Contains', 'Net Wt', 'Best by', 'Made by'];

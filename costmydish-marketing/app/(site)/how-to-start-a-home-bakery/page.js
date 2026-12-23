@@ -67,9 +67,9 @@ export default function HomeBakeryGuidePage() {
             { h3: '2. Check your address', body: 'City zoning, a lease or a homeowners’ association can say no even when the state says yes. Ask before you buy a mixer.' },
             { h3: '3. Choose three to five items', body: 'Pick bakes that share ingredients and boxes. A short menu means less waste, fewer labels and faster work.' },
             { h3: '4. Cost each one', body: 'Weigh the recipe, add the box and the label, then add your time. Do this before you tell anyone a price.' },
-            { h3: '5. Register and get insured', body: 'Follow your state’s list. You may need a business name, a sales tax number or a local licence. An EIN is free from the IRS, so never pay a website for one.' },
+            { h3: '5. Register and get insured', body: 'Follow your state’s list. You may need a business name, a sales tax number or a local license. An EIN is free from the IRS, so never pay a website for one.' },
             { h3: '6. Make a label that follows the rules', body: 'Most states want your name or number, the ingredients by weight, the allergens and a sentence saying the food was made at home. Copy the wording from the state’s own page.' },
-            { h3: '7. Take orders in writing', body: 'Use one form for every order: date, size, flavours, allergies, price, deposit. It prevents most arguments.' },
+            { h3: '7. Take orders in writing', body: 'Use one form for every order: date, size, flavors, allergies, price, deposit. It prevents most arguments.' },
             { h3: '8. Look at the numbers after a month', body: 'Which item left the most money per hour? Raise a price or drop an item now, while your menu is small.' },
           ],
           links: [

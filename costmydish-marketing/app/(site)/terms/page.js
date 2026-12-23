@@ -66,7 +66,7 @@ export default function TermsPage() {
 
         <h2>4. Your data</h2>
         <p>
-          You retain ownership of recipes, ingredients, and other content you enter. You grant us a licence
+          You retain ownership of recipes, ingredients, and other content you enter. You grant us a license
           to store, process, and display that data solely to provide the Service. See our{' '}
           <Link href="/privacy" className="text-primary underline">Privacy Policy</Link> for how we handle personal information.
         </p>

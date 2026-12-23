@@ -16,7 +16,7 @@ const FAQS = [
   },
   {
     q: 'What is the formula for product pricing?',
-    a: 'Wholesale price = (materials + packaging + labour) × (1 + overhead %) × (1 + profit %). Retail price = wholesale × 2, or whatever multiplier your shops use.',
+    a: 'Wholesale price = (materials + packaging + labor) × (1 + overhead %) × (1 + profit %). Retail price = wholesale × 2, or whatever multiplier your shops use.',
   },
   {
     q: 'What is the difference between wholesale and retail price?',
@@ -67,7 +67,7 @@ export default function ProductPricingCalculatorPage() {
         {
           h2: 'Product pricing formula: from materials to retail',
           formula: [
-            'Cost = (materials + packaging + labour) × (1 + overhead %)',
+            'Cost = (materials + packaging + labor) × (1 + overhead %)',
             'Wholesale = cost × (1 + profit %)',
             'Retail = wholesale × 2',
           ],
@@ -75,15 +75,15 @@ export default function ProductPricingCalculatorPage() {
             caption: 'Worked example: one handmade item, starting numbers in the calculator',
             head: ['Step', 'Working', 'Result'],
             rows: [
-              ['Labour', '10 minutes ÷ 60 × $18 an hour', '$3.00'],
-              ['Direct cost', '$1.20 materials + $0.40 packaging + $3.00 labour', '$4.60'],
+              ['Labor', '10 minutes ÷ 60 × $18 an hour', '$3.00'],
+              ['Direct cost', '$1.20 materials + $0.40 packaging + $3.00 labor', '$4.60'],
               ['Cost with overheads', '$4.60 × 1.15', '$5.29'],
               ['Wholesale price', '$5.29 × 1.30', '$6.88'],
               ['Retail price', 'Wholesale × 2', '$13.75'],
             ],
           },
           body: [
-            'Packaging, time and overheads are optional: leave them empty and only the materials count. With “Work out my cost first” the tool is a product cost calculator as well: read “Cost per item” before you look at any price. The 15% overheads and 30% profit are example settings. For your own overhead %, divide a month of power, equipment, market and website fees by what you spend on materials, packaging and labour in the same month.',
+            'Packaging, time and overheads are optional: leave them empty and only the materials count. With “Work out my cost first” the tool is a product cost calculator as well: read “Cost per item” before you look at any price. The 15% overheads and 30% profit are example settings. For your own overhead %, divide a month of power, equipment, market and website fees by what you spend on materials, packaging and labor in the same month.',
           ],
         },
         {

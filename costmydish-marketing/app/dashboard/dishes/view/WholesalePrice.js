@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useCallback, useEffect, useState } from 'react';
 import { Field, Row } from '@/components/ToolKit';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
 import { fullCost, hasExtras } from '@/lib/full-cost';
@@ -26,6 +27,9 @@ export function WholesalePrice({ user, dish, symbol, word }) {
     return () => { current = false; };
   }, [dish.id]);
 
+  // The section comes after the page has loaded, so a link to #wholesale has to scroll here itself
+  const arrived = useCallback((section) => { if (section && window.location.hash === '#wholesale') section.scrollIntoView(); }, []);
+
   if (saved === undefined) return null;
   const { main, totalCost } = dish.cost;
   const error = numberError(typed, priceRule);
@@ -46,7 +50,7 @@ export function WholesalePrice({ user, dish, symbol, word }) {
   }
 
   return (
-    <section className="mt-8" aria-label="Wholesale price" data-testid="wholesale">
+    <section id="wholesale" ref={arrived} className="mt-8 scroll-mt-20" aria-label="Wholesale price" data-testid="wholesale">
       <h2 className="text-lg font-bold text-text">Wholesale price</h2>
       <p className="mt-0.5 text-sm text-text-secondary">What a shop or café pays you for one {word}. You can use it on quotes.</p>
       <div className="mt-3 grid gap-4 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-2">
@@ -56,6 +60,7 @@ export function WholesalePrice({ user, dish, symbol, word }) {
             <button type="submit" disabled={Boolean(error) || state === 'saving' || price === saved} className={secondaryButtonClass}>{state === 'saving' ? 'Saving…' : 'Save price'}</button>
             <span role="status" className="text-xs text-text-secondary">{state === 'saved' ? (saved == null ? 'Removed' : 'Saved') : ''}</span>
           </div>
+          {saved == null ? null : <Link href="/dashboard/quotes/price-list" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline">Price list for shops</Link>}
           {state === 'failed' ? <p role="alert" className="mt-2 text-xs font-semibold text-red-600">Not saved. Please try again.</p> : null}
         </form>
         {price == null ? null : (
@@ -65,7 +70,7 @@ export function WholesalePrice({ user, dish, symbol, word }) {
             <Row label="Your margin" value={full.realProfit < 0 ? 'Loss' : formatPercent((full.realProfit / price) * 100)} />
             {main.price > price ? <Row label={`Shop’s margin at ${formatMoney(main.price, symbol)}`} value={formatPercent((1 - price / main.price) * 100)} /> : null}
             {main.price != null && main.price <= price ? <p className="mt-1 text-xs font-semibold text-amber-800">This isn’t lower than your normal price of {formatMoney(main.price, symbol)}.</p> : null}
-            {hasExtras(dish.extras) ? null : <p className="mt-1 text-xs text-text-secondary">Counts ingredients only. Add packaging and labour above to see what you really keep.</p>}
+            {hasExtras(dish.extras) ? null : <p className="mt-1 text-xs text-text-secondary">Counts ingredients only. Add packaging and labor above to see what you really keep.</p>}
           </div>
         )}
       </div>

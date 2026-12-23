@@ -52,7 +52,7 @@ export const STARTUPS = {
     once: [
       { id: 'truck', name: 'Truck', low: 40000, high: 150000, start: 60000, note: 'Used trucks: $40,000–80,000', source: SQUARE },
       { id: 'equipment', name: 'Extra kitchen equipment', low: 10000, high: 50000, start: 0, note: '0 if the truck comes fitted out', source: ZEN_TRUCK },
-      { id: 'permits', name: 'Permits and licences', low: 1864, high: 28276, start: 3000, note: 'The widest range of all: call your county first', source: SQUARE },
+      { id: 'permits', name: 'Permits and licenses', low: 1864, high: 28276, start: 3000, note: 'The widest range of all: call your county first', source: SQUARE },
       { id: 'wrap', name: 'Paint or wrap', low: 2500, high: 8000, start: 2500, source: ZEN_TRUCK },
       { id: 'pos', name: 'Card reader and till', low: 500, high: 2500, start: 500, source: ZEN_TRUCK },
       { id: 'food', name: 'First food order', low: 1000, high: 3000, start: 2000, source: ZEN_TRUCK },

@@ -26,7 +26,7 @@ function RaisePrice({ dish, symbol }) {
   const done = state === 'done';
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-3 text-sm" data-testid="raise-price" role="status">
-      <p className="text-text">{done ? `Price changed from ${formatMoney(from, symbol)} to ${formatMoney(to, symbol)}.` : `You charge ${formatMoney(from, symbol)}. ${formatMoney(to, symbol)} ${full ? 'covers ingredients, packaging, labour and overhead' : `brings it back to ${formatPercent(dish.target)}`}.`}</p>
+      <p className="text-text">{done ? `Price changed from ${formatMoney(from, symbol)} to ${formatMoney(to, symbol)}.` : `You charge ${formatMoney(from, symbol)}. ${formatMoney(to, symbol)} ${full ? 'covers ingredients, packaging, labor and overhead' : `brings it back to ${formatPercent(dish.target)}`}.`}</p>
       <button type="button" disabled={state === 'saving'} onClick={() => (done ? change(from, '') : change(to, 'done'))} className={done ? 'min-h-11 font-semibold text-text-secondary underline' : 'min-h-11 rounded-full border border-border bg-surface px-4 font-bold text-text transition hover:border-primary/30'}>{state === 'saving' ? 'Saving…' : done ? 'Undo' : `Change price to ${formatMoney(to, symbol)}`}</button>
       {state === 'failed' ? <span role="alert" className="text-xs font-semibold text-red-700">Couldn’t change the price. Try again.</span> : null}
     </div>

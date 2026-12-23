@@ -50,7 +50,7 @@ export const PRICING_ITEMS = [
     ],
     tips: [
       'Price boxes of 6 and 12 so larger orders still cover packaging and time',
-      'Charge extra for custom colours, piped designs and toppers',
+      'Charge extra for custom colors, piped designs and toppers',
       'Re-check butter and egg prices every month — they move the most',
     ],
     sellWays: 'Sell singles, boxes of 6 and boxes of 12. Add each as a way to sell in the app to see profit on each box.',
@@ -230,7 +230,7 @@ export const PRICING_ITEMS = [
     ],
     sellWays: 'Sell single rolls, boxes of 4 and 6, and take-and-bake pans.',
     faqs: [
-      { q: 'How much should I sell cinnamon rolls for?', a: 'Divide the cost per roll by your target food cost and add packaging and labour. Jumbo or gourmet rolls justify a premium.' },
+      { q: 'How much should I sell cinnamon rolls for?', a: 'Divide the cost per roll by your target food cost and add packaging and labor. Jumbo or gourmet rolls justify a premium.' },
       { q: 'How many cinnamon rolls does one batch make?', a: 'A 500 g flour dough makes about 12 standard rolls. Set “It makes” to what you actually cut.' },
     ],
   },
@@ -257,7 +257,7 @@ export const PRICING_ITEMS = [
     drivers: ['Cream cheese (the bulk of the cost)', 'Toppings like fruit compote or caramel', 'Cake boards and boxes'],
     tips: [
       'Cream cheese prices vary a lot between brands and stores — compare per kg',
-      'Price toppings as extras or premium flavours',
+      'Price toppings as extras or premium flavors',
       'Slices carry more handling and packaging than whole cakes; price them higher per portion',
     ],
     sellWays: 'Sell whole cheesecakes, slices, and mini cheesecakes for events.',
@@ -289,7 +289,7 @@ export const PRICING_ITEMS = [
     tips: [
       'Add 10–20% waste to almond flour (or reduce “It makes”) to cover failed shells',
       'Sell in boxes of 6 or 12 — singles rarely cover the handling',
-      'Seasonal flavours and custom colours justify premium pricing',
+      'Seasonal flavors and custom colors justify premium pricing',
     ],
     sellWays: 'Sell boxes of 6, 12 and 24, and towers for weddings.',
     faqs: [
@@ -350,7 +350,7 @@ export const PRICING_ITEMS = [
       ],
     },
     intro:
-      'Croissants are mostly butter and labour. Laminated dough takes hours, so ingredient cost is a small part of a fair price.',
+      'Croissants are mostly butter and labor. Laminated dough takes hours, so ingredient cost is a small part of a fair price.',
     drivers: ['Laminating butter (high-fat butter costs more)', 'Trim from cutting triangles', 'Filled versions (almond, chocolate, ham & cheese)'],
     tips: [
       'Use offcuts for pain suisse or cruffins instead of counting them as waste',
@@ -387,7 +387,7 @@ export const PRICING_ITEMS = [
     drivers: ['Candy melts or chocolate coating', 'Decorating time per pop', 'Stands, bags and ribbons for gifting'],
     tips: [
       'Price by the dozen with a minimum order — singles rarely pay for your time',
-      'Charge more for custom designs, characters and colour matching',
+      'Charge more for custom designs, characters and color matching',
       'Count bags and ribbons as ingredients if every pop is wrapped',
     ],
     sellWays: 'Sell by the dozen, as party packs, or as display stands for events.',
@@ -426,7 +426,7 @@ export const PRICING_ITEMS = [
     sellWays: 'Sell singles, half-dozens and dozens; filled and topped versions at a premium.',
     faqs: [
       { q: 'How do I include frying oil in donut cost?', a: 'Enter the oil you actually use up per batch (topped up or discarded) as an ingredient. Spread over 12 donuts it is often a significant line.' },
-      { q: 'How much should I charge for a dozen donuts?', a: 'Cost per donut × 12, divided by your target food cost, plus the box and labour.' },
+      { q: 'How much should I charge for a dozen donuts?', a: 'Cost per donut × 12, divided by your target food cost, plus the box and labor.' },
     ],
   },
   {
@@ -521,7 +521,7 @@ export const PRICING_ITEMS = [
     sellWays: 'Sell small, medium and large sizes; add oat milk and extra shots as upgrades.',
     faqs: [
       { q: 'How much does a latte cost to make?', a: 'With the example prices, a 12 oz takeaway latte costs just under a dollar including cup and lid. Use your own bean and milk prices for an exact figure.' },
-      { q: 'What food cost % should a coffee shop aim for?', a: 'Drinks are usually priced at 15–25% cost, so the price also covers labour, equipment and rent.' },
+      { q: 'What food cost % should a coffee shop aim for?', a: 'Drinks are usually priced at 15–25% cost, so the price also covers labor, equipment and rent.' },
     ],
   },
   {
@@ -540,7 +540,7 @@ export const PRICING_ITEMS = [
       ],
     },
     intro:
-      'Cold brew uses a lot of coffee per batch but almost no labour once it is steeping. Cost the batch, then divide by servings.',
+      'Cold brew uses a lot of coffee per batch but almost no labor once it is steeping. Cost the batch, then divide by servings.',
     drivers: ['Coffee-to-water ratio (stronger brews use more beans)', 'Ice displacing liquid in the cup', 'Clear cups, lids and straws'],
     tips: [
       'Measure servings with ice in the cup — it changes how many cups a batch makes',
@@ -604,11 +604,11 @@ export const PRICING_ITEMS = [
     },
     intro:
       'Fresh lemonade is a classic market and event drink. Lemons are the main cost; cups are next.',
-    drivers: ['Lemon prices (they swing seasonally)', 'Cups and ice', 'Flavour add-ins like berries or mint'],
+    drivers: ['Lemon prices (they swing seasonally)', 'Cups and ice', 'Flavor add-ins like berries or mint'],
     tips: [
       'Buy lemons by the case when prices are low',
       'Offer a larger size — it costs little more and sells at a higher price',
-      'Flavoured versions (strawberry, mint) justify a premium',
+      'Flavored versions (strawberry, mint) justify a premium',
     ],
     sellWays: 'Sell by the cup in two sizes, plus jugs for events.',
     faqs: [
@@ -688,7 +688,7 @@ export const PRICING_ITEMS = [
     category: 'dishes',
     recipe: TACOS_RECIPE,
     intro:
-      'Tacos are a food-truck favourite because tortillas are cheap and portions are easy to control. Protein is the main cost.',
+      'Tacos are a food-truck favorite because tortillas are cheap and portions are easy to control. Protein is the main cost.',
     drivers: ['Protein (beef, fish and shrimp cost more than chicken)', 'Cheese, guacamole and sour cream', 'Trim and cooking loss on meat'],
     tips: [
       'Add waste to meat for trim and cooking loss',

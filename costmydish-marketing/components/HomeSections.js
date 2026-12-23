@@ -30,7 +30,7 @@ export function HomeHero() {
             Add your ingredients and get the cost, price, nutrition and label. Free to start, in your browser.
           </p>
           <ul className="mt-5 hidden flex-wrap gap-x-6 gap-y-2 text-sm text-text lg:flex">
-            {['Cups, grams, ounces and litres are converted for you', 'You type what you paid, so the cost is yours', `Free plan: ${FREE_PLAN_LIMITS}. No card`].map((item) => (
+            {['Cups, grams, ounces and liters are converted for you', 'You type what you paid, so the cost is yours', `Free plan: ${FREE_PLAN_LIMITS}. No card`].map((item) => (
               <li key={item} className="flex gap-2"><span aria-hidden="true" className="font-bold text-primary">✓</span>{item}</li>
             ))}
           </ul>
@@ -77,7 +77,7 @@ export function HomeTools() {
 
 // Pictures of the real screens, filled with an example bakery
 const FEATURES = [
-  { image: 'dish', alt: 'A saved dish: chocolate chip cookies with total cost, cost per piece, price per piece and a food cost of 29.2%', title: 'Dishes that stay up to date', text: 'Save a recipe once and see its cost per serving. When butter goes up, change one price and every dish that uses it is costed again. A colour shows which dishes are over your food cost target.' },
+  { image: 'dish', alt: 'A saved dish: chocolate chip cookies with total cost, cost per piece, price per piece and a food cost of 29.2%', title: 'Dishes that stay up to date', text: 'Save a recipe once and see its cost per serving. When butter goes up, change one price and every dish that uses it is costed again. A color shows which dishes are over your food cost target.' },
   { image: 'shopping-list', alt: 'A shopping list in whole packs: 3 bags of flour, 2 packs of butter, 3 bags of chocolate chips', title: 'Bigger batches and a shopping list', text: 'Say how many you need to make. You get the new amounts and what to buy in whole packs, with what is left over.' },
   { image: 'label', alt: 'A printed label with ingredients, allergens, net weight and a Nutrition Facts panel', title: 'Labels from the recipe', text: 'Ingredients in order of weight, likely allergens for you to check, net weight and a date, on common label sheets.' },
   { image: 'nutrition', alt: 'Calories per serving with protein, carbs and fat, per serving and per 100 g', title: 'Calories and nutrition', text: 'Worked out from USDA food data, per serving and per 100 g. An estimate, not a lab test.' },

@@ -65,7 +65,7 @@ export default function RecipeCostingSoftwarePage() {
             'Multi-site restaurant, hotel and catering groups: Apicbase or Galley',
           ],
           body: [
-            'Price is more than the monthly fee. Bigger platforms can involve onboarding, integrations and a licence per location, which pay off when you have the volume to use them.',
+            'Price is more than the monthly fee. Bigger platforms can involve onboarding, integrations and a license per location, which pay off when you have the volume to use them.',
           ],
         },
         {
@@ -115,7 +115,7 @@ export default function RecipeCostingSoftwarePage() {
           h2: 'Restaurant food cost software by type of business',
           list: [
             'Single restaurant or café: recipe costing software for one site is usually enough. Cost the best sellers first',
-            'Bakery or home baker: look for selling by the slice, box and whole cake, and for labour in the price',
+            'Bakery or home baker: look for selling by the slice, box and whole cake, and for labor in the price',
             'Caterer: you need cost per guest, with packaging, staff and delivery. On our website you can turn costed dishes into a quote and see your profit next to the price',
             'Food truck: a short menu fits a free plan or a spreadsheet',
             'Restaurant group: restaurant recipe costing software with inventory and roles for each site',

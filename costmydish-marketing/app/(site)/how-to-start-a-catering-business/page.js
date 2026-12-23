@@ -22,8 +22,8 @@ const FAQS = [
     a: 'Usually not from your home kitchen. Cottage food laws are mostly for baked goods and other foods that are safe without a fridge, not for hot meals. Most new caterers rent a licensed kitchen by the hour. A few places license home kitchens for meals, so ask your county.',
   },
   {
-    q: 'What licences does a caterer need?',
-    a: 'It depends on the state, county and city. Expect a business licence, a food establishment or caterer’s permit from the health department, food safety training, and a separate licence to serve alcohol. Your local health department will tell you which apply.',
+    q: 'What licenses does a caterer need?',
+    a: 'It depends on the state, county and city. Expect a business license, a food establishment or caterer’s permit from the health department, food safety training, and a separate license to serve alcohol. Your local health department will tell you which apply.',
   },
   {
     q: 'Is a catering business profitable?',
@@ -58,7 +58,7 @@ export default function CateringBusinessGuidePage() {
             { h3: '1. Pick one kind of event', body: 'Office lunches, birthday buffets and weddings need different staff, tools and prices. Office lunches are the gentlest start: small, in the daytime, and they repeat.' },
             { h3: '2. Call the health department', body: 'Ask what a caterer needs, whether your menu changes the permit, and which kitchens nearby are already approved. This call decides your budget.' },
             { h3: '3. Rent a licensed kitchen', body: 'Shared kitchens rent by the hour or month. Churches, clubs and restaurants on their closing day sometimes rent theirs too. Get the hours, storage and cleaning rules in writing.' },
-            { h3: '4. Register and insure the business', body: 'The SBA lists the federal and state licences by activity. Venues often ask for proof of liability insurance before they let you in.' },
+            { h3: '4. Register and insure the business', body: 'The SBA lists the federal and state licenses by activity. Venues often ask for proof of liability insurance before they let you in.' },
             { h3: '5. Build a menu that travels', body: 'Test every dish after an hour in a hot box. Braises, rice and roast vegetables survive. Fried food mostly doesn’t.' },
             { h3: '6. Price per person', body: 'Work out the food per guest, then add the staff, disposables and delivery of that event. The next section shows one.' },
             { h3: '7. Quote, deposit, final number', body: 'Send a written quote with an end date, take a deposit to hold the day, and set a date for the final guest number.' },

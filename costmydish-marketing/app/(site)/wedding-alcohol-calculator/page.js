@@ -110,7 +110,7 @@ export default function WeddingAlcoholPage() {
           h2: 'What the drinks cost',
           body: [
             'For 100 guests, with Zola’s example prices of $14 for wine, $22 for spirits and $19 for a case of beer: $560 + $176 + $76 is $812. We add a toast with $15 sparkling wine ($195) and 100 soft drinks at 75 cents ($75), which makes $1,082, or $10.82 a guest.',
-            'Not included: ice, mixers, lemons, glasses, corkage, the bartender and any licence or insurance the venue wants. Ask the venue for its corkage fee before you buy a single bottle.',
+            'Not included: ice, mixers, lemons, glasses, corkage, the bartender and any license or insurance the venue wants. Ask the venue for its corkage fee before you buy a single bottle.',
           ],
           sources: [ZOLA],
           links: [

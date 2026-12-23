@@ -41,7 +41,7 @@ export function RestaurantProfitCalculator() {
     ['Sales', values.sales, 100],
     ['Cost of goods sold', result.cogs, result.percent.cogs],
     ['Gross profit', result.grossProfit, result.percent.gross, true],
-    ['Labour', values.labour, result.percent.labour],
+    ['Labor', values.labour, result.percent.labour],
     ['Rent', values.rent, result.percent.rent],
     ['Utilities', values.utilities, result.percent.utilities],
     ['Other fixed costs', values.otherFixed, result.percent.otherFixed],
@@ -68,7 +68,7 @@ export function RestaurantProfitCalculator() {
             <Row label={result.profit < 0 ? 'Loss before tax' : 'Profit before tax'} value={money(result.profit)} strong tone={result.profit < 0 ? 'bad' : 'good'} />
             <Row label="Profit margin" value={formatPercent(result.percent.profit)} strong tone={result.profit < 0 ? 'bad' : 'good'} />
             <Row label="Cost of goods sold" value={`${money(result.cogs)} · ${formatPercent(result.percent.cogs)}`} />
-            <Row label="Labour" value={formatPercent(result.percent.labour)} />
+            <Row label="Labor" value={formatPercent(result.percent.labour)} />
             <Row label="Prime cost" value={`${money(result.prime)} · ${formatPercent(result.percent.prime)}`} />
             <p className="mt-3 text-xs leading-relaxed text-text-secondary">
               {result.breakEven == null
@@ -92,7 +92,7 @@ export function RestaurantProfitCalculator() {
             <legend className="mb-2 text-sm font-bold text-text">Running costs</legend>
             <div className="grid gap-3 @md/calc:grid-cols-2">
               {FIELDS.costs.map(field)}
-              <Field label="Labour that changes with sales" suffix="%" value={labourVariable} onChange={setLabourVariable} error={numberError(labourVariable, shareRule)} hint="Leave at 0 if the same people work on quiet days" />
+              <Field label="Labor that changes with sales" suffix="%" value={labourVariable} onChange={setLabourVariable} error={numberError(labourVariable, shareRule)} hint="Leave at 0 if the same people work on quiet days" />
             </div>
           </fieldset>
           <p className="text-xs text-text-secondary">The numbers are an example. Type yours over them.</p>

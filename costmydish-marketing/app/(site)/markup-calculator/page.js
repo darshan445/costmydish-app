@@ -78,7 +78,7 @@ export default function MarkupCalculatorPage() {
           h2: 'Food markup calculator: three examples',
           body: ['In food, the cost you start from changes everything. The prices here are examples, not targets.'],
           items: [
-            { h3: 'Bakery wholesale', body: 'A loaf costs $2.40 with ingredients, labour and packaging. A 40% markup gives a wholesale price of $3.36. The shop doubles it and sells at $6.72.' },
+            { h3: 'Bakery wholesale', body: 'A loaf costs $2.40 with ingredients, labor and packaging. A 40% markup gives a wholesale price of $3.36. The shop doubles it and sells at $6.72.' },
             { h3: 'Menu item', body: 'A pasta dish has $3.50 of ingredients. At $12.50 the markup is 257%. It sounds high, but it has to pay the cook, the server and the rent.' },
             { h3: 'Drinks', body: 'A bottle of soda bought for $0.60 and sold for $2.50 has a 317% markup and makes $1.90. A $9 wine sold for $27 has a 200% markup and makes $18. The lower % earns more money.' },
           ],

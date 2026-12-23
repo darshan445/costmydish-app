@@ -4,6 +4,7 @@
 
 import { track } from '@/lib/analytics';
 import { labelRecord } from '@/lib/dish-label';
+import { loadQuoteBusiness } from '@/lib/quote-store';
 import { getSupabase } from '@/lib/supabase';
 
 function ensure({ data, error }) {
@@ -25,9 +26,12 @@ export async function loadDishLabel(dish) {
   return { record, madeOf: Object.fromEntries((info ?? []).map((row) => [row.ingredient_id, row.made_of])) };
 }
 
-/** Business name, address and home-kitchen wording, or null when nothing is saved yet. */
+/** Business name, address and home-kitchen wording, or null when nothing is saved yet. Without a business here, the one typed on a quote, until something else is typed on a label. */
 export async function loadLabelSettings(userId) {
-  return ensure(await getSupabase().from('web_label_settings').select('business, home_kitchen, statement').eq('user_id', userId).maybeSingle());
+  const own = ensure(await getSupabase().from('web_label_settings').select('business, home_kitchen, statement').eq('user_id', userId).maybeSingle());
+  if (own?.business) return own;
+  const quote = await loadQuoteBusiness(userId).catch(() => null);
+  return quote?.details ? { ...own, business: quote.details } : own;
 }
 
 export async function saveLabelSettings(userId, settings, before) {

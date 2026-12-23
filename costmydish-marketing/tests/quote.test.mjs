@@ -132,8 +132,8 @@ test('the public forms come over with the same total', () => {
   assert.deepEqual([catering.kind, catering.customer, catering.neededOn, catering.doc.lines.length, catering.doc.dueDate], ['invoice', 'Ann', '2027-02-14', 2, '2027-01-15']);
   // 2020 − 100 = 1920; service 345.60; + 75; tax 163.84
   assert.equal(quoteTotals(catering.doc).total, 2504.44);
-  const bakery = fromBakeryForm({ type: 'order', info: { customer: 'Bo', dueDate: '2027-03-01', orderDate: '2027-02-01', business: '', contact: '', address: '', allergies: 'Nuts', handover: 'Pickup', time: '3 pm' }, items: [{ name: 'Cake', qty: '1', price: '180' }], delivery: '25', tax: '8', deposit: '50', paid: '', terms: 'T' }, [['Flavour', 'Vanilla'], ['Filling', '']], 'USD');
+  const bakery = fromBakeryForm({ type: 'order', info: { customer: 'Bo', dueDate: '2027-03-01', orderDate: '2027-02-01', business: '', contact: '', address: '', allergies: 'Nuts', handover: 'Pickup', time: '3 pm' }, items: [{ name: 'Cake', qty: '1', price: '180' }], delivery: '25', tax: '8', deposit: '50', paid: '', terms: 'T' }, [['Flavor', 'Vanilla'], ['Filling', '']], 'USD');
   assert.equal(bakery.kind, 'quote');
-  assert.equal(bakery.doc.notes, 'Flavour: Vanilla\nAllergies: Nuts\nPickup: 3 pm');
+  assert.equal(bakery.doc.notes, 'Flavor: Vanilla\nAllergies: Nuts\nPickup: 3 pm');
   assert.equal(quoteTotals(bakery.doc).total, 219.4);
 });

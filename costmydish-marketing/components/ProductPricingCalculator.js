@@ -187,7 +187,7 @@ export function ProductPricingCalculator() {
           )}
         </div>
         <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm" aria-live="polite">
-          {mode === 'build' && !(result && result.labour === 0) ? <Row label="Labour per item" value={money(result?.labour)} /> : null}
+          {mode === 'build' && !(result && result.labour === 0) ? <Row label="Labor per item" value={money(result?.labour)} /> : null}
           <Row label={mode === 'build' && num(overhead) > 0 ? 'Cost per item (with overheads)' : 'Cost per item'} value={money(result?.cost)} />
           <Row label={mode === 'build' ? 'Wholesale price' : 'Selling price (wholesale)'} value={money(result?.wholesale.price)} strong />
           <Row label="Profit per item" value={money(result?.wholesale.profit)} />

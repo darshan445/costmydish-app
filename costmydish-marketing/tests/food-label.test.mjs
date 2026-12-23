@@ -65,7 +65,7 @@ test('blank labels and dates', () => {
   assert.equal(labelDate(''), '');
 });
 
-test('a state’s sentence is recognised word for word and printed at its smallest legal size', () => {
+test('a state’s sentence is recognized word for word and printed at its smallest legal size', () => {
   assert.deepEqual(STATES.map(({ id }) => id).join(' '), 'AZ CA FL GA IL MD MI MN MT OH SC TX VA WA');
   for (const state of STATES) {
     assert.equal(stateOf(` ${state.text} `), state);

@@ -53,7 +53,7 @@ export default function SheetCakeSizesPage() {
       tool={<SheetCakeCalculator />}
       sections={[
         {
-          h2: 'Sheet cake sizes in inches and centimetres',
+          h2: 'Sheet cake sizes in inches and centimeters',
           table: {
             caption: 'What bakeries and shops sell under each name',
             head: ['Name', 'Common size', 'Also sold as', 'In cm'],

@@ -220,7 +220,7 @@ export function QuoteEditor({ user, start, dishes, wholesale, isFree, accountCur
                     </>
                   )}
                 </div>
-                <TextArea className="mt-3" label="Notes for the customer" rows={3} value={doc.notes} onChange={set('notes')} placeholder="Flavours, colours, message on the cake" maxLength={3000} />
+                <TextArea className="mt-3" label="Notes for the customer" rows={3} value={doc.notes} onChange={set('notes')} placeholder="Flavors, colors, message on the cake" maxLength={3000} />
               </section>
 
               <section aria-label="Your business">

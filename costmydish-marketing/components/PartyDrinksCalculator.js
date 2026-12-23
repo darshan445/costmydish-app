@@ -53,7 +53,7 @@ export function PartyDrinksCalculator() {
     toast && ['Sparkling wine for the toast', `${plan.bubbly} ${plan.bubbly === 1 ? 'bottle' : 'bottles'}`],
     toast && plan.zeroBubbly > 0 && ['Alcohol-free bubbly', `${plan.zeroBubbly} ${plan.zeroBubbly === 1 ? 'bottle' : 'bottles'}`],
     ['Soft drinks', `${plan.soft} glasses or cans`],
-    ['Water', `${plan.waterLitres} litres (${Math.ceil(plan.waterLitres / 3.785)} gal)`],
+    ['Water', `${plan.waterLitres} liters (${Math.ceil(plan.waterLitres / 3.785)} gal)`],
     ['Cost', formatMoney(plan.cost, symbol)],
     ['Cost per guest', formatMoney(plan.cost / all, symbol)],
   ].filter(Boolean) : [];

@@ -73,7 +73,7 @@ test('the date is the person’s own day', () => {
   assert.equal(dayText('2025-12-15', now), '15 Dec 2025');
 });
 
-test('a snapshot keeps counted items only, and changes are between neighbours', () => {
+test('a snapshot keeps counted items only, and changes are between neighbors', () => {
   const rows = [stockRow(flour, entry(2.5, 'kg'), now), stockRow(item('salt', 1, 1, 'kg'), undefined, now), stockRow({ ...item('oil', 9, 1, 'l') }, entry(1, 'kg'), now)];
   assert.deepEqual(snapshot(rows, now), { counted_on: '2026-12-22', total_value: 5, items: [{ name: 'flour', quantity: 2.5, unit: 'kg', value: 5 }, { name: 'oil', quantity: 1, unit: 'kg', value: null }] });
   assert.deepEqual(withChanges([{ counted_on: '2026-12-08', total_value: '10.10' }, { counted_on: '2026-12-22', total_value: '7.05' }, { counted_on: '2026-12-15', total_value: '9' }]).map(({ change }) => change), [-1.95, -1.1, null]);

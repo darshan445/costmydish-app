@@ -14,9 +14,10 @@ export async function loadWholesale(recipeId) {
   return data ? Number(data.wholesale_price) : null;
 }
 
-/** Map of dish id → wholesale price. Empty when they can't be loaded: quotes work without them. */
-export async function loadAllWholesale() {
+/** Map of dish id → wholesale price. Empty when they can't be loaded, because quotes work without them; strict: throws instead. */
+export async function loadAllWholesale({ strict = false } = {}) {
   const { data, error } = await table().select('recipe_id, wholesale_price');
+  if (error && strict) throw error;
   return new Map((error ? [] : data ?? []).map((row) => [row.recipe_id, Number(row.wholesale_price)]));
 }
 

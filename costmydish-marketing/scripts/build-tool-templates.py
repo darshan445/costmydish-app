@@ -329,7 +329,7 @@ def bakery_order():
     order.title = 'Order form'
     money_sheet(order, 'Cake and bakery order form', 'Type in the orange cells: totals, deposit and balance work themselves out. Duplicate this sheet for each order. To fill in by hand, print it empty.',
                 [('Order no.', 'Order date'), ('Customer', 'Phone or email'), ('Date needed', 'Time'), ('Pickup or delivery', 'Address'), ('Occasion', 'Servings'),
-                 ('Size and tiers', 'Cake flavour'), ('Filling', 'Frosting'), ('Colours and theme', 'Message on the cake'), ('Allergies', None)],
+                 ('Size and tiers', 'Cake flavor'), ('Filling', 'Frosting'), ('Colors and theme', 'Message on the cake'), ('Allergies', None)],
                 None, 'Quantity', 'Price each', (), ORDER_TERMS, 'before', sign=True, lines=8)
     invoice = book.create_sheet('Invoice')
     money_sheet(invoice, 'Bakery invoice', 'Type in the orange cells. Enter the deposit under Paid so far and the balance due updates.',

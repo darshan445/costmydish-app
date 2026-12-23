@@ -54,7 +54,7 @@ const QUART_PER_LITRE = 1.05669;
 
 const UNITS = {
   weight: { us: { per: 'oz', total: 'lb', divide: 16 }, metric: { per: 'g', total: 'kg', divide: 1000 } },
-  volume: { us: { per: 'cup', total: 'quarts', divide: 4 }, metric: { per: 'ml', total: 'litres', divide: 1000 } },
+  volume: { us: { per: 'cup', total: 'quarts', divide: 4 }, metric: { per: 'ml', total: 'liters', divide: 1000 } },
   count: { us: { per: 'each', total: 'pieces', divide: 1 }, metric: { per: 'each', total: 'pieces', divide: 1 } },
 };
 
