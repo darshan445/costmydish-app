@@ -38,7 +38,7 @@ const OPTIONS = [
       'More than a single kitchen, café or home baker needs if the goal is just costing and pricing',
     ],
     vsCostMyDish:
-      'CostMyDish focuses on the core job, costing recipes and setting prices, with a free plan and no setup. On the website it also has an inventory count, a receipt scan and nutrition labels. For supplier orders, a till link or several sites, an enterprise platform is the better fit.',
+      'CostMyDish focuses on the core job, costing recipes and setting prices, with a free plan and no setup. On the website it also has quotes, an inventory count, a receipt scan and nutrition labels. For supplier orders, a till link or several sites, an enterprise platform is the better fit.',
   },
   {
     name: 'Bakery and maker tools (for example Stocksmith, formerly Craftybase)',

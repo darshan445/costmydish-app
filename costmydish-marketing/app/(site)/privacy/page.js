@@ -32,7 +32,12 @@ export default function PrivacyPage() {
         <ul>
           <li>Ingredients, recipes, selling formats, and settings (currency, food cost targets)</li>
           <li>Ingredient price history when prices change</li>
-          <li>Inventory counts, nutrition and food label details you save on the website</li>
+          <li>Inventory counts, nutrition and food label details you save on the website, also for recipes without prices</li>
+          <li>
+            Quotes and invoices you save on the website, with what you type about your customer (such as a name, phone,
+            email, address, date and notes), your business details, prices and costs. Only you can see them in your
+            account. We don&apos;t contact your customers or send them anything. Delete a quote and it is removed from your account.
+          </li>
           <li>
             Receipts you scan on the website: we don&apos;t keep the picture or PDF. We record that a scan was made,
             when, whether it worked, how many lines it had and how much AI processing it used. The prices you confirm

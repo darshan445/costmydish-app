@@ -81,6 +81,7 @@ const FEATURES = [
   { image: 'shopping-list', alt: 'A shopping list in whole packs: 3 bags of flour, 2 packs of butter, 3 bags of chocolate chips', title: 'Bigger batches and a shopping list', text: 'Say how many you need to make. You get the new amounts and what to buy in whole packs, with what is left over.' },
   { image: 'label', alt: 'A printed label with ingredients, allergens, net weight and a Nutrition Facts panel', title: 'Labels from the recipe', text: 'Ingredients in order of weight, likely allergens for you to check, net weight and a date, on common label sheets.' },
   { image: 'nutrition', alt: 'Calories per serving with protein, carbs and fat, per serving and per 100 g', title: 'Calories and nutrition', text: 'Worked out from USDA food data, per serving and per 100 g. An estimate, not a lab test.' },
+  { image: 'quote', alt: 'A quote for 48 cookies and a cake with the total for the customer, and the cost and profit only the baker sees', title: 'Quotes that show your profit', text: 'Pick your dishes, add delivery or staff, and print the quote or copy it as a message. Your customer sees the price. Only you see the cost and profit.' },
   { image: 'receipt', alt: 'After a receipt scan: the cookies went from $0.44 to $0.52 a piece and are now over target', title: 'Prices from a photo of your receipt', text: `Check the lines we read, save them, and see which dishes now cost more. The free plan includes ${FREE_RECEIPT_SCANS} scans to try.` },
   { image: 'stock', alt: 'An inventory count with flour and salt marked as low', title: 'A quick inventory count', text: 'Count on your phone in the storeroom. See what it is worth and what is running low.' },
 ];
@@ -92,9 +93,9 @@ export function HomeFeatures() {
         <SectionHead eyebrow="With an account" title="A food cost app that remembers your recipes">
           CostMyDish is a food costing app for chefs, bakers and caterers, on the web, iPhone and Android. As a recipe costing app it keeps your ingredients, prices and dishes together. As food cost management software it tells you which dish needs a new price.
         </SectionHead>
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 flex flex-wrap justify-center gap-6">
           {FEATURES.map((feature) => (
-            <article key={feature.image} className="overflow-hidden rounded-2xl border border-border bg-surface">
+            <article key={feature.image} className="w-full overflow-hidden sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)] rounded-2xl border border-border bg-surface">
               <Image src={`/product/${feature.image}.webp`} alt={feature.alt} width={840} height={840} sizes="(min-width: 1024px) 360px, (min-width: 640px) 46vw, 92vw" className="aspect-[4/3] w-full sm:aspect-square border-b border-border object-cover object-top" />
               <div className="p-5">
                 <h3 className="text-lg font-bold text-text">{feature.title}</h3>

@@ -116,7 +116,7 @@ export default function RecipeCostingSoftwarePage() {
           list: [
             'Single restaurant or café: recipe costing software for one site is usually enough. Cost the best sellers first',
             'Bakery or home baker: look for selling by the slice, box and whole cake, and for labour in the price',
-            'Caterer: you need cost per guest, with packaging, staff and delivery',
+            'Caterer: you need cost per guest, with packaging, staff and delivery. On our website you can turn costed dishes into a quote and see your profit next to the price',
             'Food truck: a short menu fits a free plan or a spreadsheet',
             'Restaurant group: restaurant recipe costing software with inventory and roles for each site',
           ],

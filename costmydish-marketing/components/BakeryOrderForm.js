@@ -3,11 +3,13 @@
 import { useState } from 'react';
 import { OrderLines, printedLines, readLines } from '@/components/OrderLines';
 import { SavedFormNote } from '@/components/SavedFormNote';
+import { SaveQuote } from '@/components/SaveQuote';
 import { Choice, DownloadLinks, Field, PrintButton, Row, SelectField, TextArea, ToolGrid, ToolShell, useToolTracking } from '@/components/ToolKit';
 import { getCurrency } from '@/lib/currency';
 import { formatMoney } from '@/lib/food-cost';
 import { labelDate } from '@/lib/food-label';
 import { orderDocumentHtml, orderTotals, sumRows } from '@/lib/order-doc';
+import { fromBakeryForm } from '@/lib/quote';
 import { numberError, readNumber } from '@/lib/tool-number';
 import { useCurrencyCode } from '@/lib/use-currency';
 import { useSavedForm } from '@/lib/use-saved-form';
@@ -103,6 +105,7 @@ export function BakeryOrderForm() {
                 <PrintButton quiet build={() => build(true)} title={`${heading} (blank)`} event={event}>Print a blank form</PrintButton>
               </div>
               <SavedFormNote kept={kept} onClear={clear} />
+              <SaveQuote build={() => fromBakeryForm({ type, info, items, delivery, tax, deposit, paid, terms }, CAKE_FIELDS.map(([key, label]) => [label, info[key]]), code)} />
             </>
           )}
         >

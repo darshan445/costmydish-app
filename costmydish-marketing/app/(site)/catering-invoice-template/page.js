@@ -86,11 +86,11 @@ export default function CateringInvoiceTemplatePage() {
             'Update the guests to the final number',
             'Switch to “Invoice”, enter the deposit under “Paid so far” and send the balance',
           ],
-          body: ['The page keeps the document you are working on in this browser, one at a time, and nothing is sent to us. Save the PDF of every quote and invoice, or use the Excel file with one sheet per event.'],
+          body: ['The page keeps the document you are working on in this browser, one at a time, and nothing is sent to us unless you save it in an account. Save the PDF of every quote and invoice, or use the Excel file with one sheet per event.'],
         },
         {
           h2: 'Is your price per person high enough?',
-          body: ['An invoice only collects the price you chose. Before you quote, work out what the food, staff and travel cost you for that number of guests.'],
+          body: ['An invoice only collects the price you chose. Before you quote, work out what the food, staff and travel cost you for that number of guests. In a CostMyDish account you can build the quote from dishes you have costed. Your profit shows next to each price, and the customer never sees it.'],
           links: [
             { href: '/catering-pricing-calculator', label: 'Catering pricing calculator: cost and price per person' },
             { href: '/recipe-converter', label: 'Scale each dish to the guest count' },

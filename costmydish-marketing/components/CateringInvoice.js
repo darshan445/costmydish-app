@@ -3,11 +3,13 @@
 import { useState } from 'react';
 import { OrderLines, printedLines, readLines } from '@/components/OrderLines';
 import { SavedFormNote } from '@/components/SavedFormNote';
+import { SaveQuote } from '@/components/SaveQuote';
 import { CheckField, Choice, DownloadLinks, Field, PrintButton, Row, TextArea, ToolGrid, ToolShell, useToolTracking } from '@/components/ToolKit';
 import { getCurrency } from '@/lib/currency';
 import { formatMoney } from '@/lib/food-cost';
 import { labelDate } from '@/lib/food-label';
 import { orderDocumentHtml, orderTotals, sumRows } from '@/lib/order-doc';
+import { fromCateringForm } from '@/lib/quote';
 import { numberError, readNumber } from '@/lib/tool-number';
 import { useCurrencyCode } from '@/lib/use-currency';
 import { useSavedForm } from '@/lib/use-saved-form';
@@ -118,6 +120,7 @@ export function CateringInvoice() {
                 <PrintButton quiet build={() => build(true)} title={`${heading} (blank)`} event={event}>Print it blank</PrintButton>
               </div>
               <SavedFormNote kept={kept} onClear={clear} />
+              <SaveQuote build={() => fromCateringForm({ type, info, guests, perPerson, menu, items, discount, service, delivery, tax, taxFees, deposit, paid, notes }, code)} />
             </>
           )}
         >

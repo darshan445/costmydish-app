@@ -90,7 +90,7 @@ export default function BakeryOrderFormPage() {
         },
         {
           h2: 'Get the price right before you write it down',
-          body: ['The form adds up what you charge. It can’t tell you if the price covers your butter, boxes and time. Work that out first.'],
+          body: ['The form adds up what you charge. It can’t tell you if the price covers your butter, boxes and time. Work that out first. In a CostMyDish account you can make a quote from recipes you have costed and see the profit on each item. The customer only sees the price.'],
           links: [
             { href: '/bakery-pricing-calculator', label: 'Bakery pricing calculator: ingredients, time and packaging' },
             { href: '/pricing/cheesecake', label: 'What a cheesecake costs to make' },

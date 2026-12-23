@@ -1391,6 +1391,7 @@ export const SEO_LANDING_PAGES = [
             `The example menu for 25 guests (chicken and rice, salad, bread rolls, foil trays and plates) costs ${c.m(ex.totalCost)}, or ${c.m(ex.perGuest)} per guest. At a 30% food cost, the food part of the price is ${c.m(ex.foodPrice)} per person.`,
             `Now add the event. Two staff for 5 hours at ${c.m(c.p(20))} an hour is ${c.m(staff)}, and delivery is ${c.m(delivery)}. Shared across 25 guests that is ${c.m((staff + delivery) / 25)} each, so you would charge about ${c.m(roundPriceUp(ex.foodPrice + (staff + delivery) / 25))} per person.`,
             'Keep staff, delivery and rentals on their own lines in the quote. If the guest list grows, the food cost grows with it, but a delivery run costs the same.',
+            'With an account you can make the quote from your saved dishes: guests, staff, delivery and deposit on one page, and your profit where only you see it.',
           ];
         },
       },
