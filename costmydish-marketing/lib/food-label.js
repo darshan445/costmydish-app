@@ -35,12 +35,18 @@ const wordPattern = (word) => new RegExp(`(^|[^a-z])${word.replace(/[.*+?^${}()|
 
 /** Allergen ids that the ingredient text suggests. A prompt for the maker to check, never a guarantee. */
 export function suggestAllergens(ingredients) {
-  const texts = ingredients.map((row) => `${row.name ?? ''} ${row.sub ?? ''}`.toLowerCase());
-  return ALLERGENS.filter(({ id, words }) => texts.some((full) => {
+  return Object.keys(allergenSources(ingredients));
+}
+
+/** Which ingredients suggest each allergen: { milk: ['Butter'], wheat: ['All-purpose flour'] }, in the order of ALLERGENS. */
+export function allergenSources(ingredients) {
+  const has = ({ id, words }, row) => {
+    const full = `${row.name ?? ''} ${row.sub ?? ''}`.toLowerCase();
     // Milk, wheat and egg words are checked after removing look-alikes such as "coconut milk" and "rice flour"
     const text = ['milk', 'wheat', 'egg'].includes(id) ? NOT_ALLERGEN.reduce((value, pattern) => value.replace(pattern, ' '), full) : full;
     return words.some((word) => wordPattern(word).test(text));
-  })).map((item) => item.id);
+  };
+  return Object.fromEntries(ALLERGENS.map((item) => [item.id, ingredients.filter((row) => has(item, row)).map((row) => String(row.name ?? '').trim())]).filter(([, names]) => names.length));
 }
 
 /** "Contains: Wheat, Milk, Tree nuts (almonds)". details: { 'tree-nuts': 'almonds' }. */
@@ -107,10 +113,10 @@ export const panelFits = (nutrition, sheet) => Boolean(nutrition && sheet.height
 /** nutrition: { servings, size, grams, facts, layout }. The tall layout stands on the right with the text around it, the linear one goes on top. */
 export const panelHtml = (nutrition) => `<div class="nfbox" style="${nutrition.layout === 'vertical' ? 'float:right;margin:0 0 .5em .7em' : 'margin-bottom:.5em'}">${nutritionLabelHtml(nutrition, nutrition.layout)}</div>`;
 
-/** Text parts of the label in print order. label: { name, ingredients, contains, netWeight, business, bestBy, price, statement }. */
+/** Text parts of the label in print order. label: { name, ingredients, contains, netWeight, business, bestBy, price, statement, statementPoints }. */
 function labelHtml(label, panel) {
   const part = (className, value, prefix = '') => (value ? `<div class="${className}">${prefix}${value}</div>` : '');
-  return `<div class="fit">${part('name', esc(label.name))}${panel}${part('ing', esc(label.ingredients), '<b>Ingredients:</b> ')}${part('contains', esc(label.contains))}${part('state', escLines(label.statement))}<div class="foot">${part('net', esc(label.netWeight))}${part('best', esc(label.bestBy))}${part('price', esc(label.price))}</div>${part('biz', escLines(label.business))}</div>`;
+  return `<div class="fit">${part('name', esc(label.name))}${panel}${part('ing', esc(label.ingredients), '<b>Ingredients:</b> ')}${part('contains', esc(label.contains))}${label.statement ? `<div class="state"${label.statementPoints ? ` style="font-size:max(1em,${label.statementPoints}pt)"` : ''}>${escLines(label.statement)}</div>` : ''}<div class="foot">${part('net', esc(label.netWeight))}${part('best', esc(label.bestBy))}${part('price', esc(label.price))}</div>${part('biz', escLines(label.business))}</div>`;
 }
 
 /** Biggest text size (pt) likely to fit, from how much text there is and the label's area. 6 pt is about 1/16 inch tall. */
@@ -120,7 +126,11 @@ export function labelFontSize(label, sheet, nutrition = null) {
   const panel = !nutrition ? 0 : nutrition.layout === 'vertical' ? 14 : 3.8 * 1.7;
   const area = ((sheet.width - 0.2) * (sheet.height - 0.16) - panel) * 72 * 72;
   // One character takes about 0.5 em × 1.2 em; allow for part-filled lines
-  const size = Math.sqrt(area / (characters * 0.5 * 1.2 * 1.35));
+  const perCharacter = 0.5 * 1.2 * 1.35;
+  let size = Math.sqrt(area / (characters * perCharacter));
+  // A state's sentence has a smallest size of its own, so the rest gets what is left
+  const own = label.statement ? label.statementPoints ?? 0 : 0;
+  if (own > size) size = Math.sqrt(Math.max(0, area - label.statement.length * perCharacter * own * own) / ((characters - label.statement.length) * perCharacter));
   return { size: Math.max(6, Math.min(12, Math.floor(size * 2) / 2)), tight: size < 6 };
 }
 

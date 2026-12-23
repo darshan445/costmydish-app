@@ -38,7 +38,7 @@ function RecipeChanged({ changes }) {
 
 /** What the label form shows about the dish's Nutrition Facts panel. loaded: null when it couldn't be loaded. */
 function nutritionPart(dish, loaded) {
-  const href = `/dashboard/dishes/nutrition?id=${dish.id}`;
+  const href = `/dashboard/dishes/nutrition?id=${dish.id}&label=1`;
   if (!loaded) return { href, action: 'Open nutrition', text: 'Couldn’t load the nutrition label, so this label has no Nutrition Facts panel.' };
   const label = currentLabel(dish, loaded);
   if (label) return { href, label };

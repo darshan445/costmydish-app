@@ -1,3 +1,4 @@
+import { STATES } from '@/lib/cottage-food';
 import { FoodLabelMaker } from '@/components/FoodLabelMaker';
 import { ToolArticle } from '@/components/ToolArticle';
 import { buildPageMetadata } from '@/lib/seo';
@@ -82,21 +83,17 @@ export default function FoodLabelMakerPage() {
         {
           h2: 'Cottage food label requirements differ by state',
           body: [
-            'If you sell from home, your state’s cottage food law sets extra words, and often the exact sentence and type size. Tick the home-kitchen box in the tool, then replace the example with your state’s wording.',
+            'If you sell from home, your state’s cottage food law sets extra words, and often the exact sentence and type size. Tick the home-kitchen box in the tool and pick your state. We have the exact words for the ten states below, copied from the state’s own law. For another state, type its words yourself.',
           ],
           table: {
-            caption: 'Three examples of what cottage food labels must say',
-            head: ['State', 'Extra wording'],
+            caption: 'Cottage food label rules in ten states',
+            head: ['State', 'Smallest type for the sentence', 'Also on the label'],
             rows: [
-              ['New Jersey', 'A fixed sentence that names the state rule, printed word for word, plus your town and registration number'],
-              ['Maryland', 'A statement that a cottage food business made it and state food safety rules don’t apply, in 10-point type or larger'],
-              ['Illinois', 'A statement that it was made in a home kitchen without health department inspection and may contain allergens'],
+              ...STATES.map((state) => [state.name, state.points ? `${state.points} pt` : 'No size given', state.also ? state.also[0].toUpperCase() + state.also.slice(1) : 'Nothing more in the part we read']),
             ],
           },
           sources: [
-            { href: 'https://www.nj.gov/health/cottagefood/requirements/labeling', label: 'New Jersey Department of Health: cottage food labels' },
-            { href: 'https://extension.umd.edu/resource/cottage-food-business-law-maryland', label: 'University of Maryland Extension: cottage food law' },
-            { href: 'https://extension.illinois.edu/cottage-food-site/food-labeling-and-placards', label: 'Illinois Extension: food labelling and placards' },
+            ...STATES.map((state) => ({ href: state.href, label: state.source })),
           ],
         },
         {

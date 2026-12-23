@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ALLERGENS, containsLine, ingredientList, labelDate, labelFontSize, labelSheetHtml, LABEL_SHEETS, netWeightText, sortByWeight, suggestAllergens } from '../lib/food-label.js';
+import { stateOf, STATES } from '../lib/cottage-food.js';
+import { ALLERGENS, allergenSources, containsLine, ingredientList, labelDate, labelFontSize, labelSheetHtml, LABEL_SHEETS, netWeightText, sortByWeight, suggestAllergens } from '../lib/food-label.js';
 
 const suggest = (...names) => suggestAllergens(names.map((name) => ({ name })));
 
@@ -62,4 +63,20 @@ test('blank labels and dates', () => {
   assert.equal(labelSheetHtml(null, '4x2').split('class="label"').length - 1, 10);
   assert.equal(labelDate('2026-12-31'), 'Dec 31, 2026');
   assert.equal(labelDate(''), '');
+});
+
+test('a state’s sentence is recognised word for word and printed at its smallest legal size', () => {
+  for (const state of STATES) {
+    assert.equal(stateOf(` ${state.text} `), state);
+    assert.match(state.href, /^https:\/\/[^/]*(\.gov|flsenate\.gov|scstatehouse\.gov|virginia\.gov|legmt\.gov)\//);
+  }
+  assert.equal(stateOf('Made in a home kitchen.'), null);
+  const label = { name: 'Cookies', ingredients: 'flour, '.repeat(60), contains: '', netWeight: '', business: '', bestBy: '', price: '', statement: STATES[1].text };
+  const sheet = LABEL_SHEETS[1];
+  assert.ok(labelFontSize({ ...label, statementPoints: 11 }, sheet).size < labelFontSize(label, sheet).size);
+  assert.match(labelSheetHtml({ ...label, statementPoints: 10 }, '4x2', 1), /font-size:max\(1em,10pt\)/);
+});
+
+test('allergens name the ingredients they come from', () => {
+  assert.deepEqual(allergenSources([{ name: 'Butter' }, { name: 'Flour' }, { name: 'Chocolate', sub: 'milk powder' }]), { milk: ['Butter', 'Chocolate'], wheat: ['Flour'] });
 });

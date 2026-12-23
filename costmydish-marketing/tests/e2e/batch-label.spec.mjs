@@ -153,7 +153,11 @@ test('label: filled from the dish, saved, reused, checked again when the recipe 
   await page.getByRole('link', { name: 'Make a label' }).click();
   const print = page.getByRole('button', { name: 'Print or save as PDF' });
   await expect(page.getByLabel('Product name')).toHaveValue('Chocolate chip cookies');
-  await expect(weightOf(page, 'Salt')).toContainText('conversion chart');
+  // What we could fill in is one line each; only the eggs are open
+  await expect(page.getByTestId('label-row-short').filter({ hasText: 'Salt' })).toContainText('conversion chart');
+  await expect(page.getByTestId('label-row-short')).toHaveCount(4);
+  await expect(page.getByTestId('allergens-found')).toContainText('in Butter');
+  if (await page.getByTestId('label-mini').isVisible()) await expect(page.getByTestId('label-mini')).toBeInViewport();
   await expect(page.getByLabel('Milk')).toBeChecked();
   await expect(checked(page)).not.toBeChecked();
   await expect(print).toBeDisabled();
@@ -163,11 +167,19 @@ test('label: filled from the dish, saved, reused, checked again when the recipe 
   await expect(print).toBeDisabled();
   await weightOf(page, 'Eggs').getByLabel('Weight').fill('100');
   await expect(checked(page)).not.toBeChecked();
+  await page.getByRole('button', { name: 'Change Chocolate chips' }).click();
   await weightOf(page, 'Chocolate chips').getByLabel(/Made of/).fill('sugar, cocoa butter, soy lecithin');
   await expect(page.getByLabel('Soy')).toBeChecked();
   await page.getByLabel('Net weight (food only)').fill('12');
   await page.getByLabel('Business name and address').fill('Test Bakery\n1 Main St, Austin, TX 78701');
   await page.getByLabel(/home-kitchen/).check();
+  // A state we have read fills in its exact words, at the size its law asks for
+  await page.getByRole('combobox', { name: 'Your state' }).selectOption('WA');
+  await expect(page.getByTestId('state-source')).toContainText('Made in a home kitchen that has not been subject to standard inspection criteria.');
+  await expect(page.getByTestId('state-source').getByRole('link')).toHaveAttribute('href', /app\.leg\.wa\.gov/);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/label-new-${test.info().project.name}.png`, fullPage: true });
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/label-view-${test.info().project.name}.png` });
+  await page.getByRole('combobox', { name: 'Your state' }).selectOption('');
   await page.getByLabel(/Statement: replace/).fill('Made in a home kitchen.');
   await checked(page).check();
 
@@ -216,7 +228,7 @@ test('label: filled from the dish, saved, reused, checked again when the recipe 
   await expect(page.getByTestId('label-state')).toHaveText('Your recipe changed. Check this label again.');
   await page.getByRole('link', { name: 'Check the label' }).click();
   await expect(page.getByTestId('recipe-changed')).toContainText('The amount of Eggs changed');
-  await expect(weightOf(page, 'Eggs').getByLabel('Weight')).toHaveValue('150');
+  await expect(page.getByTestId('label-row-short').filter({ hasText: 'Eggs' })).toContainText('150 g');
   await expect(checked(page)).not.toBeChecked();
   await expect(print).toBeDisabled();
   await checked(page).check();

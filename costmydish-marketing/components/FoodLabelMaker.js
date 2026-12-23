@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { addButton, CheckField, Field, primaryButton, PrintButton, RemoveButton, SelectField, TextArea, ToolShell, nextId, useToolTracking } from '@/components/ToolKit';
 import {
-  ALLERGENS, containsLine, getSheet, HOME_KITCHEN_EXAMPLE, ingredientList, labelDate, labelFontSize, labelSheetHtml, LABEL_SHEETS, netWeightText, panelFits, panelHtml, sortByWeight, suggestAllergens,
+  ALLERGENS, allergenSources, containsLine, getSheet, HOME_KITCHEN_EXAMPLE, ingredientList, labelDate, labelFontSize, labelSheetHtml, LABEL_SHEETS, netWeightText, panelFits, panelHtml, sortByWeight,
 } from '@/lib/food-label';
+import { CHECKED, stateOf, STATES } from '@/lib/cottage-food';
 import { labelRowFromLine } from '@/lib/dish-rows';
 import { NUTRITION_CSS } from '@/lib/nutrition-label';
 import { MAX_PASTE_CHARS, MAX_PASTE_LINES, readRecipe } from '@/lib/recipe-paste';
@@ -47,7 +48,7 @@ function LabelPreview({ label, sheet, size, panel, onOverflow }) {
             {panel ? <><style>{NUTRITION_CSS}</style><div className="contents" dangerouslySetInnerHTML={{ __html: panelHtml(panel) }} /></> : null}
             {label.ingredients ? <p style={{ marginBottom: '.25em' }}><b>Ingredients:</b> {label.ingredients}</p> : null}
             {label.contains ? <p style={{ fontWeight: 700, marginBottom: '.25em' }}>{label.contains}</p> : null}
-            {label.statement ? <p style={{ whiteSpace: 'pre-line', marginBottom: '.25em' }}>{label.statement}</p> : null}
+            {label.statement ? <p style={{ whiteSpace: 'pre-line', marginBottom: '.25em', fontSize: label.statementPoints ? `max(1em, ${unit(label.statementPoints / 72)})` : undefined }}>{label.statement}</p> : null}
             <p style={{ display: 'flex', flexWrap: 'wrap', columnGap: '1em' }}><b>{label.netWeight}</b><span>{label.bestBy}</span><span>{label.price}</span></p>
             {label.business ? <p style={{ whiteSpace: 'pre-line' }}>{label.business}</p> : null}
           </div>
@@ -56,6 +57,8 @@ function LabelPreview({ label, sheet, size, panel, onOverflow }) {
     </div>
   );
 }
+
+const ignore = () => {};
 
 const EXAMPLE = {
   name: 'Brown sugar cookies', rows: EXAMPLE_ROWS, off: [], overrides: {}, details: {}, confirmed: false, weight: '12', weightUnit: 'oz',
@@ -89,6 +92,41 @@ function PasteForLabel({ onRead }) {
   );
 }
 
+/** An ingredient that needs nothing: one line, until the person wants to change it. */
+function ShortRow({ row, onOpen, onRemove }) {
+  return (
+    <div className="flex items-start gap-1 rounded-xl border border-border bg-surface py-1 pl-3 pr-1" data-testid="label-row-short">
+      <div className="min-w-0 flex-1 py-2 text-sm">
+        <p className="flex flex-wrap justify-between gap-x-3 font-bold text-text"><span className="[overflow-wrap:anywhere]">{row.name}</span><span>{row.weight} {row.unit}</span></p>
+        {row.sub.trim() ? <p className="text-xs text-text-secondary [overflow-wrap:anywhere]">Made of {row.sub}</p> : null}
+        {row.estimated ? <p className="text-xs text-text-secondary">{usedNote(row)}</p> : null}
+      </div>
+      <button type="button" className="min-h-11 shrink-0 px-2 text-sm font-semibold text-primary underline" aria-label={`Change ${row.name}`} onClick={onOpen}>Change</button>
+      <RemoveButton label={`Remove ${row.name}`} onClick={onRemove} />
+    </div>
+  );
+}
+
+/** The home-kitchen sentence: the exact words of a state we have read, or the person's own. */
+function StateStatement({ statement, onChange, maxLength }) {
+  const state = stateOf(statement);
+  const [own, setOwn] = useState(state ? HOME_KITCHEN_EXAMPLE : statement);
+  const type = (value) => { setOwn(value); onChange(value); };
+  return (
+    <div className="space-y-3">
+      <SelectField label="Your state" value={state?.id ?? ''} onChange={(id) => onChange(STATES.find((item) => item.id === id)?.text ?? own)} options={[['', 'Another state: type the words'], ...STATES.map((item) => [item.id, item.name])]} />
+      {state ? (
+        <div className="rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text-secondary" data-testid="state-source">
+          <p className="text-sm text-text">“{state.text}”</p>
+          <p className="mt-1">{state.points ? `Printed at ${state.points} pt or bigger, as the law asks. ` : ''}{state.also ? `This state also wants ${state.also}. Add it to your business details if it’s missing.` : ''}</p>
+          <p><a href={state.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-primary underline">{state.source}</a></p>
+          <p>We read it on {CHECKED}. Laws change, so check it before you sell.</p>
+        </div>
+      ) : <TextArea label="Statement: replace this example with your state’s exact words" rows={3} maxLength={maxLength} value={statement} onChange={type} />}
+    </div>
+  );
+}
+
 /** The public tool: starts with an example and keeps everything in the browser. */
 export function FoodLabelMaker() {
   const { markUsed, event } = useToolTracking('food-label-maker', 'Food label maker');
@@ -114,6 +152,14 @@ export function LabelForm({ start, markUsed, event, dish }) {
   const [overflow, setOverflow] = useState(false);
   const { name, rows, off, overrides, details, confirmed, weight, weightUnit, business, dateLabel, price, homeKitchen, statement, sheetId } = values;
 
+  // Of a saved dish, only the rows that need something start open
+  const [openRows, setOpenRows] = useState(() => start.rows.filter((row) => !row.ingredientId || !row.weight.trim()).map((row) => row.id));
+  const [allergensOpen] = useState(() => {
+    const found = allergenSources(start.rows);
+    return !Object.keys(found).length || ALLERGENS.some((item) => start.overrides[item.id] && !found[item.id]);
+  });
+  const preview = useRef(null);
+
   const change = (patch) => {
     const next = { ...values, ...patch };
     setValues(next);
@@ -126,7 +172,8 @@ export function LabelForm({ start, markUsed, event, dish }) {
   const removeRow = (row) => changeRows(rows.filter((item) => item.id !== row.id), row.ingredientId ? { off: [...off, row] } : undefined);
   const sorted = sortByWeight(rows.map((row) => ({ ...row, weight: readNumber(row.weight, weightRule) })));
   const unweighed = sorted.filter((row) => row.grams == null).length;
-  const suggested = suggestAllergens(rows);
+  const sources = allergenSources(rows);
+  const suggested = Object.keys(sources);
   const selected = ALLERGENS.map((item) => item.id).filter((id) => overrides[id] ?? suggested.includes(id));
   const needsDetail = ALLERGENS.filter((item) => item.specific && selected.includes(item.id));
 
@@ -139,6 +186,7 @@ export function LabelForm({ start, markUsed, event, dish }) {
     bestBy: labelDate(date) ? `${dateLabel} ${labelDate(date)}` : '',
     price: price.trim(),
     statement: homeKitchen ? statement.trim() : '',
+    statementPoints: homeKitchen ? stateOf(statement)?.points : undefined,
   };
   const sheet = getSheet(sheetId);
   // The nutrition panel of the dish, when it is wanted, up to date and the sheet has room for it
@@ -149,8 +197,12 @@ export function LabelForm({ start, markUsed, event, dish }) {
     !label.ingredients && 'ingredients',
     !label.netWeight && 'net weight',
     !label.business && 'business name and address',
+    homeKitchen && statement.trim() === HOME_KITCHEN_EXAMPLE && 'your state’s exact words',
     ...needsDetail.filter((item) => !String(details[item.id] ?? '').trim()).map((item) => `which ${item.label.toLowerCase()}`),
   ].filter(Boolean);
+  const allergenField = (item) => (
+    <CheckField key={item.id} label={item.label} checked={selected.includes(item.id)} onChange={(checked) => change({ overrides: { ...overrides, [item.id]: checked }, confirmed: false })} hint={sources[item.id] ? `in ${sources[item.id].join(', ')}` : undefined} />
+  );
   const copyRule = { allowZero: false, max: 300 };
   const count = readNumber(copies, copyRule);
 
@@ -161,9 +213,10 @@ export function LabelForm({ start, markUsed, event, dish }) {
           <Field label="Product name" type="text" value={name} onChange={set('name')} maxLength={80} />
           <fieldset className="space-y-3">
             <legend className="mb-1 text-sm font-bold text-text">Ingredients and weights in the recipe</legend>
-            <p className="text-xs text-text-secondary">Type them in any order. The label lists the heaviest first.</p>
+            <p className="text-xs text-text-secondary">Type them in any order. The label lists the heaviest first.{dish ? ' For something bought ready-made, like chocolate, tap Change and copy what it is made of.' : ''}</p>
             {rows.map((row, index) => {
               const update = (field) => (value) => changeRows(rows.map((item) => (item.id === row.id ? { ...item, [field]: value } : item)));
+              if (dish && row.ingredientId && row.weight.trim() && !openRows.includes(row.id)) return <ShortRow key={row.id} row={row} onOpen={() => setOpenRows([...openRows, row.id])} onRemove={() => removeRow(row)} />;
               return (
                 <div key={row.id} className="rounded-xl border border-border bg-surface p-3">
                   <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2 @md/calc:grid-cols-[minmax(0,1fr)_5rem_4.75rem_auto]">
@@ -195,12 +248,12 @@ export function LabelForm({ start, markUsed, event, dish }) {
 
           <fieldset>
             <legend className="text-sm font-bold text-text">Allergens</legend>
-            <p className="mt-1 text-xs text-text-secondary">We tick what your ingredient names suggest. We can miss some, so check every packet.</p>
-            <div className="mt-1 grid grid-cols-2 gap-x-3 @xl/calc:grid-cols-3">
-              {ALLERGENS.map((item) => (
-                <CheckField key={item.id} label={item.label} checked={selected.includes(item.id)} onChange={(checked) => change({ overrides: { ...overrides, [item.id]: checked }, confirmed: false })} hint={suggested.includes(item.id) ? 'suggested' : undefined} />
-              ))}
-            </div>
+            <p className="mt-1 text-xs text-text-secondary">{suggested.length ? 'We found these in your ingredients. We can miss some, so check every packet.' : 'We found none in your ingredient names. We can miss some, so check every packet.'}</p>
+            <div className="mt-1 grid grid-cols-2 gap-x-3" data-testid="allergens-found">{ALLERGENS.filter((item) => sources[item.id]).map(allergenField)}</div>
+            <details open={allergensOpen}>
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary">Add another allergen</summary>
+              <div className="grid grid-cols-2 gap-x-3 @xl/calc:grid-cols-3">{ALLERGENS.filter((item) => !sources[item.id]).map(allergenField)}</div>
+            </details>
             {needsDetail.map((item) => (
               <Field key={item.id} className="mt-2" label={`Which ${item.label.toLowerCase()}? Name the type`} type="text" value={details[item.id] ?? ''} onChange={(value) => change({ details: { ...details, [item.id]: value } })} placeholder={item.id === 'tree-nuts' ? 'almonds, pecans' : item.id === 'fish' ? 'cod' : 'shrimp'} />
             ))}
@@ -217,12 +270,18 @@ export function LabelForm({ start, markUsed, event, dish }) {
           <Field label="Price (optional)" type="text" value={price} onChange={set('price')} placeholder="$6.00" maxLength={20} />
           <div>
             <CheckField label="Add a home-kitchen (cottage food) statement" checked={homeKitchen} onChange={set('homeKitchen')} />
-            {homeKitchen ? <TextArea label="Statement: replace this example with your state’s exact words" rows={3} maxLength={dish ? 1000 : undefined} value={statement} onChange={set('statement')} /> : null}
+            {homeKitchen ? <StateStatement statement={statement} onChange={set('statement')} maxLength={dish ? 1000 : undefined} /> : null}
           </div>
+          {/* On small screens the label stays in sight while the form is filled in */}
+          <button type="button" onClick={() => preview.current.scrollIntoView({ behavior: 'smooth' })} className={`sticky ${dish ? 'bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:bottom-4' : 'bottom-2'} z-10 flex w-full items-center gap-3 rounded-2xl border border-border bg-surface p-2 text-left shadow-lg @3xl/calc:hidden`} data-testid="label-mini">
+            <span className="block w-20 shrink-0" aria-hidden="true"><LabelPreview label={label} sheet={sheet} size={size} panel={panel} onOverflow={ignore} /></span>
+            <span className="min-w-0 text-sm"><span className="block font-bold text-primary">See your label</span><span className="block text-xs text-text-secondary">{overflow ? 'The text doesn’t fit yet' : missing.length ? `Still missing: ${missing.join(', ')}` : confirmed ? 'Ready to print' : 'Check the allergens, then print'}</span></span>
+          </button>
         </div>
 
-        <div className="min-w-0 self-start rounded-2xl border border-border bg-surface p-4 shadow-sm @3xl/calc:sticky @3xl/calc:top-20">
-          <h3 className="mb-3 text-lg font-bold text-text">Label preview</h3>
+        <div ref={preview} className="min-w-0 scroll-mt-20 self-start rounded-2xl border border-border bg-surface p-4 shadow-sm @3xl/calc:sticky @3xl/calc:top-20">
+          <h3 className="text-lg font-bold text-text">Label preview</h3>
+          <p className="mb-3 text-xs text-text-secondary">Shown at {sheet.label.split(',')[0]}, or smaller on a narrow screen.</p>
           <LabelPreview label={label} sheet={sheet} size={size} panel={panel} onOverflow={setOverflow} />
           <div className="mt-3 space-y-2 text-xs" aria-live="polite">
             {overflow ? <p className="rounded-lg bg-red-50 px-3 py-2 font-semibold text-red-700">This text doesn’t fit, so part of the label would be cut off. Pick a bigger label or shorten the text.</p> : null}
