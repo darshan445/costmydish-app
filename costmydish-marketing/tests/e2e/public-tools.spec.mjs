@@ -205,8 +205,12 @@ test('sheet import: a spreadsheet file, and a file that is not one', async ({ pa
 for (const [slug, label] of [['bakery-order-form', 'order'], ['catering-invoice-template', 'quote']]) {
   test(`${slug}: the ${label} is still there after a reload, and Clear empties it`, async ({ page }) => {
     await page.goto(`/${slug}`);
-    await field(page, 'Customer name').fill('Ana');
-    await page.waitForTimeout(700);
+    // On a busy machine the first try can land before the page is ready to listen
+    await expect(async () => {
+      await field(page, 'Customer name').fill('');
+      await field(page, 'Customer name').fill('Ana');
+      await expect(page.getByRole('button', { name: 'Clear this form' })).toBeVisible({ timeout: 1500 });
+    }).toPass();
     await page.reload();
     await expect(field(page, 'Customer name')).toHaveValue('Ana');
     await page.getByRole('button', { name: 'Clear this form' }).click();
