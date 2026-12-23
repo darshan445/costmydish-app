@@ -1,7 +1,7 @@
 import { RecipeNutritionCalculator } from '@/components/NutritionTools';
 import { ToolArticle } from '@/components/ToolArticle';
 import { amountWords, NUTRIENTS, portions, recipeTotals } from '@/lib/nutrition';
-import { countedLines, linesFromText, resolveLines } from '@/lib/nutrition-recipe';
+import { countedLines, linesFromRows, resolveLines } from '@/lib/nutrition-recipe';
 import { ogImageUrl } from '@/lib/og-pages';
 import { buildPageMetadata } from '@/lib/seo';
 import { COOKIES, knownFoods } from '@/lib/server/nutrition-example';
@@ -9,13 +9,13 @@ import { COOKIES, knownFoods } from '@/lib/server/nutrition-example';
 const PATH = '/recipe-nutrition-calculator';
 const TITLE = 'Recipe Nutrition Calculator: Free Recipe Calorie Calculator';
 const DESCRIPTION =
-  'Paste a recipe and see calories, protein, carbs, fat, fiber, sugar and sodium per serving and per 100 g. USDA food data, and you can correct every match.';
+  'Type your recipe and see calories, protein, carbs, fat, fiber, sugar and sodium per serving and per 100 g. USDA food data, and you can correct every match.';
 
 export const metadata = buildPageMetadata({ title: TITLE, description: DESCRIPTION, pathname: PATH, ogImage: ogImageUrl('recipe-nutrition-calculator') });
 
 // The worked example comes from the calculator itself, so text and tool can't disagree
-const foods = knownFoods(COOKIES.text);
-const lines = countedLines(resolveLines(linesFromText(COOKIES.text).lines, { choices: {}, ...foods }));
+const foods = knownFoods(COOKIES.rows);
+const lines = countedLines(resolveLines(linesFromRows(COOKIES.rows).lines, { choices: {}, ...foods }));
 const totals = recipeTotals(lines);
 const FINISHED = 1100;
 const cookie = portions(totals, { servings: 24, finished: FINISHED });
@@ -26,7 +26,7 @@ const per = (key) => amountWords(cookie.perServing[key].value, NUTRIENTS[key].un
 const FAQS = [
   {
     q: 'How do I calculate the calories in a homemade recipe?',
-    a: 'Weigh every ingredient, multiply each weight by its calories per 100 g and divide by 100, add the results, then divide by the number of servings. The calculator does this from a pasted ingredient list.',
+    a: 'Weigh every ingredient, multiply each weight by its calories per 100 g and divide by 100, add the results, then divide by the number of servings. The calculator does this for every ingredient you type.',
   },
   {
     q: 'Does cooking change the calories?',

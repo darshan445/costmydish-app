@@ -38,11 +38,6 @@ export default function PrivacyPage() {
             when, whether it worked, how many lines it had and how much AI processing it used. The prices you confirm
             are saved in your library.
           </li>
-          <li>
-            Recipes you ask us to fill in with AI on the website: we don&apos;t keep the text, link, picture or PDF you give.
-            We record that a recipe was read, when, from what kind of source, whether it worked, how many ingredients it had
-            and how much AI processing it used. The dish is saved only when you save it.
-          </li>
         </ul>
         <p><strong>Payment information</strong></p>
         <p>
@@ -81,18 +76,13 @@ export default function PrivacyPage() {
           <li><strong>Apple / Google</strong> — payment processing for subscriptions bought in the app</li>
           <li><strong>Dodo Payments</strong> — payment processing, tax, and invoicing for subscriptions bought on our website</li>
           <li>
-            <strong>OpenAI</strong> — reads the receipts, invoices and recipes you choose to have read on our website, and suggests
+            <strong>OpenAI</strong> — reads the receipts and invoices you choose to have read on our website, and suggests
             ingredients when you ask for them in the app or on the website. For a scan it receives the picture or PDF,
-            so cover card numbers and other personal details first. For a recipe it receives the dish name, text, page,
-            picture or PDF you give, the ingredient names in your library, and your country, currency and units. For suggestions it receives the dish name and
-            category, ingredient names from your dish and library, and your country, currency and units. We don&apos;t send your
+            so cover card numbers and other personal details first. For suggestions
+            it receives the dish name and category, ingredient names from your dish and library, and your country, currency and units. We don&apos;t send your
             name, email or account ID.
           </li>
         </ul>
-        <p>
-          If you speak a recipe instead of typing it, your browser turns your voice into text. Some browsers, such as Chrome,
-          use their own online service for that. We receive only the text.
-        </p>
         <p>Each provider has its own privacy policy governing their handling of data.</p>
 
         <h2>4. Data retention & deletion</h2>

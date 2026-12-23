@@ -46,7 +46,7 @@ export default function FoodLabelMakerPage() {
       campaign="food-label-maker"
       quickAnswer={{
         q: 'How do I make a food label?',
-        a: 'Paste your recipe, or type what goes in by weight. This food label maker sorts the ingredients heaviest first, suggests the allergens for you to check, writes the net weight in ounces and grams, and prints a sheet of labels. It does not make a Nutrition Facts panel.',
+        a: 'Type the product name and what goes in it by weight. This food label maker sorts the ingredients heaviest first, suggests the allergens for you to check, writes the net weight in ounces and grams, and prints a sheet of labels. It does not make a Nutrition Facts panel.',
       }}
       tool={<FoodLabelMaker />}
       sections={[

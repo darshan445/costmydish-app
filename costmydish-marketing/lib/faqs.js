@@ -49,11 +49,7 @@ export const MARKETING_FAQ = [
   },
   {
     q: 'Is there a food cost calculator app, or do I use the website?',
-    a: 'Both, with one account. The website works in any browser and has everything: pasting recipes, labels, nutrition, receipt scans and the stock count. The menu costing app for iPhone and Android covers your ingredients, dishes and prices. If you want a food cost calculator app free of sign-up, use the calculators on this website.',
-  },
-  {
-    q: 'Can I paste a recipe from a website or a spreadsheet?',
-    a: 'Yes. Put one ingredient on each line, or copy the rows from Excel or Google Sheets. We read the amounts and units and list any line we could not read. Then you type what you paid for each pack.',
+    a: 'Both, with one account. The website works in any browser and has everything: costing, batch scaling, labels, nutrition, receipt scans and the stock count. The menu costing app for iPhone and Android covers your ingredients, dishes and prices. If you want a food cost calculator app free of sign-up, use the calculators on this website.',
   },
   {
     q: 'Does CostMyDish work in the UK, Canada, Australia, and India?',

@@ -15,7 +15,7 @@ export const metadata = buildPageMetadata({ title: TITLE, description: DESCRIPTI
 const FAQS = [
   {
     q: 'Is this nutrition label maker free?',
-    a: 'Yes. You can make and print a label from a pasted recipe or from your own numbers without an account. With a free account you can also keep a label with one saved dish. Paid plans keep one for every dish.',
+    a: 'Yes. You can make and print a label from a recipe or from your own numbers without an account. With a free account you can also keep a label with one saved dish. Paid plans keep one for every dish.',
   },
   {
     q: 'Is the label approved by the FDA?',
@@ -52,9 +52,9 @@ export default function NutritionLabelMakerPage() {
       campaign="nutrition-label-maker"
       quickAnswer={{
         q: 'How do I make a nutrition label?',
-        a: 'Paste your recipe, check the foods we matched, and type the serving size and how many servings are in a pack. The nutrition label maker adds up the numbers from USDA food data, rounds them the way the rule asks and works out the % Daily Value. Check the added sugars, then print.',
+        a: 'Type your ingredients and amounts, check the foods we matched, and type the serving size and how many servings are in a pack. The nutrition label maker adds up the numbers from USDA food data, rounds them the way the rule asks and works out the % Daily Value. Check the added sugars, then print.',
       }}
-      tool={<NutritionLabelMaker start={{ ...COOKIES, label: { size: '1 cookie', container: '12' } }} foods={knownFoods(COOKIES.text)} />}
+      tool={<NutritionLabelMaker start={{ ...COOKIES, label: { size: '1 cookie', container: '12' } }} foods={knownFoods(COOKIES.rows)} />}
       sections={[
         {
           h2: 'What the nutrition label generator works out',

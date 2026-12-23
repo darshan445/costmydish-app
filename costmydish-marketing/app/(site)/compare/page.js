@@ -79,7 +79,7 @@ const FAQS = [
   },
   {
     q: 'Can I move from a spreadsheet to CostMyDish?',
-    a: 'Yes. If you use our costing template, choose the file on the template page and the recipe opens in your account. From other sheets, copy the rows and paste them into a new dish on the website.',
+    a: 'Yes. If you use our costing template, choose the file on the template page and the recipe opens in your account. From other sheets, type each ingredient once with what you paid. It is saved to your Library for the next dish.',
   },
   {
     q: 'Does CostMyDish do inventory or ordering?',

@@ -12,7 +12,7 @@ const inter = Inter({
 const defaultMetadata = buildPageMetadata({
   title: 'Recipe Costing Software & Food Cost App | CostMyDish',
   description:
-    'Paste a recipe, type what you paid and see cost per serving, food cost % and a selling price. For bakers, caterers and restaurants. Free in your browser.',
+    'Add ingredients with what you paid and see cost per serving, food cost % and a selling price. For bakers, caterers and restaurants. Free in your browser.',
   pathname: '/',
 });
 

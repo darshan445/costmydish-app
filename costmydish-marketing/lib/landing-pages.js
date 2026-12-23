@@ -315,7 +315,7 @@ export const SEO_LANDING_PAGES = [
     navLabel: 'Recipe cost calculator',
     h1: 'Free recipe cost calculator: cost per serving and selling price',
     subtitle:
-      'Work out exactly what a recipe costs to make, what each serving costs, and what to charge. Paste your recipe or change the example cookies.',
+      'Work out exactly what a recipe costs to make, what each serving costs, and what to charge. Change the example cookies or start with your own recipe.',
     compactIntro: true,
     metaTitle: 'Free Recipe Cost Calculator: Cost Any Recipe in Minutes',
     metaDescription:
@@ -323,9 +323,9 @@ export const SEO_LANDING_PAGES = [
     dateModified: '2026-12-23',
     quickAnswer: {
       q: 'How do you calculate the cost of a recipe?',
-      a: 'For each ingredient: price paid ÷ amount bought × amount used. Add the ingredients for the recipe cost, then divide by the number of servings. The recipe cost calculator above does it for you: paste your recipe, then type what you paid for each pack.',
+      a: 'For each ingredient: price paid ÷ amount bought × amount used. Add the ingredients for the recipe cost, then divide by the number of servings. The recipe cost calculator above does it for you: type what you paid for each pack and how much of it you use.',
     },
-    calculator: { mode: 'recipe', preset: 'cookies', title: 'Recipe cost calculator', paste: true, fullCost: true },
+    calculator: { mode: 'recipe', preset: 'cookies', title: 'Recipe cost calculator', fullCost: true },
     sections: [
       {
         h2: 'How to calculate food cost for a recipe',
@@ -457,7 +457,7 @@ export const SEO_LANDING_PAGES = [
     metaDescription:
       'Free bakery pricing calculator: cost any recipe, get cost per slice, cookie or loaf, add packaging and your time, and set a profitable price.',
     dateModified: '2026-12-23',
-    calculator: { mode: 'recipe', preset: 'cake', title: 'Bakery pricing calculator', paste: true, fullCost: 'open' },
+    calculator: { mode: 'recipe', preset: 'cake', title: 'Bakery pricing calculator', fullCost: 'open' },
     sections: [
       {
         h2: 'How to price baked goods in 4 steps',

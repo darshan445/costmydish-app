@@ -21,6 +21,17 @@ export const PRESETS = {
       ['Salt', '1.00', '1', 'kg', '3', 'g'],
     ],
   },
+  /** Short on purpose: the homepage shows the calculator between other sections. */
+  shortbread: {
+    dishName: 'Shortbread cookies',
+    makes: '20',
+    unitWord: 'cookie',
+    rows: [
+      ['All-purpose flour', '2.50', '1', 'kg', '300', 'g'],
+      ['Butter', '8.00', '1', 'kg', '200', 'g'],
+      ['Sugar', '1.80', '1', 'kg', '100', 'g'],
+    ],
+  },
   cake: {
     dishName: 'Vanilla layer cake',
     makes: '12',

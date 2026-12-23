@@ -26,7 +26,7 @@ const FAQS = [
   },
   {
     q: 'Can I move my recipes from meez to CostMyDish?',
-    a: 'There is no direct import from meez. On the website you can paste a recipe’s ingredient list, or rows copied from a spreadsheet, and we fill in the dish. You add what you paid for each pack once, and it is saved to your Library.',
+    a: 'There is no automatic import. Add each ingredient once with what you paid. It is saved to your Library, and you build every dish from there.',
   },
 ];
 

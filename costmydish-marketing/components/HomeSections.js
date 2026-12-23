@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { AppLinks } from '@/components/AppLinks';
-import { HomeCoster } from '@/components/HomeCoster';
+import { FoodCostCalculator } from '@/components/FoodCostCalculator';
 import { PizzaExampleText } from '@/components/LocalMoney';
 import { FREE_PLAN_LIMITS, FREE_RECEIPT_SCANS } from '@/lib/plans';
 import { HOME_TOOL_GROUPS, PARTY_LINKS } from '@/lib/site-menu';
@@ -21,24 +21,24 @@ function SectionHead({ eyebrow, title, children }) {
 export function HomeHero() {
   return (
     <section className="px-4 pb-16 pt-10 sm:px-6 sm:pt-16">
-      <div className="mx-auto grid max-w-6xl items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-12">
-        <div className="lg:pt-6">
-          <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-text sm:text-4xl lg:text-[2.75rem]">
+      <div className="mx-auto max-w-6xl">
+        <div className="mb-8 sm:mb-10">
+          <h1 className="max-w-4xl text-3xl font-extrabold leading-tight tracking-tight text-text sm:text-4xl lg:text-[2.75rem]">
             Recipe costing software for home bakers, caterers and restaurants
           </h1>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-text-secondary">
-            Paste a recipe and get its cost, price, nutrition and label. Free to start, in your browser.
+            Add your ingredients and get the cost, price, nutrition and label. Free to start, in your browser.
           </p>
-          <ul className="mt-6 hidden space-y-2 text-sm text-text lg:block">
+          <ul className="mt-5 hidden flex-wrap gap-x-6 gap-y-2 text-sm text-text lg:flex">
             {['Cups, grams, ounces and litres are converted for you', 'You type what you paid, so the cost is yours', `Free plan: ${FREE_PLAN_LIMITS}. No card`].map((item) => (
               <li key={item} className="flex gap-2"><span aria-hidden="true" className="font-bold text-primary">✓</span>{item}</li>
             ))}
           </ul>
-          <p className="mt-6 hidden text-sm text-text-secondary lg:block">
+          <p className="mt-4 hidden text-sm text-text-secondary lg:block">
             Only need the percentage? Open the free <Link href="/food-cost-calculator" className={linkClass}>food cost calculator</Link>.
           </p>
         </div>
-        <HomeCoster />
+        <FoodCostCalculator preset="shortbread" title="Try it with your recipe" />
       </div>
     </section>
   );
@@ -108,7 +108,7 @@ export function HomeFeatures() {
         <div id="how-it-works" className="mt-12 scroll-mt-20 rounded-2xl bg-primary-dark p-6 text-white sm:p-10">
           <h3 className="text-xl font-bold">From “what does it cost?” to a price</h3>
           <ol className="mt-5 grid gap-5 text-sm leading-relaxed text-white/85 md:grid-cols-3">
-            <li><strong className="block text-base text-white">1. Bring the recipe</strong>Paste it, or type what you are making and how many it makes.</li>
+            <li><strong className="block text-base text-white">1. Add the recipe</strong>Name the dish, say how many it makes and add each ingredient with the amount you use.</li>
             <li><strong className="block text-base text-white">2. Type what you paid</strong>The price and the pack size. Add trim or waste if there is any. Each price is saved for the next dish.</li>
             <li><strong className="block text-base text-white">3. Set the price</strong>See cost per serving, food cost % and profit, for a slice and for the whole cake.</li>
           </ol>

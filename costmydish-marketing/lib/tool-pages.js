@@ -17,7 +17,7 @@ export const TOOL_PAGES = [
   { slug: 'kitchen-conversion-chart', label: 'Kitchen conversion chart', updated: '2026-12-23', summary: 'printable page of spoons, cups, grams, oven temperatures and pan sizes, with a converter' },
   { slug: 'grams-to-cups', label: 'Grams to cups converter', updated: '2026-12-23', summary: 'grams and ounces to cups and spoons for 21 baking ingredients' },
   { slug: 'pizza-dough-calculator', label: 'Pizza dough calculator', updated: '2026-12-23', summary: 'pizza, sourdough and bread dough by baker’s percentage, with cost per dough ball' },
-  { slug: 'recipe-nutrition-calculator', label: 'Recipe nutrition calculator', updated: '2026-12-22', summary: 'calories, macros, fiber, sugar and sodium of a pasted recipe, per serving and per 100 g, from USDA food data' },
+  { slug: 'recipe-nutrition-calculator', label: 'Recipe nutrition calculator', updated: '2026-12-22', summary: 'calories, macros, fiber, sugar and sodium of a recipe, per serving and per 100 g, from USDA food data' },
   { slug: 'recipe-converter', label: 'Recipe converter', updated: '2026-12-23', summary: 'scale a pasted recipe by servings or a multiplier, with the new batch cost' },
   { slug: 'cake-serving-chart', label: 'Cake serving chart', updated: '2026-12-23', summary: 'servings by cake size and shape, party and wedding slices, tiers for a guest count, pan volumes' },
   { slug: 'sheet-cake-sizes', label: 'Sheet cake sizes', updated: '2026-12-23', summary: 'full, half and quarter sheets in inches, pieces per cake and a cutting plan' },

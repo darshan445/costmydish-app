@@ -14,7 +14,7 @@ export default function HomePage() {
       <HomePeople />
       <Pricing />
       <Faq />
-      <CtaSection title="Cost your next dish" description="Open CostMyDish in your browser, paste a recipe and type what you paid. You see the cost and a selling price as you type." />
+      <CtaSection title="Cost your next dish" description="Open CostMyDish in your browser, add your ingredients and type what you paid. You see the cost and a selling price as you type." />
       <HomeAppLine />
       <JsonLd data={faqJsonLd(MARKETING_FAQ)} />
       {/* The app listing lives on the homepage only: on every page it showed as a product snippet */}
