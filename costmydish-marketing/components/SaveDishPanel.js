@@ -76,7 +76,7 @@ export function SaveDishPanel({
       setSavedId(saved.recipeId ?? null);
       setSavedName(current.name.trim() || 'Your dish');
       setStep('saved');
-      onSaved?.();
+      onSaved?.(saved.recipeId ?? null);
     } catch (error) {
       handleError(error, 'Couldn’t save this dish. Please try again.');
     }

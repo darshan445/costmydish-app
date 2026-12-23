@@ -35,15 +35,16 @@ function RecipeChanged({ changes }) {
 
 /** What the label form shows about the dish's Nutrition Facts panel. loaded: null when it couldn't be loaded. */
 function nutritionPart(dish, loaded) {
-  const href = `/dashboard/dishes/nutrition?id=${dish.id}&label=1`;
+  const href = `${dish.light ? '/dashboard/nutrition/edit' : '/dashboard/dishes/nutrition'}?id=${dish.id}&label=1`;
   if (!loaded) return { href, action: 'Open nutrition', text: 'Couldn’t load the nutrition label, so this label has no Nutrition Facts panel.' };
   const label = currentLabel(dish, loaded);
   if (label) return { href, label };
   if (nutritionState(dish, loaded) === 'changed') return { href, action: 'Check the nutrition label', text: 'Your recipe changed since you checked the nutrition label, so it isn’t added here.' };
-  return { href, action: 'Make a nutrition label', text: 'This label has no Nutrition Facts panel. You can make one for this dish and add it to the 4 × 6 in label.' };
+  return { href, action: 'Make a nutrition label', text: 'This label has no Nutrition Facts panel. You can make one from this recipe and add it to the 4 × 6 in label.' };
 }
 
-function DishLabel({ user, dish, loaded, nutrition, onReload }) {
+/** saveLabel: where the label is kept · above: ({ leave }) => what shows over the form; leave(next) saves first, then goes on. */
+export function DishLabel({ user, dish, loaded, nutrition, onReload, saveLabel = saveDishLabel, above }) {
   const { markUsed, event } = useToolTracking('dish-label', 'Dish label');
   const [start] = useState(() => labelStart(dish, loaded ?? {}));
   const [values, setValues] = useState(start.values);
@@ -60,22 +61,25 @@ function DishLabel({ user, dish, loaded, nutrition, onReload }) {
   }, [dirty, loaded]);
 
   async function save(current) {
-    if (state === 'saving') return;
+    if (state === 'saving') return false;
     setState('saving');
     try {
-      setStored(await saveDishLabel({ userId: user.id, dish, values: current, before: stored }));
+      setStored(await saveLabel({ userId: user.id, dish, values: current, before: stored }));
       setHasSaved(true);
       setState('saved');
+      return true;
     } catch (error) {
       setState(error instanceof LabelTooLongError ? 'long' : 'failed');
+      return false;
     }
   }
+  const leave = async (next) => { if (!loaded || !dirty || await save(values)) next(); };
 
   const status = loaded ? (
     <div className="mt-4 border-t border-border pt-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <button type="button" onClick={() => save(values)} disabled={state === 'saving' || (hasSaved && !dirty)} className={secondaryButtonClass}>{state === 'saving' ? 'Saving…' : 'Save label'}</button>
-        <span role="status" className="text-xs text-text-secondary">{['saving', 'failed', 'long'].includes(state) ? '' : dirty ? 'Changes not saved yet' : hasSaved ? 'Saved with this dish' : 'Printing saves it too'}</span>
+        <span role="status" className="text-xs text-text-secondary">{['saving', 'failed', 'long'].includes(state) ? '' : dirty ? 'Changes not saved yet' : hasSaved ? (dish.light ? 'Saved' : 'Saved with this dish') : 'Printing saves it too'}</span>
       </div>
       {state === 'long' ? <p role="alert" className="mt-2 text-xs font-semibold text-red-600">This label has too much text to save. Shorten “Made of” on the ingredients you added here. You can still print it.</p> : null}
       {state === 'failed' ? <p role="alert" className="mt-2 text-xs font-semibold text-red-600">Your label wasn’t saved. You can still print it. Try saving again.</p> : null}
@@ -93,11 +97,12 @@ function DishLabel({ user, dish, loaded, nutrition, onReload }) {
       ) : null}
       {start.changed && !(hasSaved && stored.confirmed) ? <RecipeChanged changes={start.changes} /> : null}
       <MissingIngredients removed={start.removed} />
+      {above?.({ leave, busy: state === 'saving' })}
       <LabelForm
         start={start.values}
         markUsed={markUsed}
         event={event}
-        dish={{ onChange: setValues, onPrint: (current) => { if (loaded && (dirty || !hasSaved)) save(current); }, status, nutrition: nutritionPart(dish, nutrition) }}
+        dish={{ light: dish.light, onChange: setValues, onPrint: (current) => { if (loaded && (dirty || !hasSaved)) save(current); }, status, nutrition: nutritionPart(dish, nutrition) }}
       />
     </>
   );

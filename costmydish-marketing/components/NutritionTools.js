@@ -37,7 +37,8 @@ function useRecipe(start, knownFoods) {
 const MAX_ROWS = 100;
 const emptyRow = () => ({ id: nextId('food'), name: '', amount: '', unit: 'g' });
 
-function RecipeInput({ state }) {
+/** Name, ingredients, amounts and units. state: { work: { name, rows }, set(patch) }. No prices. */
+export function RecipeInput({ state }) {
   const { work, set } = state;
   const { rows } = work;
   const update = (id, patch) => set({ rows: rows.map((row) => (row.id === id ? { ...row, ...patch } : row)) });

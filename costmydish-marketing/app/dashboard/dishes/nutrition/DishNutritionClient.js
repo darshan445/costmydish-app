@@ -19,7 +19,8 @@ import { ErrorState, ListSkeleton, PageBody, secondaryButtonClass, UpgradePrompt
 
 const noticeClass = 'mb-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900';
 
-function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, appStoreHref, playStoreHref }) {
+/** saveNutrition: where it is kept · above: ({ leave }) => what shows over the numbers; leave(next) saves first, then goes on. */
+export function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, appStoreHref, playStoreHref, saveNutrition = saveDishNutrition, above }) {
   const { markUsed, event } = useToolTracking('dish-nutrition', 'Dish nutrition');
   const [start] = useState(() => nutritionStart(dish, loaded ?? {}, work));
   const [values, setValues] = useState(start.values);
@@ -54,29 +55,33 @@ function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, appStor
 
   const unsettled = open.map((line) => line.name);
   async function save() {
-    if (state === 'saving' || !loaded) return;
+    if (state === 'saving' || !loaded) return false;
     setState('saving');
     const { label, layout } = readLabelForm(values.label, { parts, open: unsettled });
     const printed = locked || !label ? null : { ...label, layout };
     const { rows, all, next } = nutritionRecord(dish, { values, lines, finished, printed, savedRows: stored.rows, record: stored.record, made: true });
     try {
-      await saveDishNutrition({ userId: user.id, dishId: dish.id, rows, next });
+      await saveNutrition({ userId: user.id, dishId: dish.id, rows, all, next });
       setStored({ record: next, rows: all, values });
       if (work) dropWork(SAVE_KEY);
       setState('saved');
+      return true;
     } catch {
       setState('failed');
+      return false;
     }
   }
+  // While foods are still being looked up there is nothing to save yet, and leaving loses nothing that was typed
+  const leave = async (next) => { if (!loaded || !dirty || loading || await save()) next(); };
 
   const saveRow = loaded ? (
     <div className="mt-4 border-t border-border pt-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <button type="button" onClick={save} disabled={state === 'saving' || loading || (Boolean(stored.record) && !dirty)} className={secondaryButtonClass}>{state === 'saving' ? 'Saving…' : 'Save nutrition'}</button>
-        <span role="status" className="text-xs text-text-secondary">{state === 'saving' || state === 'failed' ? '' : stored.record ? (dirty ? 'Changes not saved yet' : 'Saved with this dish') : 'Not saved yet'}</span>
+        <span role="status" className="text-xs text-text-secondary">{state === 'saving' || state === 'failed' ? '' : stored.record ? (dirty ? 'Changes not saved yet' : dish.light ? 'Saved' : 'Saved with this dish') : 'Not saved yet'}</span>
       </div>
       {state === 'failed' ? <p role="alert" className="mt-2 text-xs font-semibold text-red-600">This wasn’t saved. The numbers here still work. Try saving again.</p> : null}
-      <p className="mt-2 text-xs text-text-secondary">The food you pick for an ingredient is used in all your dishes.</p>
+      {dish.light ? null : <p className="mt-2 text-xs text-text-secondary">The food you pick for an ingredient is used in all your dishes.</p>}
     </div>
   ) : null;
 
@@ -103,13 +108,14 @@ function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, appStor
           <Link href={`/dashboard/dishes/edit?id=${dish.id}`} className="inline-flex min-h-11 items-center font-semibold underline">Edit the dish</Link>
         </div>
       ) : null}
+      {above?.({ leave, busy: state === 'saving' })}
       <ToolShell title="Nutrition of this recipe" onUse={markUsed}>
         <CalculatorLayout
           input={
             <PortionFields
               servings={values.servings}
               onServings={(servings) => change({ servings })}
-              servingsHint={`The dish makes ${yieldText(main.quantity, main.unitName, main.unitLabel)}. ${['whole dish', 'dozen', 'box', 'pack'].includes(word) ? 'Type how many people or pieces that is.' : `One serving is one ${word}, unless you change this.`}`}
+              servingsHint={dish.light ? 'How many people or pieces this recipe makes.' : `The dish makes ${yieldText(main.quantity, main.unitName, main.unitLabel)}. ${['whole dish', 'dozen', 'box', 'pack'].includes(word) ? 'Type how many people or pieces that is.' : `One serving is one ${word}, unless you change this.`}`}
               finished={values.finished}
               onFinished={(value) => change({ finished: value })}
               unit={values.finishedUnit}
@@ -126,7 +132,7 @@ function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, appStor
       <section className="mt-6" aria-label="Nutrition Facts label">
         {locked ? (
           <UpgradePrompt
-            title="A nutrition label for this dish too"
+            title={`A nutrition label for this ${dish.light ? 'recipe' : 'dish'} too`}
             message={PAID_FEATURE_COPY.nutritionLabel}
             upgradeHref={upgradePathFor('nutritionLabel')}
             billingEnabled={WEB_BILLING_ENABLED}
@@ -154,7 +160,7 @@ function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, appStor
               name={dish.name}
               event={event}
               onPrint={() => { if (loaded && (dirty || !stored.record?.label_made_at)) save(); }}
-              status={<p className="mt-3 text-xs text-text-secondary">{loaded ? 'Printing also saves the label with this dish. To put it on your food label, choose the 4 × 6 in sheet there.' : 'This label won’t be saved.'}</p>}
+              status={<p className="mt-3 text-xs text-text-secondary">{loaded ? 'Printing also saves the label. To put it on your food label, choose the 4 × 6 in sheet there.' : 'This label won’t be saved.'}</p>}
             />
           </ToolShell>
         )}

@@ -42,7 +42,7 @@ export function labelIngredients(dish) {
 }
 
 const usesText = (uses) => uses.map(({ quantity, unit }) => quantityLabel(quantity, unit)).join(' + ');
-const usesKey = (uses) => uses.map(({ quantity, unit }) => `${quantity} ${unit}`).sort().join('+');
+export const usesKey = (uses) => uses.map(({ quantity, unit }) => `${quantity} ${unit}`).sort().join('+');
 
 /** [[id, name, amounts, hash of made-of]] in a fixed order. Prices are left out: they don't change a label. */
 export function recipeSource(dish, madeOf = {}) {
@@ -72,7 +72,7 @@ export function recipeChanges(source, current) {
 }
 
 /** Weight of the whole amount used, or null when any part of it has no weight we can trust. */
-function weightOf({ name, uses }) {
+export function weightOf({ name, uses }) {
   const weights = uses.map(({ quantity, unit }) => usedWeight(name, quantity, unit));
   if (weights.some((item) => !item)) return null;
   if (weights.length === 1) return weights[0];

@@ -107,7 +107,7 @@ export function FoodLabelMaker() {
 
 /**
  * start: the form's values (see EXAMPLE).
- * dish: only for a saved dish, { onChange(values), onPrint(values), status, nutrition: { label, href, text } }. Its rows carry `ingredientId`, `used` (the amount in
+ * dish: only for a saved dish, { light, onChange(values), onPrint(values), status, nutrition: { label, href, text } }. Its rows carry `ingredientId`, `used` (the amount in
  * the recipe) and `estimated`; removing one moves it to `off`, so nothing of the recipe disappears without a trace.
  */
 export function LabelForm({ start, markUsed, event, dish }) {
@@ -192,7 +192,7 @@ export function LabelForm({ start, markUsed, event, dish }) {
                   </div>
                   {numberError(row.weight, weightRule) ? <p className="mt-1 text-xs font-semibold text-red-600">{numberError(row.weight, weightRule)}</p> : null}
                   {row.used && usedNote(row) ? <p className={`mt-1 text-xs ${row.weight.trim() ? 'text-text-secondary' : 'font-semibold text-amber-700'}`}>{usedNote(row)}</p> : null}
-                  <Field className="mt-2" label="Made of (copy the sub-ingredients from the packet)" type="text" value={row.sub} onChange={update('sub')} maxLength={dish ? 2000 : undefined} hint={row.ingredientId && index === 0 ? 'Saved with the ingredient and used on every label.' : undefined} />
+                  <Field className="mt-2" label="Made of (copy the sub-ingredients from the packet)" type="text" value={row.sub} onChange={update('sub')} maxLength={dish ? 2000 : undefined} hint={row.ingredientId && index === 0 && !dish?.light ? 'Saved with the ingredient and used on every label.' : undefined} />
                 </div>
               );
             })}

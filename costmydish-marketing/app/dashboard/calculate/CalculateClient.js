@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AuthLoading } from '@/components/AuthShell';
 import { FoodCostCalculator } from '@/components/FoodCostCalculator';
@@ -8,6 +9,8 @@ import { track } from '@/lib/analytics';
 import { isCurrencyCode } from '@/lib/currency';
 import { loadLibrary } from '@/lib/dashboard-data';
 import { clearDishDraft, readDishDraft } from '@/lib/dish-draft';
+import { moveToDish } from '@/lib/light-store';
+import { DISH_FEATURES } from '@/lib/make-features';
 import { getSupabase } from '@/lib/supabase';
 import { useWizardAutosave } from '@/lib/use-wizard-autosave';
 import { readWizardDraft, writeWizardDraft } from '@/lib/wizard-draft';
@@ -86,8 +89,33 @@ function RestoredNotice({ restored, onDiscard }) {
   );
 }
 
+/** The dish was started from a quote, label, nutrition or batch: where saving leads, or what went wrong on the way. */
+function ComingBack({ feature, moving, onRetry, onSkip }) {
+  if (moving === 'failed') {
+    return (
+      <div role="alert" className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="font-bold">Your dish is saved, but its label and nutrition didn’t move over yet.</p>
+        <p className="mt-1">They are still with the recipe without prices. Nothing is lost.</p>
+        <button type="button" onClick={onRetry} className="mr-4 inline-flex min-h-11 items-center font-semibold underline">Try again</button>
+        <button type="button" onClick={onSkip} className="inline-flex min-h-11 items-center font-semibold underline">Go on without them</button>
+      </div>
+    );
+  }
+  return (
+    <p role="status" className="mb-4 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-primary-dark" data-testid="coming-back">
+      {moving ? `Taking you to ${feature.name}…` : <>Save the dish and you go straight on to <strong>{feature.name}</strong>.</>}
+    </p>
+  );
+}
+
 export function CalculateClient({ appStoreHref, playStoreHref }) {
   const user = useDashboardUser();
+  const router = useRouter();
+  const params = useSearchParams();
+  const feature = Object.hasOwn(DISH_FEATURES, params.get('for') ?? '') ? DISH_FEATURES[params.get('for')] : null;
+  // '' | 'moving' | 'failed' once the dish is saved
+  const [moving, setMoving] = useState('');
+  const savedId = useRef(null);
   const [settings, setSettings] = useState(null);
   const [draft, setDraft] = useState(null);
   const [restored, setRestored] = useState(null);
@@ -140,7 +168,21 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
     refresh();
   }, [refresh]);
 
+  /** A recipe that had no prices hands its label and nutrition to the dish, then the person is back where they came from. */
+  async function goOn({ skip = false } = {}) {
+    setMoving('moving');
+    const recipe = params.get('recipe');
+    try {
+      if (recipe && !skip) await moveToDish(recipe, savedId.current);
+      router.push(feature.href(savedId.current, params.get('quote')));
+    } catch {
+      setMoving('failed');
+    }
+  }
+
   const startOver = () => {
+    // A blank dish isn't the recipe that was brought here
+    if (params.get('recipe')) router.replace(`/dashboard/calculate?for=${params.get('for')}`);
     clearDishDraft();
     handoffRef.current = null;
     autosave.clear();
@@ -167,8 +209,9 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
             </div>
           ) : settings ? (
             <>
-              {draft ? <DraftNotice draft={draft} accountCurrency={settings.currency} onDiscard={startOver} /> : null}
-              {restored ? <RestoredNotice restored={restored} onDiscard={startOver} /> : null}
+              {feature ? <ComingBack feature={feature} moving={moving} onRetry={() => goOn()} onSkip={() => goOn({ skip: true })} /> : null}
+              {draft && !params.get('recipe') ? <DraftNotice draft={draft} accountCurrency={settings.currency} onDiscard={startOver} /> : null}
+              {restored && !params.get('recipe') ? <RestoredNotice restored={restored} onDiscard={startOver} /> : null}
               <FoodCostCalculator
                 key={resetKey}
                 blank
@@ -183,17 +226,22 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
                 draftStatus={autosave.status}
                 renderSave={({ canSave, dish, unfinishedCount }) => (
                   <SaveDishPanel
-                    canSave={canSave}
+                    // Every ingredient of the recipe has to come along, or its label would lose one
+                    canSave={canSave && !(params.get('recipe') && unfinishedCount)}
                     dish={dish}
                     unfinishedCount={unfinishedCount}
-                    cantSaveHint="Add a dish name and one ingredient with its price and quantities to save. You can finish the rest later."
-                    onSaved={() => {
+                    cantSaveHint={params.get('recipe') ? 'Add what you pay for each ingredient, so your label and nutrition come along complete.' : 'Add a dish name and one ingredient with its price and quantities to save. You can finish the rest later.'}
+                    onSaved={(id) => {
                       clearDishDraft();
                       handoffRef.current = null;
                       autosave.pause();
                       setDraft(null);
                       setRestored(null);
                       reloadLibrary();
+                      if (feature && id) {
+                        savedId.current = id;
+                        goOn();
+                      }
                     }}
                     onReset={startOver}
                     appStoreHref={appStoreHref}

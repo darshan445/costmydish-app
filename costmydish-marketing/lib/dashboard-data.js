@@ -158,6 +158,8 @@ export async function updateSellingPrice(formatId, price) {
 export async function deleteDish(id) {
   const supabase = getSupabase();
   const failed = 'Couldn’t delete this dish. Please try again.';
+  // Website only: a recipe that became this dish would otherwise come back as one without prices
+  await supabase.from('web_light_recipes').delete().eq('dish_id', id);
   ensure(await supabase.from('recipe_selling_formats').delete().eq('recipe_id', id), failed);
   ensure(await supabase.from('recipe_ingredients').delete().eq('recipe_id', id), failed);
   ensure(await supabase.from('recipes').delete().eq('id', id), failed);

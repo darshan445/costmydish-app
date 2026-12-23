@@ -22,10 +22,24 @@ export async function loadDishNutrition(dish) {
   return { record, rows: rows ?? [] };
 }
 
-/** Another dish of this account that already has a nutrition label (free accounts: one dish). */
-export async function hasOtherLabel(dishId) {
-  const rows = ensure(await getSupabase().from('recipe_nutrition').select('recipe_id, label_made_at')) ?? [];
-  return rows.some((row) => row.recipe_id !== dishId && row.label_made_at);
+/** Another dish or recipe of this account that already has a nutrition label (free accounts: one). id: the one that is open. */
+export async function hasOtherLabel(id) {
+  const supabase = getSupabase();
+  const [rows, unpriced] = await Promise.all([
+    supabase.from('recipe_nutrition').select('recipe_id, label_made_at').then(ensure),
+    supabase.from('web_light_recipes').select('id, nutrition').is('dish_id', null).then(ensure).catch(() => []),
+  ]);
+  return (rows ?? []).some((row) => row.recipe_id !== id && row.label_made_at) || (unpriced ?? []).some((row) => row.id !== id && row.nutrition?.record?.label_made_at);
+}
+
+/** Everything the list of nutrition facts shows: { records: Map of dish id → row, rows }. */
+export async function loadAllNutrition() {
+  const supabase = getSupabase();
+  const [records, rows] = await Promise.all([
+    supabase.from('recipe_nutrition').select('recipe_id, servings, finished_grams, label, recipe_fingerprint, checked_at, label_made_at').then(ensure),
+    supabase.from('ingredient_nutrition').select('ingredient_id, source, fdc_id, per_100g, unit_grams').then(ensure),
+  ]);
+  return { records: new Map((records ?? []).map((row) => [row.recipe_id, row])), rows: rows ?? [] };
 }
 
 /** 'none' | 'saved' (no checked label) | 'label' (checked and up to date) | 'changed' (the recipe is different now) */

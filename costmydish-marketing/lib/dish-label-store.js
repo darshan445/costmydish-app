@@ -30,6 +30,21 @@ export async function loadLabelSettings(userId) {
   return ensure(await getSupabase().from('web_label_settings').select('business, home_kitchen, statement').eq('user_id', userId).maybeSingle());
 }
 
+export async function saveLabelSettings(userId, settings, before) {
+  if (JSON.stringify(settings) === JSON.stringify(before)) return;
+  ensure(await getSupabase().from('web_label_settings').upsert({ user_id: userId, ...settings }, { onConflict: 'user_id' }));
+}
+
+/** Everything the list of labels shows: { records: Map of dish id → row, madeOf }. */
+export async function loadAllLabels() {
+  const supabase = getSupabase();
+  const [records, info] = await Promise.all([
+    supabase.from('recipe_labels').select('recipe_id, label, recipe_fingerprint, checked_at').then(ensure),
+    supabase.from('ingredient_label_info').select('ingredient_id, made_of').then(ensure),
+  ]);
+  return { records: new Map((records ?? []).map((row) => [row.recipe_id, row])), madeOf: Object.fromEntries((info ?? []).map((row) => [row.ingredient_id, row.made_of])) };
+}
+
 /**
  * Saves what the form holds. before: the labelRecord of what is stored now, so only what changed is written.
  * The label goes last: when anything fails, its recipe check doesn't count as done.
@@ -42,9 +57,7 @@ export async function saveDishLabel({ userId, dish, values, before }) {
   if (info.length) {
     ensure(await supabase.from('ingredient_label_info').upsert(info.map(([id, value]) => ({ ingredient_id: id, user_id: userId, made_of: value })), { onConflict: 'ingredient_id' }));
   }
-  if (JSON.stringify(next.settings) !== JSON.stringify(before.settings)) {
-    ensure(await supabase.from('web_label_settings').upsert({ user_id: userId, ...next.settings }, { onConflict: 'user_id' }));
-  }
+  await saveLabelSettings(userId, next.settings, before.settings);
   ensure(await supabase.from('recipe_labels').upsert({
     recipe_id: dish.id,
     user_id: userId,
