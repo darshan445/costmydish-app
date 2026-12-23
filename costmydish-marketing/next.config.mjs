@@ -3,9 +3,13 @@
 const POSTHOG_HOST = (process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com').replace(/\/+$/, '');
 const POSTHOG_ASSETS_HOST = POSTHOG_HOST.replace('://us.', '://us-assets.').replace('://eu.', '://eu-assets.');
 
+// Other addresses the dev server answers fully, e.g. DEV_ALLOWED_ORIGINS=192.168.1.20 to test from a phone. Comma-separated; dev only.
+const DEV_ORIGINS = (process.env.DEV_ALLOWED_ORIGINS || '').split(',').map((host) => host.trim()).filter(Boolean);
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  ...(DEV_ORIGINS.length ? { allowedDevOrigins: DEV_ORIGINS } : {}),
   turbopack: {
     root: import.meta.dirname,
   },
