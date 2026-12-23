@@ -43,7 +43,10 @@ test('free: a first count on the phone, value, 0 is not "never counted", finish 
   await expect(amount(page, 'Butter')).toBeFocused();
   await page.getByLabel('Unit for Butter').selectOption('kg');
   await amount(page, 'Butter').fill('0.5');
-  await amount(page, 'Eggs').fill('0');
+  await page.getByRole('button', { name: 'Eggs is out of stock' }).click();
+  await expect(amount(page, 'Eggs')).toHaveValue('0');
+  await expect(row(page, 'Eggs')).toContainText('Out of stock');
+  await expect(page.getByTestId('low-stock')).toContainText('Eggs');
   await amount(page, 'Salt').fill('1,5');
   await expect(row(page, 'Salt')).toContainText('Remove the comma');
   await amount(page, 'Salt').fill('');
@@ -75,6 +78,8 @@ test('free: a first count on the phone, value, 0 is not "never counted", finish 
   await shot(page, 'stock-finish');
   await page.getByRole('button', { name: 'Save count' }).click();
   await expect(page.getByText('Count saved: $14.75 of stock.')).toBeVisible();
+  await expect(page.getByTestId('after-count')).toContainText('1 ingredient is low or out.');
+  await shot(page, 'stock-after-count');
   await amount(page, 'Eggs').fill('2');
   await expect(bar(page)).toContainText('All saved');
   await bar(page).getByRole('button', { name: 'Finish count' }).click();
@@ -239,7 +244,7 @@ test('free: low items are shown, the list for them is a paid feature', async ({ 
   await expect(page.getByRole('alert').getByText('A shopping list of everything that is low')).toBeVisible();
   // The address doesn't get around it
   await page.goto('/dashboard/dishes/batch?low=flour&dishes=cookies');
-  await expect(page.getByTestId('shopping-list')).toContainText('1 × 1 kg');
+  await expect(page.getByTestId('shopping-list')).toContainText('Enough in stock: 1');
   await page.getByRole('button', { name: /low-stock item to the list · Upgrade/ }).click();
   await expect(page.getByRole('alert').getByText('A shopping list of everything that is low')).toBeVisible();
 });

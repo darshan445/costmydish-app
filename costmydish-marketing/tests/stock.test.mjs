@@ -49,6 +49,8 @@ test('low means below the level, and buying fills it up in whole packs', () => {
   assert.equal(packsToBuy(row(5, 25)), 2);
   assert.equal(packsToBuy(row(4, 25)), 3);
   assert.equal(packsToBuy(row(6, 5)), 0);
+  // Out of it without a level: one pack. A level of 0 means the person doesn’t keep it
+  assert.deepEqual([row(0, null).low, packsToBuy(row(0, null)), row(0, 0).low, row(1, null).low], [true, 1, false, false]);
   assert.equal(stockRow(flour, { quantity: null, unit: 'kg', low_level: 5, counted_at: null }, now).low, false);
   assert.deepEqual(sortRows([{ name: 'a', low: false }, { name: 'z', low: true }]).map(({ name }) => name), ['z', 'a']);
 });

@@ -62,7 +62,7 @@ export const StockRow = memo(function StockRow({ item, entry, symbol, onChange }
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="font-semibold text-text [overflow-wrap:anywhere]">{item.name}</span>
-            {row.low ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">Low</span> : null}
+            {row.out ? <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-bold text-red-700">Out of stock</span> : row.low ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">Low</span> : null}
           </p>
           <p className="mt-0.5 text-xs text-text-secondary" data-testid="stock-note">
             {row.state === 'none' ? 'Not counted yet' : row.state === 'unit' ? (
@@ -98,6 +98,7 @@ export const StockRow = memo(function StockRow({ item, entry, symbol, onChange }
         </div>
         <div className="flex flex-wrap items-center gap-x-5">
           {row.state === 'counted' && !row.current ? <button type="button" className={textButton} onClick={() => count(row.quantity)}>Still {last}</button> : null}
+          {!(row.current && row.out) ? <button type="button" className={textButton} aria-label={`${item.name} is out of stock`} onClick={() => { edited.current = true; setTyped(null); count(0); }}>Out of stock</button> : null}
           <button type="button" className={textButton} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
             {base.low_level == null ? 'Set a low level' : `Low below ${amountValue(base.low_level)} ${unit}`}
           </button>

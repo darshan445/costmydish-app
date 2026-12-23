@@ -45,7 +45,8 @@ export function packsOf(item, quantity, unit) {
 
 /**
  * One ingredient with its count. state: 'none' (never counted), 'counted', or 'unit' (counted, but the pack unit has changed kind since).
- * value: from today's Library price, null when it isn't known. low: below the low level. short: packs missing up to that level.
+ * value: from today's Library price, null when it isn't known. low: below the low level, or out of it without a level.
+ * short: packs missing up to that level; one pack when there is no level.
  */
 export function stockRow(item, entry, now = new Date()) {
   const quantity = number(entry?.quantity);
@@ -55,7 +56,8 @@ export function stockRow(item, entry, now = new Date()) {
   const packs = packsOf(item, quantity, unit);
   const price = number(item.purchase_price);
   const lowPacks = packsOf(item, lowLevel, unit);
-  const low = packs != null && lowPacks != null && packs < lowPacks - EPSILON;
+  const out = packs === 0;
+  const low = packs != null && (lowPacks == null ? out : packs < lowPacks - EPSILON);
   const countedAt = entry?.counted_at ?? null;
   return {
     id: item.id,
@@ -69,8 +71,9 @@ export function stockRow(item, entry, now = new Date()) {
     fits,
     packs,
     value: packs != null && price > 0 ? packs * price : null,
+    out,
     low,
-    short: low ? lowPacks - packs : 0,
+    short: low ? (lowPacks ?? 1) - packs : 0,
     current: quantity != null && countedAt != null && (localDate(new Date(countedAt)) === localDate(now) || Math.abs(now - new Date(countedAt)) < SAME_COUNT_MS),
   };
 }

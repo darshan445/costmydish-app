@@ -30,8 +30,8 @@ function LowStock({ rows, paid, onUpgrade }) {
   return (
     <section id="low-stock" className="scroll-mt-20 rounded-2xl border border-border bg-surface" data-testid="low-stock">
       <div className="p-4 pb-3">
-        <h2 className="text-lg font-bold text-text">Low stock</h2>
-        <p className="text-xs text-text-secondary">{rows.length ? 'Whole packs that bring each one back to its low level. Change any number.' : 'Nothing is low. Set a low level under an ingredient to be told here.'}</p>
+        <h2 className="text-lg font-bold text-text">To buy</h2>
+        <p className="text-xs text-text-secondary">{rows.length ? `Whole packs that bring each one back to its low level, or one pack when it has none.${paid ? ' Change any number.' : ''}` : 'Nothing to buy. Items that are out, or below the low level you set, show here.'}</p>
       </div>
       {rows.length ? (
         <>
@@ -74,6 +74,7 @@ export function StockClient({ appStoreHref, playStoreHref }) {
   const [upgrade, setUpgrade] = useState(null);
   const [finishing, setFinishing] = useState(null);
   const [notice, setNotice] = useState('');
+  const [finished, setFinished] = useState(false);
   const [brought, setBrought] = useState(null);
   const timer = useRef(null);
   const saving = useRef(null);
@@ -144,6 +145,7 @@ export function StockClient({ appStoreHref, playStoreHref }) {
     writePending(user.id, next);
     setWaiting(next);
     setNotice('');
+    setFinished(false);
     clearTimeout(timer.current);
     timer.current = setTimeout(flush, SAVE_AFTER_MS);
   }, [user.id, flush]);
@@ -181,6 +183,8 @@ export function StockClient({ appStoreHref, playStoreHref }) {
       await saveCount(user.id, snapshot(rows));
       setFinishing(null);
       setNotice(`Count saved: ${formatMoney(totals.total, symbol)} of stock.`);
+      setFinished(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       refreshCounts();
     } catch {
       setFinishing({ busy: false, error: 'Couldn’t reach your account, so this count isn’t finished yet. Your amounts are kept in this browser. Try again when you’re back online.' });
@@ -215,7 +219,7 @@ export function StockClient({ appStoreHref, playStoreHref }) {
 
   return (
     <PageBody>
-      <PageHeader title="Stock" subtitle="Count what is left. Amounts save as you type." />
+      <PageHeader title="Stock" subtitle="Count what is left. Amounts save as you type. What you leave blank stays “not counted”." />
       {upgrade ? (
         <div className="mt-6">
           <UpgradePrompt
@@ -231,6 +235,12 @@ export function StockClient({ appStoreHref, playStoreHref }) {
       ) : null}
       {importCard}
       {noticeLine}
+      {finished && totals.low ? (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4" data-testid="after-count">
+          <p className="text-sm font-semibold text-text">{totals.low} {totals.low === 1 ? 'ingredient is' : 'ingredients are'} low or out.</p>
+          <a href="#low-stock" className={secondaryButtonClass}>See what to buy</a>
+        </div>
+      ) : null}
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0">
@@ -262,6 +272,7 @@ export function StockClient({ appStoreHref, playStoreHref }) {
           <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 mt-4 flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface/95 p-3 pl-4 shadow-lg backdrop-blur lg:bottom-4" data-testid="count-bar">
             <p role="status" className="min-w-0 text-xs leading-snug text-text-secondary">
               <span className="block text-sm font-bold text-text">{totals.items - totals.todo} of {totals.items} done</span>
+              <span className="my-1.5 block h-1.5 w-32 max-w-full overflow-hidden rounded-full bg-border" aria-hidden="true"><span className="block h-full rounded-full bg-primary transition-[width]" style={{ width: `${((totals.items - totals.todo) / totals.items) * 100}%` }} /></span>
               {saveFailed ? (
                 <span className="font-semibold text-amber-700">{waitingCount} not saved yet, kept in this browser. <button type="button" onClick={flush} className="underline">Try now</button></span>
               ) : waitingCount ? 'Saving…' : 'All saved'}
