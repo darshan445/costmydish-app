@@ -78,6 +78,21 @@ export function stockRow(item, entry, now = new Date()) {
   };
 }
 
+/**
+ * The sum behind the value: { quantity, unit, price, size, sizeUnit }, price paid for that size. The counted unit when quantity × price per unit,
+ * as shown with two decimals, gives the same value; otherwise the whole pack (1500 g at $2.50 for 1 kg). null when there is no value.
+ */
+export function stockSum(row) {
+  if (row.value == null) return null;
+  const quantity = Number(amountValue(row.quantity));
+  const each = packsOf(row.item, 1, row.unit) * number(row.item.purchase_price);
+  const shown = cents(each);
+  const same = shown > 0 && Math.abs(cents(quantity * shown) - cents(row.value)) < 0.005;
+  return same
+    ? { quantity, unit: row.unit, price: shown, size: 1, sizeUnit: row.unit }
+    : { quantity, unit: row.unit, price: number(row.item.purchase_price), size: number(row.item.purchase_quantity), sizeUnit: row.item.purchase_unit };
+}
+
 /** Low items first, then by name. */
 export function sortRows(rows) {
   return [...rows].sort((a, b) => Number(b.low) - Number(a.low) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));

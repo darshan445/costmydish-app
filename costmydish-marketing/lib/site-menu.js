@@ -18,7 +18,7 @@ export const HOME_TOOL_GROUPS = [
   ['Recipes and conversions', RECIPES],
   ['Costing and pricing', [...COSTING, ...MARGIN]],
   ['Labels and nutrition', LABEL_TOOLS],
-  ['Templates and stock', TEMPLATES],
+  ['Templates and inventory', TEMPLATES],
 ].map(group);
 
 export const TOOL_MENU = [

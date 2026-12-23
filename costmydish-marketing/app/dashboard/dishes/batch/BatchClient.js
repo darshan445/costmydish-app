@@ -169,7 +169,7 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
   const shelfRows = shelf?.items.map((item) => stockRow(item, shelf.stock.get(item.id))) ?? [];
   const lowRows = shelfRows.filter((row) => row.low);
   const lowItems = low.map(({ id, packs }) => { const row = shelfRows.find((item) => item.id === id); return row && { item: row.item, packs: packs ?? row.short }; }).filter((item) => item?.packs > 0);
-  const [backHref, backText] = firstId ? [`/dashboard/dishes/view?id=${firstId}`, 'dish'] : low.length ? ['/dashboard/stock', 'stock'] : ['/dashboard/dishes', 'dishes'];
+  const [backHref, backText] = firstId ? [`/dashboard/dishes/view?id=${firstId}`, 'dish'] : low.length ? ['/dashboard/stock', 'inventory'] : ['/dashboard/dishes', 'dishes'];
   const back = (
     <Link href={backHref} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-secondary hover:text-primary">← Back to {backText}</Link>
   );
@@ -179,7 +179,7 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
         {back}
         <h1 className="mt-1 text-2xl font-extrabold text-text sm:text-3xl">Make a batch</h1>
         <div className="mt-6">
-          {failed ? <ErrorState message="Couldn’t load your dishes." onRetry={refresh} /> : !data ? <ListSkeleton rows={4} /> : <ErrorState message={low.length ? 'Nothing on this list is low any more, or your stock couldn’t be loaded.' : 'This dish doesn’t exist or was deleted.'} onRetry={low.length ? refresh : undefined} />}
+          {failed ? <ErrorState message="Couldn’t load your dishes." onRetry={refresh} /> : !data ? <ListSkeleton rows={4} /> : <ErrorState message={low.length ? 'Nothing on this list is low any more, or your inventory couldn’t be loaded.' : 'This dish doesn’t exist or was deleted.'} onRetry={low.length ? refresh : undefined} />}
         </div>
       </PageBody>
     );
@@ -228,7 +228,7 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
     <PageBody>
       {back}
       <h1 className="mt-1 text-2xl font-extrabold text-text sm:text-3xl">{entries.length ? 'Make a batch' : 'Shopping list'}</h1>
-      <p className="mt-1 text-sm text-text-secondary">{entries.length ? `See how much of everything you need and what to buy. Your saved ${entries.length === 1 ? 'dish stays as it is' : 'dishes stay as they are'}.` : 'What is low in your stock. Add the dishes you plan to make and their ingredients join this list.'}</p>
+      <p className="mt-1 text-sm text-text-secondary">{entries.length ? `See how much of everything you need and what to buy. Your saved ${entries.length === 1 ? 'dish stays as it is' : 'dishes stay as they are'}.` : 'What is low in your inventory. Add the dishes you plan to make and their ingredients join this list.'}</p>
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
         <div className="min-w-0 space-y-4">
@@ -268,18 +268,18 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
         <section className="min-w-0 rounded-2xl border border-border bg-surface lg:sticky lg:top-6 lg:row-span-2" data-testid="shopping-list">
           <div className="p-4">
             <h2 className="text-lg font-bold text-text">Shopping list</h2>
-            <p className="text-xs text-text-secondary">Whole packs, in the sizes saved in your Library. Tick what you don’t need to buy.{lowItems.length ? ' Low stock is filled up to its low level.' : ''}</p>
+            <p className="text-xs text-text-secondary">Whole packs, in the sizes saved in your Library. Tick what you don’t need to buy.{lowItems.length ? ' Low stock is filled up to the level you set.' : ''}</p>
             {counted ? (
               <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold text-text">
                 <input type="checkbox" checked={useStock} onChange={() => setUseStock(!useStock)} className="h-5 w-5 shrink-0 accent-[var(--color-primary)]" />
-                Leave out what’s in my stock count
+                Leave out what’s in my inventory
               </label>
             ) : null}
           </div>
           {ready.length < plan.length ? <p className="border-t border-border px-4 py-3 text-sm text-amber-800">Enter how many to make to see {ready.length ? 'the full list' : 'the list'}.</p> : null}
           {items.length ? (
             <>
-              {toBuy.length ? null : <p className="border-t border-border px-4 py-3 text-sm font-semibold text-primary-dark">Nothing to buy. Your stock count covers all of it.</p>}
+              {toBuy.length ? null : <p className="border-t border-border px-4 py-3 text-sm font-semibold text-primary-dark">Nothing to buy. Your inventory covers all of it.</p>}
               <ul className="border-t border-border">
                 {toBuy.map((item) => (
                   <ShoppingItem

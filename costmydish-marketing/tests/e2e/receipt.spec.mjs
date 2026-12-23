@@ -136,8 +136,8 @@ test('free: from the Library to new prices, dishes that change, and the stock co
   expect(await stock.evaluate((box) => box.querySelector('table').getBoundingClientRect().right <= box.getBoundingClientRect().right - 16)).toBe(true);
   await shot(page, 'scan-saved');
   await expect.poll(() => events('receipt_prices_saved').map(({ properties }) => [properties.updated_count, properties.new_count, properties.failed_count])).toEqual([[4, 1, 0]]);
-  await stock.getByRole('button', { name: 'Update my stock' }).click();
-  await expect(stock).toContainText('Added to your stock: Butter.');
+  await stock.getByRole('button', { name: 'Update my inventory' }).click();
+  await expect(stock).toContainText('Added to your inventory: Butter.');
   expect((await db(user)).ingredient_stock[0]).toMatchObject({ quantity: 0.75, unit: 'kg', low_level: 1 });
   await page.reload();
   // Not offered twice
@@ -154,9 +154,9 @@ test('stock step can be undone, and is then offered again', async ({ page }) => 
   await read(page);
   await bar(page).getByRole('button', { name: 'Save 1 price' }).click();
   await page.getByRole('button', { name: 'Show the new amounts' }).click();
-  await page.getByRole('button', { name: 'Update my stock' }).click();
+  await page.getByRole('button', { name: 'Update my inventory' }).click();
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByText('Undone. Your stock is back as it was.')).toBeVisible();
+  await expect(page.getByText('Undone. Your inventory is back as it was.')).toBeVisible();
   expect((await db(user)).ingredient_stock[0].quantity).toBe(100);
   await expect(page.getByRole('button', { name: 'Show the new amounts' })).toBeVisible();
 });

@@ -18,7 +18,7 @@ const FAQS = [
   },
   {
     q: 'Is there a free alternative to meez?',
-    a: `CostMyDish has a free plan (${FREE_PLAN_LIMITS}) and free online calculators. It covers recipe costing and pricing, with a simple stock count and US nutrition labels on the website, but not meez’s team, training and POS features.`,
+    a: `CostMyDish has a free plan (${FREE_PLAN_LIMITS}) and free online calculators. It covers recipe costing and pricing, with a simple inventory count and US nutrition labels on the website, but not meez’s team, training and POS features.`,
   },
   {
     q: 'Is CostMyDish better than meez?',
@@ -59,7 +59,7 @@ export default function MeezAlternativePage() {
             `You want unlimited dishes for ${BUSINESS_MONTHLY_PRICE}/month or ${BUSINESS_ANNUAL_PRICE}/year`,
             'You cost recipes on your phone in the kitchen or at the supplier (native iPhone and Android apps, plus web)',
             'You want US Nutrition Facts labels without an Enterprise plan: one saved dish is free, every dish on paid plans, on the website',
-            'A stock count by hand and a receipt scan that updates prices are enough (both on the website)',
+            'An inventory count by hand and a receipt scan that updates prices are enough (both on the website)',
             'You sell one recipe several ways (a whole cake and by the slice) and want profit for each',
             'You are a home baker, café, caterer or food truck and need prices, not a team platform',
           ],

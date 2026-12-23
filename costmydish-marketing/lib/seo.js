@@ -123,7 +123,7 @@ export function appJsonLd() {
     url: siteConfig.url,
     downloadUrl: [siteConfig.appStoreUrl, siteConfig.playStoreUrl],
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-    description: 'Recipe costing software for home bakers, caterers and restaurants: cost per serving, food cost %, selling price, labels, nutrition and stock.',
+    description: 'Recipe costing software for home bakers, caterers and restaurants: cost per serving, food cost %, selling price, labels, nutrition and inventory.',
   };
 }
 

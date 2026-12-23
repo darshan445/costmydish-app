@@ -21,13 +21,13 @@ const NEEDS_YOU = ['fix', 'choose', 'check'];
 const needsYou = (rows, library) => reviewRows(rows, library).filter((state) => NEEDS_YOU.includes(state.status)).map((state) => state.row.id);
 const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 const STOCK_TEXT = {
-  title: 'Add this to your stock count?',
-  intro: 'Optional. Puts what you bought on top of your count. You see the new amounts first.',
-  nothing: 'Ingredients you have counted on the Stock page can go up by what you bought. None of these are counted yet, or their unit doesn’t fit.',
+  title: 'Add this to your inventory?',
+  intro: 'Optional. Puts what you bought on top of what you have. You see the new amounts first.',
+  nothing: 'Ingredients you have counted on the Inventory page can go up by what you bought. None of these are counted yet, or their unit doesn’t fit.',
   open: 'Show the new amounts',
   again: 'Show the new amounts',
   column: 'Bought',
-  done: 'Added to your stock',
+  done: 'Added to your inventory',
   unfit: 'Left alone, because the unit doesn’t fit your count',
 };
 

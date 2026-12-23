@@ -70,7 +70,7 @@ export function ImportCount({ work, library, isFree, currencyCode, userId, onSav
         ) : null}
         {error ? <p role="alert" className="mb-3 text-sm font-semibold text-red-700">{error}</p> : null}
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={primaryButtonClass} disabled={saving || tooMany || chosen.length === 0} onClick={save}>{saving ? 'Saving…' : `Save ${chosen.length} to my stock`}</button>
+          <button type="button" className={primaryButtonClass} disabled={saving || tooMany || chosen.length === 0} onClick={save}>{saving ? 'Saving…' : `Save ${chosen.length} to my inventory`}</button>
           <button type="button" className={secondaryButtonClass} disabled={saving} onClick={onDiscard}>Discard</button>
         </div>
       </div>

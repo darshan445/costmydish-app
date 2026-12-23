@@ -48,7 +48,7 @@ test('batch: what the stock count has is not bought again', async ({ page }) => 
   // Eggs were never counted, which is not zero: they are bought in full
   await expect(shop(page, 'Eggs')).not.toContainText('in stock');
   const less = await page.getByTestId('to-spend').innerText();
-  await page.getByLabel('Leave out what’s in my stock count').uncheck();
+  await page.getByLabel('Leave out what’s in my inventory').uncheck();
   await expect(shop(page, 'Butter')).toContainText('3 × 250 g');
   await expect(page.getByTestId('in-stock')).toHaveCount(0);
   expect(Number((await page.getByTestId('to-spend').innerText()).slice(1))).toBeGreaterThan(Number(less.slice(1)));

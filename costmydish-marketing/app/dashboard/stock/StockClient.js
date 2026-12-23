@@ -31,7 +31,7 @@ function LowStock({ rows, paid, onUpgrade }) {
     <section id="low-stock" className="scroll-mt-20 rounded-2xl border border-border bg-surface" data-testid="low-stock">
       <div className="p-4 pb-3">
         <h2 className="text-lg font-bold text-text">To buy</h2>
-        <p className="text-xs text-text-secondary">{rows.length ? `Whole packs that bring each one back to its low level, or one pack when it has none.${paid ? ' Change any number.' : ''}` : 'Nothing to buy. Items that are out, or below the low level you set, show here.'}</p>
+        <p className="text-xs text-text-secondary">{rows.length ? `Whole packs that bring each one back to the level you set, or one pack when you set none.${paid ? ' Change any number.' : ''}` : 'Nothing to buy. Items that are out, or below the level you set, show here.'}</p>
       </div>
       {rows.length ? (
         <>
@@ -153,8 +153,8 @@ export function StockClient({ appStoreHref, playStoreHref }) {
   if (!data) {
     return (
       <PageBody>
-        <PageHeader title="Stock" subtitle="Count what is left and see what it’s worth" />
-        <div className="mt-6">{failed ? <ErrorState message="Couldn’t load your stock." onRetry={refresh} /> : <ListSkeleton rows={6} />}</div>
+        <PageHeader title="Inventory" subtitle="See what is in your kitchen and what it’s worth" />
+        <div className="mt-6">{failed ? <ErrorState message="Couldn’t load your inventory." onRetry={refresh} /> : <ListSkeleton rows={6} />}</div>
       </PageBody>
     );
   }
@@ -182,7 +182,7 @@ export function StockClient({ appStoreHref, playStoreHref }) {
       if (!(await flush())) throw new Error('waiting');
       await saveCount(user.id, snapshot(rows));
       setFinishing(null);
-      setNotice(`Count saved: ${formatMoney(totals.total, symbol)} of stock.`);
+      setNotice(`Count saved. Your inventory is worth ${formatMoney(totals.total, symbol)}.`);
       setFinished(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       refreshCounts();
@@ -198,7 +198,7 @@ export function StockClient({ appStoreHref, playStoreHref }) {
       isFree={data.isFree}
       currencyCode={data.currencyCode}
       userId={user.id}
-      onSaved={async (count) => { dropCount(); setBrought(null); await refresh(); setNotice(`Saved ${count} ${count === 1 ? 'item' : 'items'} to your Library and stock.`); }}
+      onSaved={async (count) => { dropCount(); setBrought(null); await refresh(); setNotice(`Saved ${count} ${count === 1 ? 'item' : 'items'} to your Library and inventory.`); }}
       onDiscard={() => { dropCount(); setBrought(null); }}
     />
   ) : null;
@@ -207,8 +207,8 @@ export function StockClient({ appStoreHref, playStoreHref }) {
   if (items.length === 0) {
     return (
       <PageBody>
-        <PageHeader title="Stock" subtitle="Count what is left and see what it’s worth" />
-        {importCard ?? <div className="mt-6"><EmptyState title="Nothing to count yet" description="Stock uses the ingredients and prices in your Library. Add a few there first." actionLabel="Go to Library" actionHref="/dashboard/library" /></div>}
+        <PageHeader title="Inventory" subtitle="See what is in your kitchen and what it’s worth" />
+        {importCard ?? <div className="mt-6"><EmptyState title="Nothing to count yet" description="Your inventory uses the ingredients and prices in your Library. Add a few there first." actionLabel="Go to Library" actionHref="/dashboard/library" /></div>}
       </PageBody>
     );
   }
@@ -219,11 +219,11 @@ export function StockClient({ appStoreHref, playStoreHref }) {
 
   return (
     <PageBody>
-      <PageHeader title="Stock" subtitle="Count what is left. Amounts save as you type. What you leave blank stays “not counted”." />
+      <PageHeader title="Inventory" subtitle="Type how much of each ingredient you have in your kitchen now. It does not go down by itself when you cook, so update it at your next count. Amounts save as you type." />
       {upgrade ? (
         <div className="mt-6">
           <UpgradePrompt
-            title={upgrade === 'lowStock' ? 'Shop for everything that is low' : 'See how your stock changes'}
+            title={upgrade === 'lowStock' ? 'Shop for everything that is low' : 'See how your inventory changes'}
             message={PAID_FEATURE_COPY[upgrade]}
             upgradeHref={upgradePathFor(upgrade)}
             billingEnabled={WEB_BILLING_ENABLED}
@@ -245,7 +245,7 @@ export function StockClient({ appStoreHref, playStoreHref }) {
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0">
           <section className="rounded-2xl border border-border bg-surface p-4" aria-live="polite">
-            <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Stock is worth</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Your inventory is worth</p>
             <p className="mt-1 text-3xl font-extrabold text-primary" data-testid="stock-total">{totals.counted ? formatMoney(totals.total, symbol) : '—'}</p>
             <p className="mt-1 text-sm text-text-secondary">
               {totals.counted} of {totals.items} {totals.items === 1 ? 'ingredient' : 'ingredients'} counted, at the prices in your Library.
@@ -254,7 +254,7 @@ export function StockClient({ appStoreHref, playStoreHref }) {
             </p>
           </section>
 
-          <div className="mt-4 flex"><SearchInput value={search} onChange={setSearch} placeholder="Search your stock…" /></div>
+          <div className="mt-4 flex"><SearchInput value={search} onChange={setSearch} placeholder="Search your inventory…" /></div>
           <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Show">
             {chip('all', 'All')}
             {chip('todo', `Still to count (${totals.todo})`)}
@@ -302,7 +302,7 @@ export function StockClient({ appStoreHref, playStoreHref }) {
             </>
           )}
         >
-          <p className="text-sm leading-relaxed text-text-secondary">Your stock is worth <strong className="text-text">{formatMoney(totals.total, symbol)}</strong> today. This saves one count for the day. If you count again today, it is updated.</p>
+          <p className="text-sm leading-relaxed text-text-secondary">Your inventory is worth <strong className="text-text">{formatMoney(totals.total, symbol)}</strong> today. This saves one count for the day. If you count again today, it is updated.</p>
           {totals.todo - totals.never > 0 ? <p className="mt-3 text-sm text-text-secondary">{totals.todo - totals.never === 1 ? '1 ingredient wasn’t' : `${totals.todo - totals.never} ingredients weren’t`} counted this time, so the last amount is used.</p> : null}
           {totals.never ? <p className="mt-3 text-sm text-text-secondary">{totals.never === 1 ? '1 ingredient was' : `${totals.never} ingredients were`} never counted and {totals.never === 1 ? 'is' : 'are'} left out.</p> : null}
           {finishing.error ? <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{finishing.error}</p> : null}

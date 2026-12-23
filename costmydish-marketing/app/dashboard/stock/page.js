@@ -2,7 +2,7 @@ import { appStoreLink, playStoreLink } from '@/lib/site';
 import { StockClient } from './StockClient';
 
 export const metadata = {
-  title: 'Stock — CostMyDish',
+  title: 'Inventory — CostMyDish',
   robots: { index: false, follow: false },
 };
 

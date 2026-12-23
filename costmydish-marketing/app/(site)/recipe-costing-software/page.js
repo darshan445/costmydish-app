@@ -30,7 +30,7 @@ const FAQS = [
   },
   {
     q: 'Does CostMyDish do inventory or nutrition labels?',
-    a: 'Yes, on the website: a stock count with values and low levels, a receipt scan that updates prices, and US Nutrition Facts labels worked out from USDA food data. It does not send orders to suppliers, connect to a till, run several locations or make Canadian labels.',
+    a: 'Yes, on the website: an inventory count with values and low levels, a receipt scan that updates prices, and US Nutrition Facts labels worked out from USDA food data. It does not send orders to suppliers, connect to a till, run several locations or make Canadian labels.',
   },
 ];
 
@@ -101,7 +101,7 @@ export default function RecipeCostingSoftwarePage() {
           h2: 'Food cost management software: when you need more than costing',
           body: [
             'Food cost management software covers the operational side as well: stock counts, purchase orders, invoice scanning and POS sales. With those it can compare what you should have used with what you did use, which is how you find over-portioning, waste and theft.',
-            'CostMyDish covers a small part of this on the website: a stock count you do by hand and a receipt scan that updates prices. It has no ordering, till link or accounting link. Look at MarketMan, Apicbase, Galley or the higher meez plans if several of these are true:',
+            'CostMyDish covers a small part of this on the website: an inventory count you do by hand and a receipt scan that updates prices. It has no ordering, till link or accounting link. Look at MarketMan, Apicbase, Galley or the higher meez plans if several of these are true:',
           ],
           list: [
             'You run more than one site, or buy from many suppliers every week',

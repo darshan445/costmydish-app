@@ -251,7 +251,7 @@ export const SEO_LANDING_PAGES = [
           { href: '/menu-pricing-calculator', label: 'Pricing a whole menu? Use the menu pricing calculator →' },
           { href: '/catering-pricing-calculator', label: 'Cooking for an event? Use the catering calculator →' },
           { href: '/restaurant-inventory-template', label: 'Counting stock? Get the free inventory spreadsheet →' },
-          { href: '/food-inventory-software', label: 'Or count your stock online, free →' },
+          { href: '/food-inventory-software', label: 'Or count your inventory online, free →' },
         ],
       },
       {
@@ -604,7 +604,7 @@ export const SEO_LANDING_PAGES = [
       'Home screen highlights dishes that are over your target food cost %',
       'Filter dishes by On target and Over target',
       'Update a supplier price once and every dish that uses it recalculates',
-      'Count stock on the website with the same ingredients, no POS needed',
+      'Count your inventory on the website with the same ingredients, no POS needed',
       'Free to start; unlimited dishes on Business for $9.99/month',
     ],
     faqs: [
@@ -626,7 +626,7 @@ export const SEO_LANDING_PAGES = [
       },
       {
         q: 'How does CostMyDish compare to meez or xtraCHEF?',
-        a: 'meez and xtraCHEF add team, inventory and invoice features; meez’s pricing page lists plans from $24 a month up to Enterprise. CostMyDish focuses on dish costs and margins for one owner or a small team kitchen, with labels, nutrition, scaling and a stock count on the website: free to start, and unlimited dishes for $9.99 a month. See our food costing software comparison for details.',
+        a: 'meez and xtraCHEF add team, inventory and invoice features; meez’s pricing page lists plans from $24 a month up to Enterprise. CostMyDish focuses on dish costs and margins for one owner or a small team kitchen, with labels, nutrition, scaling and an inventory count on the website: free to start, and unlimited dishes for $9.99 a month. See our food costing software comparison for details.',
       },
       {
         q: 'How do I include waste and trim?',

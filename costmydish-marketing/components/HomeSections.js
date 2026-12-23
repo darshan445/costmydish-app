@@ -45,7 +45,7 @@ export function HomeHero() {
 }
 
 /** Section ids follow the group, so the menu's "Templates" can open its own list. */
-const GROUP_IDS = { 'Templates and stock': 'templates' };
+const GROUP_IDS = { 'Templates and inventory': 'templates' };
 
 export function HomeTools() {
   return (
@@ -82,7 +82,7 @@ const FEATURES = [
   { image: 'label', alt: 'A printed label with ingredients, allergens, net weight and a Nutrition Facts panel', title: 'Labels from the recipe', text: 'Ingredients in order of weight, likely allergens for you to check, net weight and a date, on common label sheets.' },
   { image: 'nutrition', alt: 'Calories per serving with protein, carbs and fat, per serving and per 100 g', title: 'Calories and nutrition', text: 'Worked out from USDA food data, per serving and per 100 g. An estimate, not a lab test.' },
   { image: 'receipt', alt: 'After a receipt scan: the cookies went from $0.44 to $0.52 a piece and are now over target', title: 'Prices from a photo of your receipt', text: `Check the lines we read, save them, and see which dishes now cost more. The free plan includes ${FREE_RECEIPT_SCANS} scans to try.` },
-  { image: 'stock', alt: 'A stock count with flour and salt marked as low', title: 'A quick stock count', text: 'Count on your phone in the storeroom. See what it is worth and what is running low.' },
+  { image: 'stock', alt: 'An inventory count with flour and salt marked as low', title: 'A quick inventory count', text: 'Count on your phone in the storeroom. See what it is worth and what is running low.' },
 ];
 
 export function HomeFeatures() {
@@ -132,8 +132,8 @@ const PEOPLE = [
   },
   {
     title: 'Cafés and restaurants',
-    text: 'Restaurant costing software for one kitchen: cost each plate, price the menu and count the stock.',
-    links: [['/menu-pricing-calculator', 'Menu pricing calculator'], ['/how-to-calculate-food-cost', 'Food cost formula'], ['/restaurant-profit-calculator', 'Restaurant profit calculator'], ['/food-inventory-software', 'Online stock count']],
+    text: 'Restaurant costing software for one kitchen: cost each plate, price the menu and count your inventory.',
+    links: [['/menu-pricing-calculator', 'Menu pricing calculator'], ['/how-to-calculate-food-cost', 'Food cost formula'], ['/restaurant-profit-calculator', 'Restaurant profit calculator'], ['/food-inventory-software', 'Online inventory count']],
   },
 ];
 

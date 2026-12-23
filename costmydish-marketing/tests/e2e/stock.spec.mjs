@@ -23,7 +23,7 @@ const shot = async (page, name) => {
 const start = (page, tier, extra = {}) => signIn(page, user, { ...structuredClone(BAKERY), profiles: [{ id: user, full_name: 'Test Cook', subscription_tier: tier }], ...extra });
 const have = (id, quantity, unit, low = null, daysAgo = 7) => ({ ingredient_id: id, user_id: user, quantity, unit, low_level: low, counted_at: new Date(Date.now() - daysAgo * 86400000).toISOString() });
 const row = (page, name) => page.getByTestId('stock-row').filter({ hasText: name });
-const amount = (page, name) => page.getByLabel(`Amount of ${name}`);
+const amount = (page, name) => page.getByLabel(`How much is left? ${name}`, { exact: true });
 const bar = (page) => page.getByTestId('count-bar');
 const saved = async (id) => (await db(user)).ingredient_stock.find((entry) => entry.ingredient_id === id);
 const names = () => net.events.map((event) => event.event);
@@ -31,8 +31,8 @@ const names = () => net.events.map((event) => event.event);
 test('free: a first count on the phone, value, 0 is not "never counted", finish saves one count a day', async ({ page }) => {
   await start(page, 'free');
   await page.goto('/dashboard');
-  await page.getByRole('navigation', { name: 'Dashboard' }).getByRole('link', { name: 'Stock' }).filter({ visible: true }).click();
-  await expect(page.getByRole('heading', { name: 'Stock', exact: true })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Dashboard' }).getByRole('link', { name: 'Inventory' }).filter({ visible: true }).click();
+  await expect(page.getByRole('heading', { name: 'Inventory', exact: true })).toBeVisible();
   await expect(page.getByTestId('stock-total')).toHaveText('—');
   await expect(bar(page).getByRole('button', { name: 'Finish count' })).toBeDisabled();
   await shot(page, 'stock-first-time');
@@ -52,7 +52,9 @@ test('free: a first count on the phone, value, 0 is not "never counted", finish 
   await amount(page, 'Salt').fill('');
   await amount(page, 'Salt').blur();
   await expect(row(page, 'Salt')).toHaveAttribute('data-state', 'none');
-  await expect(row(page, 'Eggs')).toContainText('$0.00');
+  await expect(row(page, 'Eggs')).toContainText('0 dozen × $3.60 per dozen = $0.00');
+  await expect(row(page, 'All-purpose flour')).toContainText('2.5 kg × $2.50 per kg = $6.25');
+  await expect(row(page, 'All-purpose flour')).toContainText('How much is left?');
   // 2.5 kg at $2.50 and half a kilo at $4 for 250 g
   await expect(page.getByTestId('stock-total')).toHaveText('$14.25');
   await expect(page.getByText('3 of 5 ingredients counted')).toBeVisible();
@@ -68,23 +70,23 @@ test('free: a first count on the phone, value, 0 is not "never counted", finish 
   await expect(row(page, 'Salt')).toContainText('$0.50');
   await expect(page.getByTestId('stock-row')).toHaveCount(2);
   await page.getByRole('button', { name: 'All', exact: true }).click();
-  await page.getByPlaceholder('Search your stock…').fill('butt');
+  await page.getByPlaceholder('Search your inventory…').fill('butt');
   await expect(page.getByTestId('stock-row')).toHaveCount(1);
-  await page.getByPlaceholder('Search your stock…').fill('');
+  await page.getByPlaceholder('Search your inventory…').fill('');
   await shot(page, 'stock-counting-free');
 
   await bar(page).getByRole('button', { name: 'Finish count' }).click();
   await expect(page.getByRole('dialog')).toContainText('1 ingredient was never counted and is left out');
   await shot(page, 'stock-finish');
   await page.getByRole('button', { name: 'Save count' }).click();
-  await expect(page.getByText('Count saved: $14.75 of stock.')).toBeVisible();
+  await expect(page.getByText('Count saved. Your inventory is worth $14.75.')).toBeVisible();
   await expect(page.getByTestId('after-count')).toContainText('1 ingredient is low or out.');
   await shot(page, 'stock-after-count');
   await amount(page, 'Eggs').fill('2');
   await expect(bar(page)).toContainText('All saved');
   await bar(page).getByRole('button', { name: 'Finish count' }).click();
   await page.getByRole('button', { name: 'Save count' }).click();
-  await expect(page.getByText('Count saved: $21.95 of stock.')).toBeVisible();
+  await expect(page.getByText('Count saved. Your inventory is worth $21.95.')).toBeVisible();
   const { stock_counts: counts } = await db(user);
   expect(counts).toHaveLength(1);
   expect(counts[0].total_value).toBe(21.95);
@@ -94,7 +96,7 @@ test('free: a first count on the phone, value, 0 is not "never counted", finish 
   await expect(page.getByTestId('past-counts')).toContainText('1 count is saved');
   await expect(page.getByTestId('past-count')).toHaveCount(0);
   await page.getByRole('button', { name: /See past counts/ }).click();
-  await expect(page.getByRole('alert').getByText('Past stock counts')).toBeVisible();
+  await expect(page.getByRole('alert').getByText('Past inventory counts')).toBeVisible();
   await expect.poll(names).toEqual(expect.arrayContaining(['stock_viewed', 'stock_count_finished', 'paywall_triggered']));
 });
 
@@ -109,18 +111,21 @@ test('weekly count: last amounts, same as last time, units, taking back a slip, 
   // The unit of a saved amount converts, with its low level
   await page.getByLabel('Unit for All-purpose flour').selectOption('g');
   await expect(amount(page, 'All-purpose flour')).toHaveValue('3000');
-  await expect(row(page, 'All-purpose flour')).toContainText('Low below 1000 g');
+  await expect(row(page, 'All-purpose flour')).toContainText('Buy more below 1000 g');
   // Typed in the wrong row and emptied again: the old count is back
   await amount(page, 'Butter').fill('9');
   await expect(row(page, 'Butter')).toContainText('$0.14');
   await amount(page, 'Butter').fill('');
   await amount(page, 'Butter').blur();
-  await expect(row(page, 'Butter')).toContainText('500 g, counted');
+  await expect(row(page, 'Butter')).toContainText('500 g at $4.00 for 250 g = $8.00 · counted');
   await expect(bar(page)).toContainText('All saved');
   expect(await saved('butter')).toMatchObject({ quantity: 500, unit: 'g' });
   // Low level, then clearing
-  await row(page, 'Butter').getByRole('button', { name: 'Set a low level' }).click();
-  await page.getByLabel('Low when below (g)').fill('750');
+  await row(page, 'Butter').getByRole('button', { name: 'Set when to buy more' }).click();
+  // Exactly at the level is still enough
+  await page.getByLabel('Put it on “To buy” when less than (g)').fill('500');
+  await expect(row(page, 'Butter')).not.toHaveAttribute('data-low', 'true');
+  await page.getByLabel('Put it on “To buy” when less than (g)').fill('750');
   await expect(row(page, 'Butter')).toHaveAttribute('data-low', 'true');
   await row(page, 'Butter').getByRole('button', { name: 'Clear this count' }).click();
   await expect(row(page, 'Butter')).toHaveAttribute('data-state', 'none');
@@ -255,7 +260,7 @@ for (const tier of ['free', 'business']) {
     await start(page, tier, { ingredient_stock: structuredClone(stock) });
     await page.goto('/dashboard/dishes/batch?dishes=cookies');
     const card = page.getByTestId('batch-stock');
-    await card.getByRole('button', { name: 'I made it: update my stock' }).click();
+    await card.getByRole('button', { name: 'I made it: update my inventory' }).click();
     await expect(card.getByRole('row', { name: /All-purpose flour/ })).toContainText('0.72 kg');
     await expect(card.getByRole('row', { name: /Butter/ })).toContainText('goes to 0');
     await expect(card.getByRole('row', { name: /Eggs/ })).toContainText('22 pieces');
@@ -264,8 +269,8 @@ for (const tier of ['free', 'business']) {
     // Nothing is written before the person says so
     expect((await db(user)).ingredient_stock).toEqual(stock);
     await shot(page, `batch-stock-review-${tier}`);
-    await card.getByRole('button', { name: 'Update my stock' }).click();
-    await expect(card.getByRole('status')).toContainText('Taken off your stock');
+    await card.getByRole('button', { name: 'Update my inventory' }).click();
+    await expect(card.getByRole('status')).toContainText('Taken off your inventory');
     expect((await saved('flour')).quantity).toBe(0.72);
     expect(await saved('butter')).toMatchObject({ quantity: 0, unit: 'g', counted_at: stock[1].counted_at });
     expect((await saved('salt')).quantity).toBe(200);
@@ -286,12 +291,12 @@ test('a count changed elsewhere is shown before anything is taken off', async ({
   await start(page, 'free', { ingredient_stock: [have('flour', 1, 'kg')] });
   await page.goto('/dashboard/dishes/batch?dishes=cookies');
   const card = page.getByTestId('batch-stock');
-  await card.getByRole('button', { name: 'I made it: update my stock' }).click();
+  await card.getByRole('button', { name: 'I made it: update my inventory' }).click();
   await db(user, { ingredient_stock: [have('flour', 5, 'kg')] });
-  await card.getByRole('button', { name: 'Update my stock' }).click();
+  await card.getByRole('button', { name: 'Update my inventory' }).click();
   await expect(card.getByRole('alert')).toContainText('check it again');
   expect((await saved('flour')).quantity).toBe(5);
-  await card.getByRole('button', { name: 'Update my stock' }).click();
+  await card.getByRole('button', { name: 'Update my inventory' }).click();
   await expect(card.getByRole('status')).toContainText('Taken off');
   expect((await saved('flour')).quantity).toBe(4.72);
 });
@@ -334,7 +339,7 @@ test('the stock tables fail: Library, dishes and the shopping list still work', 
   await expect(page.getByTestId('shopping-list')).toContainText('2 × 300 g');
   await expect(page.getByTestId('batch-stock')).toHaveCount(0);
   await page.goto('/dashboard/stock');
-  await expect(page.getByText('Couldn’t load your stock.')).toBeVisible();
+  await expect(page.getByText('Couldn’t load your inventory.')).toBeVisible();
   await expect(page.getByTestId('stock-list')).toHaveCount(0);
   await db(user, { fails: [{ name: 'stock_counts', method: 'GET', times: 99 }] });
   await page.getByRole('button', { name: 'Try again' }).click();
@@ -410,8 +415,8 @@ test('public page: "Save this free" ends in the Library and stock of the account
   await card.getByRole('listitem').filter({ hasText: 'Canned tomatoes' }).getByRole('checkbox').check();
   await expect(card.getByRole('button', { name: /^Save 6/ })).toBeDisabled();
   await card.getByRole('listitem').filter({ hasText: 'Canned tomatoes' }).getByRole('checkbox').uncheck();
-  await card.getByRole('button', { name: 'Save 5 to my stock' }).click();
-  await expect(page.getByText('Saved 5 items to your Library and stock.')).toBeVisible();
+  await card.getByRole('button', { name: 'Save 5 to my inventory' }).click();
+  await expect(page.getByText('Saved 5 items to your Library and inventory.')).toBeVisible();
   const data = await db(user);
   expect(data.ingredients).toHaveLength(20);
   expect(data.ingredients.find(({ name }) => name === 'Butter').purchase_price).toBe(9);
@@ -428,12 +433,12 @@ test('public page to an empty new account, and discard', async ({ page }) => {
   await expect(page.getByTestId('pending-count-card')).toBeVisible();
   await signIn(page, user);
   await page.goto('/dashboard/stock');
-  await page.getByTestId('import-count').getByRole('button', { name: 'Save 6 to my stock' }).click();
+  await page.getByTestId('import-count').getByRole('button', { name: 'Save 6 to my inventory' }).click();
   await expect(page.getByTestId('stock-row')).toHaveCount(6);
   await expect(row(page, 'Canned tomatoes')).toHaveAttribute('data-state', 'none');
   await expect(page.getByTestId('stock-total')).toHaveText('$120.22');
   await page.goto('/food-inventory-software');
-  await page.getByRole('link', { name: 'Save to my stock' }).click();
+  await page.getByRole('link', { name: 'Save to my inventory' }).click();
   await page.getByTestId('import-count').getByRole('button', { name: 'Discard' }).click();
   await expect(page.getByTestId('import-count')).toHaveCount(0);
 });

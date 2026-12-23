@@ -2,7 +2,7 @@
 
 import { memo, useId, useRef, useState } from 'react';
 import { formatMoney } from '@/lib/food-cost';
-import { amountValue, changeUnit, dayText, stockRow, stockUnits } from '@/lib/stock';
+import { amountValue, changeUnit, dayText, stockRow, stockSum, stockUnits } from '@/lib/stock';
 import { numberError, readNumber } from '@/lib/tool-number';
 import { unitLabel } from '../ui';
 
@@ -19,9 +19,20 @@ function focusNext(input) {
   else input.blur();
 }
 
+/** "10 kg × $2.00 per kg = $20.00", so the value explains itself. */
+function Sum({ row, symbol }) {
+  const sum = stockSum(row);
+  const have = `${amountValue(row.quantity)} ${unitLabel(row.unit)}`;
+  if (!sum) return <>{have} · <span className="font-semibold text-text">No price</span></>;
+  const price = formatMoney(sum.price, symbol);
+  const rate = sum.size === 1 && sum.sizeUnit === sum.unit ? `× ${price} per ${unitLabel(sum.sizeUnit)}` : `at ${price} for ${amountValue(sum.size)} ${unitLabel(sum.sizeUnit)}`;
+  return <>{have} {rate} = <span className="font-semibold text-text">{formatMoney(row.value, symbol)}</span></>;
+}
+
 /** One ingredient to count. entry: its saved or waiting count, undefined when there is none. onChange(id, entry) must be stable. */
 export const StockRow = memo(function StockRow({ item, entry, symbol, onChange }) {
   const errorId = useId();
+  const amountId = useId();
   const [typed, setTyped] = useState(null);
   const [typedLow, setTypedLow] = useState(null);
   const [open, setOpen] = useState(false);
@@ -68,15 +79,17 @@ export const StockRow = memo(function StockRow({ item, entry, symbol, onChange }
             {row.state === 'none' ? 'Not counted yet' : row.state === 'unit' ? (
               <span className="font-semibold text-amber-700">Last count was {last}, but you now buy it in {unitLabel(item.purchase_unit)}. Count it again.</span>
             ) : (
-              <><span className="font-semibold text-text">{row.value == null ? 'No price' : formatMoney(row.value, symbol)}</span> · {row.current ? 'counted' : `${last}, counted`} {row.countedAt ? dayText(row.countedAt) : ''}</>
+              <><Sum row={row} symbol={symbol} /> · counted {row.countedAt ? dayText(row.countedAt) : ''}</>
             )}
           </p>
         </div>
         <div className="mt-2 sm:row-span-2 sm:mt-0">
+          <label htmlFor={amountId} className="mb-1 block text-xs font-semibold text-text-secondary">How much is left?</label>
           <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-2">
             <input
+              id={amountId}
               data-stock-amount
-              aria-label={`Amount of ${item.name}`}
+              aria-label={`How much is left? ${item.name}`}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? errorId : undefined}
               className={`${boxClass} ${error ? badBox : goodBox} scroll-mb-44 scroll-mt-24 px-4 text-2xl font-bold placeholder:text-base placeholder:font-normal placeholder:text-text-secondary`}
@@ -90,7 +103,7 @@ export const StockRow = memo(function StockRow({ item, entry, symbol, onChange }
               onBlur={leave}
               onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); focusNext(event.currentTarget); } }}
             />
-            <select aria-label={`Unit for ${item.name}`} className={`${boxClass} ${goodBox} px-3 text-base font-semibold`} value={base.unit} onChange={(event) => { setTypedLow(null); if (!error) setTyped(null); onChange(item.id, changeUnit(base, event.target.value, { typed: edited.current })); }}>
+            <select aria-label={`How much is left? Unit for ${item.name}`} className={`${boxClass} ${goodBox} px-3 text-base font-semibold`} value={base.unit} onChange={(event) => { setTypedLow(null); if (!error) setTyped(null); onChange(item.id, changeUnit(base, event.target.value, { typed: edited.current })); }}>
               {stockUnits(item.purchase_unit).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </div>
@@ -100,14 +113,14 @@ export const StockRow = memo(function StockRow({ item, entry, symbol, onChange }
           {row.state === 'counted' && !row.current ? <button type="button" className={textButton} onClick={() => count(row.quantity)}>Still {last}</button> : null}
           {!(row.current && row.out) ? <button type="button" className={textButton} aria-label={`${item.name} is out of stock`} onClick={() => { edited.current = true; setTyped(null); count(0); }}>Out of stock</button> : null}
           <button type="button" className={textButton} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-            {base.low_level == null ? 'Set a low level' : `Low below ${amountValue(base.low_level)} ${unit}`}
+            {base.low_level == null ? 'Set when to buy more' : `Buy more below ${amountValue(base.low_level)} ${unit}`}
           </button>
         </div>
       </div>
       {open ? (
         <div className="mb-1 flex flex-wrap items-end gap-3 rounded-xl bg-surface-alt p-3">
-          <label className="block w-44">
-            <span className="mb-1 block text-xs font-semibold text-text-secondary">Low when below ({unit})</span>
+          <label className="block w-60">
+            <span className="mb-1 block text-xs font-semibold text-text-secondary">Put it on “To buy” when less than ({unit})</span>
             <input className={`${boxClass} ${lowError ? badBox : goodBox} !h-11 px-3 text-base`} inputMode="decimal" autoComplete="off" value={lowText} placeholder="No level" onChange={(event) => setLow(event.target.value)} onBlur={() => { if (!lowError) setTypedLow(null); }} />
             {lowError ? <span className="mt-1 block text-xs font-semibold text-red-600">{lowError}</span> : null}
           </label>

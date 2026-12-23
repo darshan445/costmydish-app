@@ -93,7 +93,7 @@ const NAV = [
   { href: '/dashboard/dishes', label: 'Dishes', Icon: DishesIcon },
   { href: '/dashboard/calculate', label: 'Calculate', Icon: CalculatorIcon },
   { href: '/dashboard/library', label: 'Library', Icon: LibraryIcon },
-  { href: '/dashboard/stock', label: 'Stock', Icon: StockIcon },
+  { href: '/dashboard/stock', label: 'Inventory', Icon: StockIcon },
   { href: '/dashboard/settings', label: 'Settings', Icon: SettingsIcon },
 ];
 

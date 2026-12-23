@@ -30,7 +30,7 @@ export const webFeatures = (scans) => [
   `${scans} receipt scans a month, on the website`,
   'Nutrition labels for every dish, on the website',
   'One shopping list for several dishes, on the website',
-  'Past stock counts & low-stock list, on the website',
+  'Past inventory counts & low-stock list, on the website',
 ];
 
 /** Prices and features per paid plan, as the app's paywall shows them, plus what only the website has. */
@@ -97,7 +97,7 @@ export const PAID_FEATURE_COPY = {
   export: 'Downloading cost sheets and your library is available on Hobbyist and Business.',
   shoppingList: 'One shopping list for several dishes is available on Hobbyist and Business.',
   nutritionLabel: 'Nutrition labels for every saved dish are available on Hobbyist and Business. Free accounts get one dish.',
-  stockHistory: 'Past stock counts, and how the value changed between them, are available on Hobbyist and Business.',
+  stockHistory: 'Past inventory counts, and how the value changed between them, are available on Hobbyist and Business.',
   lowStock: 'A shopping list of everything that is low is available on Hobbyist and Business.',
   receiptScan: `Hobbyist includes ${HOBBYIST_RECEIPT_SCANS} receipt scans a month and Business ${BUSINESS_RECEIPT_SCANS}, on the website.`,
   priceHistory: 'Price history is available on Hobbyist and Business.',

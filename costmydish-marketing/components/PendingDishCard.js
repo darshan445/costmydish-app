@@ -54,7 +54,7 @@ export function PendingDishCard({ page }) {
   if (counted) {
     return (
       <div className="mb-5 rounded-xl border border-primary/25 bg-primary/5 p-4" role="status" data-testid="pending-count-card">
-        <p className="text-sm font-bold leading-snug text-primary-dark">Your stock count of {counted === 1 ? '1 item' : `${counted} items`} will be waiting in your account.</p>
+        <p className="text-sm font-bold leading-snug text-primary-dark">Your inventory count of {counted === 1 ? '1 item' : `${counted} items`} will be waiting in your account.</p>
         <p className="mt-1 text-xs leading-relaxed text-text-secondary">Nothing to type again: check the list and tap Save.</p>
       </div>
     );

@@ -38,7 +38,7 @@ const OPTIONS = [
       'More than a single kitchen, café or home baker needs if the goal is just costing and pricing',
     ],
     vsCostMyDish:
-      'CostMyDish focuses on the core job, costing recipes and setting prices, with a free plan and no setup. On the website it also has a stock count, a receipt scan and nutrition labels. For supplier orders, a till link or several sites, an enterprise platform is the better fit.',
+      'CostMyDish focuses on the core job, costing recipes and setting prices, with a free plan and no setup. On the website it also has an inventory count, a receipt scan and nutrition labels. For supplier orders, a till link or several sites, an enterprise platform is the better fit.',
   },
   {
     name: 'Bakery and maker tools (for example Stocksmith, formerly Craftybase)',
@@ -83,7 +83,7 @@ const FAQS = [
   },
   {
     q: 'Does CostMyDish do inventory or ordering?',
-    a: 'It has a stock count and a receipt scan that updates your prices, both on the website. It does not send orders to suppliers, connect to a till or handle several locations. For those, look at an enterprise kitchen platform.',
+    a: 'It has an inventory count and a receipt scan that updates your prices, both on the website. It does not send orders to suppliers, connect to a till or handle several locations. For those, look at an enterprise kitchen platform.',
   },
 ];
 
@@ -176,7 +176,7 @@ export default function ComparePage() {
                 'Shows cost per serving, food cost % and a suggested selling price',
                 'Keeps every ingredient price in one Library: change it once, every dish updates',
                 'Lets you sell one recipe several ways (whole and by the slice) with profit for each',
-                'Scales a batch, makes US nutrition and ingredient labels, counts stock and reads receipts (on the website)',
+                'Scales a batch, makes US nutrition and ingredient labels, counts inventory and reads receipts (on the website)',
                 'Works in any currency, in your browser, with iPhone and Android apps for the core costing',
               ].map((point) => (
                 <li key={point} className="flex gap-3 leading-relaxed">

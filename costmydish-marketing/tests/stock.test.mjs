@@ -4,7 +4,7 @@ import { shoppingList, shoppingTotal } from '../lib/batch-plan.js';
 import { convertQuantity } from '../lib/food-cost.js';
 import { importRows, parseCount } from '../lib/pending-stock.js';
 import { afterSaving, stillWaiting } from '../lib/stock-pending.js';
-import { amountValue, batchStock, changeUnit, dayText, localDate, lowParam, packsToBuy, readLowParam, snapshot, sortRows, stockRow, stockTotals, stockUnits, withChanges } from '../lib/stock.js';
+import { amountValue, batchStock, changeUnit, dayText, localDate, lowParam, packsToBuy, readLowParam, snapshot, sortRows, stockRow, stockSum, stockTotals, stockUnits, withChanges } from '../lib/stock.js';
 
 const item = (id, price, size, unit, waste = 0) => ({ id, name: id, purchase_price: price, purchase_quantity: size, purchase_unit: unit, waste_percent: waste });
 const now = new Date(2026, 11, 22, 10, 0);
@@ -136,4 +136,21 @@ test('a count from the public page fits into a Library, or says why not', () => 
   assert.equal(parseCount('{"v":1,"rows":[]}'), null);
   assert.equal(parseCount('nope'), null);
   assert.equal(parseCount(JSON.stringify({ v: 1, savedAt: 0, rows: [row('a')] })), null);
+});
+
+test('the sum shown under a name always adds up', () => {
+  const flour = { id: 'f', name: 'Flour', purchase_price: 100, purchase_quantity: 1, purchase_unit: 'kg' };
+  const sum = (item, quantity, unit) => { const { price, size, sizeUnit } = stockSum(stockRow(item, { quantity, unit })); return [price, size, sizeUnit]; };
+  assert.deepEqual(sum(flour, 10, 'kg'), [100, 1, 'kg']);
+  assert.deepEqual(sum({ ...flour, purchase_quantity: 25, purchase_price: 50 }, 10, 'kg'), [2, 1, 'kg']);
+  // $0.0025 a gram can't be shown, so the pack is
+  assert.deepEqual(sum({ ...flour, purchase_price: 2.5 }, 1500, 'g'), [2.5, 1, 'kg']);
+  assert.equal(stockSum(stockRow(flour, undefined)), null);
+  assert.equal(stockSum(stockRow({ ...flour, purchase_price: null }, { quantity: 2, unit: 'kg' })), null);
+});
+
+test('low means under the level, not exactly at it', () => {
+  const flour = { id: 'f', name: 'Flour', purchase_price: 2, purchase_quantity: 1, purchase_unit: 'kg' };
+  assert.equal(stockRow(flour, { quantity: 2, unit: 'kg', low_level: 2 }).low, false);
+  assert.equal(stockRow(flour, { quantity: 1.9, unit: 'kg', low_level: 2 }).low, true);
 });

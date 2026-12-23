@@ -32,7 +32,7 @@ const FAQS = [
   },
   {
     q: 'Is there a restaurant inventory app for the phone?',
-    a: 'The stock count runs in your phone’s browser, so there is nothing to install. It isn’t in the CostMyDish iPhone and Android app, which costs recipes. Both use the same ingredients and prices.',
+    a: 'The inventory count runs in your phone’s browser, so there is nothing to install. It isn’t in the CostMyDish iPhone and Android app, which costs recipes. Both use the same ingredients and prices.',
   },
   {
     q: 'What happens if I lose the connection while counting?',
@@ -43,7 +43,7 @@ const FAQS = [
     a: 'Once a week, on the same day and before the delivery, is enough for most small kitchens. Count meat, fish and spirits more often, because that is where most of the money sits.',
   },
   {
-    q: 'Does it take sold dishes off my stock?',
+    q: 'Does it take sold dishes off my inventory?',
     a: 'Not from sales. When you have cooked a batch of a saved dish, you can take its ingredients off the count yourself. You see the amounts before and after, and you can undo it.',
   },
 ];
@@ -66,7 +66,7 @@ export default function FoodInventorySoftwarePage() {
       tool={<StockCountTool />}
       sections={[
         {
-          h2: 'How the stock count works',
+          h2: 'How the inventory count works',
           formula: ['Value = amount counted ÷ pack size × pack price'],
           body: [
             `In the example, 32 lb of flour from a 50 lb bag at $18.00 is 32 ÷ 50 × $18.00 = ${valueOf('All-purpose flour')}. All counted items together are worth ${TOTAL}. The canned tomatoes have no amount yet, so they are left out. “Not counted” and “none left” are different things.`,
@@ -76,7 +76,7 @@ export default function FoodInventorySoftwarePage() {
         {
           h2: 'What our food inventory management software does and doesn’t do',
           table: {
-            caption: 'The CostMyDish stock count, with an account',
+            caption: 'The CostMyDish inventory count, with an account',
             head: ['Task', 'Included?'],
             rows: [
               ['Count on a phone, tablet or computer', 'Yes'],

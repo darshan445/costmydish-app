@@ -32,7 +32,7 @@ export default function PrivacyPage() {
         <ul>
           <li>Ingredients, recipes, selling formats, and settings (currency, food cost targets)</li>
           <li>Ingredient price history when prices change</li>
-          <li>Stock counts, nutrition and food label details you save on the website</li>
+          <li>Inventory counts, nutrition and food label details you save on the website</li>
           <li>
             Receipts you scan on the website: we don&apos;t keep the picture or PDF. We record that a scan was made,
             when, whether it worked, how many lines it had and how much AI processing it used. The prices you confirm

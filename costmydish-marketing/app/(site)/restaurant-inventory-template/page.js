@@ -27,8 +27,8 @@ const FAQS = [
     a: 'It is an Excel file that uses basic formulas only, with no macros. In Google Drive choose New, then File upload, and open it with Google Sheets.',
   },
   {
-    q: 'Can I count stock online instead of in Excel?',
-    a: 'Yes. A free CostMyDish account has a stock count on the website, with values, low levels and a list of packs to buy. It covers one location and does not send orders to suppliers. The count is not in the phone app.',
+    q: 'Can I count inventory online instead of in Excel?',
+    a: 'Yes. A free CostMyDish account has an inventory count on the website, with values, low levels and a list of packs to buy. It covers one location and does not send orders to suppliers. The count is not in the phone app.',
   },
 ];
 
@@ -65,7 +65,7 @@ export default function RestaurantInventoryTemplatePage() {
           body: [
             'The first rows are a food inventory list of examples with made-up prices, so you can see how it works. Type over them. The restaurant food inventory template has room for 200 items.',
           ],
-          link: { href: '/food-inventory-software', label: 'Prefer to count online? Use the free stock count' },
+          link: { href: '/food-inventory-software', label: 'Prefer to count online? Use the free inventory count' },
         },
         {
           h2: 'Par level formula',
@@ -108,7 +108,7 @@ export default function RestaurantInventoryTemplatePage() {
           ],
           links: [
             { href: '/food-cost-calculator', label: 'Work out food cost % from your stock counts' },
-            { href: '/food-inventory-software', label: 'Count stock online instead of in a sheet' },
+            { href: '/food-inventory-software', label: 'Count inventory online instead of in a sheet' },
             { href: '/recipe-cost-calculator', label: 'Cost one recipe, with waste' },
             { href: '/menu-engineering', label: 'See which dishes earn their place on the menu' },
             { href: '/how-to-calculate-food-cost', label: 'Food cost formulas with examples' },

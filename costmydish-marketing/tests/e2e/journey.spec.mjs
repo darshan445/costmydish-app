@@ -68,7 +68,7 @@ for (const tier of ['free', 'hobbyist', 'business']) {
 
     await page.goto('/dashboard/stock');
     await page.getByLabel('Unit for Butter').selectOption('g');
-    await page.getByLabel('Amount of Butter').fill('500');
+    await page.getByLabel('How much is left? Butter').fill('500');
     await expect(page.getByTestId('stock-total')).toHaveText('$8.00');
     await page.getByTestId('count-bar').getByRole('button', { name: 'Finish count' }).click();
     await page.getByRole('button', { name: 'Save count' }).click();

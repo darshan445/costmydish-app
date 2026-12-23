@@ -39,7 +39,7 @@ export function StockChange({ compute, changeKey, stock, waiting, userId, onStoc
       const now = compute(fresh);
       onStock(fresh);
       if (stamp(now.changes) !== stamp(changes)) {
-        setMessage('Your stock changed somewhere else in the meantime. The table is up to date now: check it again.');
+        setMessage('Your inventory changed somewhere else in the meantime. The table is up to date now: check it again.');
         return;
       }
       const next = Object.fromEntries(changes.map(({ id, after }) => [id, { ...fresh.get(id), quantity: after }]));
@@ -50,7 +50,7 @@ export function StockChange({ compute, changeKey, stock, waiting, userId, onStoc
       onTaken?.(changes);
       track(events[0], { item_count: changes.length, skipped_count: skipped.length });
     } catch {
-      setMessage('Couldn’t update your stock. Check your connection and try again.');
+      setMessage('Couldn’t update your inventory. Check your connection and try again.');
     } finally {
       setBusy(false);
     }
@@ -83,12 +83,12 @@ export function StockChange({ compute, changeKey, stock, waiting, userId, onStoc
       <h2 className="font-bold text-text">{text.title}</h2>
       {done ? (
         <div role="status" className="mt-2 flex flex-wrap items-center justify-between gap-x-4 rounded-xl bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-800">
-          <span className="py-1.5">{done.undone == null ? `${text.done}: ${names(done.changes)}.` : `Undone. Your stock is back as it was${done.undone ? `, except ${done.undone}: changed since then` : ''}.`}</span>
+          <span className="py-1.5">{done.undone == null ? `${text.done}: ${names(done.changes)}.` : `Undone. Your inventory is back as it was${done.undone ? `, except ${done.undone}: changed since then` : ''}.`}</span>
           {done.undone == null ? <button type="button" onClick={undo} disabled={busy} className="min-h-11 underline">{busy && !open ? 'Undoing…' : 'Undo'}</button> : null}
         </div>
       ) : null}
       {waiting ? (
-        <p className="mt-1 text-sm text-text-secondary">Some counts in this browser aren’t saved yet. <Link href="/dashboard/stock" className="font-semibold text-primary underline">Open Stock</Link> to save them first.</p>
+        <p className="mt-1 text-sm text-text-secondary">Some counts in this browser aren’t saved yet. <Link href="/dashboard/stock" className="font-semibold text-primary underline">Open Inventory</Link> to save them first.</p>
       ) : changes.length === 0 ? (
         done ? null : <p className="mt-1 text-sm text-text-secondary">{text.nothing}</p>
       ) : !open ? (
@@ -120,7 +120,7 @@ export function StockChange({ compute, changeKey, stock, waiting, userId, onStoc
           {uncounted.length ? <p className="mt-2 text-xs text-text-secondary">Left alone, never counted: {names(uncounted)}.</p> : null}
           {unfit.length ? <p className="mt-2 text-xs text-text-secondary">{text.unfit}: {names(unfit)}.</p> : null}
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={take} disabled={busy} className={primaryButtonClass}>{busy ? 'Updating…' : 'Update my stock'}</button>
+            <button type="button" onClick={take} disabled={busy} className={primaryButtonClass}>{busy ? 'Updating…' : 'Update my inventory'}</button>
             <button type="button" onClick={() => setOpen(false)} disabled={busy} className={secondaryButtonClass}>Cancel</button>
           </div>
         </>

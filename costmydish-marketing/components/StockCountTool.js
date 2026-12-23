@@ -124,7 +124,7 @@ export function StockCountTool() {
               <p className="font-bold text-primary-dark">Keep this count</p>
               <p className="mt-1 text-sm leading-relaxed text-text-secondary">Save it to a free account and next week you only type the amounts. The same prices also cost your recipes.</p>
               <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1">
-                <Link href={signedIn ? '/dashboard/stock' : `/signup?next=${encodeURIComponent('/dashboard/stock')}&from=stock-count`} onClick={() => keep(signedIn ? 'account' : 'signup')} className={`inline-flex items-center ${primaryButton}`}>{signedIn ? 'Save to my stock' : 'Save this free'}</Link>
+                <Link href={signedIn ? '/dashboard/stock' : `/signup?next=${encodeURIComponent('/dashboard/stock')}&from=stock-count`} onClick={() => keep(signedIn ? 'account' : 'signup')} className={`inline-flex items-center ${primaryButton}`}>{signedIn ? 'Save to my inventory' : 'Save this free'}</Link>
                 {signedIn ? null : <Link href={`/login?next=${encodeURIComponent('/dashboard/stock')}`} onClick={() => keep('login')} className="inline-flex min-h-11 items-center text-xs font-semibold text-text-secondary underline hover:text-primary">I have an account</Link>}
               </div>
             </div>
