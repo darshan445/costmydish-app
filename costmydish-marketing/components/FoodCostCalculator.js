@@ -396,7 +396,9 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
     if (yieldQty) setMakes(yieldQty);
     if (unit) setYieldUnit(unit);
     setSellingPrice('');
-    setEditedRows(pasted.map((row) => ({ ...row, id: nextRowId() })));
+    // Only a dish name: one empty row to start with
+    setEditedRows(pasted.length ? pasted.map((row) => ({ ...row, id: nextRowId() })) : [makeRow()]);
+    if (!pasted.length) setMakes('');
   }
 
   return (

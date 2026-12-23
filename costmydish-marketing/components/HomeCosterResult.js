@@ -5,14 +5,16 @@ import { useEffect, useRef, useState } from 'react';
 import { CurrencySelect } from '@/components/CurrencySelect';
 import { PasteReport } from '@/components/PasteReport';
 import { PublicSaveDish } from '@/components/PublicSaveDish';
-import { Field, RemoveButton, Row, SelectField } from '@/components/ToolKit';
+import { Field, quietButton, RemoveButton, Row, SelectField } from '@/components/ToolKit';
 import { getCurrency, localizeRows } from '@/lib/currency';
-import { rowNeeds, useUnitOptions as usedUnitChoices, withBuyUnit } from '@/lib/dish-rows';
+import { editorRow, rowNeeds, useUnitOptions as usedUnitChoices, withBuyUnit } from '@/lib/dish-rows';
 import { formatMoney, positiveNumberError, priceError, sellingUnitWord, SELLING_UNITS, toSellingUnit, typedError, UNIT_OPTIONS, wholeNumberError } from '@/lib/food-cost';
 import { homeCost, recipeFromText, recipeText } from '@/lib/home-recipe';
 import { keepWork, LABEL_KEY } from '@/lib/pending-nutrition';
 import { PRESETS } from '@/lib/presets';
 import { handOffRecipe } from '@/lib/recipe-handoff';
+import { kindOf } from '@/lib/recipe-reader';
+import { parseIngredientLine } from '@/lib/recipe-scale';
 import { useCurrencyCode } from '@/lib/use-currency';
 
 const EXAMPLE = PRESETS.cookies;
@@ -22,6 +24,8 @@ const withChoose = (unit, options) => (unit ? options : [['', 'Unit'], ...option
 const unitLabel = (unit) => UNIT_OPTIONS.flatMap((group) => group.units).find(([value]) => value === unit)?.[1] ?? '';
 
 function start(text, imperial) {
+  // Only a dish name: an empty list to type into
+  if (text != null && kindOf(text) === 'name' && /[a-z]{2}/i.test(text)) return { name: text.trim().slice(0, 80), makes: '', yieldUnit: 'serving', rows: [], unread: [], tooLong: false, named: true };
   if (text != null) return recipeFromText(text, { imperial });
   return { name: EXAMPLE.dishName, makes: EXAMPLE.makes, yieldUnit: toSellingUnit(EXAMPLE.unitWord), rows: null, unread: [], tooLong: false };
 }
@@ -53,6 +57,27 @@ function PriceRow({ row, symbol, onChange, onRemove }) {
   );
 }
 
+/** One more ingredient, typed on one line. */
+function AddLine({ onAdd, first }) {
+  const [text, setText] = useState('');
+  const [error, setError] = useState('');
+  function add(submit) {
+    submit.preventDefault();
+    if (!text.trim()) return;
+    if (!onAdd(text)) { setError('Type a name too, like “200 g butter”.'); return; }
+    setText('');
+  }
+  return (
+    <form onSubmit={add} className="mt-3">
+      <div className="flex items-end gap-2">
+        <Field className="min-w-0 flex-1" label={first ? 'Add the first ingredient' : 'Add an ingredient'} type="text" value={text} onChange={(value) => { setText(value); setError(''); }} placeholder="e.g. 200 g butter" maxLength={160} />
+        <button type="submit" disabled={!text.trim()} className={quietButton}>Add</button>
+      </div>
+      {error ? <p role="alert" className="mt-1 text-xs font-semibold text-red-600">{error}</p> : null}
+    </form>
+  );
+}
+
 /** The recipe with a price field per ingredient, and its cost. text: null opens the example. */
 export function HomeCosterResult({ text, event, onRestart }) {
   const code = useCurrencyCode();
@@ -75,19 +100,26 @@ export function HomeCosterResult({ text, event, onRestart }) {
   }, []);
 
   const change = (id, patch) => setEdited(rows.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+  function addLine(typed) {
+    const row = editorRow(parseIngredientLine(typed), { unitSystem: code === 'USD' ? 'imperial' : 'metric' });
+    if (!row.name) return false;
+    setEdited([...rows, { ...row, id: `added-${Date.now()}` }]);
+    return true;
+  }
   const recipe = () => ({ name, text: recipeText(rows), servings: makes });
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 ref={heading} tabIndex={-1} className="text-xl font-extrabold text-text outline-none">{rows.length ? 'Now type what you paid' : 'We found no ingredients'}</h2>
+        <h2 ref={heading} tabIndex={-1} className="text-xl font-extrabold text-text outline-none">{rows.length ? 'Now type what you paid' : first.named ? `What goes in ${first.name}?` : 'We found no ingredients'}</h2>
         <button type="button" onClick={onRestart} className="min-h-11 text-sm font-bold text-primary underline">{text == null ? 'Paste my own recipe' : 'Start again'}</button>
       </div>
       <div role="status">
         {text == null ? <p className="text-sm text-text-secondary">This is an example with example prices. Change any of them.</p> : null}
-        {text != null && rows.length === 0 && first.rows.length === 0 ? <p className="text-sm text-text-secondary">Put one ingredient on each line with its amount, like “2 cups flour”.</p> : null}
+        {text != null && rows.length === 0 && first.rows.length === 0 && !first.named ? <p className="text-sm text-text-secondary">Put one ingredient on each line with its amount, like “2 cups flour”, or add them here.</p> : null}
         <PasteReport unread={first.unread} tooLong={first.tooLong} />
       </div>
+      {rows.length ? null : <AddLine onAdd={addLine} first />}
       {rows.length ? (
         <>
           <div className="mt-3 grid grid-cols-2 gap-2 @md/calc:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
@@ -102,6 +134,7 @@ export function HomeCosterResult({ text, event, onRestart }) {
           <ul className="mt-1 max-h-[26rem] overflow-y-auto overscroll-contain rounded-xl border border-border px-3" tabIndex={0} aria-label="Ingredients and what you paid">
             {rows.map((row) => <PriceRow key={row.id} row={row} symbol={symbol} onChange={(patch) => change(row.id, patch)} onRemove={() => setEdited(rows.filter((other) => other.id !== row.id))} />)}
           </ul>
+          <AddLine onAdd={addLine} />
           <div className="mt-3 rounded-2xl bg-surface-alt px-4 py-2" aria-live="polite" data-testid="home-cost">
             {cost.complete ? (
               <>

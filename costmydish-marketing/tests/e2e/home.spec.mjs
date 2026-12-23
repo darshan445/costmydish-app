@@ -31,14 +31,14 @@ const phone = () => test.info().project.use.viewport.width < 1024;
 const RECIPE = 'Banana bread\nMakes 10 slices\n250 g flour\n1/2 cup butter\n3 bananas\nSalt to taste';
 async function read(page, text = RECIPE) {
   await page.goto('/');
-  await box(page).getByLabel('Paste a recipe').fill(text);
-  await box(page).getByRole('button', { name: 'See the cost' }).click();
+  await box(page).getByLabel('Type a dish name, or a whole recipe').fill(text);
+  await box(page).getByRole('button', { name: 'Fill in my recipe' }).click();
 }
 
 test('recipe box: asks for prices, shows the cost, saved into a new account', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Recipe costing software for home bakers, caterers and restaurants');
-  await expect(box(page).getByRole('button', { name: 'See the cost' })).toBeDisabled();
+  await expect(box(page).getByRole('button', { name: 'Fill in my recipe' })).toBeDisabled();
   await read(page);
   await expect(box(page).getByRole('heading', { name: 'Now type what you paid' })).toBeFocused();
   await expect(box(page).getByLabel('Dish name')).toHaveValue('Banana bread');
@@ -92,7 +92,7 @@ test('recipe box: asks for prices, shows the cost, saved into a new account', as
 
 test('recipe box: the example, another currency, start again, unreadable text', async ({ page }) => {
   await page.goto('/');
-  await box(page).getByRole('button', { name: 'Show me an example' }).click();
+  await box(page).getByRole('button', { name: 'Try an example' }).click();
   await expect(box(page)).toContainText('This is an example with example prices');
   await expect(cost(page)).toContainText('Cost per piece');
   await shot(page, 'home-box-example');
@@ -100,12 +100,26 @@ test('recipe box: the example, another currency, start again, unreadable text', 
   await expect(cost(page)).toContainText('£');
   await box(page).getByRole('button', { name: /^Remove/ }).first().click();
   await box(page).getByRole('button', { name: 'Paste my own recipe' }).click();
-  await expect(box(page).getByLabel('Paste a recipe')).toBeVisible();
+  await expect(box(page).getByLabel('Type a dish name, or a whole recipe')).toBeVisible();
   await read(page, '???');
   await expect(box(page).getByRole('heading', { name: 'We found no ingredients' })).toBeVisible();
   await box(page).getByRole('button', { name: 'Start again' }).click();
   // What was typed is still there
-  await expect(box(page).getByLabel('Paste a recipe')).toHaveValue('???');
+  await expect(box(page).getByLabel('Type a dish name, or a whole recipe')).toHaveValue('???');
+});
+
+test('recipe box: only a dish name opens an empty list to type into', async ({ page }) => {
+  await read(page, 'Carrot cake');
+  await expect(box(page).getByRole('heading', { name: 'What goes in Carrot cake?' })).toBeFocused();
+  await box(page).getByLabel('Add the first ingredient').fill('200 g flour');
+  await box(page).getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(row(page, 'Flour')).toContainText('uses 200');
+  await expect(box(page).getByLabel('Dish name')).toHaveValue('Carrot cake');
+  await box(page).getByLabel('Add an ingredient').fill('3 carrots');
+  await box(page).getByLabel('Add an ingredient').press('Enter');
+  await expect(page.getByTestId('price-row')).toHaveCount(2);
+  for (const field of await box(page).getByRole('textbox', { name: /^You paid/ }).all()) await expect(field).toHaveValue('');
+  await shot(page, 'home-box-name');
 });
 
 for (const [link, path] of [['calories per serving', '/recipe-nutrition-calculator'], ['nutrition label', '/nutrition-label-maker']]) {

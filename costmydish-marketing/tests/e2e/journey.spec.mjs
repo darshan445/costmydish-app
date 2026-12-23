@@ -23,8 +23,8 @@ for (const tier of ['free', 'hobbyist', 'business']) {
     test.setTimeout(120_000);
     const paid = tier !== 'free';
     await page.goto('/');
-    await page.getByLabel('Paste a recipe').fill('Shortbread\nMakes 16 pieces\n300 g flour\n200 g butter\n100 g sugar');
-    await page.getByRole('button', { name: 'See the cost' }).click();
+    await page.getByLabel('Type a dish name, or a whole recipe').fill('Shortbread\nMakes 16 pieces\n300 g flour\n200 g butter\n100 g sugar');
+    await page.getByRole('button', { name: 'Fill in my recipe' }).click();
     const row = (name) => page.getByTestId('price-row').filter({ hasText: name });
     await row('Flour').getByLabel('You paid').fill('2.5');
     await row('Flour').getByLabel('For a pack of').fill('1');

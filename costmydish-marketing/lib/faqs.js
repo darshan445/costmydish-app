@@ -53,7 +53,7 @@ export const MARKETING_FAQ = [
   },
   {
     q: 'Can I paste a recipe from a website or a spreadsheet?',
-    a: 'Yes. Put one ingredient on each line, or copy the rows from Excel or Google Sheets. We read the amounts and units and list any line we could not read. Then you type what you paid for each pack. We never fill in a price for you.',
+    a: 'Yes. Put one ingredient on each line, or copy the rows from Excel or Google Sheets. We read the amounts and units and list any line we could not read. Then you type what you paid for each pack.',
   },
   {
     q: 'Does CostMyDish work in the UK, Canada, Australia, and India?',

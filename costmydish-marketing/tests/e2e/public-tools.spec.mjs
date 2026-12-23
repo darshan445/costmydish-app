@@ -160,8 +160,8 @@ test('start-up costs: totals, a price below cost, quote template', async ({ page
 
 test('recipe cost: paste, full cost stays out of food cost %, saved with the dish', async ({ page }) => {
   await page.goto('/recipe-cost-calculator');
-  await field(page, 'Paste a recipe').fill('Butter cookies\nMakes 24 cookies\n2 cups flour\n1 cup butter\na handful of nuts');
-  await page.getByRole('button', { name: 'Fill in the ingredients' }).click();
+  await field(page, 'Type a dish name, or a whole recipe').fill('Butter cookies\nMakes 24 cookies\n2 cups flour\n1 cup butter\na handful of nuts');
+  await page.getByRole('button', { name: 'Fill in my recipe' }).click();
   await expect(page.getByTestId('paste-result')).toContainText('2 ingredients added');
   await expect(page.getByTestId('paste-unread')).toContainText('nuts');
   await shot(page, 'recipe-cost-pasted');

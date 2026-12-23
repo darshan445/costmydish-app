@@ -11,7 +11,7 @@ const HomeCosterResult = dynamic(loadResult, {
   loading: () => <p role="status" className="py-10 text-center text-sm text-text-secondary">Reading your recipe…</p>,
 });
 
-/** The recipe box at the top of the homepage: paste, type what you paid, see the cost. No account needed. */
+/** The recipe box at the top of the homepage: the same start as a new dish in the dashboard, without AI. No account needed. */
 export function HomeCoster() {
   const [text, setText] = useState('');
   const [work, setWork] = useState(null);
@@ -28,20 +28,20 @@ export function HomeCoster() {
         <HomeCosterResult key={work.id} text={work.text} event={event} onRestart={() => setWork(null)} />
       ) : (
         <form onSubmit={(submit) => { submit.preventDefault(); if (text.trim()) open({ id: 'pasted', text }); }}>
-          <h2 className="text-xl font-extrabold text-text">What does your recipe cost?</h2>
+          <h2 className="text-xl font-extrabold text-text">What are you making?</h2>
           <TextArea
-            className="mt-3"
-            label="Paste a recipe, one ingredient per line"
-            rows={7}
+            className="mt-2"
+            label="Type a dish name, or a whole recipe"
+            rows={6}
             value={text}
             maxLength={20000}
             onChange={setText}
-            placeholder={'Banana bread\nMakes 10 slices\n2 cups flour\n1/2 cup butter\n3 bananas\n2 eggs'}
-            hint="Copied from a website, a note or a spreadsheet. We never guess a price: you type what you paid."
+            placeholder={'Banana bread\n\nor paste a recipe:\n2 cups flour\n3 bananas'}
+            hint="You can paste from a website, a note or a spreadsheet. Next, you type what you paid. No account needed."
           />
           <div className="mt-4 flex flex-wrap gap-3">
-            <button type="submit" onFocus={loadResult} onPointerEnter={loadResult} className={primaryButton} disabled={!text.trim()}>See the cost</button>
-            <button type="button" onFocus={loadResult} onPointerEnter={loadResult} className={quietButton} onClick={() => open({ id: 'example', text: null })}>Show me an example</button>
+            <button type="submit" onFocus={loadResult} onPointerEnter={loadResult} className={primaryButton} disabled={!text.trim()}>Fill in my recipe</button>
+            <button type="button" onFocus={loadResult} onPointerEnter={loadResult} className={quietButton} onClick={() => open({ id: 'example', text: null })}>Try an example</button>
           </div>
         </form>
       )}
