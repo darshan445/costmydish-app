@@ -7,29 +7,42 @@
 import { jsonbSize, LABEL_MAX_BYTES } from './jsonb-size.js';
 import { quantityLabel } from './batch-plan.js';
 import { labelIngredients, hash, recipeChanges, recipeSource } from './dish-label.js';
-import { usedOfLine } from './dish-rows.js';
 import { packagingIngredients } from './full-cost.js';
-import { nameKey } from './library-match.js';
+import { nameKey, normalizeName } from './library-match.js';
 import { lineWeight, NUTRIENT_KEYS, packetFood, weightBase } from './nutrition.js';
 import { LABEL_START } from './nutrition-form.js';
-import { readRecipe } from './recipe-paste.js';
+import { parseIngredientLine } from './recipe-scale.js';
 import { readNumber } from './tool-number.js';
 
 const object = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
 const list = (value) => (Array.isArray(value) ? value : []);
 const positive = (value) => (Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null);
 
-/** Lines of a pasted recipe. The same ingredient twice shares one key, so one choice covers both. */
-export function linesFromText(text) {
-  const recipe = readRecipe(text);
-  const lines = recipe.lines.slice(0, 100).map((line, index) => {
-    const { name, unit, quantity } = usedOfLine(line);
-    // "2 cups (240 g) flour" says what it weighs
-    const weight = weightBase(unit) === 'cup' ? line.also.find((entry) => ['g', 'kg', 'oz', 'lb'].includes(entry.unit)) : null;
-    const used = weight ? { qty: weight.qtyMax ?? weight.qty, unit: weight.unit } : { qty: quantity, unit };
-    return { id: `line-${index}`, key: nameKey(name), name, ...used, amount: quantityLabel(used.qty, used.unit) };
-  });
-  return { name: recipe.name, servings: recipe.yieldQty, lines, unread: recipe.unread, leftOut: recipe.leftOut, tooLong: recipe.tooLong, recipe };
+/** A typed amount: "2", "2.25", "1/2" or "2 1/4". null when it isn't one. */
+export function readAmount(value) {
+  const typed = String(value ?? '').trim();
+  const number = readNumber(typed, { allowZero: false, max: 1000000 });
+  if (number) return number;
+  if (!/^\d*\s*(?:\d+\s*\/\s*\d+|[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])$/.test(typed)) return null;
+  const { qty } = parseIngredientLine(`${typed} g x`);
+  return qty > 0 && Number.isFinite(qty) ? qty : null;
+}
+
+/**
+ * Lines from the ingredient rows of the public tools: [{ id, name, amount, unit }]. The same ingredient twice shares one key, so
+ * one choice covers both. waiting: names of the rows that can't be counted yet. Empty rows are ignored.
+ */
+export function linesFromRows(rows) {
+  const lines = [];
+  const waiting = [];
+  for (const row of rows) {
+    const name = normalizeName(row.name);
+    const qty = readAmount(row.amount);
+    if (name && qty) lines.push({ id: row.id, key: nameKey(name), name, qty, unit: row.unit, amount: quantityLabel(qty, row.unit) });
+    else if (name) waiting.push(name);
+    else if (String(row.amount).trim()) waiting.push(`${row.amount} ${row.unit}, no name`);
+  }
+  return { lines, waiting };
 }
 
 /** Lines of a saved dish, keyed by Library ingredient. */

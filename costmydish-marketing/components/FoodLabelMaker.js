@@ -2,14 +2,12 @@
 
 import Link from 'next/link';
 import { useCallback, useRef, useState } from 'react';
-import { addButton, CheckField, Field, primaryButton, PrintButton, RemoveButton, SelectField, TextArea, ToolShell, nextId, useToolTracking } from '@/components/ToolKit';
+import { addButton, CheckField, Field, PrintButton, RemoveButton, SelectField, TextArea, ToolShell, nextId, useToolTracking } from '@/components/ToolKit';
 import {
   ALLERGENS, allergenSources, containsLine, getSheet, HOME_KITCHEN_EXAMPLE, ingredientList, labelDate, labelFontSize, labelSheetHtml, LABEL_SHEETS, netWeightText, panelFits, panelHtml, sortByWeight,
 } from '@/lib/food-label';
 import { CHECKED, stateOf, STATES } from '@/lib/cottage-food';
-import { labelRowFromLine } from '@/lib/dish-rows';
 import { NUTRITION_CSS } from '@/lib/nutrition-label';
-import { MAX_PASTE_CHARS, MAX_PASTE_LINES, readRecipe } from '@/lib/recipe-paste';
 import { numberError, readNumber } from '@/lib/tool-number';
 
 const WEIGHT_UNITS = [['g', 'g'], ['kg', 'kg'], ['oz', 'oz'], ['lb', 'lb']];
@@ -66,32 +64,6 @@ const EXAMPLE = {
 };
 const sheetCount = (id) => String(getSheet(id).cols * getSheet(id).rows);
 
-/** Fills the label's ingredients from a pasted recipe. What we can't weigh keeps the recipe's words beside an empty weight. */
-function PasteForLabel({ onRead }) {
-  const [text, setText] = useState('');
-  const [result, setResult] = useState(null);
-  function read() {
-    const recipe = readRecipe(text);
-    const rows = recipe.lines.slice(0, MAX_PASTE_LINES).map(labelRowFromLine).map((row) => ({ ...row, id: nextId('label') }));
-    setResult({ added: rows.length, unread: recipe.unread });
-    if (rows.length === 0) return;
-    setText('');
-    onRead({ name: recipe.name, rows });
-  }
-  return (
-    <div className="mb-6 rounded-2xl border border-primary/20 bg-primary/5 p-4">
-      <TextArea label="Fill the label from a recipe (optional)" rows={3} value={text} maxLength={MAX_PASTE_CHARS} onChange={(value) => { setText(value); setResult(null); }} placeholder={'2 cups flour\n1 cup butter\n2 eggs'} hint="One ingredient per line. We turn cups and spoons into grams and replace the example below." />
-      <button type="button" className={`mt-3 ${primaryButton}`} disabled={!text.trim()} onClick={read}>Fill in the ingredients</button>
-      {result ? (
-        <div role="status" className="mt-3 text-sm" data-testid="label-paste-result">
-          <p className="font-bold text-text">{result.added ? `${result.added} ${result.added === 1 ? 'ingredient' : 'ingredients'} added. Now add what each one is made of, and the net weight.` : 'We found no ingredients with an amount. Try one per line, like “2 cups flour”.'}</p>
-          {result.unread.length ? <p className="mt-1 text-xs text-amber-900 [overflow-wrap:anywhere]">Not added, so type {result.unread.length === 1 ? 'it' : 'them'} in if {result.unread.length === 1 ? 'it goes' : 'they go'} in the food: {result.unread.map((line) => line.text).join('; ')}</p> : null}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 /** An ingredient that needs nothing: one line, until the person wants to change it. */
 function ShortRow({ row, onOpen, onRemove }) {
   return (
@@ -130,14 +102,7 @@ function StateStatement({ statement, onChange, maxLength }) {
 /** The public tool: starts with an example and keeps everything in the browser. */
 export function FoodLabelMaker() {
   const { markUsed, event } = useToolTracking('food-label-maker', 'Food label maker');
-  const [start, setStart] = useState(EXAMPLE);
-  const [round, setRound] = useState(0);
-  return (
-    <>
-      <PasteForLabel onRead={(recipe) => { setStart({ ...EXAMPLE, name: recipe.name, rows: recipe.rows, weight: '' }); setRound(round + 1); markUsed(); }} />
-      <LabelForm key={round} start={start} markUsed={markUsed} event={event} />
-    </>
-  );
+  return <LabelForm start={EXAMPLE} markUsed={markUsed} event={event} />;
 }
 
 /**

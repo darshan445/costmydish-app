@@ -8,47 +8,64 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSignedIn } from '@/components/HeaderAccountLink';
 import { NutritionLabelForm } from '@/components/NutritionLabelForm';
 import { CalculatorLayout, finishedGrams, IngredientCheck, NutritionResult, PortionFields, useNutrition } from '@/components/NutritionParts';
-import { Choice, Field, primaryButton, quietButton, TextArea, ToolShell, useToolTracking } from '@/components/ToolKit';
+import { addButton, Choice, Field, nextId, primaryButton, quietButton, RemoveButton, SelectField, ToolShell, useToolTracking } from '@/components/ToolKit';
 import { track } from '@/lib/analytics';
 import { saveDishDraft } from '@/lib/dish-draft';
-import { rowFromLine } from '@/lib/dish-rows';
+import { dishRow } from '@/lib/dish-rows';
+import { UNIT_OPTIONS } from '@/lib/food-cost';
 import { nameKey } from '@/lib/library-match';
 import { portions } from '@/lib/nutrition';
 import { LABEL_START } from '@/lib/nutrition-form';
-import { linesFromText } from '@/lib/nutrition-recipe';
+import { linesFromRows, readAmount } from '@/lib/nutrition-recipe';
 import { dropWork, keepWork, LABEL_KEY, readWork, SAVE_KEY } from '@/lib/pending-nutrition';
 import { takeRecipe } from '@/lib/recipe-handoff';
-import { UNREAD_REASONS } from '@/lib/recipe-paste';
 import { readNumber } from '@/lib/tool-number';
 import { useCurrencyCode } from '@/lib/use-currency';
 
-/** A pasted recipe with everything worked out from it. start: { name, text, servings } · foods: known foods and matches for the start text. */
-function usePastedRecipe(start, knownFoods) {
+/** A typed recipe with everything worked out from it. start: { name, rows, servings } · foods: known foods and matches for the start rows. */
+function useRecipe(start, knownFoods) {
   const [work, setWork] = useState({ finished: '', finishedUnit: 'g', choices: {}, ...start });
-  const recipe = useMemo(() => linesFromText(work.text), [work.text]);
-  // "Serves 4" in the text counts until the person types a number
-  const servings = work.servings || recipe.servings;
-  const nutrition = useNutrition(recipe.lines, work.choices, knownFoods);
+  const { lines, waiting } = useMemo(() => linesFromRows(work.rows), [work.rows]);
+  const nutrition = useNutrition(lines, work.choices, knownFoods);
   const finished = finishedGrams(work.finished, work.finishedUnit);
-  const parts = portions(nutrition.totals, { servings: readNumber(servings, { allowZero: false, max: 100000 }), finished });
+  const parts = portions(nutrition.totals, { servings: readNumber(work.servings, { allowZero: false, max: 100000 }), finished });
   const set = (patch) => setWork((before) => ({ ...before, ...patch }));
   const setChoice = (key, choice) => setWork((before) => ({ ...before, choices: { ...before.choices, [key]: choice } }));
-  return { work: { ...work, name: work.name || recipe.name, servings }, set, setChoice, ...nutrition, recipe, parts, finished };
+  return { work, set, setChoice, ...nutrition, lines, waiting, parts, finished };
 }
 
-function RecipeInput({ state, rows = 9 }) {
-  const { work, set, recipe } = state;
+const MAX_ROWS = 100;
+const emptyRow = () => ({ id: nextId('food'), name: '', amount: '', unit: 'g' });
+
+function RecipeInput({ state }) {
+  const { work, set } = state;
+  const { rows } = work;
+  const update = (id, patch) => set({ rows: rows.map((row) => (row.id === id ? { ...row, ...patch } : row)) });
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <Field label="Recipe name" type="text" value={work.name} onChange={(name) => set({ name })} maxLength={80} />
-      <TextArea label="Ingredients, one per line" rows={rows} maxLength={20000} value={work.text} onChange={(text) => set({ text })} hint="Paste them as they are: cups, spoons, grams, ounces or “2 eggs”." />
-      {recipe.unread.length ? (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status" data-testid="unread-lines">
-          <p className="font-bold">Not counted: {recipe.unread.length === 1 ? 'one line' : `${recipe.unread.length} lines`} we couldn’t read</p>
-          <ul className="mt-1 list-disc pl-4">{recipe.unread.map((line, index) => <li key={index} className="[overflow-wrap:anywhere]"><strong>{line.text}</strong>: {UNREAD_REASONS[line.reason]?.replace(/ or skip it\.$| or skip it$/, ' or remove the line.') ?? 'Check this line.'}</li>)}</ul>
-        </div>
-      ) : null}
-      {recipe.tooLong ? <p className="text-xs font-semibold text-red-600">Only the first 100 ingredients are counted.</p> : null}
+      <fieldset>
+        <legend className="mb-2 text-sm font-bold text-text">Ingredients</legend>
+        <ul className="space-y-3">
+          {rows.map((row, index) => {
+            const name = row.name.trim() || `ingredient ${index + 1}`;
+            const wrong = row.amount.trim() ? !readAmount(row.amount) : false;
+            return (
+              <li key={row.id} className="rounded-xl border border-border bg-surface p-3" data-testid="recipe-row">
+                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
+                  <Field className="col-span-3" label="Ingredient" type="text" value={row.name} onChange={(value) => update(row.id, { name: value })} placeholder="e.g. Butter" maxLength={120} />
+                  <Field label="Amount used" type="text" value={row.amount} onChange={(amount) => update(row.id, { amount })} placeholder="e.g. 200" maxLength={20} />
+                  <SelectField label="Unit" value={row.unit} onChange={(unit) => update(row.id, { unit })} options={UNIT_OPTIONS} />
+                  <RemoveButton label={`Remove ${name}`} onClick={() => set({ rows: rows.length > 1 ? rows.filter((item) => item.id !== row.id) : [emptyRow()] })} />
+                </div>
+                {wrong ? <p className="mt-1 text-xs font-semibold text-red-600">Type a number, like 200, 1.5 or 1/2.</p>
+                  : row.name.trim() && !row.amount.trim() ? <p className="mt-1 text-xs font-semibold text-amber-800">Add how much you use, so it counts.</p> : null}
+              </li>
+            );
+          })}
+        </ul>
+        {rows.length < MAX_ROWS ? <button type="button" className={`mt-3 ${addButton}`} onClick={() => set({ rows: [...rows, emptyRow()] })}>+ Add ingredient</button> : null}
+      </fieldset>
     </div>
   );
 }
@@ -58,14 +75,14 @@ function SaveRecipe({ state, label }) {
   const pathname = usePathname();
   const currencyCode = useCurrencyCode();
   const signedIn = useSignedIn();
-  const { work, recipe, lines } = state;
-  if (!recipe.lines.length) return null;
+  const { work, lines } = state;
+  if (!lines.length) return null;
   const next = '/dashboard/calculate';
   function keep(via) {
-    const dish = { name: work.name.trim() || 'My recipe', yieldQty: work.servings, yieldUnit: recipe.recipe.yieldUnit ?? 'serving', targetPercent: '', sellingPrice: '', ingredients: recipe.recipe.lines.map((line) => rowFromLine(line)) };
+    const dish = { name: work.name.trim() || 'My recipe', yieldQty: work.servings, yieldUnit: 'serving', targetPercent: '', sellingPrice: '', ingredients: lines.map(dishRow) };
     saveDishDraft(dish, currencyCode, pathname);
-    keepWork(SAVE_KEY, { ...work, text: '', names: [...new Set(lines.map((line) => nameKey(line.name)))], label });
-    track('save_dish_cta_clicked', { page: pathname, ingredient_count: recipe.lines.length, costed_count: 0, via });
+    keepWork(SAVE_KEY, { ...work, rows: [], names: [...new Set(lines.map((line) => nameKey(line.name)))], label });
+    track('save_dish_cta_clicked', { page: pathname, ingredient_count: lines.length, costed_count: 0, via });
   }
   return (
     <div className="mt-5 rounded-xl border border-primary/25 bg-primary/5 p-4" data-cta-location="nutrition-save">
@@ -84,8 +101,8 @@ function SaveRecipe({ state, label }) {
 export function RecipeNutritionCalculator({ start, foods }) {
   const { markUsed, event } = useToolTracking('recipe-nutrition-calculator', 'Recipe nutrition calculator');
   const router = useRouter();
-  const state = usePastedRecipe(start, foods);
-  const { work, set, recipe, counted, open, off, parts, finished } = state;
+  const state = useRecipe(start, foods);
+  const { work, set, waiting, counted, open, off, parts, finished } = state;
 
   useEffect(() => {
     // The scaled recipe from the recipe converter, handed over in this tab
@@ -103,7 +120,7 @@ export function RecipeNutritionCalculator({ start, foods }) {
         </>}
         check={<IngredientCheck state={state} onChoice={state.setChoice} />}
         result={<>
-          <NutritionResult parts={parts} open={open} unread={recipe.unread} off={off} finished={finished} counted={counted.length} />
+          <NutritionResult parts={parts} open={open} waiting={waiting} off={off} finished={finished} counted={counted.length} />
           {counted.length ? (
             <button type="button" className={`mt-4 w-full ${quietButton}`} onClick={() => { keepWork(LABEL_KEY, work); event('nutrition_label_opened'); router.push('/nutrition-label-maker'); }}>Make a Nutrition Facts label</button>
           ) : null}
@@ -121,15 +138,15 @@ export function NutritionLabelMaker({ start, foods }) {
   const [label, setLabel] = useState({ ...LABEL_START, ...start.label });
   const [typed, setTyped] = useState(LABEL_START);
   const [typedName, setTypedName] = useState('');
-  const state = usePastedRecipe(start, foods);
-  const { work, set, recipe, open, off, totals, parts, finished } = state;
+  const state = useRecipe(start, foods);
+  const { work, set, waiting, open, off, totals, parts, finished } = state;
 
   useEffect(() => {
     // The recipe from the nutrition calculator, handed over in this tab
     const handed = readWork(LABEL_KEY);
-    if (!handed?.text) return;
+    if (!handed?.rows.length) return;
     dropWork(LABEL_KEY);
-    set({ name: handed.name, text: handed.text, servings: handed.servings, finished: handed.finished, finishedUnit: handed.finishedUnit, choices: handed.choices });
+    set({ name: handed.name, rows: handed.rows, servings: handed.servings, finished: handed.finished, finishedUnit: handed.finishedUnit, choices: handed.choices });
     // eslint-disable-next-line react-hooks/set-state-in-effect -- browser storage can only be read after the first render
     setLabel(LABEL_START);
     setBrought(true);
@@ -153,7 +170,7 @@ export function NutritionLabelMaker({ start, foods }) {
           {brought ? <p role="status" className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-2 text-sm text-primary-dark">We brought over your recipe from the calculator.</p> : null}
           <div className="grid gap-6 @3xl/calc:grid-cols-2">
             <div className="min-w-0 space-y-5">
-              <RecipeInput state={{ ...state, set: changeRecipe }} rows={9} />
+              <RecipeInput state={{ ...state, set: changeRecipe }} />
               <PortionFields servings={work.servings} onServings={(servings) => changeRecipe({ servings })} servingsHint="One serving is the serving on the label." finished={work.finished} onFinished={(finished) => changeRecipe({ finished })} unit={work.finishedUnit} onUnit={(finishedUnit) => changeRecipe({ finishedUnit })} />
             </div>
             <div className="min-w-0"><IngredientCheck state={state} onChoice={(key, choice) => { state.setChoice(key, choice); setLabel(unchecked); }} /></div>
@@ -165,7 +182,7 @@ export function NutritionLabelMaker({ start, foods }) {
               totals={totals}
               parts={parts}
               finished={finished}
-              open={[...open.map((line) => line.name), ...recipe.unread.map((line) => line.text)]}
+              open={[...open.map((line) => line.name), ...waiting]}
               off={off.map((line) => line.name)}
               name={work.name.trim()}
               event={event}

@@ -265,11 +265,11 @@ const RESULT_ROWS = [['calories'], ['fat'], ['saturated', true], ['carbs'], ['fi
 const names = (items) => { const unique = [...new Set(items)]; return unique.length > 6 ? `${unique.slice(0, 6).join(', ')} and ${unique.length - 6} more` : unique.join(', '); };
 
 /**
- * parts: portions() · open: lines that aren't counted yet · unread: pasted lines without an amount · off: food left out by the person.
+ * parts: portions() · open: lines that aren't counted yet · waiting: rows without an amount or a name · off: food left out by the person.
  */
-export function NutritionResult({ parts, open, unread = [], off = [], finished, counted }) {
+export function NutritionResult({ parts, open, waiting = [], off = [], finished, counted }) {
   const { perServing, per100, perBatch } = parts;
-  const waiting = [...open.map((line) => line.name), ...unread.map((line) => line.text)];
+  const uncounted = [...open.map((line) => line.name), ...waiting];
   const columns = [perServing && ['Serving', perServing], per100 && ['100 g', per100], ['Batch', perBatch]].filter(Boolean);
   const partial = RESULT_ROWS.map(([key]) => key).filter((key) => isIncomplete(perBatch[key], NUTRIENTS[key].unit));
   if (!counted) return <p className="text-sm text-text-secondary">{open.some((line) => line.state === 'loading') ? 'Working out the numbers…' : 'The numbers show here as soon as one ingredient has a food and a weight.'}</p>;
@@ -291,7 +291,7 @@ export function NutritionResult({ parts, open, unread = [], off = [], finished, 
           </dl>
         </>
       ) : <p className="text-sm font-semibold text-amber-800">Type how many servings it makes to see one serving.</p>}
-      {waiting.length ? <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 [overflow-wrap:anywhere]" data-testid="incomplete">Not complete. Not counted yet: {names(waiting)}.</p> : null}
+      {uncounted.length ? <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 [overflow-wrap:anywhere]" data-testid="incomplete">Not complete. Not counted yet: {names(uncounted)}.</p> : null}
       {off.length ? <p className="mt-2 text-xs text-text-secondary [overflow-wrap:anywhere]">Left out by you: {names(off.map((line) => line.name))}.</p> : null}
       <table className="mt-4 w-full text-xs min-[420px]:text-sm">
         <caption className="sr-only">Nutrition per serving, per 100 g and for the whole batch</caption>

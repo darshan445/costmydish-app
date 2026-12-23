@@ -1,10 +1,10 @@
 // Example recipe of the public nutrition tools, with its foods looked up on the server so the page shows real numbers at once.
 import { nameKey } from '../library-match.js';
-import { linesFromText } from '../nutrition-recipe.js';
 import { matchNames } from './foods.js';
 
-export function knownFoods(text) {
-  const names = [...new Set(linesFromText(text).lines.map((line) => nameKey(line.name)))];
+/** rows: [{ name }] */
+export function knownFoods(rows) {
+  const names = [...new Set(rows.map((row) => nameKey(row.name)))];
   const found = matchNames(names);
   return {
     foods: Object.fromEntries(found.filter(Boolean).map(({ food }) => [food.id, food])),
@@ -15,13 +15,8 @@ export function knownFoods(text) {
 export const COOKIES = {
   name: 'Chocolate chip cookies',
   servings: '24',
-  text: `2 1/4 cups all-purpose flour
-1 tsp baking soda
-1/2 tsp salt
-1 cup unsalted butter, softened
-3/4 cup granulated sugar
-3/4 cup brown sugar
-2 large eggs
-2 tsp vanilla extract
-2 cups chocolate chips`,
+  rows: [
+    ['All-purpose flour', '2 1/4', 'cup'], ['Baking soda', '1', 'tsp'], ['Salt', '1/2', 'tsp'], ['Unsalted butter', '1', 'cup'],
+    ['Granulated sugar', '3/4', 'cup'], ['Brown sugar', '3/4', 'cup'], ['Eggs', '2', 'each'], ['Vanilla extract', '2', 'tsp'], ['Chocolate chips', '2', 'cup'],
+  ].map(([name, amount, unit], index) => ({ id: `example-${index}`, name, amount, unit })),
 };

@@ -7,6 +7,7 @@ import {
   addButton, Choice, CopyButton, Field, PrintButton, RemoveButton, Row, SelectField, TextArea, ToolShell, nextId, useToolTracking,
 } from '@/components/ToolKit';
 import { getCurrency } from '@/lib/currency';
+import { usedOfLine } from '@/lib/dish-rows';
 import { formatMoney, ingredientLineCost } from '@/lib/food-cost';
 import { esc, printDocument } from '@/lib/print-doc';
 import { handOffRecipe } from '@/lib/recipe-handoff';
@@ -102,6 +103,16 @@ ${priced ? `<p><strong>Ingredient cost: ${esc(formatMoney(total, symbol))}</stro
     });
   };
 
+  // The scaled amounts as rows for the nutrition calculator. A line without an amount goes along and asks for one there.
+  const nutritionRows = () => parsed.filter((line) => line.name && line.status !== 'heading').map((line) => {
+    if (line.qty == null) return { name: line.name, amount: '', unit: 'g' };
+    const used = usedOfLine(line);
+    // "2 cups (240 g) flour" says what it weighs
+    const weight = line.also.find((entry) => ['g', 'kg', 'oz', 'lb'].includes(entry.unit));
+    const { quantity, unit } = weight ? { quantity: weight.qtyMax ?? weight.qty, unit: weight.unit } : used;
+    return { name: used.name, amount: String(Number((quantity * factor).toFixed(3))), unit };
+  });
+
   return (
     <ToolShell title="Scale your recipe" currency={showCosts} onUse={markUsed}>
       <div className="grid gap-6 @3xl/calc:grid-cols-2">
@@ -189,7 +200,7 @@ ${priced ? `<p><strong>Ingredient cost: ${esc(formatMoney(total, symbol))}</stro
                 <p className="mt-3">
                   <Link
                     href="/recipe-nutrition-calculator"
-                    onClick={() => { handOffRecipe({ name: title, text: lines.filter((line) => line.status !== 'heading').map((line) => line.text).join('\n'), servings: servings ? String(Number(servings.toFixed(1))) : '' }); event('recipe_to_nutrition'); }}
+                    onClick={() => { handOffRecipe({ name: title, rows: nutritionRows(), servings: servings ? String(Number(servings.toFixed(1))) : '' }); event('recipe_to_nutrition'); }}
                     className="text-sm font-semibold text-primary underline"
                   >
                     See calories and macros for this batch

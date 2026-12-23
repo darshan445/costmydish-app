@@ -5,9 +5,10 @@ import { panelFits, getSheet, labelSheetHtml } from '../lib/food-label.js';
 import { portions, recipeTotals } from '../lib/nutrition.js';
 import { nutritionLabelHtml } from '../lib/nutrition-label.js';
 import {
-  choicesFromRows, countedLines, linesFromDish, linesFromText, nutritionChanges, nutritionFingerprint, nutritionRecord, nutritionSource, nutritionStart, openLines, resolveLines,
+  choicesFromRows, countedLines, linesFromDish, linesFromRows, nutritionChanges, nutritionFingerprint, nutritionRecord, nutritionSource, nutritionStart, openLines, readAmount, resolveLines,
 } from '../lib/nutrition-recipe.js';
 import { parseWork, workForDish } from '../lib/pending-nutrition.js';
+import { parseHandoff } from '../lib/recipe-handoff.js';
 import { knownFoods } from '../lib/server/nutrition-example.js';
 
 const dish = (rows, makes = 12) => ({
@@ -15,18 +16,35 @@ const dish = (rows, makes = 12) => ({
   recipe_ingredients: rows.map(([id, name, quantity, unit], index) => ({ id: `r${index}`, quantity, unit, ingredient: id ? { id, name } : null })),
 });
 const BARS = dish([['i-flour', 'Flour', 200, 'g'], ['i-butter', 'Butter', 100, 'g'], ['i-sugar', 'Sugar', 100, 'g']]);
-const known = knownFoods('1 g flour\n1 g butter\n1 g sugar\n1 g Kerrygold butter\n1 g zorblax\n1 g rice');
+const known = knownFoods(['flour', 'butter', 'sugar', 'Kerrygold butter', 'zorblax', 'rice'].map((name) => ({ name })));
 const resolve = (item, choices = {}) => resolveLines(linesFromDish(item), { choices, ...known });
 const values = (patch = {}, label = {}) => ({ choices: {}, servings: '12', finished: '', finishedUnit: 'g', ...patch, label: { ...LABEL_START, ...label } });
 
-test('pasted lines: a weight in brackets wins, packaging is off, guesses and unknown food do not count', () => {
-  const { lines, servings } = linesFromText('Bars\nMakes 12\n\n2 cups (240 g) flour\n1 cake box\n50 g Kerrygold butter\n10 g zorblax');
+test('typed rows: packaging is off, a guess and unknown food do not count, a row without an amount waits', () => {
+  const { lines, waiting } = linesFromRows([
+    { id: 'a', name: ' Flour ', amount: '240', unit: 'g' }, { id: 'b', name: 'Cake box', amount: '1', unit: 'each' }, { id: 'c', name: 'Kerrygold butter', amount: '50', unit: 'g' },
+    { id: 'd', name: 'Zorblax', amount: '10', unit: 'g' }, { id: 'e', name: 'Salt', amount: '', unit: 'tsp' }, { id: 'f', name: 'Sugar', amount: '1,5', unit: 'g' },
+    { id: 'g', name: '', amount: '3', unit: 'g' }, { id: 'h', name: '', amount: '', unit: 'g' },
+  ]);
+  assert.deepEqual(waiting, ['Salt', 'Sugar', '3 g, no name']);
   const resolved = resolveLines(lines, { choices: {}, ...known });
-  assert.equal(Number(servings), 12);
   assert.deepEqual(resolved.map((line) => [line.name, line.state]), [['Flour', 'ok'], ['Cake box', 'off'], ['Kerrygold butter', 'check'], ['Zorblax', 'none']]);
   assert.equal(resolved[0].grams, 240);
   assert.deepEqual(countedLines(resolved).map((line) => line.name), ['Flour']);
   assert.deepEqual(openLines(resolved).map((line) => line.name), ['Kerrygold butter', 'Zorblax']);
+});
+
+test('amounts: decimals and kitchen fractions, nothing else', () => {
+  for (const [typed, number] of [['2', 2], ['2.25', 2.25], ['1/2', 0.5], ['2 1/4', 2.25], ['½', 0.5], ['1½', 1.5]]) assert.equal(readAmount(typed), number, typed);
+  for (const typed of ['', '0', '1,5', 'two', '2 cups', '1/0', '-1', '2-3']) assert.equal(readAmount(typed), null, typed);
+});
+
+test('a recipe handed from the converter keeps its rows', () => {
+  const now = Date.now();
+  const raw = JSON.stringify({ savedAt: now, name: 'Bars', servings: '12', rows: [{ name: 'Flour', amount: '240', unit: 'g' }, { name: 'Salt', amount: '', unit: 'nonsense' }, { name: '' }] });
+  assert.deepEqual(parseHandoff(raw, now), { name: 'Bars', servings: '12', rows: [{ id: 'kept-0', name: 'Flour', amount: '240', unit: 'g' }, { id: 'kept-1', name: 'Salt', amount: '', unit: 'g' }] });
+  assert.equal(parseHandoff(raw, now + 36e5), null);
+  assert.equal(parseHandoff('{"rows":[]}', now), null);
 });
 
 test('a saved food that left the list is not counted, one still loading waits', () => {
