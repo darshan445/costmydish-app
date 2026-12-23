@@ -134,6 +134,7 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
               defaultRate={state.hourlyRate}
               library={library}
               plan={plan}
+              editing
               savedRowCount={state.savedRowCount}
               suggest={{ userId: user.id, currency: state.currency.code, unitSystem: state.currency.code === 'USD' ? 'imperial' : 'metric' }}
               extrasFailed={state.extrasFailed}

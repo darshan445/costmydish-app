@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { FREE_DISH_LIMIT, FREE_INGREDIENT_LIMIT, UPGRADE_HINT, UPGRADE_PATH, WEB_BILLING_ENABLED } from '@/lib/plans';
+import { FREE_DISH_LIMIT, FREE_INGREDIENT_LIMIT, UPGRADE_HINT, UPGRADE_PATH, WEB_BILLING_ENABLED, editWithoutNewHint } from '@/lib/plans';
 import { DishSaveError, previewDishSave, saveDish } from '@/lib/save-dish';
 
 const buttonClass =
@@ -54,6 +54,7 @@ export function SaveDishPanel({
   const [accountCurrency, setAccountCurrency] = useState('');
   const [message, setMessage] = useState('');
   const [limitCode, setLimitCode] = useState(null);
+  const [newCount, setNewCount] = useState(0);
   const [savedName, setSavedName] = useState('');
   const [savedId, setSavedId] = useState(null);
   const [extrasStep, setExtrasStep] = useState('done');
@@ -115,6 +116,7 @@ export function SaveDishPanel({
     setStep('checking');
     try {
       const preview = await previewDishSave(current, { recipeId });
+      setNewCount(preview.newCount);
       if (preview.dishLimitReached || preview.ingredientLimitReached) {
         setLimitCode(preview.dishLimitReached ? 'dish_limit' : 'ingredient_limit');
         setStep('limit');
@@ -186,6 +188,7 @@ export function SaveDishPanel({
     return (
       <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4" role="alert">
         <p className="text-sm font-bold text-amber-800">{limitMessage(limitCode)}</p>
+        {editing && limitCode === 'ingredient_limit' ? <p className="mt-1 text-xs font-semibold leading-relaxed text-amber-800">{editWithoutNewHint(newCount)}</p> : null}
         <p className="mt-1 text-xs leading-relaxed text-amber-800/90">
           {UPGRADE_HINT} Your account is the same on web and app.
         </p>

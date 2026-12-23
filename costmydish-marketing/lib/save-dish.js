@@ -6,7 +6,7 @@
 
 import { parseDecimal, parsePositive, SELLING_UNITS } from '@/lib/food-cost';
 import { nameKey, normalizeName } from '@/lib/library-match';
-import { FREE_DISH_LIMIT, FREE_INGREDIENT_LIMIT, UPGRADE_HINT } from '@/lib/plans';
+import { FREE_DISH_LIMIT, FREE_INGREDIENT_LIMIT, UPGRADE_HINT, overIngredientLimit } from '@/lib/plans';
 import { getSupabase } from '@/lib/supabase';
 
 export { FREE_DISH_LIMIT, FREE_INGREDIENT_LIMIT };
@@ -131,7 +131,7 @@ export async function previewDishSave(dish, { recipeId = null } = {}) {
     matches,
     newCount,
     dishLimitReached: !recipeId && isFree && dishCount >= FREE_DISH_LIMIT,
-    ingredientLimitReached: isFree && library.length + newCount > FREE_INGREDIENT_LIMIT,
+    ingredientLimitReached: overIngredientLimit({ isFree, libraryCount: library.length, newCount, editing: Boolean(recipeId) }),
   };
 }
 
@@ -210,7 +210,7 @@ export async function saveDish(dish, { updateLibrary = [], recipeId = null, extr
     }
   }
 
-  if (isFree && library.length + toCreate.length > FREE_INGREDIENT_LIMIT) {
+  if (overIngredientLimit({ isFree, libraryCount: library.length, newCount: toCreate.length, editing: Boolean(recipeId) })) {
     throw new DishSaveError(
       'ingredient_limit',
       `The free plan includes ${FREE_INGREDIENT_LIMIT} ingredients. ${UPGRADE_HINT}`,

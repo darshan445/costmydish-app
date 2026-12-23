@@ -15,7 +15,7 @@ import {
 } from '@/lib/food-cost';
 import { EMPTY_EXTRAS, extrasAreValid, fullCost, normalizeExtras } from '@/lib/full-cost';
 import { nameKey } from '@/lib/library-match';
-import { FREE_INGREDIENT_LIMIT, UPGRADE_PATH, WEB_BILLING_ENABLED } from '@/lib/plans';
+import { FREE_INGREDIENT_LIMIT, UPGRADE_PATH, WEB_BILLING_ENABLED, editWithoutNewHint, overIngredientLimit } from '@/lib/plans';
 import { MAX_PASTE_LINES, UNREAD_REASONS, readRecipe } from '@/lib/recipe-paste';
 import { parseIngredientLine } from '@/lib/recipe-scale';
 import { findLibraryMatch, hasMoreStoredSuggestions, namesLooselyMatch, resolveSuggestedIngredientNames } from '@/lib/suggest-ingredients';
@@ -56,13 +56,13 @@ const rowFields = ({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePerc
  *
  * initial: { name, yieldQty, yieldUnit, targetPercent, sellingPrice, ingredients, unread, extras }, all as typed.
  * savedRowCount: how many of initial.ingredients are already saved with the dish (editing).
- * plan: { isFree, libraryCount } for the free-plan notice.
+ * plan: { isFree, libraryCount } for the free-plan notice. editing: the dish is already saved.
  * extrasFailed: the saved extra costs couldn't be loaded; after onRetryExtras works, loadedExtras holds them.
  * onDraftChange: called after each edit with the dish in the `initial` shape. draftStatus: autosave state to show.
  * renderSave: ({ blocker, dish, extras, left }) => the save panel. left: { ingredients, unread } not in this save.
  */
 export function DishEditor({
-  initial, title, currencyCode, defaultTarget = 30, defaultRate = '', library, suggest, plan, savedRowCount = 0,
+  initial, title, currencyCode, defaultTarget = 30, defaultRate = '', library, suggest, plan, editing = false, savedRowCount = 0,
   extrasFailed = false, loadedExtras, onRetryExtras, openExtras = false, onDraftChange, draftStatus, renderSave,
 }) {
   const currency = getCurrency(currencyCode).symbol;
@@ -304,7 +304,8 @@ export function DishEditor({
   const blocker = saveBlocker({ dishName, makes, target, sellingPrice: price, rows, extrasValid: extrasFailed || extrasAreValid(extras), savedIds });
 
   const newCount = new Set(filledRows.map((row) => nameKey(row.name)).filter((key) => key && !libraryByKey.has(key))).size;
-  const over = plan?.isFree ? plan.libraryCount + newCount - FREE_INGREDIENT_LIMIT : 0;
+  const overLimit = Boolean(plan) && overIngredientLimit({ ...plan, newCount, editing });
+  const over = overLimit ? plan.libraryCount + newCount - FREE_INGREDIENT_LIMIT : 0;
 
   function goToNextMissing(after) {
     const fields = [...(listRef.current?.querySelectorAll('[data-missing]') ?? [])];
@@ -378,10 +379,14 @@ export function DishEditor({
                   onSkipAll={() => setUnread([])}
                 />
               ) : null}
-              {over > 0 ? (
+              {overLimit ? (
                 <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900" role="status" data-testid="ingredient-limit">
-                  <strong>Over the free plan by {over} {over === 1 ? 'ingredient' : 'ingredients'}.</strong> Your Library has {plan.libraryCount} and this dish adds {newCount}; the free plan holds {FREE_INGREDIENT_LIMIT}.
-                  You can still see the cost here. To save everything,{' '}
+                  {editing ? (
+                    <><strong>{newCount === 1 ? 'The new ingredient doesn’t' : 'The new ingredients don’t'} fit in the free plan.</strong> Your Library has {plan.libraryCount}; the free plan holds {FREE_INGREDIENT_LIMIT}. {editWithoutNewHint(newCount)}</>
+                  ) : (
+                    <><strong>Over the free plan by {over} {over === 1 ? 'ingredient' : 'ingredients'}.</strong> Your Library has {plan.libraryCount} and this dish adds {newCount}; the free plan holds {FREE_INGREDIENT_LIMIT}. You can still see the cost here.</>
+                  )}{' '}
+                  To save everything,{' '}
                   {WEB_BILLING_ENABLED ? <a href={UPGRADE_PATH} target="_blank" rel="noopener" className="font-semibold underline">choose a plan</a> : 'upgrade in the app'}.
                 </p>
               ) : null}

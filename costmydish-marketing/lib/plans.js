@@ -79,6 +79,19 @@ export const UPGRADE_HINT = WEB_BILLING_ENABLED
 /** "3 dishes and 20 ingredients" */
 export const FREE_PLAN_LIMITS = `${FREE_DISH_LIMIT} dishes and ${FREE_INGREDIENT_LIMIT} ingredients`;
 
+/**
+ * Would this save break the free plan's ingredient limit? newCount: ingredients it adds to the Library.
+ * A dish that is already saved can always be edited with ingredients the Library has, however many those are.
+ */
+export function overIngredientLimit({ isFree, libraryCount, newCount, editing = false }) {
+  if (!isFree || (editing && newCount === 0)) return false;
+  return libraryCount + newCount > FREE_INGREDIENT_LIMIT;
+}
+/** What still works when an edit is stopped by that limit. */
+export const editWithoutNewHint = (newCount) => (newCount === 1
+  ? 'Remove the new ingredient, or swap it for one from your Library, and your other changes will save.'
+  : 'Remove the new ingredients, or swap them for ones from your Library, and your other changes will save.');
+
 /** Paid-only features, with the same wording as the app's paywall (constants/copy.js → paywall). shoppingList, nutritionLabel, stockHistory, lowStock and receiptScan are website only. */
 export const PAID_FEATURE_COPY = {
   export: 'Downloading cost sheets and your library is available on Hobbyist and Business.',

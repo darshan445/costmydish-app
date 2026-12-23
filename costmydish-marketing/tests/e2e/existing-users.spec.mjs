@@ -178,3 +178,114 @@ for (const tier of ['free', 'hobbyist', 'business']) {
     expect((await db(user)).recipes).toHaveLength(paid ? 4 : 3);
   });
 }
+
+// ---- Free accounts that already hold more than 20 ingredients ----
+
+const result = (page) => page.locator('#calculator-result');
+const overLimit = (extra = {}) => {
+  const data = structuredClone(OLD_DISH);
+  data.ingredients.push(...many(22), { ...LIBRARY[1], id: 'cheddar', name: 'Cheddar' });
+  return { ...data, profiles: [{ id: user, full_name: 'Test Cook', subscription_tier: 'free' }], ...extra };
+};
+const openEdit = async (page) => {
+  await page.goto('/dashboard/dishes/edit?id=old-dish');
+  await expect(save(page)).toBeEnabled();
+};
+const type = async (page, text) => {
+  await page.locator('#quick-add').fill(text);
+  await page.locator('#quick-add').press('Enter');
+};
+const dishLines = async () => (await db(user)).recipe_ingredients.map(({ ingredient_id: id, quantity }) => [id, quantity]);
+
+test('6a. free with 25 ingredients: amounts, a price and extra costs of a saved dish can be changed', async ({ page }) => {
+  await signIn(page, user, overLimit());
+  await openEdit(page);
+  await expect(page.getByTestId('ingredient-limit')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Edit Beef mince' }).click();
+  await page.getByLabel('Amount of Beef mince used').fill('250');
+  await page.getByLabel('Price you paid for Beef mince').fill('13');
+  await page.getByLabel('Your price per plate').fill('15');
+  const extras = page.getByRole('button', { name: /Packaging, labour and overhead/ });
+  if ((await extras.getAttribute('aria-expanded')) === 'false') await extras.click();
+  await page.getByLabel('Minutes per batch').fill('10');
+  await page.getByLabel('Pay per hour').fill('12');
+  await save(page).click();
+  // The changed price is asked about, as always
+  await result(page).getByRole('checkbox').check();
+  await result(page).getByRole('button', { name: 'Save dish', exact: true }).click();
+  await expect(page.getByTestId('saved-notice')).toBeVisible();
+  const after = await db(user);
+  expect(await dishLines()).toEqual([['ing-beef', 250], ['ing-bun', 1]]);
+  expect(after.ingredients).toHaveLength(25);
+  expect(after.ingredients.find(({ id }) => id === 'ing-beef').purchase_price).toBe(13);
+  expect(after.recipe_selling_formats[0].selling_price).toBe(15);
+  expect(after.recipe_extra_costs).toEqual([expect.objectContaining({ recipe_id: 'old-dish', labour_minutes: 10 })]);
+});
+
+test('6b. free with 25 ingredients: one can be swapped for another from the Library', async ({ page }) => {
+  await signIn(page, user, overLimit());
+  await openEdit(page);
+  await page.getByRole('button', { name: 'Remove Burger buns' }).click();
+  await type(page, '50 g cheddar');
+  await expect(page.getByTestId('ingredient-limit')).toHaveCount(0);
+  await save(page).click();
+  await expect(page.getByTestId('saved-notice')).toBeVisible();
+  expect(await dishLines()).toEqual([['ing-beef', 300], ['cheddar', 50]]);
+  expect((await db(user)).ingredients).toHaveLength(25);
+});
+
+test('6c. free with 25 ingredients: a new one is stopped with a way out, and nothing typed is lost', async ({ page }) => {
+  await signIn(page, user, overLimit());
+  await openEdit(page);
+  await page.getByRole('button', { name: 'Edit Beef mince' }).click();
+  await page.getByLabel('Amount of Beef mince used').fill('250');
+  await type(page, '2 g saffron');
+  await page.getByLabel('Price you paid for Saffron').fill('5');
+  await expect(page.getByTestId('ingredient-limit')).toContainText('The new ingredient doesn’t fit in the free plan. Your Library has 25; the free plan holds 20. Remove the new ingredient, or swap it for one from your Library, and your other changes will save.');
+  await save(page).click();
+  const note = result(page).getByRole('alert');
+  await expect(note).toContainText('would go over the 20 ingredients');
+  await expect(note).toContainText('your other changes will save');
+  await expect(note.getByRole('link', { name: 'Choose a plan' })).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/over-limit-${page.viewportSize().width}.png`, fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  expect((await db(user)).saves).toEqual([]);
+  expect((await db(user)).ingredients).toHaveLength(25);
+
+  await note.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByTestId('ingredient-row')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Remove Saffron' }).click();
+  await expect(page.getByTestId('ingredient-limit')).toHaveCount(0);
+  await save(page).click();
+  await expect(page.getByTestId('saved-notice')).toBeVisible();
+  expect(await dishLines()).toEqual([['ing-beef', 250], ['ing-bun', 1]]);
+});
+
+test('6d. free with 25 ingredients: a new dish is stopped as before', async ({ page }) => {
+  await signIn(page, user, overLimit());
+  await page.goto('/dashboard/calculate');
+  await page.getByLabel('Dish name').fill('Second dish');
+  await page.getByLabel('How many it makes').fill('2');
+  await type(page, '50 g cheddar');
+  await expect(page.getByTestId('ingredient-limit')).toBeVisible();
+  await save(page, 'Save dish').click();
+  await expect(result(page).getByRole('alert')).toContainText('would go over the 20 ingredients');
+  await expect(result(page).getByRole('alert')).not.toContainText('your other changes will save');
+  expect((await db(user)).recipes).toHaveLength(1);
+});
+
+test('6e. free with 25 ingredients: label, nutrition and stock of a saved dish still save', async ({ page }) => {
+  await signIn(page, user, overLimit());
+  await page.goto('/dashboard/dishes/label?id=old-dish');
+  await page.getByLabel('Product name').fill('Burger');
+  await page.getByRole('button', { name: 'Save label' }).click();
+  await expect(page.getByText('Saved with this dish')).toBeVisible();
+  await page.goto('/dashboard/dishes/nutrition?id=old-dish');
+  await page.getByRole('button', { name: 'Save nutrition' }).click();
+  await expect(page.getByText('Saved with this dish')).toBeVisible();
+  await page.goto('/dashboard/stock');
+  await page.getByLabel(/Beef mince/).and(page.getByRole('textbox')).first().fill('2');
+  await expect.poll(async () => (await db(user)).ingredient_stock.map(({ ingredient_id: id, quantity }) => [id, quantity])).toEqual([['ing-beef', 2]]);
+  const after = await db(user);
+  expect([after.recipe_labels.length, after.recipe_nutrition.length]).toEqual([1, 1]);
+});
