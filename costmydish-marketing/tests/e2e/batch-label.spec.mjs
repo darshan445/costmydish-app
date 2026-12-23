@@ -60,7 +60,7 @@ test('batch: 60 cookies from a recipe for 24, whole packs, print, copy, nothing 
   await catchPrints(page);
   await start(page, 'free');
   await page.goto('/dashboard/dishes/view?id=cookies');
-  await page.getByRole('link', { name: 'Make a batch' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Make a batch' }).click();
   await page.getByLabel('How many to make').fill('60');
   await expect(page.getByText('Makes 24 pieces. You want')).toBeVisible();
   await expect(page.getByText('That is 2.5 × the recipe.')).toBeVisible();

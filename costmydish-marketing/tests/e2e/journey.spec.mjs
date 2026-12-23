@@ -51,7 +51,7 @@ for (const tier of ['free', 'hobbyist', 'business']) {
     // 0.75 + 3.20 + 0.15
     await expect(page.getByText('$4.10').first()).toBeVisible();
 
-    await page.getByRole('link', { name: 'Make a batch' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Make a batch' }).click();
     await page.getByLabel('How many to make').fill('48');
     await expect(page.getByTestId('shopping-list').getByRole('listitem').filter({ hasText: 'Butter' })).toContainText('3 × 250 g');
     await fits(page);

@@ -31,6 +31,7 @@ const names = () => net.events.map((event) => event.event);
 test('free: a first count on the phone, value, 0 is not "never counted", finish saves one count a day', async ({ page }) => {
   await start(page, 'free');
   await page.goto('/dashboard');
+  if (page.viewportSize().width < 1024) await page.getByRole('button', { name: 'More' }).click();
   await page.getByRole('navigation', { name: 'Dashboard' }).getByRole('link', { name: 'Inventory' }).filter({ visible: true }).click();
   await expect(page.getByRole('heading', { name: 'Inventory', exact: true })).toBeVisible();
   await expect(page.getByTestId('stock-total')).toHaveText('—');
@@ -123,9 +124,9 @@ test('weekly count: last amounts, same as last time, units, taking back a slip, 
   // Low level, then clearing
   await row(page, 'Butter').getByRole('button', { name: 'Set when to buy more' }).click();
   // Exactly at the level is still enough
-  await page.getByLabel('Put it on “To buy” when less than (g)').fill('500');
+  await page.getByLabel('Tell me to buy when I have less than (g)').fill('500');
   await expect(row(page, 'Butter')).not.toHaveAttribute('data-low', 'true');
-  await page.getByLabel('Put it on “To buy” when less than (g)').fill('750');
+  await page.getByLabel('Tell me to buy when I have less than (g)').fill('750');
   await expect(row(page, 'Butter')).toHaveAttribute('data-low', 'true');
   await row(page, 'Butter').getByRole('button', { name: 'Clear this count' }).click();
   await expect(row(page, 'Butter')).toHaveAttribute('data-state', 'none');

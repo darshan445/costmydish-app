@@ -14,10 +14,10 @@ const SELLING_UNITS = ['piece', 'slice', 'pack', 'box', 'jar', 'plate', 'serving
   .map((name) => ({ id: `unit-${name}`, name, label: name[0].toUpperCase() + name.slice(1) }));
 const EMPTY = () => ({
   profiles: [], user_settings: [], ingredients: [], recipes: [], recipe_ingredients: [], recipe_selling_formats: [],
-  recipe_extra_costs: [], web_cost_settings: [], recipe_labels: [], ingredient_label_info: [], web_label_settings: [], ingredient_nutrition: [], recipe_nutrition: [], ingredient_stock: [], stock_counts: [], app_feedback: [], ingredient_price_history: [], selling_units: SELLING_UNITS,
+  recipe_extra_costs: [], web_cost_settings: [], recipe_labels: [], ingredient_label_info: [], web_label_settings: [], ingredient_nutrition: [], recipe_nutrition: [], ingredient_stock: [], stock_counts: [], web_light_recipes: [], web_quote_settings: [], web_quotes: [], app_feedback: [], ingredient_price_history: [], selling_units: SELLING_UNITS,
   fails: [], refused: [], calls: [], saves: [], scans: [], scan: null, allowance: null,
 });
-const KEYS = { user_settings: 'user_id', recipe_extra_costs: 'recipe_id', web_cost_settings: 'user_id', recipe_labels: 'recipe_id', ingredient_label_info: 'ingredient_id', web_label_settings: 'user_id', ingredient_nutrition: 'ingredient_id', recipe_nutrition: 'recipe_id', ingredient_stock: 'ingredient_id', stock_counts: 'user_id,counted_on' };
+const KEYS = { user_settings: 'user_id', recipe_extra_costs: 'recipe_id', web_cost_settings: 'user_id', recipe_labels: 'recipe_id', ingredient_label_info: 'ingredient_id', web_label_settings: 'user_id', ingredient_nutrition: 'ingredient_id', recipe_nutrition: 'recipe_id', ingredient_stock: 'ingredient_id', stock_counts: 'user_id,counted_on', web_quote_settings: 'user_id' };
 
 function dbFor(id) {
   if (!users.has(id)) users.set(id, { ...EMPTY(), profiles: [{ id, full_name: 'Test Cook', subscription_tier: 'free' }] });
@@ -43,6 +43,7 @@ function matches(row, params) {
   for (const [key, value] of params) {
     if (['select', 'order', 'limit', 'on_conflict', 'columns'].includes(key)) continue;
     const text = String(row[key]);
+    if (value === 'is.null' && row[key] != null) return false;
     if (value.startsWith('eq.') && text !== value.slice(3)) return false;
     if (value.startsWith('in.') && !value.slice(4, -1).split(',').map((v) => v.replace(/^"|"$/g, '')).includes(text)) return false;
   }
@@ -162,19 +163,21 @@ const server = http.createServer(async (req, res) => {
       const row = { ...(key && !key.includes(',') ? {} : { id: randomUUID(), is_archived: false, created_at: now }), user_id: userId, updated_at: now, ...WEB_TABLES[name]?.defaults, ...item };
       const existing = key && prefer.includes('merge-duplicates') ? table.find((r) => key.split(',').every((column) => r[column] === row[column])) : null;
       if (existing) return Object.assign(existing, item);
+      WEB_TABLES[name]?.insert?.(row, db, userId);
       table.push(row);
       return row;
     });
     return send(201, !prefer.includes('return=representation') ? undefined : (req.headers.accept ?? '').includes('pgrst.object') ? out[0] : out);
   }
   if (req.method === 'PATCH') {
-    table.filter((row) => matches(row, params)).forEach((row) => Object.assign(row, body));
+    table.filter((row) => matches(row, params)).forEach((row) => Object.assign(row, body, { updated_at: new Date().toISOString() }));
     return send(204);
   }
   if (req.method === 'DELETE') {
     const gone = table.filter((row) => matches(row, params));
     db[name] = table.filter((row) => !gone.includes(row));
     // Same as ON DELETE CASCADE in the real database
+    if (name === 'recipes') db.web_light_recipes.forEach((row) => { if (gone.some((r) => r.id === row.dish_id)) row.dish_id = null; });
     if (name === 'recipes') for (const child of ['recipe_extra_costs', 'recipe_labels', 'recipe_nutrition']) db[child] = db[child].filter((row) => !gone.some((r) => r.id === row.recipe_id));
     if (name === 'ingredients') for (const child of ['ingredient_label_info', 'ingredient_nutrition', 'ingredient_stock']) db[child] = db[child].filter((row) => !gone.some((r) => r.id === row.ingredient_id));
     return send(204);

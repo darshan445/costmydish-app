@@ -1,5 +1,5 @@
 /**
- * The rules of the website-only tables, copied from supabase/migrations/20261222*.sql, so the stand-in database refuses
+ * The rules of the website-only tables, copied from supabase/migrations/20261222*.sql and 20261223*.sql, so the stand-in database refuses
  * what the real one would. Change this together with a migration.
  */
 import { jsonbSize } from '../../lib/jsonb-size.js';
@@ -19,7 +19,9 @@ const id = text(100, 1);
 const TIMES = { created_at: time, updated_at: time };
 const parent = (table, column) => ({ parent: [table, column], unique: column });
 
-/** columns: check per column · defaults: used when a column is left out · required: no default · unique: the only accepted on_conflict */
+const tierOf = (db) => db.profiles[0]?.subscription_tier ?? 'free';
+
+/** limit: the plan's limit, as the database trigger · columns: check per column · defaults: used when a column is left out · required: no default · unique: the only accepted on_conflict */
 export const WEB_TABLES = {
   recipe_extra_costs: {
     ...parent('recipes', 'recipe_id'), required: ['recipe_id'],
@@ -53,6 +55,28 @@ export const WEB_TABLES = {
     unique: 'user_id,counted_on', required: [], defaults: { counted_on: new Date().toISOString().slice(0, 10), total_value: 0, items: [] },
     columns: { id, user_id: id, counted_on: day, total_value: (value) => isNumber(value) && value >= 0, items: array(262144), ...TIMES },
   },
+  web_light_recipes: {
+    unique: 'id', required: ['name'], defaults: { rows: [], label: null, nutrition: null, dish_id: null },
+    columns: { id, user_id: id, name: (value) => text(120, 1)(value) && value.trim() !== '', rows: array(32768), label: nullable(object(32768)), nutrition: nullable(object(65536)), dish_id: nullable(id), ...TIMES },
+    ownDish: 'dish_id',
+    limit: (db) => ({ free: 3, hobbyist: 15 }[tierOf(db)] <= db.web_light_recipes.filter((row) => row.dish_id == null).length ? 'plan_limit_light_recipes' : null),
+  },
+  web_quote_settings: {
+    unique: 'user_id', required: [], defaults: { business: {}, last_number: 0 }, readOnly: ['last_number', 'created_at', 'updated_at'],
+    columns: { user_id: id, business: object(8192), last_number: (value) => Number.isInteger(value), ...TIMES },
+  },
+  web_quotes: {
+    unique: 'id', required: [], defaults: { kind: 'quote', status: 'draft', customer_name: '', needed_on: null, total: 0, doc: {} },
+    columns: { id, user_id: id, number: (value) => Number.isInteger(value), kind: oneOf('quote', 'invoice'), status: oneOf('draft', 'sent', 'accepted', 'declined', 'paid'), customer_name: text(200), needed_on: nullable(day), total: (value) => isNumber(value) && value >= 0 && value < 1e12, doc: object(65536), ...TIMES },
+    limit: (db) => (tierOf(db) === 'free' && db.web_quotes.length >= 2 ? 'plan_limit_quotes' : null),
+    // The number comes from the database, never from the browser, and is never used twice
+    insert(row, db, userId) {
+      let settings = db.web_quote_settings.find((item) => item.user_id === userId);
+      if (!settings) db.web_quote_settings.push(settings = { user_id: userId, business: {}, last_number: 0 });
+      settings.last_number = (settings.last_number ?? 0) + 1;
+      row.number = settings.last_number;
+    },
+  },
 };
 
 const refuse = (status, code, message) => ({ status, body: { code, message } });
@@ -74,10 +98,14 @@ export function refusal(name, { method, params, prefer, rows, userId, db }) {
     const missing = method === 'POST' && table.required.find((column) => given[column] == null);
     if (missing) return refuse(400, '23502', `null value in column "${missing}" of relation "${name}"`);
     for (const [column, value] of Object.entries(given)) {
+      if (table.readOnly?.includes(column)) return refuse(403, '42501', `permission denied for table ${name}`);
       if (!table.columns[column]) return refuse(400, 'PGRST204', `Could not find the '${column}' column of '${name}'`);
       if (!table.columns[column](value)) return refuse(400, '23514', `value of "${column}" is not allowed in "${name}": ${JSON.stringify(value).slice(0, 80)}`);
     }
+    if (table.ownDish && given[table.ownDish] != null && !db.recipes.some((row) => row.id === given[table.ownDish])) return refuse(403, '42501', `new row violates row-level security policy for table "${name}"`);
     if (method !== 'POST') continue;
+    const full = table.limit?.(db);
+    if (full) return refuse(400, 'P0001', full);
     if (given.user_id !== undefined && given.user_id !== userId) return refuse(403, '42501', `new row violates row-level security policy for table "${name}"`);
     if (table.parent && !db[table.parent[0]].some((row) => row.id === given[table.parent[1]] && (row.user_id === undefined || row.user_id === userId))) return refuse(403, '42501', `new row violates row-level security policy for table "${name}"`);
     if (table.row && !table.row({ ...table.defaults, ...given })) return refuse(400, '23514', `new row for relation "${name}" violates check constraint`);
