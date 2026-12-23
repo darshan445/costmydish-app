@@ -56,6 +56,8 @@ test('free: from the Library to new prices, dishes that change, and the stock co
   // The camera button is for touch screens
   const touch = await page.evaluate(() => !window.matchMedia('(pointer: fine)').matches);
   await expect(page.getByText('Take a photo', { exact: true })).toBeVisible({ visible: touch });
+  await expect(page.getByText('Choose a photo or PDF', { exact: true })).toBeVisible({ visible: touch });
+  await expect(page.getByText('Choose a file', { exact: true })).toBeVisible({ visible: !touch });
   await shot(page, 'scan-start');
   await upload(page, 'receipt.png');
   await expect(page.getByAltText('Receipt photo 1')).toBeVisible();
@@ -392,4 +394,36 @@ test('plan lists and privacy text', async ({ page }) => {
   await page.goto('/privacy');
   await expect(page.getByText('we don\'t keep the picture or PDF')).toBeVisible();
   await expect(page.getByText('reads the receipts and invoices you choose to scan')).toBeVisible();
+});
+
+/** The receipt photo as if it was dropped on, or pasted into, the page. */
+const hand = async (page, type, names) => {
+  const { readFile } = await import('node:fs/promises');
+  const files = await Promise.all(names.map(async (name) => ({ name, data: (await readFile(FILES + name)).toString('base64') })));
+  await page.evaluate(([event, list]) => {
+    const transfer = new DataTransfer();
+    for (const { name, data } of list) transfer.items.add(new File([Uint8Array.from(atob(data), (char) => char.charCodeAt(0))], name, { type: name.endsWith('.pdf') ? 'application/pdf' : 'image/png' }));
+    const zone = document.querySelector('[data-testid=drop-zone]');
+    if (event === 'paste') document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }));
+    else for (const step of ['dragenter', 'dragover', 'drop']) zone.dispatchEvent(new DragEvent(step, { dataTransfer: transfer, bubbles: true, cancelable: true }));
+  }, [type, files]);
+};
+
+test('laptop: a dropped file, a pasted screenshot, and a code for the phone', async ({ page }) => {
+  await start(page, 'free');
+  await page.goto('/dashboard/library/scan');
+  await expect(page.getByTestId('receipt-picker')).toBeVisible();
+  test.skip(await page.evaluate(() => !window.matchMedia('(pointer: fine)').matches), 'touch screens have the camera');
+  await expect(page.getByText(/camera/i)).toHaveCount(1);
+  await page.getByRole('button', { name: 'Use your phone’s camera instead' }).click();
+  const address = await page.getByTestId('phone-code').getByRole('img').getAttribute('data-address');
+  // Only the page's own address: no session, no email
+  expect(address).toBe(`${new URL(page.url()).origin}/dashboard/library/scan`);
+  await shot(page, 'scan-code');
+  await hand(page, 'drop', ['receipt.png']);
+  await expect(page.getByAltText('Receipt photo 1')).toBeVisible();
+  await hand(page, 'paste', ['receipt.png']);
+  await expect(page.getByAltText('Receipt photo 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Read this receipt' }).click();
+  await expect(page.getByRole('heading', { name: 'Check your receipt' })).toBeVisible();
 });

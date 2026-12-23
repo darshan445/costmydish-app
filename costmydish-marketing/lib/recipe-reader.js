@@ -5,6 +5,7 @@
  */
 import { editorRow, rowFromWords, sureLibraryMatch, withEstimate } from './dish-rows.js';
 import { NAME_MAX_LENGTH, UNIT_OPTIONS } from './food-cost.js';
+import { normalizeName } from './library-match.js';
 import { MAX_PASTE_LINES, isVagueLine, readRecipe, readYield } from './recipe-paste.js';
 import { parseIngredientLine } from './recipe-scale.js';
 import { splitSpoken } from './recipe-spoken.js';
@@ -82,20 +83,62 @@ export function cleanAnswer(data) {
 
 export const errorCode = (value) => (CODES.includes(value) ? value : 'failed');
 
+// ---- Checking the reader's answer with our own ----
+
+const wordsOf = (text) => normalizeName(text).toLowerCase().replace(/[^\p{L}\d ]+/gu, ' ').split(' ').filter(Boolean).map((word) => word.replace(/(?<=.{3})s$/, ''));
+const NOT_BOUGHT = /^(?:(?:cold|warm|hot|boiling|lukewarm|iced?|tap) )*(?:water|ice)\b/i;
+
+/** The one ingredient with a clear amount in these words, or null. */
+function clearLine(text) {
+  const { lines, unread } = readRecipe(splitSpoken(text));
+  return lines.length === 1 && unread.length === 0 ? lines[0] : null;
+}
+
+/** An amount the reader lost or called "to taste" comes back from the recipe's own words. */
+function withAmount(item) {
+  if (item.amount && !item.toTaste) return item;
+  const line = clearLine(item.raw);
+  return line ? { ...item, line, toTaste: false, unsure: false } : item;
+}
+
+/** Ingredients with a clear amount in the pasted text that the answer misses, put back in the recipe's order. */
+function withMissingLines(items, text) {
+  const own = readRecipe(splitSpoken(text)).lines.filter((line) => !NOT_BOUGHT.test(line.name));
+  const free = new Set(items);
+  const found = new Map();
+  const pair = (matches) => own.forEach((line) => {
+    if (found.has(line)) return;
+    const item = items.find((other) => free.has(other) && matches(wordsOf(line.name), wordsOf(`${other.raw} ${other.name} ${other.libraryName}`)));
+    if (item) { free.delete(item); found.set(line, item); }
+  });
+  // All words first, so "white sugar" isn't taken for the brown sugar that is missing
+  pair((line, item) => line.every((word) => item.includes(word)));
+  pair((line, item) => item.includes(line.at(-1)));
+  pair((line, item) => line.some((word) => word.length > 3 && item.includes(word)));
+  const next = [...items];
+  let at = 0;
+  for (const line of own) {
+    if (found.has(line)) at = next.indexOf(found.get(line)) + 1;
+    else { next.splice(at, 0, { raw: line.raw, name: line.name, libraryName: '', line, estimate: null }); at += 1; }
+  }
+  return next;
+}
+
 // ---- Into the dish editor ----
 
-/** { name, makes, yieldUnit, rows, notCosted, leftOut, ... } with everything in the recipe's own order. options: { library, unitSystem } */
-export function dishFromAnswer(answer, options) {
+/** { name, makes, yieldUnit, rows, notCosted, leftOut, ... } with everything in the recipe's own order. options: { library, unitSystem }. text: the pasted recipe, to check the answer against. */
+export function dishFromAnswer(answer, options, text = '') {
   const rows = [];
   const notCosted = [];
-  for (const item of answer.ingredients) {
+  const checked = answer.suggested ? answer.ingredients : answer.ingredients.map(withAmount);
+  for (const item of text ? withMissingLines(checked, text) : checked) {
     const said = item.raw || item.name;
     if (item.toTaste && !item.amount) { notCosted.push(said); continue; }
     const name = item.name || item.raw.slice(0, NAME_MAX_LENGTH);
     // The Library's own spelling, when the reader recognised one of its items
     const known = sureLibraryMatch(item.libraryName, options.library) ?? sureLibraryMatch(name, options.library);
-    const line = { raw: said, status: 'ok', qty: item.amount, qtyMax: null, unit: item.unit === 'piece' ? 'each' : item.unit, name: known?.name ?? name };
-    const row = item.amount && !(item.unit === null && item.unsure) ? editorRow(line, options) : rowFromWords(known?.name ?? name, options);
+    const line = item.line ? { ...item.line, raw: said, name: known?.name ?? name } : { raw: said, status: 'ok', qty: item.amount, qtyMax: null, unit: item.unit === 'piece' ? 'each' : item.unit, name: known?.name ?? name };
+    const row = item.line ? editorRow(line, options) : item.amount && !(item.unit === null && item.unsure) ? editorRow(line, options) : rowFromWords(known?.name ?? name, options);
     rows.push({ ...withEstimate(row, item.estimate), said: answer.suggested ? '' : said, ...(item.unsure ? { unsure: true } : {}) });
   }
   const made = answer.makes ? readYield(`Makes ${answer.makes.count} ${answer.makes.item}`) : null;

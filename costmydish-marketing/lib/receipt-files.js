@@ -9,6 +9,9 @@ const LONG_SIDE = 2000;
 const PDF = 'application/pdf';
 export const FORMATS_TEXT = 'JPG, PNG, WebP or PDF';
 
+// crypto.randomUUID is missing on a plain http address
+let lastId = 0;
+
 export class ReceiptFileError extends Error {}
 
 const isPdf = (file) => file.type === PDF || /\.pdf$/i.test(file.name ?? '');
@@ -67,7 +70,7 @@ export async function addReceiptFiles(current, picked) {
       added.push({ type: PDF, data: await base64(file), preview: null });
     } else added.push(await photo(file));
   }
-  const next = [...current, ...added.map((file) => ({ ...file, id: crypto.randomUUID() }))];
+  const next = [...current, ...added.map((file) => ({ ...file, id: `file-${(lastId += 1)}` }))];
   if (next.reduce((sum, file) => sum + file.data.length, 0) > MAX_BASE64_LENGTH) throw new ReceiptFileError('These files are too big together. Use fewer photos.');
   return next;
 }

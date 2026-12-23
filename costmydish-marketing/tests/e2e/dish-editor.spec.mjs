@@ -319,6 +319,18 @@ test('AI slow: it can be cancelled, and a late answer changes nothing', async ({
   await expect(page.locator('#quick-add')).toBeFocused();
 });
 
+test('AI: a photo of a recipe goes through the same picker', async ({ page }) => {
+  await openNew(page, { ingredients: structuredClone(LIBRARY), read: { ...answer, body: { ...ANSWER, amounts_are_suggested: false } } });
+  await page.getByRole('button', { name: 'Photo', exact: true }).click();
+  await shot(page, 'recipe-photo');
+  await fitsScreen(page);
+  await page.locator('input[type=file][multiple]').setInputFiles(new URL('./files/receipt.png', import.meta.url).pathname);
+  await expect(page.getByTestId('read-summary')).toContainText('3 ingredients added');
+  await expect(row(page, 'Milk')).toContainText('Recipe says “a splash of milk”');
+  const [read] = (await db(user)).reads;
+  expect([read.kind, read.files.length, read.files[0].type]).toEqual(['photo', 1, 'image/jpeg']);
+});
+
 test('AI: a link that can’t be read says what to do instead', async ({ page }) => {
   await openNew(page, { read: { status: 422, body: { error: 'That website did not let us read the page. Copy the recipe text and paste it instead.', code: 'not_readable' } } });
   await fill(page, 'https://example.com/cake');
@@ -509,4 +521,59 @@ test('delete a dish', async ({ page }) => {
   await expect(page).toHaveURL(/\/dashboard\/dishes$/);
   const data = await db(user);
   expect(data.recipes.filter((recipe) => !recipe.is_archived)).toHaveLength(0);
+});
+
+// ---- Speaking, with a stand-in for the browser's speech recognition ----
+
+const fakeSpeech = (page, script = {}) => page.addInitScript((plan) => {
+  window.SpeechRecognition = class {
+    start() {
+      window.listener = this;
+      if (plan.error) setTimeout(() => { this.onerror({ error: plan.error }); this.onend(); }, 20);
+    }
+    stop() { this.stopped = true; this.onend(); }
+    abort() { this.onend?.(); }
+  };
+  window.say = (...phrases) => window.listener.onresult({ results: phrases.map((transcript) => [{ transcript }]) });
+}, script);
+
+test('speak: words appear in the box, nothing is sent until the person fills in', async ({ page }) => {
+  await fakeSpeech(page);
+  await openNew(page);
+  await page.locator('#start-text').fill('Cookies');
+  const speak = page.getByRole('button', { name: 'Speak' });
+  await speak.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Listening.')).toBeVisible();
+  await expect(page.getByText('Your browser may send the sound')).toBeVisible();
+  await page.evaluate(() => window.say('two cups flour'));
+  await expect(page.locator('#start-text')).toHaveValue('Cookies two cups flour');
+  await page.evaluate(() => window.say('two cups all-purpose flour', 'one cup butter three eggs makes twenty four cookies'));
+  await expect(page.locator('#start-text')).toHaveValue('Cookies two cups all-purpose flour one cup butter three eggs makes twenty four cookies');
+  await shot(page, 'speak');
+  await fitsScreen(page);
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await expect(page.getByText('Listening.')).toBeHidden();
+  expect((await db(user)).reads).toEqual([]);
+  await expect(page.getByTestId('ingredient-row')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Fill in my recipe' }).click();
+  await expect(page.getByTestId('ingredient-row')).toHaveCount(3);
+  await expect(page.getByLabel('Dish name')).toHaveValue('Cookies');
+  await expect(page.getByLabel('How many it makes')).toHaveValue('24');
+});
+
+test('speak: a blocked microphone says so, and typing goes on', async ({ page }) => {
+  await fakeSpeech(page, { error: 'not-allowed' });
+  await openNew(page);
+  await page.getByRole('button', { name: 'Speak' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'The microphone is blocked' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Speak' })).toBeVisible();
+  await page.locator('#start-text').fill('200 g butter');
+  await expect(page.getByRole('button', { name: 'Fill in my recipe' })).toBeEnabled();
+});
+
+test('speak: hidden where the browser can’t listen', async ({ page }) => {
+  await page.addInitScript(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; });
+  await openNew(page);
+  await expect(page.getByRole('button', { name: 'Speak' })).toHaveCount(0);
 });

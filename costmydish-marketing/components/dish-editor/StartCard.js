@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { primaryButtonClass, secondaryButtonClass } from '@/app/dashboard/ui';
+import { PhotoPicker } from '@/components/PhotoPicker';
 import { UPGRADE_PATH, WEB_BILLING_ENABLED } from '@/lib/plans';
 import { FORMATS_TEXT, MAX_PHOTOS, ReceiptFileError, addReceiptFiles } from '@/lib/receipt-files';
 import { MAX_PASTE_CHARS } from '@/lib/recipe-paste';
@@ -28,11 +29,11 @@ function allowanceText({ limit, remaining, period }) {
  * problem: { message, upgrade } from the last try. onManual(text): the empty list, with what was typed here.
  */
 export function StartCard({ text, onText, onFill, onManual, onExample, busy, onCancel, problem, allowance: latest }) {
-  const [linking, setLinking] = useState(false);
+  // '' | 'photo' | 'link': which other way in is open
+  const [way, setWay] = useState('');
   const [link, setLink] = useState('');
   const [fileError, setFileError] = useState('');
   const [loaded, setLoaded] = useState(null);
-  const fileRef = useRef(null);
   const allowance = latest ?? loaded;
 
   useEffect(() => {
@@ -41,10 +42,8 @@ export function StartCard({ text, onText, onFill, onManual, onExample, busy, onC
     return () => { current = false; };
   }, []);
 
-  async function pickFiles(event) {
-    const picked = [...event.target.files];
-    event.target.value = '';
-    if (!picked.length) return;
+  async function pickFiles(picked) {
+    if (!picked.length || busy) return;
     setFileError('');
     try {
       const files = await addReceiptFiles([], picked);
@@ -104,15 +103,20 @@ export function StartCard({ text, onText, onFill, onManual, onExample, busy, onC
         <div className="mt-2 flex flex-wrap items-center gap-x-5">
           {RECIPE_AI ? (
             <>
-              <input ref={fileRef} type="file" accept="image/*,application/pdf" multiple onChange={pickFiles} className="hidden" aria-label={`Photos of the recipe, up to ${MAX_PHOTOS}, or a PDF`} />
-              <button type="button" onClick={() => fileRef.current.click()} className={`${linkButtonClass} gap-1.5`}><Icon d={['M4 8h3l2-3h6l2 3h3v11H4z', 'M12 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6']} />Photo</button>
-              <button type="button" onClick={() => setLinking(!linking)} aria-expanded={linking} className={`${linkButtonClass} gap-1.5`}><Icon d={['M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1', 'M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1']} />Link</button>
+              <button type="button" onClick={() => setWay(way === 'photo' ? '' : 'photo')} aria-expanded={way === 'photo'} className={`${linkButtonClass} gap-1.5`}><Icon d={['M4 8h3l2-3h6l2 3h3v11H4z', 'M12 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6']} />Photo</button>
+              <button type="button" onClick={() => setWay(way === 'link' ? '' : 'link')} aria-expanded={way === 'link'} className={`${linkButtonClass} gap-1.5`}><Icon d={['M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1', 'M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1']} />Link</button>
             </>
           ) : null}
           <button type="button" onClick={onExample} className={linkButtonClass}>Try an example</button>
         </div>
       )}
-      {linking && !busy ? (
+      {way === 'photo' && !busy ? (
+        <div className="mt-1">
+          <PhotoPicker onPick={pickFiles} path="/dashboard/calculate" />
+          <p className="mt-1 text-xs leading-relaxed text-text-secondary">Up to {MAX_PHOTOS} photos of one recipe, or a PDF. We don’t keep them. They are sent to OpenAI to be read.</p>
+        </div>
+      ) : null}
+      {way === 'link' && !busy ? (
         <form noValidate onSubmit={(event) => { event.preventDefault(); openLink(); }} className="mt-1 flex items-end gap-2">
           <label className="block min-w-0 flex-1">
             <span className="mb-1 block text-xs font-semibold text-text-secondary">Link to the recipe</span>

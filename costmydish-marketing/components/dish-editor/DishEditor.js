@@ -324,7 +324,7 @@ export function DishEditor({
       if (controller.signal.aborted) return;
       if (result?.allowance) setAllowance(result.allowance);
       if (result?.answer) {
-        const dish = dishFromAnswer(result.answer, lineOptions);
+        const dish = dishFromAnswer(result.answer, lineOptions, kind === 'text' ? text : '');
         addDish(kind === 'name' && !dish.name ? { ...dish, name: text } : dish, { kind, text });
         return;
       }

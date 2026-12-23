@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { rowNeeds, weightFromFood, withEstimate, withUseUnit } from '../lib/dish-rows.js';
 import { ingredientLineCost } from '../lib/food-cost.js';
@@ -90,4 +91,52 @@ test('changing the used unit moves an unpriced pack along, never a priced one', 
   const [row] = dishFromText('200 g walnuts', options).rows;
   assert.equal(rowNeeds(withUseUnit(row, 'each')), 'price');
   assert.equal(withUseUnit({ ...row, buyPrice: '4' }, 'each').buyUnit, 'kg');
+});
+
+// Real answers of the reader (December 2026), with the recipe each one was given
+const ANSWERS = JSON.parse(readFileSync(new URL('./fixtures-recipe-answers.json', import.meta.url)));
+const checked = (start) => {
+  const { text, rows, dish, makes } = ANSWERS.find((entry) => entry.text.startsWith(start));
+  const lines = text.split('\n');
+  const number = (value) => (value === '' ? null : Number(value));
+  const has = (word) => lines.length > 1 && lines.find((entry) => entry.toLowerCase().includes(word));
+  const ingredients = rows.map((entry) => {
+    const [name, libraryName, amount, unit, taste, unsure, price, size, packUnit] = entry.split('|');
+    const key = name.toLowerCase().replace(/s$/, '');
+    return line({
+      raw_text: has(key) || has(key.split(' ').at(-1)) || name, name, library_name: libraryName || null, amount: number(amount), unit: unit || null, to_taste: taste === 'T', unsure: unsure === 'U',
+      estimate: price ? { price: Number(price), pack_size: Number(size), pack_unit: packUnit } : null,
+    });
+  });
+  const [count, item] = makes.split(' ');
+  const answer = cleanAnswer({ dish_name: dish, makes: Number(count) ? { count: Number(count), item } : null, ingredients });
+  return dishFromAnswer(answer, { library: [], unitSystem: 'imperial' }, text);
+};
+const amounts = (dish) => dish.rows.map((row) => `${row.useQty} ${row.useUnit} ${row.name}`);
+
+test('real answers: an amount the reader lost is taken from the recipe itself', () => {
+  const curry = checked('Chicken curry');
+  assert.ok(amounts(curry).includes('12 g Curry powder'));
+  assert.ok(curry.rows.find((row) => row.name === 'Curry powder').unsure === undefined);
+  assert.deepEqual(curry.notCosted, ['oil for frying', 'salt to taste']);
+  const bread = checked('Banana bread');
+  assert.ok(amounts(bread).includes('3 g Salt'));
+  assert.deepEqual([bread.name, bread.makes], ['Banana bread', '10']);
+  assert.equal(amounts(checked('1 cup brown sugar'))[0], '213 g Brown sugar');
+});
+
+test('real answers: nothing is listed twice, and a planted instruction stays out', () => {
+  assert.deepEqual(amounts(checked('2 eggs')), ['2 each Egg', '1 cup Milk', '120 g Flour']);
+  assert.equal(checked('two cups flour').rows.length, 5);
+  assert.equal(checked('1 cup brown sugar').rows.length, 5);
+});
+
+test('a line the reader missed is put back in its place, water is not', () => {
+  const text = '200 g flour\n1 cup brown sugar\n1 cup white sugar\n250 ml warm water\n2 eggs';
+  const answer = cleanAnswer({ ingredients: [
+    line({ raw_text: '200 g flour', name: 'Flour', amount: 200, unit: 'g' }), line({ raw_text: '1 cup white sugar', name: 'Granulated sugar', amount: 1, unit: 'cup' }), line({ raw_text: '2 eggs', name: 'Eggs', amount: 2, unit: 'piece' }),
+  ] });
+  assert.deepEqual(dishFromAnswer(answer, options, text).rows.map((row) => row.name), ['Flour', 'Brown sugar', 'Granulated sugar', 'Eggs']);
+  // A dish name has no text to compare with
+  assert.equal(dishFromAnswer(answer, options).rows.length, 3);
 });

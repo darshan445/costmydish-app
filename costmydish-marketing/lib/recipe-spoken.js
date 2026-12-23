@@ -65,7 +65,7 @@ function splitLine(line, least) {
     if (split.every(Boolean)) {
       const names = [title, ...split.map((match) => match[2])];
       rest = split.map((match, index) => `${match[1]} ${names[index]}`);
-      return rest.every(hasName) ? rest : null;
+      return rest.length >= least && rest.every(hasName) && names.slice(0, -1).every((name) => name.split(' ').length <= 4) ? rest : null;
     }
   }
   if (rest.filter(hasName).length < least) return null;

@@ -1,18 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { PhotoPicker } from '@/components/PhotoPicker';
 import { FORMATS_TEXT, MAX_PHOTOS, ReceiptFileError, addReceiptFiles } from '@/lib/receipt-files';
 import { allowanceText } from '@/lib/receipt';
 import { primaryButtonClass, secondaryButtonClass } from '../../ui';
-
-function FileButton({ label, className, disabled, onPick, ...input }) {
-  return (
-    <label className={`${className} cursor-pointer focus-within:ring-2 focus-within:ring-primary/40 ${disabled ? 'pointer-events-none opacity-50' : ''}`}>
-      {label}
-      <input type="file" className="sr-only" disabled={disabled} onChange={(event) => { onPick([...event.target.files]); event.target.value = ''; }} {...input} />
-    </label>
-  );
-}
 
 /** Says what is going on while the receipt is read, which can take a minute. */
 function Reading({ onCancel }) {
@@ -82,15 +74,8 @@ export function ReceiptPicker({ files, onFiles, allowance, reading, error, onSca
 
       {reading ? <Reading onCancel={onCancel} /> : (
         <>
-          <div className="mt-5 flex flex-wrap gap-2">
-            {files.length ? <button type="button" onClick={onScan} disabled={preparing} className={primaryButtonClass}>{error ? 'Try again' : 'Read this receipt'}</button> : null}
-            {canAdd ? (
-              <>
-                <FileButton label={first ? 'Take a photo' : 'Take another photo'} className={`${first ? primaryButtonClass : secondaryButtonClass} pointer-fine:hidden`} disabled={preparing} onPick={pick} accept="image/*" capture="environment" />
-                <FileButton label={first ? 'Upload a photo or PDF' : 'Add another photo'} className={first ? `${secondaryButtonClass} pointer-fine:border-primary pointer-fine:bg-primary pointer-fine:text-white` : secondaryButtonClass} disabled={preparing} onPick={pick} accept={first ? 'image/*,application/pdf' : 'image/*'} multiple />
-              </>
-            ) : null}
-          </div>
+          {files.length ? <button type="button" onClick={onScan} disabled={preparing} className={`${primaryButtonClass} mt-5`}>{error ? 'Try again' : 'Read this receipt'}</button> : <div className="mt-5" />}
+          {canAdd ? <div className="mt-3"><PhotoPicker onPick={pick} disabled={preparing} first={first} pdf={first} path={first ? '/dashboard/library/scan' : null} /></div> : null}
           {preparing ? <p role="status" className="mt-3 text-sm text-text-secondary">Preparing your file…</p> : null}
           {problem || error ? <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{problem || error}</p> : null}
         </>
