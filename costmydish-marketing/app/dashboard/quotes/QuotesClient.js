@@ -73,7 +73,7 @@ export function QuotesClient() {
                   <>
                     {full ? (
                       <div className="space-y-2">
-                        <UpgradePrompt title={`You’ve used your ${FREE_QUOTES} free quotes`} message={PAID_FEATURE_COPY.quotes} upgradeHref={upgradePathFor('quotes')} billingEnabled={WEB_BILLING_ENABLED} />
+                        <UpgradePrompt title={`You’ve used your ${FREE_QUOTES} free quotes`} message={PAID_FEATURE_COPY.quotes} upgradeHref={upgradePathFor('quotes')} billingEnabled={WEB_BILLING_ENABLED} reason="quotes" source="quotes_list" />
                         <Link href={NEW} className={secondaryButtonClass}>Make one without saving it</Link>
                       </div>
                     ) : null}

@@ -160,6 +160,8 @@ export function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, 
             title={`A nutrition label for this ${dish.light ? 'recipe' : 'dish'} too`}
             message={PAID_FEATURE_COPY.nutritionLabel}
             upgradeHref={upgradePathFor('nutritionLabel')}
+            reason="nutritionLabel"
+            source={dish.light ? 'unpriced_nutrition' : 'dish_nutrition'}
             billingEnabled={WEB_BILLING_ENABLED}
             appStoreHref={WEB_BILLING_ENABLED ? null : appStoreHref}
             playStoreHref={WEB_BILLING_ENABLED ? null : playStoreHref}

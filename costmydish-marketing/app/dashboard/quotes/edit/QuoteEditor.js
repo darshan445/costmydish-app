@@ -133,7 +133,7 @@ export function QuoteEditor({ user, start, dishes, wholesale, isFree, accountCur
       <p className="mt-1 text-sm text-text-secondary">You see your cost and profit. Your customer only gets the items, prices and total.</p>
       <div className="mt-6 space-y-4">
         {full && !saved.id ? (
-          <div data-testid="quote-limit"><UpgradePrompt title={`You’ve used your ${FREE_QUOTES} free quotes`} message={`You can still make this one and print it, but it isn’t saved in your account. ${PAID_FEATURE_COPY.quotes}`} upgradeHref={upgradePathFor('quotes')} billingEnabled={WEB_BILLING_ENABLED} /></div>
+          <div data-testid="quote-limit"><UpgradePrompt title={`You’ve used your ${FREE_QUOTES} free quotes`} message={`You can still make this one and print it, but it isn’t saved in your account. ${PAID_FEATURE_COPY.quotes}`} upgradeHref={upgradePathFor('quotes')} billingEnabled={WEB_BILLING_ENABLED} reason="quotes" source="quote_editor" /></div>
         ) : null}
         {start.note ? <p role="status" className="rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-primary-dark">{start.note}</p> : null}
         {doc.currency !== accountCurrency ? <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">This {invoice ? 'invoice' : 'quote'} is in {doc.currency}, but your account uses {accountCurrency}. Costs of your dishes aren’t converted.</p> : null}

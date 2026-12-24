@@ -87,6 +87,8 @@ function LimitReached({ kind, tier, appStoreHref, playStoreHref }) {
         title={`Your plan keeps ${UNPRICED_LIMITS[tier] ?? UNPRICED_LIMITS.free} recipes without prices`}
         message={PAID_FEATURE_COPY.unpriced}
         upgradeHref={upgradePathFor('unpriced')}
+        reason="unpriced"
+        source={`unpriced_${kind}`}
         billingEnabled={WEB_BILLING_ENABLED}
         appStoreHref={WEB_BILLING_ENABLED ? null : appStoreHref}
         playStoreHref={WEB_BILLING_ENABLED ? null : playStoreHref}

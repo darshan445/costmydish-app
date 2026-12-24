@@ -534,6 +534,18 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
       .map(({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent }) => ({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent })),
   };
 
+  // Counted once, and only when the price stays: on the way to "12" the "1" loses money too
+  const losing = pricing !== 'cake' && summary.status === 'loss';
+  const losingCounted = useRef(false);
+  useEffect(() => {
+    if (!losing || losingCounted.current) return undefined;
+    const timer = setTimeout(() => {
+      losingCounted.current = true;
+      track('losing_price_shown', { page: window.location.pathname, with_extras: added > 0 });
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [losing, added]);
+
   // Dashboard new dish: report every edit so the page can autosave the draft
   const draftKey = draftMode
     ? JSON.stringify({

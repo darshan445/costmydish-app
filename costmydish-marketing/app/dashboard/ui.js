@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
+import { track } from '@/lib/analytics';
 import { MARGIN_LABELS, SELLING_UNITS, UNIT_OPTIONS } from '@/lib/food-cost';
 
 export const primaryButtonClass =
@@ -198,7 +199,14 @@ export function LockIcon({ size = 16 }) {
  * Shown when a free account taps a paid feature (the web's version of the app's paywall).
  * upgradeHref opens the plan picker; without web billing, the store links do the job.
  */
-export function UpgradePrompt({ title, message, upgradeHref, billingEnabled, appStoreHref, playStoreHref, onDismiss }) {
+/** reason, source: counts the message as shown, for prompts that no tap opens (a tap counts itself). */
+export function UpgradePrompt({ title, message, upgradeHref, billingEnabled, appStoreHref, playStoreHref, onDismiss, reason, source }) {
+  const counted = useRef(false);
+  useEffect(() => {
+    if (!reason || counted.current) return;
+    counted.current = true;
+    track('paywall_triggered', { reason, source });
+  }, [reason, source]);
   return (
     <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4" role="alert">
       <p className="flex items-start gap-2 text-sm font-bold text-amber-800"><span className="mt-0.5 shrink-0"><LockIcon size={15} /></span>{title}</p>
