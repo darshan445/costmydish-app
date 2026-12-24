@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { FREE_DISH_LIMIT, UPGRADE_PATH, WEB_BILLING_ENABLED } from '@/lib/plans';
+import { UPGRADE_PATH, WEB_BILLING_ENABLED, planLimits } from '@/lib/plans';
 import { SearchInput, primaryButtonClass, secondaryButtonClass, yieldText } from '../ui';
 
 const rowClass = 'flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition hover:bg-primary/5';
@@ -30,14 +30,15 @@ const makes = ({ cost: { main } }) => `Makes ${yieldText(main.quantity, main.uni
  * dishHref/recipeHref: id → address, or onPick(dish) to stay on the page
  * newHref: the Add a dish form, coming back here · typed: { href, title, text } to go on without prices
  */
-export function DishPicker({ dishes, recipes = [], dishHref, recipeHref, onPick, newHref, onNew, typed, isFree }) {
+export function DishPicker({ dishes, recipes = [], dishHref, recipeHref, onPick, newHref, onNew, typed, tier }) {
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
   const fits = ({ name }) => !query || name.toLowerCase().includes(query);
   const [shownDishes, shownRecipes] = [dishes.filter(fits), recipes.filter(fits)];
   const total = dishes.length + recipes.length;
   const newClass = `${total || typed ? secondaryButtonClass : primaryButtonClass} w-full`;
-  const full = isFree && dishes.length >= FREE_DISH_LIMIT;
+  const plan = planLimits(tier);
+  const full = dishes.length >= plan.dishes;
   return (
     <div className="space-y-4">
       {typed ? (
@@ -62,7 +63,7 @@ export function DishPicker({ dishes, recipes = [], dishHref, recipeHref, onPick,
       ) : null}
       {full ? (
         <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="dish-limit">
-          Your free plan holds {FREE_DISH_LIMIT} dishes, and you have {dishes.length}.{' '}
+          Your {plan.name} plan holds {plan.dishes} dishes, and you have {dishes.length}.{' '}
           {WEB_BILLING_ENABLED ? <Link href={UPGRADE_PATH} className="inline-flex min-h-11 items-center font-semibold underline">Choose a plan to add more</Link> : 'Upgrade in the app to add more.'}
         </p>
       ) : onNew ? <button type="button" onClick={onNew} className={newClass}>+ New dish</button>

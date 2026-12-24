@@ -8,7 +8,7 @@ import { CalculatorLayout, finishedGrams, IngredientCheck, NutritionResult, Port
 import { ToolShell, useToolTracking } from '@/components/ToolKit';
 import { TryAmounts } from '@/components/TryAmounts';
 import { track } from '@/lib/analytics';
-import { DashboardError, isPaidTier, loadDish, loadTier } from '@/lib/dashboard-data';
+import { DashboardError, isBusinessTier, loadDish, loadTier } from '@/lib/dashboard-data';
 import { hasOtherLabel, loadDishNutrition, saveDishNutrition } from '@/lib/dish-nutrition-store';
 import { portions } from '@/lib/nutrition';
 import { readLabelForm } from '@/lib/nutrition-form';
@@ -44,7 +44,7 @@ export function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, 
   const word = unitWord(main.unitName, main.unitLabel);
   const dirty = JSON.stringify(values) !== JSON.stringify(stored.values);
   const loading = lines.some((line) => line.state === 'loading');
-  const locked = Boolean(loaded && !loaded.isPaid && loaded.otherLabel && !stored.record?.label_made_at);
+  const locked = Boolean(loaded && !loaded.everyLabel && loaded.otherLabel && !stored.record?.label_made_at);
 
   // A changed food, weight or serving count needs a new look at the label
   const change = (patch) => setValues((before) => ({ ...before, ...patch, label: { ...before.label, confirmed: false, addedConfirmed: false } }));
@@ -215,7 +215,7 @@ export function DishNutritionClient({ appStoreHref, playStoreHref }) {
       const dish = await loadDish(id);
       // Without the saved choices the numbers and the label still work
       const loaded = await Promise.all([loadDishNutrition(dish), loadTier(user.id), hasOtherLabel(dish.id)])
-        .then(([saved, tier, otherLabel]) => ({ ...saved, isPaid: isPaidTier(tier), otherLabel }), () => null);
+        .then(([saved, tier, otherLabel]) => ({ ...saved, everyLabel: isBusinessTier(tier), otherLabel }), () => null);
       const work = loaded && !loaded.record ? workForDish(readWork(SAVE_KEY), linesFromDish(dish)) : null;
       setState({ dish, loaded, work, key: Date.now() });
     } catch (loadError) {

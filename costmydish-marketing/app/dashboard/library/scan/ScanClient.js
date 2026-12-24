@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { track } from '@/lib/analytics';
 import { loadAccountCurrency, loadDishes, loadLibrary, loadTier } from '@/lib/dashboard-data';
-import { FREE_INGREDIENT_LIMIT, HOBBYIST_INGREDIENT_LIMIT, PAID_FEATURE_COPY, UPGRADE_HINT, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
+import { PAID_FEATURE_COPY, UPGRADE_HINT, WEB_BILLING_ENABLED, planLimits, upgradePathFor } from '@/lib/plans';
 import { boughtRows, dishImpact, receiptStock, reviewRows, startRows, withTarget } from '@/lib/receipt';
 import { loadAllowance, readReview, saveReceiptRows, scanReceipt, writeReview } from '@/lib/receipt-store';
 import { dayText } from '@/lib/stock';
@@ -116,7 +116,7 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
   }
 
   const { items, tier, currency } = data;
-  const limit = tier === 'free' ? FREE_INGREDIENT_LIMIT : tier === 'hobbyist' ? HOBBYIST_INGREDIENT_LIMIT : Infinity;
+  const limit = planLimits(tier).ingredients;
   const room = Math.max(0, limit - items.length);
   const keep = (next) => { setReview(next); writeReview(user.id, next); };
 
@@ -347,7 +347,7 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
             <button type="button" onClick={() => setLeaving(true)} disabled={Boolean(saving)} className="mt-3 min-h-11 px-1 text-sm font-semibold text-text-secondary underline">{savedCount ? 'Leave the rest' : 'Discard this receipt'}</button>
 
             <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 mt-2 rounded-2xl border border-border bg-surface/95 p-3 pl-4 shadow-lg backdrop-blur lg:bottom-4" data-testid="save-bar">
-              {tooMany ? <p role="alert" className="mb-2 text-xs font-semibold text-red-700">Your plan includes {limit} ingredients, so {room === 0 ? 'no new ones fit' : `${room} new ${room === 1 ? 'one fits' : 'ones fit'}`}. Skip {fresh - room} or pick the ones you have. {tier === 'free' ? UPGRADE_HINT : ''}</p> : null}
+              {tooMany ? <p role="alert" className="mb-2 text-xs font-semibold text-red-700">Your plan includes {limit} ingredients, so {room === 0 ? 'no new ones fit' : `${room} new ${room === 1 ? 'one fits' : 'ones fit'}`}. Skip {fresh - room} or pick the ones you have. {UPGRADE_HINT}</p> : null}
               {errors.all ? <p role="alert" className="mb-2 text-xs font-semibold text-red-700">{errors.all}</p> : failedCount ? <p role="alert" className="mb-2 text-xs font-semibold text-red-700">{plural(failedCount, 'line')} couldn’t be saved. The others are safe. Try again.</p> : null}
               <div className="flex items-center justify-between gap-3">
                 <p role="status" className="min-w-0 text-xs leading-snug text-text-secondary">

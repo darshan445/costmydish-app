@@ -210,7 +210,7 @@ export function UpgradePrompt({ title, message, upgradeHref, billingEnabled, app
   return (
     <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4" role="alert">
       <p className="flex items-start gap-2 text-sm font-bold text-amber-800"><span className="mt-0.5 shrink-0"><LockIcon size={15} /></span>{title}</p>
-      <p className="mt-1 text-xs text-amber-800/90">{message} Your account is the same on web and app.</p>
+      <p className="mt-1 text-xs text-amber-800/90">{message}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {billingEnabled ? (
           <Link href={upgradeHref} className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 text-xs font-bold text-white shadow-sm">Choose a plan</Link>

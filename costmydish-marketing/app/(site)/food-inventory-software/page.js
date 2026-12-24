@@ -3,7 +3,7 @@ import { ToolArticle } from '@/components/ToolArticle';
 import { formatMoney } from '@/lib/food-cost';
 import { ogImageUrl } from '@/lib/og-pages';
 import { readRow } from '@/lib/pending-stock';
-import { FREE_INGREDIENT_LIMIT, HOBBYIST_MONTHLY_PRICE } from '@/lib/plans';
+import { BUSINESS_MONTHLY_PRICE, FREE_INGREDIENT_LIMIT } from '@/lib/plans';
 import { buildPageMetadata } from '@/lib/seo';
 import { stockRow, stockTotals } from '@/lib/stock';
 import { STOCK_EXAMPLE } from '@/lib/stock-example';
@@ -24,7 +24,7 @@ const CHECKED = '22 December 2026';
 const FAQS = [
   {
     q: 'Is this food inventory software free?',
-    a: `Yes. The count on this page is free without an account. A free account keeps your count for up to ${FREE_INGREDIENT_LIMIT} ingredients. Paid plans start at ${HOBBYIST_MONTHLY_PRICE} a month and add past counts and a shopping list of everything that is low.`,
+    a: `Yes. The count on this page is free without an account. A free account keeps your count for up to ${FREE_INGREDIENT_LIMIT} ingredients. Business is ${BUSINESS_MONTHLY_PRICE} a month and adds past counts and a shopping list of everything that is low.`,
   },
   {
     q: 'Does it connect to my till or my suppliers?',

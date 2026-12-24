@@ -7,8 +7,7 @@ import { getCurrency, isCurrencyCode } from '@/lib/currency';
 import { loadAllExtraCosts, loadExtraCosts } from '@/lib/extra-costs';
 import { ingredientLineCost, roundPriceUp } from '@/lib/food-cost';
 import { withFullCost } from '@/lib/full-cost';
-import { UPGRADE_HINT } from '@/lib/plans';
-import { FREE_INGREDIENT_LIMIT } from '@/lib/save-dish';
+import { UPGRADE_HINT, planLimits } from '@/lib/plans';
 import { getSupabase } from '@/lib/supabase';
 
 export class DashboardError extends Error {
@@ -38,6 +37,9 @@ export async function loadTier(userId) {
   const { data } = await getSupabase().from('profiles').select('subscription_tier').eq('id', userId).maybeSingle();
   return data?.subscription_tier ?? 'free';
 }
+
+/** The selling tools of the website: price list, a nutrition label for every dish, past counts, low-stock list. */
+export const isBusinessTier = (tier) => tier === 'business';
 
 /** Same as the app's useSubscription isPaid: downloads and price history come with Hobbyist and Business. */
 export function isPaidTier(tier) {
@@ -296,7 +298,7 @@ export async function loadLibrary(userId) {
     usage.set(row.ingredient_id, set);
   }
   return {
-    isFree: tier === 'free',
+    tier,
     isPaid: isPaidTier(tier),
     items: library.map((item) => ({ ...item, dishCount: usage.get(item.id)?.size ?? 0 })),
   };
@@ -327,8 +329,9 @@ export async function addIngredient(userId, values) {
     supabase.from('ingredients').select('id', { count: 'exact', head: true }).eq('is_archived', false),
   ]);
   if (count.error) throw new DashboardError('failed', 'Couldn’t save this ingredient. Please try again.');
-  if (tier === 'free' && (count.count ?? 0) >= FREE_INGREDIENT_LIMIT) {
-    throw new DashboardError('limit', `The free plan includes ${FREE_INGREDIENT_LIMIT} ingredients. ${UPGRADE_HINT}`);
+  const plan = planLimits(tier);
+  if ((count.count ?? 0) >= plan.ingredients) {
+    throw new DashboardError('limit', `The ${plan.name} plan includes ${plan.ingredients} ingredients. ${UPGRADE_HINT}`);
   }
   const { error } = await supabase.from('ingredients').insert({ ...values, user_id: userId, category_id: null });
   if (error) throw writeError(error, values.name, 'Couldn’t save this ingredient. Please try again.');

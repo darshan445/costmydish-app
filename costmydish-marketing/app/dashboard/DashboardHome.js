@@ -7,7 +7,7 @@ import { track } from '@/lib/analytics';
 import { loadHome, worstFormat } from '@/lib/dashboard-data';
 import { readDishDraft } from '@/lib/dish-draft';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
-import { FREE_DISH_LIMIT, FREE_INGREDIENT_LIMIT } from '@/lib/plans';
+import { planLimits } from '@/lib/plans';
 import { useDashboardUser } from './DashboardGate';
 import { DishRow } from './DishRow';
 import { ErrorState, ListSkeleton, PageBody, primaryButtonClass, secondaryButtonClass } from './ui';
@@ -203,7 +203,7 @@ export function DashboardHome() {
               label="Total dishes"
               href="/dashboard/dishes"
               value={dishes.length}
-              detail={home.isFree ? `of ${FREE_DISH_LIMIT} on the free plan` : null}
+              detail={home.isBusiness ? null : `of ${planLimits(home.tier).dishes} on the ${planLimits(home.tier).name} plan`}
             />
             <StatCard
               label="Over target"
@@ -216,7 +216,7 @@ export function DashboardHome() {
               label="Library"
               href="/dashboard/library"
               value={home.ingredientCount}
-              detail={home.isFree ? `of ${FREE_INGREDIENT_LIMIT} ingredients on the free plan` : 'ingredients'}
+              detail={home.isBusiness ? 'ingredients' : `of ${planLimits(home.tier).ingredients} ingredients on the ${planLimits(home.tier).name} plan`}
             />
             <StatCard
               label="Plan"

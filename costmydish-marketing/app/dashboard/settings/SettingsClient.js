@@ -15,18 +15,14 @@ import {
 } from '@/lib/dashboard-data';
 import { foodCostPercentError, parseDecimal } from '@/lib/food-cost';
 import {
+  APP_NOTE,
   BUSINESS_MONTHLY_PRICE,
-  BUSINESS_RECEIPT_SCANS,
-  FREE_DISH_LIMIT,
-  FREE_INGREDIENT_LIMIT,
-  HOBBYIST_DISH_LIMIT,
-  HOBBYIST_INGREDIENT_LIMIT,
   HOBBYIST_MONTHLY_PRICE,
-  HOBBYIST_RECEIPT_SCANS,
+  HOBBYIST_SOLVES,
   PAID_PLANS,
   WEB_BILLING_ENABLED,
   PAID_FEATURE_COPY,
-  webFeatures,
+  planLimits,
 } from '@/lib/plans';
 import { saveCountry } from '@/lib/use-country';
 import { passwordError, signOut } from '@/lib/web-auth';
@@ -46,21 +42,6 @@ const UNIT_SYSTEMS = [
   { value: 'metric', label: 'Metric', hint: 'g, kg, ml, L' },
   { value: 'imperial', label: 'Imperial', hint: 'oz, lb, cups, fl oz' },
 ];
-const HOBBYIST_FEATURES = [
-  `Up to ${HOBBYIST_DISH_LIMIT} dishes & ${HOBBYIST_INGREDIENT_LIMIT} library items`,
-  'Ingredient price history',
-  'Download cost sheets & library',
-  'Cloud sync across devices',
-  ...webFeatures(HOBBYIST_RECEIPT_SCANS),
-];
-const BUSINESS_FEATURES = [
-  'Unlimited dishes & library items',
-  'Ingredient price history',
-  'Download cost sheets & library',
-  'Cloud sync across devices',
-  ...webFeatures(BUSINESS_RECEIPT_SCANS),
-];
-
 function planLabel(settings) {
   if (settings?.isBusiness) return 'Business';
   if (settings?.isHobbyist) return 'Hobbyist';
@@ -199,6 +180,7 @@ function ManageSubscription({ webBilled, onManage }) {
 }
 
 function SubscriptionCard({ settings, onUpgrade, onManage }) {
+  const limits = planLimits(settings.tier);
   if (settings.isFree) {
     return (
       <div className="rounded-2xl border border-border bg-surface p-5">
@@ -210,22 +192,22 @@ function SubscriptionCard({ settings, onUpgrade, onManage }) {
           <PlanBadge isFree />
         </div>
         <div className="mt-5 space-y-3">
-          <UsageBar label="Dishes" used={settings.dishCount} limit={FREE_DISH_LIMIT} />
-          <UsageBar label="Library" used={settings.ingredientCount} limit={FREE_INGREDIENT_LIMIT} />
+          <UsageBar label="Dishes" used={settings.dishCount} limit={limits.dishes} />
+          <UsageBar label="Library" used={settings.ingredientCount} limit={limits.ingredients} />
         </div>
         <button type="button" onClick={onUpgrade} className={`${primaryButtonClass} mt-5 w-full`}>
           Choose a plan
         </button>
         <p className="mt-2 text-center text-xs text-text-secondary">
           {WEB_BILLING_ENABLED
-            ? `From ${HOBBYIST_MONTHLY_PRICE}/mo. Upgrade here or in the CostMyDish app — paid plans work on both with the same account.`
+            ? `From ${HOBBYIST_MONTHLY_PRICE}/mo. One account for the website and the mobile app.`
             : `From ${HOBBYIST_MONTHLY_PRICE}/mo (USD). Business is ${BUSINESS_MONTHLY_PRICE}/mo. Upgrades are made in the CostMyDish app through the App Store or Google Play.`}
         </p>
       </div>
     );
   }
   const paidThrough = settings.expiresAt ? formatDate(settings.expiresAt) : null;
-  const features = settings.isHobbyist ? HOBBYIST_FEATURES : BUSINESS_FEATURES;
+  const features = PAID_PLANS[settings.isHobbyist ? 'hobbyist' : 'business'].features;
   // Hobbyist users who pay on the web can move to Business here; store subscribers change plan in the app.
   const canUpgradeHere = settings.isHobbyist && settings.webBilled;
   return (
@@ -243,6 +225,12 @@ function SubscriptionCard({ settings, onUpgrade, onManage }) {
         </div>
         <PlanBadge isFree={false} label="Active" />
       </div>
+      {settings.isHobbyist ? (
+        <div className="mt-5 space-y-3">
+          <UsageBar label="Dishes" used={settings.dishCount} limit={limits.dishes} />
+          <UsageBar label="Library" used={settings.ingredientCount} limit={limits.ingredients} />
+        </div>
+      ) : null}
       <ul className="mt-4 space-y-1.5">
         {features.map((feature) => (
           <li key={feature} className="flex items-start gap-2 text-sm text-text">
@@ -280,8 +268,8 @@ function PlanTab({ selected, children, onSelect }) {
 }
 
 function UpgradeDialog({ currentTier, initialPlan, reason, trigger, onChanged, onClose }) {
-  // Same as the app: open on Hobbyist; someone already on Hobbyist sees the step up to Business.
-  const [plan, setPlan] = useState(initialPlan ?? (currentTier === 'hobbyist' ? 'business' : 'hobbyist'));
+  // Opens on Business, which website buyers choose; "Get Hobbyist" on the pricing cards opens on Hobbyist.
+  const [plan, setPlan] = useState(initialPlan ?? 'business');
   const [period, setPeriod] = useState('monthly');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -289,6 +277,7 @@ function UpgradeDialog({ currentTier, initialPlan, reason, trigger, onChanged, o
   const details = PAID_PLANS[plan];
   const isAnnual = period === 'annual';
   const isCurrent = plan === currentTier;
+  const offerHobbyist = plan === 'business' && currentTier === 'free' && !initialPlan && (!trigger || HOBBYIST_SOLVES.includes(trigger));
 
   async function checkout() {
     setBusy(true);
@@ -325,6 +314,12 @@ function UpgradeDialog({ currentTier, initialPlan, reason, trigger, onChanged, o
         <PlanTab selected={plan === 'business'} onSelect={() => setPlan('business')}>Business</PlanTab>
       </div>
 
+      {offerHobbyist ? (
+        <p className="mt-2 px-1 text-sm text-text-secondary">
+          Only need food costing? <button type="button" onClick={() => setPlan('hobbyist')} className="min-h-11 font-semibold text-primary underline">Hobbyist is {HOBBYIST_MONTHLY_PRICE} a month</button>
+        </p>
+      ) : null}
+
       <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 px-1">
         <span className="text-sm font-semibold text-text">
           Pay yearly
@@ -351,7 +346,6 @@ function UpgradeDialog({ currentTier, initialPlan, reason, trigger, onChanged, o
             <p className="text-base font-extrabold text-text">{details.name}</p>
             <p className="mt-0.5 text-xs font-semibold text-primary">
               {details.badge}
-              {isAnnual ? ` · ${details.annualPerMonth}/mo` : ''}
             </p>
           </div>
           <p className="shrink-0 text-right">
@@ -359,6 +353,7 @@ function UpgradeDialog({ currentTier, initialPlan, reason, trigger, onChanged, o
             <span className="text-sm text-text-secondary">{isAnnual ? '/yr' : '/mo'}</span>
           </p>
         </div>
+        <p className="mt-2 text-xs text-text-secondary">{isAnnual ? `That’s ${details.annualPerMonth} a month.` : `Or ${details.annualPerMonth} a month when you pay ${details.annual} a year.`}</p>
         <ul className="mt-4 space-y-1.5">
           {details.features.map((feature) => (
             <li key={feature} className="flex items-start gap-2 text-sm text-text">
@@ -366,11 +361,8 @@ function UpgradeDialog({ currentTier, initialPlan, reason, trigger, onChanged, o
               {feature}
             </li>
           ))}
-          <li className="flex items-start gap-2 text-sm text-text">
-            <CheckIcon />
-            Works in the iPhone and Android app too
-          </li>
         </ul>
+        <p className="mt-4 border-t border-primary/20 pt-3 text-xs leading-relaxed text-text-secondary" data-testid="app-note">{APP_NOTE[plan]}</p>
       </div>
 
       {error ? <p className="mt-3 text-sm font-semibold text-red-600" role="alert">{error}</p> : null}

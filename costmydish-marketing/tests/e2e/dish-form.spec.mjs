@@ -116,7 +116,7 @@ test('free plan: a fourth dish is stopped, nothing typed is lost', async ({ page
   await dishBasics(page, 'Fourth', '4');
   await addIngredient(page, SUGAR);
   await save(page).click();
-  await expect(result(page).getByRole('alert')).toContainText('You have reached the 3 dishes included in the free plan.');
+  await expect(result(page).getByRole('alert')).toContainText('You have reached the 3 dishes included in the Free plan.');
   await shot(page, 'dish-limit');
   await result(page).getByRole('button', { name: 'Back' }).click();
   await expect(page.getByLabel('What are you making?')).toHaveValue('Fourth');

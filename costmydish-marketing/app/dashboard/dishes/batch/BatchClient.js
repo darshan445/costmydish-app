@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CopyButton, Field, PrintButton, SelectField } from '@/components/ToolKit';
 import { track } from '@/lib/analytics';
 import { batchAmounts, batchFactor, batchHtml, batchText, planParam, readPlanParam, shoppingList, shoppingTotal } from '@/lib/batch-plan';
-import { isPaidTier, loadAccountCurrency, loadDishes, loadTier } from '@/lib/dashboard-data';
+import { isBusinessTier, isPaidTier, loadAccountCurrency, loadDishes, loadTier } from '@/lib/dashboard-data';
 import { loadAllExtraCosts } from '@/lib/extra-costs';
 import { formatMoney } from '@/lib/food-cost';
 import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
@@ -129,7 +129,7 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
   const [have, setHave] = useState(() => new Set());
   const [useStock, setUseStock] = useState(true);
   const [adding, setAdding] = useState('');
-  // 'shoppingList' | 'lowStock' when a free account taps a paid feature
+  // 'shoppingList' | 'lowStock' when someone taps a feature of a higher plan
   const [lockedFeature, setLockedFeature] = useState(null);
   // [{ id, packs }] low items on the list, packs null meaning "fill up to the low level"
   const [low, setLow] = useState([]);
@@ -139,12 +139,13 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
     try {
       const [dishes, currency, tier, extras, shelf] = await Promise.all([loadDishes(), loadAccountCurrency(user.id), loadTier(user.id), loadAllExtraCosts().catch(() => null), loadShelf(user.id)]);
       const paid = isPaidTier(tier);
+      const business = isBusinessTier(tier);
       const known = dishes.map((dish) => ({ ...dish, extras: extras?.get(dish.id) ?? null }));
       const query = new URLSearchParams(window.location.search);
       const wanted = readPlanParam(query.get('dishes'))
         .map(({ id, makes }) => ({ dish: known.find((item) => item.id === id), makes })).filter(({ dish }) => dish).slice(0, paid ? undefined : 1);
-      setData({ dishes: known, symbol: currency.symbol, paid, shelf, packagingFailed: !extras });
-      setLow(paid ? readLowParam(query.get('low')) : []);
+      setData({ dishes: known, symbol: currency.symbol, paid, business, shelf, packagingFailed: !extras });
+      setLow(business ? readLowParam(query.get('low')) : []);
       setEntries(wanted.map(({ dish, makes }) => entryFor(dish, makes)));
       track('batch_viewed', { dish_count: wanted.length });
     } catch {
@@ -185,7 +186,7 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
     );
   }
 
-  const { dishes, symbol, paid } = data;
+  const { dishes, symbol, paid, business } = data;
   const plan = entries.map((entry) => ({ entry, dish: dishes.find((dish) => dish.id === entry.id), makes: readNumber(entry.makes, RULE) }));
   const ready = plan.filter(({ makes }) => makes);
   const everything = shoppingList(ready, lowItems);
@@ -244,7 +245,10 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
           ))}
           {others.length === 0 ? null : paid ? (
             <SelectField label={entries.length ? 'Add another dish to this list' : 'Add a dish to this list'} value={adding} onChange={addDish} options={[['', 'Choose a dish'], ...others.map((dish) => [dish.id, dish.name])]} />
-          ) : lockedFeature ? (
+          ) : lockedFeature ? null : (
+            <button type="button" onClick={() => openUpgrade('shoppingList')} className={`${secondaryButtonClass} w-full`}>+ Add another dish · Upgrade</button>
+          )}
+          {lockedFeature ? (
             <UpgradePrompt
               title={lockedFeature === 'lowStock' ? 'Shop for everything that is low' : 'Shop for several dishes at once'}
               message={PAID_FEATURE_COPY[lockedFeature]}
@@ -254,11 +258,9 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
               playStoreHref={WEB_BILLING_ENABLED ? null : playStoreHref}
               onDismiss={() => setLockedFeature(null)}
             />
-          ) : (
-            <button type="button" onClick={() => openUpgrade('shoppingList')} className={`${secondaryButtonClass} w-full`}>+ Add another dish · Upgrade</button>
-          )}
-          {missingLow.length && (paid || !lockedFeature) ? (
-            <button type="button" onClick={paid ? addLow : () => openUpgrade('lowStock')} className={`${secondaryButtonClass} w-full`}>+ Add {lowCount} to the list{paid ? '' : ' · Upgrade'}</button>
+          ) : null}
+          {missingLow.length && (business || !lockedFeature) ? (
+            <button type="button" onClick={business ? addLow : () => openUpgrade('lowStock')} className={`${secondaryButtonClass} w-full`}>+ Add {lowCount} to the list{business ? '' : ' · Upgrade'}</button>
           ) : null}
           {lowItems.length && entries.length ? (
             <button type="button" onClick={() => update(entries, [])} className="min-h-11 text-sm font-semibold text-text-secondary underline">Take low stock off the list</button>

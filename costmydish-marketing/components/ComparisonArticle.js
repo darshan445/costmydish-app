@@ -99,8 +99,8 @@ export function BusinessPlanPitch() {
     <section className="mt-12 rounded-2xl border border-primary/25 bg-primary/5 p-6 sm:p-8" data-cta-location="business-pitch">
       <h2 className="text-2xl font-extrabold text-primary-dark">CostMyDish Business: {BUSINESS_MONTHLY_PRICE}/month</h2>
       <p className="mt-3 leading-relaxed text-text-secondary">
-        Unlimited dishes and ingredients, ingredient price history, downloadable cost sheets and sync across web, iPhone and
-        Android. {BUSINESS_ANNUAL_PRICE} a year works out at {BUSINESS_ANNUAL_PER_MONTH_PRICE} a month. Start on the free plan
+        Unlimited dishes, ingredients, quotes and invoices, nutrition labels for every dish, a wholesale price list and past
+        inventory counts, all on the website. {BUSINESS_ANNUAL_PRICE} a year works out at {BUSINESS_ANNUAL_PER_MONTH_PRICE} a month. Start on the free plan
         and upgrade when your menu grows: no setup, no sales call.
       </p>
       <div className="mt-5 flex flex-wrap items-center gap-4">

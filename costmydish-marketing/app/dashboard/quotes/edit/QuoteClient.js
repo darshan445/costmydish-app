@@ -7,7 +7,7 @@ import { loadAccountCurrency, loadDishes, loadTier } from '@/lib/dashboard-data'
 import { loadLabelSettings } from '@/lib/dish-label-store';
 import { readLocalDraft, writeLocalDraft } from '@/lib/local-draft';
 import { takePendingQuote } from '@/lib/pending-quote';
-import { FREE_QUOTES } from '@/lib/plans';
+import { planLimits } from '@/lib/plans';
 import { businessOf, dishLine, emptyQuote, normalizeQuote } from '@/lib/quote';
 import { countQuotes, loadQuote, loadQuoteBusiness, quoteColumns } from '@/lib/quote-store';
 import { localDate } from '@/lib/stock';
@@ -65,12 +65,12 @@ export function QuoteClient() {
       const business = own ?? { details: (await loadLabelSettings(user.id).catch(() => null))?.business ?? '' };
       const start = await startQuote(query, user.id, { code: currency.code, business });
       if (!start) return { error: 'not_found' };
-      const isFree = tier === 'free';
-      const full = !start.id && isFree && (await countQuotes()) >= FREE_QUOTES;
+      const limit = planLimits(tier).quotes;
+      const full = !start.id && Number.isFinite(limit) && (await countQuotes()) >= limit;
       const stored = start.id ? quoteColumns(start.quote) : null;
       const added = dishes.find((dish) => dish.id === query.get('add'));
       const quote = added ? { ...start.quote, doc: { ...start.quote.doc, lines: [...start.quote.doc.lines, dishLine(added, { code: start.quote.doc.currency, guests: Number(start.quote.doc.guests) || null })] } } : start.quote;
-      return { dishes, wholesale, isFree, currency: currency.code, start: { ...start, quote, stored, full, business: own ?? businessOf(emptyQuote({ business })) } };
+      return { dishes, wholesale, tier, currency: currency.code, start: { ...start, quote, stored, full, business: own ?? businessOf(emptyQuote({ business })) } };
     }
      
     setState(null);
@@ -92,7 +92,7 @@ export function QuoteClient() {
         {error === 'not_found' ? <div className="mt-4"><ErrorState message="This quote doesn’t exist or was deleted." /></div>
           : error ? <div className="mt-4"><ErrorState message="Couldn’t load your quote." onRetry={() => setRound(round + 1)} /></div>
             : !state ? <div className="mt-4"><ListSkeleton rows={4} /></div>
-              : <QuoteEditor key={state.key} user={user} start={state.start} dishes={state.dishes} wholesale={state.wholesale} isFree={state.isFree} accountCurrency={state.currency} onId={onId} />}
+              : <QuoteEditor key={state.key} user={user} start={state.start} dishes={state.dishes} wholesale={state.wholesale} tier={state.tier} accountCurrency={state.currency} onId={onId} />}
       </div>
     </PageBody>
   );

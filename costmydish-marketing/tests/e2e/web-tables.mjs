@@ -69,7 +69,7 @@ export const WEB_TABLES = {
   web_quotes: {
     unique: 'id', required: [], defaults: { kind: 'quote', status: 'draft', customer_name: '', needed_on: null, total: 0, doc: {} },
     columns: { id, user_id: id, number: (value) => Number.isInteger(value), kind: oneOf('quote', 'invoice'), status: oneOf('draft', 'sent', 'accepted', 'declined', 'paid'), customer_name: text(200), needed_on: nullable(day), total: (value) => isNumber(value) && value >= 0 && value < 1e12, doc: object(65536), ...TIMES },
-    limit: (db) => (tierOf(db) === 'free' && db.web_quotes.length >= 2 ? 'plan_limit_quotes' : null),
+    limit: (db) => ({ free: 2, hobbyist: 10 }[tierOf(db)] <= db.web_quotes.length ? 'plan_limit_quotes' : null),
     // The number comes from the database, never from the browser, and is never used twice
     insert(row, db, userId) {
       let settings = db.web_quote_settings.find((item) => item.user_id === userId);

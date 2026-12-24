@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckField, Field, PrintButton, TextArea, ToolShell, useToolTracking } from '@/components/ToolKit';
 import { track } from '@/lib/analytics';
 import { countryOf } from '@/lib/country';
-import { isPaidTier, loadAccountCurrency, loadDishes, loadTier } from '@/lib/dashboard-data';
+import { isBusinessTier, loadAccountCurrency, loadDishes, loadTier } from '@/lib/dashboard-data';
 import { loadLabelSettings } from '@/lib/dish-label-store';
 import { formatPercent } from '@/lib/food-cost';
 import { fullCost } from '@/lib/full-cost';
@@ -28,7 +28,7 @@ function toItem(dish, price) {
 }
 
 function PriceList({ user, data }) {
-  const { items, without, isPaid, currency, payment, start } = data;
+  const { items, without, canPrint, currency, payment, start } = data;
   const { markUsed, event } = useToolTracking('price-list', 'Wholesale price list');
   const [list, setList] = useState(start);
   const country = countryOf(user);
@@ -81,12 +81,12 @@ function PriceList({ user, data }) {
           <h3 className="mb-3 text-lg font-bold text-text">What the shop gets</h3>
           <iframe title="Price list preview" sandbox="" srcDoc={build().replace('<body>', '<body style="padding:16px;zoom:.7">')} className="h-96 w-full rounded-lg border border-border bg-white" data-testid="price-list-preview" />
           <div className="mt-4">
-            {isPaid ? (
+            {canPrint ? (
               <PrintButton build={build} title="Wholesale price list" event={event} disabled={!shown.length || !list.business.trim()}>Print or save as PDF</PrintButton>
             ) : (
               <UpgradePrompt title="Print this price list for your shops" message={PAID_FEATURE_COPY.priceList} upgradeHref={upgradePathFor('priceList')} billingEnabled={WEB_BILLING_ENABLED} reason="priceList" source="price_list" />
             )}
-            {isPaid && !list.business.trim() ? <p className="mt-2 text-xs font-semibold text-text-secondary">Add your business name to print.</p> : null}
+            {canPrint && !list.business.trim() ? <p className="mt-2 text-xs font-semibold text-text-secondary">Add your business name to print.</p> : null}
           </div>
           <p className="mt-3 flex items-start gap-1 text-xs text-text-secondary"><span className="mt-0.5 shrink-0"><LockIcon size={12} /></span> Your costs and profit are never on the list. What you type here stays in this browser.</p>
         </div>
@@ -109,7 +109,7 @@ export function PriceListClient() {
       setData({
         items: dishes.filter((dish) => prices.has(dish.id)).map((dish) => toItem(dish, prices.get(dish.id))),
         without: dishes.filter((dish) => !prices.has(dish.id)),
-        isPaid: isPaidTier(tier),
+        canPrint: isBusinessTier(tier),
         currency: currency.code,
         payment: own?.payment ?? '',
         start: kept ? { ...normalizeList(kept), business: normalizeList(kept).business || business } : { ...EMPTY_LIST, business, from: localDate() },
@@ -128,7 +128,7 @@ export function PriceListClient() {
   useEffect(() => {
     if (!data || counted.current) return;
     counted.current = true;
-    track('price_list_viewed', { price_count: data.items.length, paid: data.isPaid });
+    track('price_list_viewed', { price_count: data.items.length, can_print: data.canPrint });
   }, [data]);
 
   return (

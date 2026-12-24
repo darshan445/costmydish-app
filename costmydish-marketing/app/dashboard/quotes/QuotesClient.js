@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { loadTier } from '@/lib/dashboard-data';
 import { countryOf, countryRules } from '@/lib/country';
 import { labelDate } from '@/lib/food-label';
-import { FREE_QUOTES, PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
+import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, planLimits, upgradePathFor } from '@/lib/plans';
 import { documentName, quoteMoney } from '@/lib/quote';
 import { statusText, statusTone } from '@/lib/quote-status';
 import { loadQuotes } from '@/lib/quote-store';
@@ -43,7 +43,7 @@ export function QuotesClient() {
     setFailed(false);
     try {
       const [quotes, tier] = await Promise.all([loadQuotes(), loadTier(user.id)]);
-      setData({ quotes, isFree: tier === 'free' });
+      setData({ quotes, tier });
     } catch {
       setFailed(true);
     }
@@ -55,13 +55,14 @@ export function QuotesClient() {
   }, [refresh]);
 
   const quotes = data?.quotes ?? [];
-  const full = data?.isFree && quotes.length >= FREE_QUOTES;
+  const limit = planLimits(data?.tier).quotes;
+  const full = Boolean(data) && quotes.length >= limit;
   return (
     <PageBody>
       <div className="ph-no-capture">
         <PageHeader
           title="Quotes"
-          subtitle={data?.isFree ? `${Math.min(quotes.length, FREE_QUOTES)} of ${FREE_QUOTES} free quotes used` : 'Prices for a customer’s order or event, with your profit next to it'}
+          subtitle={data && Number.isFinite(limit) ? `${Math.min(quotes.length, limit)} of ${limit} quotes used` : 'Prices for a customer’s order or event, with your profit next to it'}
           action={quotes.length && !full ? <Link href={NEW} className={primaryButtonClass}>+ New quote</Link> : null}
         />
         <Link href="/dashboard/quotes/price-list" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline">Wholesale price list for shops</Link>
@@ -73,7 +74,7 @@ export function QuotesClient() {
                   <>
                     {full ? (
                       <div className="space-y-2">
-                        <UpgradePrompt title={`You’ve used your ${FREE_QUOTES} free quotes`} message={PAID_FEATURE_COPY.quotes} upgradeHref={upgradePathFor('quotes')} billingEnabled={WEB_BILLING_ENABLED} reason="quotes" source="quotes_list" />
+                        <UpgradePrompt title={`You’ve used your ${limit} quotes`} message={PAID_FEATURE_COPY.quotes} upgradeHref={upgradePathFor('quotes')} billingEnabled={WEB_BILLING_ENABLED} reason="quotes" source="quotes_list" />
                         <Link href={NEW} className={secondaryButtonClass}>Make one without saving it</Link>
                       </div>
                     ) : null}

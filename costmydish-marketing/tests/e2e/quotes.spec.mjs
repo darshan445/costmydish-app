@@ -47,7 +47,7 @@ test('a quote from saved dishes and a typed line: profit for me, only prices for
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await start(page, 'free');
   await page.goto('/dashboard/quotes');
-  await expect(page.getByText('0 of 2 free quotes used')).toBeVisible();
+  await expect(page.getByText('0 of 2 quotes used')).toBeVisible();
   await shot(page, 'quotes-empty');
   await page.getByRole('link', { name: '+ New quote' }).click();
   await pick(page, 'Chocolate chip cookies');
@@ -116,7 +116,7 @@ test('a quote from saved dishes and a typed line: profit for me, only prices for
   await expect(totals(page)).toContainText('$157.74');
   await page.getByRole('link', { name: 'Back to quotes' }).click();
   await expect(page.getByRole('link', { name: /Ann Baker/ })).toContainText('Sent');
-  await expect(page.getByText('1 of 2 free quotes used')).toBeVisible();
+  await expect(page.getByText('1 of 2 quotes used')).toBeVisible();
   await shot(page, 'quotes-list');
   await page.getByRole('link', { name: '+ New quote' }).click();
   await expect(page.getByLabel('Name and contact details')).toHaveValue('Bake Co\n555 0100');
@@ -200,7 +200,7 @@ test('no dish yet: make one from the quote and come back with it on the quote', 
 test('free limit: said before typing, printing still works, nothing is lost', async ({ page }) => {
   await start(page, 'free', { web_quotes: [row(1), row(2)], web_quote_settings: [{ user_id: user, business: {}, last_number: 2 }] });
   await page.goto('/dashboard/quotes');
-  await expect(page.getByText('You’ve used your 2 free quotes')).toBeVisible();
+  await expect(page.getByText('You’ve used your 2 quotes')).toBeVisible();
   await shot(page, 'quotes-limit');
   await page.getByRole('link', { name: 'Make one without saving it' }).click();
   await expect(page.getByTestId('quote-limit')).toBeVisible();

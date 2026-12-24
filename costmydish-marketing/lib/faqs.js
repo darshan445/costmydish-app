@@ -1,6 +1,7 @@
 import { BASE_CURRENCY, getCurrency } from '@/lib/currency';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
 import {
+  APP_NOTE,
   BUSINESS_ANNUAL_PRICE,
   BUSINESS_MONTHLY_PRICE,
   FREE_DISH_LIMIT,
@@ -9,6 +10,7 @@ import {
   HOBBYIST_DISH_LIMIT,
   HOBBYIST_INGREDIENT_LIMIT,
   HOBBYIST_MONTHLY_PRICE,
+  HOBBYIST_QUOTES,
 } from '@/lib/plans';
 import { pizzaExample } from '@/lib/presets';
 
@@ -57,7 +59,7 @@ export const MARKETING_FAQ = [
   },
   {
     q: 'Is the food cost app free?',
-    a: `Yes. You can use the food costing app free for as long as you like, on the web and on your phone. The free plan gives you ${FREE_PLAN_LIMITS} with full cost calculations, profit for each way you sell, and margin status badges. Hobbyist (${HOBBYIST_MONTHLY_PRICE}/mo or ${HOBBYIST_ANNUAL_PRICE}/year) includes up to ${HOBBYIST_DISH_LIMIT} dishes and ${HOBBYIST_INGREDIENT_LIMIT} ingredients plus downloads and price history. Business (${BUSINESS_MONTHLY_PRICE}/mo or ${BUSINESS_ANNUAL_PRICE}/year) is unlimited. Subscribe on the website or in the app; App Store and Google Play prices can differ by country.`,
+    a: `Yes. You can use the food costing app free for as long as you like, on the web and on your phone. The free plan gives you ${FREE_PLAN_LIMITS} with full cost calculations, profit for each way you sell, and margin status badges. Hobbyist (${HOBBYIST_MONTHLY_PRICE}/mo or ${HOBBYIST_ANNUAL_PRICE}/year) includes up to ${HOBBYIST_DISH_LIMIT} dishes and ${HOBBYIST_INGREDIENT_LIMIT} ingredients plus downloads, price history and ${HOBBYIST_QUOTES} quotes. Business (${BUSINESS_MONTHLY_PRICE}/mo or ${BUSINESS_ANNUAL_PRICE}/year) has unlimited dishes and quotes, a wholesale price list and nutrition labels for every dish. ${APP_NOTE.business}`,
   },
 ];
 

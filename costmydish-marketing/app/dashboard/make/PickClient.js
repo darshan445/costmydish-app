@@ -43,7 +43,7 @@ export function PickClient({ feature }) {
     setFailed(false);
     try {
       const [dishes, tier, recipes] = await Promise.all([loadDishes(), loadTier(user.id), loadLightRecipes().catch(() => [])]);
-      setData({ dishes, recipes, isFree: tier === 'free' });
+      setData({ dishes, recipes, tier });
       track('dish_picker_viewed', { feature, dish_count: dishes.length });
     } catch {
       setFailed(true);

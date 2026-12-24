@@ -58,7 +58,7 @@ export default function MeezAlternativePage() {
             `You want to start free: ${FREE_PLAN_LIMITS}, no card`,
             `You want unlimited dishes for ${BUSINESS_MONTHLY_PRICE}/month or ${BUSINESS_ANNUAL_PRICE}/year`,
             'You cost recipes on your phone in the kitchen or at the supplier (native iPhone and Android apps, plus web)',
-            'You want US Nutrition Facts labels without an Enterprise plan: one saved dish is free, every dish on paid plans, on the website',
+            'You want US Nutrition Facts labels without an Enterprise plan: one saved dish is free, every dish on Business, on the website',
             'An inventory count by hand and a receipt scan that updates prices are enough (both on the website)',
             'You sell one recipe several ways (a whole cake and by the slice) and want profit for each',
             'You are a home baker, café, caterer or food truck and need prices, not a team platform',

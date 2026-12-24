@@ -18,7 +18,7 @@ const FAQS = [
   },
   {
     q: 'Does CostMyDish make nutrition labels?',
-    a: 'Yes, on the website: US Nutrition Facts labels worked out from USDA food data, free for one saved dish and for every dish on paid plans. The online label maker is free without an account. For Canadian (CFIA) labels, or if labels are your main job, ReciPal is the better fit.',
+    a: 'Yes, on the website: US Nutrition Facts labels worked out from USDA food data, free for one saved dish and for every dish on Business. The online label maker is free without an account. For Canadian (CFIA) labels, or if labels are your main job, ReciPal is the better fit.',
   },
   {
     q: 'Is there a free alternative to ReciPal for recipe costing?',

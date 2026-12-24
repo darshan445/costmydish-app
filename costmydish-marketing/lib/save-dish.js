@@ -7,10 +7,9 @@
 import { parseDecimal, parsePositive, SELLING_UNITS } from '@/lib/food-cost';
 import { savedRow } from '@/lib/dish-rows';
 import { nameKey, normalizeName } from '@/lib/library-match';
-import { FREE_DISH_LIMIT, FREE_INGREDIENT_LIMIT, UPGRADE_HINT, overIngredientLimit } from '@/lib/plans';
+import { UPGRADE_HINT, overIngredientLimit, planLimits } from '@/lib/plans';
 import { getSupabase } from '@/lib/supabase';
 
-export { FREE_DISH_LIMIT, FREE_INGREDIENT_LIMIT };
 const DEFAULT_CATEGORY = 'main_course';
 const DEFAULT_DISH_NAME = 'Untitled dish';
 
@@ -97,7 +96,7 @@ async function loadAccountState(supabase, userId) {
   const failed = [profile, dishes, library].find((result) => result.error);
   if (failed) throw new DishSaveError('failed', 'Could not reach your account. Please try again.');
   return {
-    isFree: (profile.data?.subscription_tier ?? 'free') === 'free',
+    tier: profile.data?.subscription_tier ?? 'free',
     dishCount: dishes.count ?? 0,
     library: library.data ?? [],
   };
@@ -111,7 +110,7 @@ async function loadAccountState(supabase, userId) {
 export async function previewDishSave(dish, { recipeId = null } = {}) {
   const supabase = getSupabase();
   const userId = await requireUserId(supabase);
-  const [{ isFree, dishCount, library }, settings] = await Promise.all([
+  const [{ tier, dishCount, library }, settings] = await Promise.all([
     loadAccountState(supabase, userId),
     supabase.from('user_settings').select('currency').eq('user_id', userId).maybeSingle(),
   ]);
@@ -127,14 +126,14 @@ export async function previewDishSave(dish, { recipeId = null } = {}) {
     else newCount += 1;
   }
   return {
-    isFree,
+    tier,
     currency: settings.data?.currency ?? null,
     dishCount,
     libraryCount: library.length,
     matches,
     newCount,
-    dishLimitReached: !recipeId && isFree && dishCount >= FREE_DISH_LIMIT,
-    ingredientLimitReached: overIngredientLimit({ isFree, libraryCount: library.length, newCount, editing: Boolean(recipeId) }),
+    dishLimitReached: !recipeId && dishCount >= planLimits(tier).dishes,
+    ingredientLimitReached: overIngredientLimit({ tier, libraryCount: library.length, newCount, editing: Boolean(recipeId) }),
   };
 }
 
@@ -183,10 +182,11 @@ export async function saveDish(dish, { updateLibrary = [], recipeId = null, extr
   const rows = validateDish(dish);
   const supabase = getSupabase();
   const userId = await requireUserId(supabase);
-  const { isFree, dishCount, library } = await loadAccountState(supabase, userId);
+  const { tier, dishCount, library } = await loadAccountState(supabase, userId);
+  const plan = planLimits(tier);
 
-  if (!recipeId && isFree && dishCount >= FREE_DISH_LIMIT) {
-    throw new DishSaveError('dish_limit', `The free plan includes ${FREE_DISH_LIMIT} dishes. ${UPGRADE_HINT}`);
+  if (!recipeId && dishCount >= plan.dishes) {
+    throw new DishSaveError('dish_limit', `The ${plan.name} plan includes ${plan.dishes} dishes. ${UPGRADE_HINT}`);
   }
 
   const byName = new Map(library.map((item) => [nameKey(item.name), item]));
@@ -213,10 +213,10 @@ export async function saveDish(dish, { updateLibrary = [], recipeId = null, extr
     }
   }
 
-  if (overIngredientLimit({ isFree, libraryCount: library.length, newCount: toCreate.length, editing: Boolean(recipeId) })) {
+  if (overIngredientLimit({ tier, libraryCount: library.length, newCount: toCreate.length, editing: Boolean(recipeId) })) {
     throw new DishSaveError(
       'ingredient_limit',
-      `The free plan includes ${FREE_INGREDIENT_LIMIT} ingredients. ${UPGRADE_HINT}`,
+      `The ${plan.name} plan includes ${plan.ingredients} ingredients. ${UPGRADE_HINT}`,
     );
   }
 

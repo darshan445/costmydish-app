@@ -43,12 +43,12 @@ export default function TermsPage() {
         <h2>3. Subscriptions & billing</h2>
         <p>
           CostMyDish offers a free tier and paid Hobbyist and Business subscriptions. Paid plans can be bought in the
-          mobile app or on our website, and work on both.
+          mobile app or on our website, and one account works on both. Some features are on the website only.
         </p>
         <ul>
           <li>Free plan: limited recipes and ingredients as described in the app</li>
-          <li>Hobbyist plan: capped recipes and ingredients, price history, downloadable cost sheets and library, and cloud sync</li>
-          <li>Business plan: unlimited recipes and ingredients, plus everything in Hobbyist</li>
+          <li>Hobbyist plan: capped recipes and ingredients, price history, downloadable cost sheets and library, and capped quotes and receipt scans on the website</li>
+          <li>Business plan: unlimited recipes and ingredients, the website&apos;s selling, label and inventory tools, plus everything in Hobbyist</li>
           <li>Subscriptions auto-renew each month or year until cancelled</li>
         </ul>
         <p>

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { RecipeInput } from '@/components/NutritionTools';
 import { ToolShell } from '@/components/ToolKit';
 import { track } from '@/lib/analytics';
-import { isPaidTier, loadAccountCurrency, loadTier } from '@/lib/dashboard-data';
+import { isBusinessTier, loadAccountCurrency, loadTier } from '@/lib/dashboard-data';
 import { saveDishDraft } from '@/lib/dish-draft';
 import { loadLabelSettings } from '@/lib/dish-label-store';
 import { hasOtherLabel } from '@/lib/dish-nutrition-store';
@@ -159,7 +159,7 @@ export function LightClient({ kind, appStoreHref, playStoreHref }) {
       // It has prices now: the dish has the label and the nutrition
       if (recipe.dish_id) { router.replace(DISH_FEATURES[kind].href(recipe.dish_id)); return; }
       const [settings, tier, otherLabel, unit] = await Promise.all([loadLabelSettings(user.id), loadTier(user.id), hasOtherLabel(id), startUnit(user.id)]);
-      setState({ recipe, unit, dish: lightDish(recipe), settings, isPaid: isPaidTier(tier), otherLabel, key: Date.now() });
+      setState({ recipe, unit, dish: lightDish(recipe), settings, everyLabel: isBusinessTier(tier), otherLabel, key: Date.now() });
     } catch {
       setError('failed');
     }
@@ -207,7 +207,7 @@ export function LightClient({ kind, appStoreHref, playStoreHref }) {
                 ) : (
                   <DishNutrition
                     key={state.key} user={user} dish={state.dish} work={null} onReload={refresh} saveNutrition={saveLightNutrition} saveAmounts={saveAmounts} above={above}
-                    loaded={{ record: recipe.nutrition?.record ?? null, rows: recipe.nutrition?.rows ?? [], isPaid: state.isPaid, otherLabel: state.otherLabel }}
+                    loaded={{ record: recipe.nutrition?.record ?? null, rows: recipe.nutrition?.rows ?? [], everyLabel: state.everyLabel, otherLabel: state.otherLabel }}
                     wantsLabel={params.has('label')} appStoreHref={appStoreHref} playStoreHref={playStoreHref}
                   />
                 )}

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { importRows } from '@/lib/pending-stock';
-import { FREE_INGREDIENT_LIMIT, UPGRADE_HINT } from '@/lib/plans';
+import { UPGRADE_HINT, planLimits } from '@/lib/plans';
 import { amountValue } from '@/lib/stock';
 import { importCount } from '@/lib/stock-store';
 import { primaryButtonClass, secondaryButtonClass, unitLabel } from '../ui';
@@ -14,9 +14,10 @@ const PROBLEM = {
 };
 
 /** The count made on the public page before signing in. Nothing is saved until the person says so. */
-export function ImportCount({ work, library, isFree, currencyCode, userId, onSaved, onDiscard }) {
+export function ImportCount({ work, library, tier, currencyCode, userId, onSaved, onDiscard }) {
   const [rows] = useState(() => importRows(work.rows, library));
-  const room = isFree ? Math.max(0, FREE_INGREDIENT_LIMIT - library.length) : Infinity;
+  const plan = planLimits(tier);
+  const room = Math.max(0, plan.ingredients - library.length);
   const [picked, setPicked] = useState(() => {
     let left = room;
     return new Set(rows.filter((row) => row.status === 'match' || (row.status === 'new' && left-- > 0)).map((row) => row.id));
@@ -65,8 +66,8 @@ export function ImportCount({ work, library, isFree, currencyCode, userId, onSav
         })}
       </ul>
       <div className="border-t border-border p-4">
-        {isFree && (tooMany || rows.some((row) => row.status === 'new' && !picked.has(row.id))) ? (
-          <p className={`mb-3 text-sm ${tooMany ? 'font-semibold text-red-700' : 'text-text-secondary'}`}>The free plan includes {FREE_INGREDIENT_LIMIT} ingredients, so you can add {room} new {room === 1 ? 'one' : 'ones'}. {UPGRADE_HINT}</p>
+        {Number.isFinite(room) && (tooMany || rows.some((row) => row.status === 'new' && !picked.has(row.id))) ? (
+          <p className={`mb-3 text-sm ${tooMany ? 'font-semibold text-red-700' : 'text-text-secondary'}`}>The {plan.name} plan includes {plan.ingredients} ingredients, so you can add {room} new {room === 1 ? 'one' : 'ones'}. {UPGRADE_HINT}</p>
         ) : null}
         {error ? <p role="alert" className="mb-3 text-sm font-semibold text-red-700">{error}</p> : null}
         <div className="flex flex-wrap gap-2">

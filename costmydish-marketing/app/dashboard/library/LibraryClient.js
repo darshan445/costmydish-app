@@ -15,10 +15,9 @@ import { track } from '@/lib/analytics';
 import { downloadTextFile } from '@/lib/download';
 import { generateLibraryCsv, libraryFilename } from '@/lib/export-dish';
 import { formatMoney } from '@/lib/food-cost';
-import { PAID_FEATURE_COPY, UPGRADE_HINT, UPGRADE_PATH, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
+import { PAID_FEATURE_COPY, UPGRADE_HINT, UPGRADE_PATH, WEB_BILLING_ENABLED, planLimits, upgradePathFor } from '@/lib/plans';
 import { alreadySaved, dishImpact } from '@/lib/receipt';
 import { dropIngredient, readIngredient } from '@/lib/pending-ingredient';
-import { FREE_INGREDIENT_LIMIT } from '@/lib/save-dish';
 import { useDashboardUser } from '../DashboardGate';
 import {
   ConfirmDialog,
@@ -99,7 +98,8 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
     const query = search.trim().toLowerCase().replace(/\s+/g, ' ');
     return query ? items.filter((item) => item.name.toLowerCase().includes(query)) : items;
   }, [items, search]);
-  const atLimit = Boolean(library?.isFree) && items.length >= FREE_INGREDIENT_LIMIT;
+  const plan = planLimits(library?.tier);
+  const atLimit = Boolean(library) && items.length >= plan.ingredients;
   const canExport = Boolean(library?.isPaid);
 
   function handleDownload() {
@@ -180,7 +180,7 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
   }
 
   const subtitle = library
-    ? `${items.length} item${items.length === 1 ? '' : 's'}${library.isFree ? ` of ${FREE_INGREDIENT_LIMIT} on the free plan` : ''} · Your buy prices — reuse across dishes`
+    ? `${items.length} item${items.length === 1 ? '' : 's'}${Number.isFinite(plan.ingredients) ? ` of ${plan.ingredients} on the ${plan.name} plan` : ''} · Your buy prices — reuse across dishes`
     : 'Your buy prices — reuse across dishes';
 
   return (
@@ -216,8 +216,8 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
             message={PAID_FEATURE_COPY[lockedFeature]}
             upgradeHref={upgradePathFor(lockedFeature)}
             billingEnabled={WEB_BILLING_ENABLED}
-            appStoreHref={appStoreHref}
-            playStoreHref={playStoreHref}
+            appStoreHref={WEB_BILLING_ENABLED ? null : appStoreHref}
+            playStoreHref={WEB_BILLING_ENABLED ? null : playStoreHref}
             onDismiss={() => setLockedFeature(null)}
           />
         </div>
@@ -225,16 +225,19 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
 
       {showLimit ? (
         <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4" role="alert">
-          <p className="text-sm font-bold text-amber-800">You have reached the {FREE_INGREDIENT_LIMIT} ingredients included in the free plan.</p>
+          <p className="text-sm font-bold text-amber-800">You have reached the {plan.ingredients} ingredients included in the {plan.name} plan.</p>
           <p className="mt-1 text-xs text-amber-800/90">
-            {UPGRADE_HINT} Your account is the same on web and app.
+            {UPGRADE_HINT}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {WEB_BILLING_ENABLED ? (
               <Link href={UPGRADE_PATH} className="rounded-full bg-primary px-4 py-2 text-xs font-bold text-white shadow-sm">Choose a plan</Link>
-            ) : null}
-            <a href={appStoreHref} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white px-4 py-2 text-xs font-bold text-text shadow-sm">App Store</a>
-            <a href={playStoreHref} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white px-4 py-2 text-xs font-bold text-text shadow-sm">Google Play</a>
+            ) : (
+              <>
+                <a href={appStoreHref} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white px-4 py-2 text-xs font-bold text-text shadow-sm">App Store</a>
+                <a href={playStoreHref} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white px-4 py-2 text-xs font-bold text-text shadow-sm">Google Play</a>
+              </>
+            )}
             <button type="button" onClick={() => setShowLimit(false)} className="px-2 text-xs font-semibold text-amber-800 underline">Dismiss</button>
           </div>
         </div>

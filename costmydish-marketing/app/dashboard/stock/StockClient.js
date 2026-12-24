@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { track } from '@/lib/analytics';
-import { isPaidTier, loadAccountCurrency, loadTier } from '@/lib/dashboard-data';
+import { isBusinessTier, loadAccountCurrency, loadTier } from '@/lib/dashboard-data';
 import { formatMoney } from '@/lib/food-cost';
 import { dropCount, readCount } from '@/lib/pending-stock';
 import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
@@ -112,7 +112,7 @@ export function StockClient({ appStoreHref, playStoreHref }) {
       writePending(user.id, pending);
       setStock(saved);
       setWaiting(pending);
-      setData({ items, symbol: currency.symbol, currencyCode: currency.code, paid: isPaidTier(tier), isFree: tier === 'free' });
+      setData({ items, symbol: currency.symbol, currencyCode: currency.code, paid: isBusinessTier(tier), tier });
       setFilter('all');
       setOrder(sortRows(rowsOf(items, saved, pending)).map((row) => row.id));
       const work = readCount();
@@ -195,7 +195,7 @@ export function StockClient({ appStoreHref, playStoreHref }) {
     <ImportCount
       work={brought}
       library={items}
-      isFree={data.isFree}
+      tier={data.tier}
       currencyCode={data.currencyCode}
       userId={user.id}
       onSaved={async (count) => { dropCount(); setBrought(null); await refresh(); setNotice(`Saved ${count} ${count === 1 ? 'item' : 'items'} to your Library and inventory.`); }}

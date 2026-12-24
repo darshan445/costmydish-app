@@ -1,7 +1,7 @@
 import { formatTotal, planFood, styleItems } from '@/lib/catering';
 import { BASE_CURRENCY, moneyFor } from '@/lib/currency';
 import { cakePrice, dishSummary, formatPercent, roundPriceUp } from '@/lib/food-cost';
-import { FREE_PLAN_LIMITS } from '@/lib/plans';
+import { BUSINESS_MONTHLY_PRICE, FREE_PLAN_LIMITS } from '@/lib/plans';
 import { CAKE_EXTRAS, costRows, presetExample } from '@/lib/presets';
 import { TACOS_RECIPE } from '@/lib/pricing-recipes';
 
@@ -605,7 +605,7 @@ export const SEO_LANDING_PAGES = [
       'Filter dishes by On target and Over target',
       'Update a supplier price once and every dish that uses it recalculates',
       'Count your inventory on the website with the same ingredients, no POS needed',
-      'Free to start; unlimited dishes on Business for $9.99/month',
+      `Free to start; unlimited dishes on Business for ${BUSINESS_MONTHLY_PRICE}/month`,
     ],
     faqs: [
       {

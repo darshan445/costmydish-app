@@ -55,10 +55,10 @@ export function PastCounts({ counts, paid, symbol, onRetry, onUpgrade }) {
       {counts === 'failed' ? (
         <p className="p-4 text-sm text-red-700">Couldn’t load your past counts. <button type="button" onClick={onRetry} className="min-h-11 font-semibold underline">Try again</button></p>
       ) : !counts ? <p className="p-4 text-sm text-text-secondary">Loading…</p> : list.length === 0 ? (
-        <p className="p-4 text-sm text-text-secondary">None yet. Tap “Finish count” when you’re done, and the value of that day is saved here.{paid ? '' : ' Seeing past counts needs a paid plan.'}</p>
+        <p className="p-4 text-sm text-text-secondary">None yet. Tap “Finish count” when you’re done, and the value of that day is saved here.{paid ? '' : ' Seeing past counts needs the Business plan.'}</p>
       ) : paid ? <div className="mt-2">{list.map((count) => <Count key={count.id} count={count} symbol={symbol} />)}</div> : (
         <div className="p-4 pt-1">
-          <p className="text-sm text-text-secondary">{list.length === 1 ? '1 count is' : `${list.length} counts are`} saved. Past counts are visible on a paid plan, including the ones you save now.</p>
+          <p className="text-sm text-text-secondary">{list.length === 1 ? '1 count is' : `${list.length} counts are`} saved. Past counts are visible on Business, including the ones you save now.</p>
           <button type="button" onClick={onUpgrade} className={`${secondaryButtonClass} mt-3`}><LockIcon />See past counts · Upgrade</button>
         </div>
       )}

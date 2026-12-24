@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { saveExtraCosts } from '@/lib/extra-costs';
-import { FREE_DISH_LIMIT, FREE_INGREDIENT_LIMIT, UPGRADE_HINT, UPGRADE_PATH, WEB_BILLING_ENABLED, editWithoutNewHint } from '@/lib/plans';
+import { UPGRADE_HINT, UPGRADE_PATH, WEB_BILLING_ENABLED, editWithoutNewHint, planLimits } from '@/lib/plans';
 import { DishSaveError, previewDishSave, saveDish } from '@/lib/save-dish';
 
 const buttonClass =
@@ -11,14 +11,15 @@ const buttonClass =
 const secondaryClass =
   'block w-full rounded-full border border-border bg-surface px-5 py-3 text-center text-sm font-bold text-text transition hover:border-primary/30';
 
-function limitMessage(code) {
+function limitMessage(code, tier) {
+  const plan = planLimits(tier);
   return code === 'dish_limit'
-    ? `You have reached the ${FREE_DISH_LIMIT} dishes included in the free plan.`
-    : `Saving this dish would go over the ${FREE_INGREDIENT_LIMIT} ingredients included in the free plan.`;
+    ? `You have reached the ${plan.dishes} dishes included in the ${plan.name} plan.`
+    : `Saving this dish would go over the ${plan.ingredients} ingredients included in the ${plan.name} plan.`;
 }
 
 /**
- * Save button for a signed-in user: checks the free limits, the account currency and the Library
+ * Save button for a signed-in user: checks the plan's limits, the account currency and the Library
  * for name matches, asks about Library price changes, then saves the dish exactly as the app would.
  *
  * currencyCode: currency the prices were typed in; the user is warned when the account uses another.
@@ -56,6 +57,7 @@ export function SaveDishPanel({
   const [message, setMessage] = useState('');
   const [limitCode, setLimitCode] = useState(null);
   const [newCount, setNewCount] = useState(0);
+  const [tier, setTier] = useState('free');
   const [savedName, setSavedName] = useState('');
   const [savedId, setSavedId] = useState(null);
   const [extrasFailed, setExtrasFailed] = useState(false);
@@ -111,6 +113,7 @@ export function SaveDishPanel({
     try {
       const preview = await previewDishSave(current, { recipeId });
       setNewCount(preview.newCount);
+      setTier(preview.tier);
       if (preview.dishLimitReached || preview.ingredientLimitReached) {
         setLimitCode(preview.dishLimitReached ? 'dish_limit' : 'ingredient_limit');
         setStep('limit');
@@ -167,10 +170,10 @@ export function SaveDishPanel({
   if (step === 'limit') {
     return (
       <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4" role="alert">
-        <p className="text-sm font-bold text-amber-800">{limitMessage(limitCode)}</p>
+        <p className="text-sm font-bold text-amber-800">{limitMessage(limitCode, tier)}</p>
         {editing && limitCode === 'ingredient_limit' ? <p className="mt-1 text-xs font-semibold leading-relaxed text-amber-800">{editWithoutNewHint(newCount)}</p> : null}
         <p className="mt-1 text-xs leading-relaxed text-amber-800/90">
-          {UPGRADE_HINT} Your account is the same on web and app.
+          {UPGRADE_HINT}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {WEB_BILLING_ENABLED ? (

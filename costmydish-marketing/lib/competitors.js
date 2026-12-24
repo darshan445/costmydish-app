@@ -13,7 +13,7 @@ export const COSTMYDISH = {
   platforms: 'Web, iPhone and Android apps',
   bestFor: 'Single kitchens, cafés, bakers, caterers and food trucks that want recipe costing and pricing',
   inventory: 'On the website: inventory count and receipt scan. No supplier orders, no till (POS) link, one location',
-  labels: 'On the website: US Nutrition Facts labels from USDA food data (1 label saved free, every dish on paid plans). No Canadian format, no lab tests',
+  labels: 'On the website: US Nutrition Facts labels from USDA food data (1 label saved free, every dish on Business). No Canadian format, no lab tests',
 };
 
 export const COMPETITORS = [

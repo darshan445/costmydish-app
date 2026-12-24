@@ -1,22 +1,14 @@
 import { AppLinks } from '@/components/AppLinks';
-import {
-  BUSINESS_ANNUAL_PER_MONTH_PRICE,
-  BUSINESS_ANNUAL_PRICE,
-  BUSINESS_MONTHLY_PRICE,
-  BUSINESS_RECEIPT_SCANS,
-  FREE_DISH_LIMIT,
-  FREE_INGREDIENT_LIMIT,
-  FREE_RECEIPT_SCANS,
-  HOBBYIST_ANNUAL_PER_MONTH_PRICE,
-  HOBBYIST_ANNUAL_PRICE,
-  HOBBYIST_DISH_LIMIT,
-  HOBBYIST_INGREDIENT_LIMIT,
-  HOBBYIST_MONTHLY_PRICE,
-  HOBBYIST_RECEIPT_SCANS,
-  FREE_QUOTES,
-  UNPRICED_LIMITS,
-  webFeatures,
-} from '@/lib/plans';
+import { APP_NOTE, FREE_DISH_LIMIT, FREE_INGREDIENT_LIMIT, FREE_QUOTES, FREE_RECEIPT_SCANS, PAID_PLANS, UNPRICED_LIMITS } from '@/lib/plans';
+
+const paidPlan = ({ name, monthly, annual, annualPerMonth, features }) => ({
+  name,
+  price: monthly,
+  period: '/ month',
+  annualNote: `or ${annual}/year (~${annualPerMonth}/mo)`,
+  features,
+  cta: `Get ${name}`,
+});
 
 const PLANS = [
   {
@@ -30,51 +22,26 @@ const PLANS = [
       'Full cost calculations',
       'Profit for each way you sell',
       'Margin status badges',
-      `${FREE_QUOTES} quotes, on the website`,
+      `${FREE_QUOTES} quotes`,
       `${UNPRICED_LIMITS.free} recipes without prices, for labels and nutrition`,
-      `${FREE_RECEIPT_SCANS} receipt scans to try, on the website`,
+      `${FREE_RECEIPT_SCANS} receipt scans to try`,
+      'A nutrition label for 1 dish',
     ],
     cta: 'Start free',
     href: '/signup',
     highlighted: false,
   },
   {
-    name: 'Hobbyist',
-    price: HOBBYIST_MONTHLY_PRICE,
-    period: '/ month',
-    annualNote: `or ${HOBBYIST_ANNUAL_PRICE}/year (~${HOBBYIST_ANNUAL_PER_MONTH_PRICE}/mo)`,
-    description: 'For growing menus and serious home cooks.',
-    features: [
-      `Up to ${HOBBYIST_DISH_LIMIT} dishes`,
-      `Up to ${HOBBYIST_INGREDIENT_LIMIT} ingredients`,
-      'Ingredient price history',
-      'Download cost sheets & library',
-      'Cloud sync across devices',
-      ...webFeatures(HOBBYIST_RECEIPT_SCANS, UNPRICED_LIMITS.hobbyist),
-      'Everything in Free',
-    ],
-    cta: 'Get Hobbyist',
+    ...paidPlan(PAID_PLANS.hobbyist),
+    description: 'For people who want to know what their food costs.',
     href: '/dashboard/settings?upgrade=hobbyist',
-    highlighted: true,
+    highlighted: false,
   },
   {
-    name: 'Business',
-    price: BUSINESS_MONTHLY_PRICE,
-    period: '/ month',
-    annualNote: `or ${BUSINESS_ANNUAL_PRICE}/year (~${BUSINESS_ANNUAL_PER_MONTH_PRICE}/mo)`,
-    description: 'For food businesses that need room to grow.',
-    features: [
-      'Unlimited dishes',
-      'Unlimited ingredients',
-      'Ingredient price history',
-      'Download cost sheets & library',
-      'Cloud sync across devices',
-      ...webFeatures(BUSINESS_RECEIPT_SCANS, UNPRICED_LIMITS.business),
-      'Everything in Hobbyist',
-    ],
-    cta: 'Get Business',
+    ...paidPlan(PAID_PLANS.business),
+    description: 'For people who sell food: orders, shops and labels.',
     href: '/dashboard/settings?upgrade=business',
-    highlighted: false,
+    highlighted: true,
   },
 ];
 
@@ -88,8 +55,7 @@ export function Pricing() {
             Start free. Upgrade when you need more.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-text-secondary">
-            Prices in USD, paid by card. One account and one plan for the website and the phone app
-            (<AppLinks campaign="pricing" />), where the store may show your local currency.
+            Prices in USD, paid by card.
           </p>
         </div>
 
@@ -104,7 +70,7 @@ export function Pricing() {
               }`}
             >
               {plan.highlighted && (
-                <span className="mb-4 inline-block rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+                <span className="mb-4 self-start rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
                   Most popular
                 </span>
               )}
@@ -138,6 +104,9 @@ export function Pricing() {
             </article>
           ))}
         </div>
+        <p className="mx-auto mt-8 max-w-2xl text-center text-sm leading-relaxed text-text-secondary" data-testid="app-note">
+          {APP_NOTE.business} One account for both: <AppLinks campaign="pricing" />.
+        </p>
       </div>
     </section>
   );
