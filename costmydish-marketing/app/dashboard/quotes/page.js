@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import { QuotesClient } from './QuotesClient';
 
 export const metadata = {
-  title: 'Quotes — CostMyDish',
+  title: 'Quotes & invoices — CostMyDish',
   robots: { index: false, follow: false },
 };
 

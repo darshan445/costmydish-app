@@ -134,9 +134,9 @@ export function usedUnitOptions(buyUnit) {
   return null;
 }
 
-/** Can the used unit stay when the pack is bought in this unit? */
+/** Can the used unit stay when the pack is bought in this unit? Also before there is an amount: salt stays in teaspoons when its pack is in ounces. */
 export const unitCanStay = (row, buyUnit) => unitFamily(row.useUnit) === unitFamily(buyUnit)
-  || (isWeightAndVolume(unitFamily(row.useUnit), unitFamily(buyUnit)) && parseQuantity(row.useQty) > 0 && anyGramsPerCup(row.name) != null);
+  || (isWeightAndVolume(unitFamily(row.useUnit), unitFamily(buyUnit)) && anyGramsPerCup(row.name) != null);
 
 const isFraction = (text) => Number.isNaN(Number(text)) && !Number.isNaN(parseQuantity(text));
 /** The row with "1 1/2" as "1.5", for the maths. The same row when there is no fraction in it. */

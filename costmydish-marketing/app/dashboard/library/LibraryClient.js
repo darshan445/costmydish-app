@@ -212,7 +212,7 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
                 aria-label={canExport ? 'Download ingredients as CSV' : 'Download ingredients — upgrade to unlock'}
               >
                 {canExport ? <DownloadIcon /> : <LockIcon />}
-                {canExport ? <>Download<span className="hidden sm:inline"> library</span></> : <>Download<span className="hidden sm:inline"> · Upgrade</span></>}
+                {canExport ? <>Download<span className="hidden sm:inline"> ingredients</span></> : <>Download<span className="hidden sm:inline"> · Upgrade</span></>}
               </button>
             ) : null}
             {items.length > 0 ? <Link href={SCAN_PATH} onClick={() => track('receipt_scan_opened', { source: 'library' })} className={secondaryButtonClass}>Scan receipt</Link> : null}

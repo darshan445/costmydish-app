@@ -38,6 +38,8 @@ test('cups are costed and saved in the unit of the pack', () => {
   assert.deepEqual(rowCost(row({ useQty: '' })), { cost: null, error: null });
   assert.equal(unitCanStay(row(), 'kg'), true);
   assert.equal(unitCanStay(row(), 'dozen'), false);
+  assert.equal(unitCanStay({ name: 'Salt', useQty: '', useUnit: 'tsp' }, 'oz'), true);
+  assert.equal(unitCanStay({ name: 'Secret mix', useQty: '', useUnit: 'tsp' }, 'oz'), false);
   assert.equal(gramsOfOne('Large eggs'), 50);
   assert.equal(gramsOfOne('Medium eggs'), 44);
 });

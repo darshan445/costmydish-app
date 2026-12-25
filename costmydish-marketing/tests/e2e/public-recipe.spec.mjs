@@ -72,7 +72,6 @@ test('a pasted list replaces the example; prices, a profit in dollars, and all o
   await write(page, 'Brown sugar cookies, makes 24\n2½ cups all-purpose flour\n2 sticks butter\n1 cup brown sugar\nSalt to taste');
   await expect(dialog(page).getByTestId('paste-line')).toHaveCount(3);
   await expect(dialog(page)).toContainText('One has no amount in your text');
-  await dialog(page).getByLabel('How much Salt?').fill('½ tsp');
   await dialog(page).getByRole('button', { name: 'Add 4 ingredients' }).click();
   await expect(cards(page)).toHaveCount(4);
   await expect(page.getByLabel('What are you making?')).toHaveValue('Brown sugar cookies');
@@ -84,6 +83,9 @@ test('a pasted list replaces the example; prices, a profit in dollars, and all o
     await line.getByLabel('Package size').fill(size);
     await line.getByLabel('Package unit').selectOption(unit);
   }
+  // Its amount comes last, and it is still asked in teaspoons
+  await expect(cards(page).nth(3).getByLabel('Amount unit')).toHaveValue('tsp');
+  await cards(page).nth(3).getByLabel('Amount in recipe').fill('½');
   await expect(page.getByTestId('prices')).toContainText('Every price is in');
   await result(page).getByText('Profit $', { exact: true }).click();
   await result(page).getByLabel('Profit per piece').fill('1');
