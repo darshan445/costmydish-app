@@ -13,6 +13,7 @@ import { keepWritten } from '@/lib/written-recipe';
 const EXAMPLE = 'Brown sugar cookies, makes 24\n3 cups bread flour\n1 cup butter\n\nor just tell us:\nI mix two cups of flour with a stick of butter and 3 eggs…';
 const NOT_A_RECIPE = 'This doesn’t look like a recipe. Tell us what goes in, like “2 cups flour, a stick of butter and 3 eggs”.';
 const NOT_READ = 'We couldn’t read this one right now. Put each ingredient on its own line, like “2 cups flour”, and try again.';
+const NEEDS_ACCOUNT = 'Text like this is read by our AI reader, which comes with a free account. Or put each ingredient on its own line, like “2 cups flour”, and we read it right here.';
 const SCAN = '/dashboard/library/scan';
 const noAmount = (line) => line.reason === UNREAD_REASONS.no_amount;
 
@@ -147,7 +148,7 @@ export function PasteRecipeDialog({ library, onAdd, onSuggest, onClose, startTex
     report(found?.kind ?? 'unknown', answer ? 'used' : 'failed');
     if (found?.kind === 'dish_name') setNotice({ dish: found.dish });
     else if (found?.kind === 'receipt') setNotice({ receipt: true });
-    else if (guest && !answer) setNotice({ account: error && error !== 'failed' ? error : NOT_READ });
+    else if (guest && !answer) setNotice({ account: error && error !== 'failed' ? error : NEEDS_ACCOUNT });
     else setNotice({ error: answer ? NOT_A_RECIPE : error && error !== 'failed' ? error : NOT_READ });
   }
 
