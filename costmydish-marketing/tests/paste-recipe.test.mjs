@@ -110,7 +110,11 @@ test('a clear line never changes: the AI only fills in the ones that were not re
   const text = 'Lemon bars\n2 cups flour\n1 cup sugar\n3 large eggs plus 1 egg yolk\nSalt to taste\n\nThen brush the whole top of it with one tablespoon of milk before it goes in the oven';
   const ai = readAiAnswer({ name: 'Lemon bars', makes: null, ingredients: [{ amount: '2 cups', name: 'cake flour' }, { amount: '3', name: 'large eggs' }, { amount: '1', name: 'egg yolk' }, { amount: null, name: 'salt' }, { amount: 'one tablespoon', name: 'milk' }] }, text);
   assert.deepEqual(short(bestReading(readPasted(text), ai)), ['2 cup Flour', '1 cup Sugar', '3 each Large eggs', '1 each Egg yolk', '? Salt to taste', '1 tbsp Milk']);
-  assert.deepEqual(short(bestReading(readPasted(text), null)), ['2 cup Flour', '1 cup Sugar', '? 3 large eggs plus 1 egg yolk', '? Salt to taste']);
+  assert.deepEqual([readPasted(text).leftOut, bestReading(readPasted(text), ai).leftOut], [1, 0]);
+  assert.deepEqual(['a bit of cinnamon', 'a little salt', 'some brown sugar', 'a handful of walnuts'].map((words) => readLine(words).name), ['Cinnamon', 'Salt', 'Brown sugar', 'Walnuts']);
+  // Without the AI the sentence with an amount is shown too, not dropped
+  assert.deepEqual(short(bestReading(readPasted(text), null)), ['2 cup Flour', '1 cup Sugar', '? 3 large eggs plus 1 egg yolk', '? Salt to taste', '? Then brush the whole top of it with one tablespoon of milk before it goes in the oven']);
+  assert.equal(bestReading(readPasted(text), null).leftOut, 0);
 });
 
 test('what the text is: a dish name, a receipt, something else, or two recipes', () => {

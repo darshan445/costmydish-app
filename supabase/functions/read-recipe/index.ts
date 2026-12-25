@@ -67,11 +67,11 @@ const INSTRUCTIONS = [
   '"dish_name" when it only names a dish or asks for a recipe or ideas for one, without ingredients. Then put the dish in dish, in the words of the text.',
   '"receipt" when it is a shop receipt or a price list. "other" for anything else, such as a message, an order from a customer or an article. Return no recipes for these three.',
   'recipes: usually one. Parts of one dish, such as a cake with its filling and frosting, are one recipe. Only separate dishes are separate recipes.',
-  'ingredients: every ingredient that is used, in the order of the text, each once per place it is used.',
+  'ingredients: every ingredient that is used, in the order of the text, each once per place it is used. Also one that only comes up in a sentence or a step, such as butter for the pan or an egg to brush on top.',
   'amount: the number and unit copied exactly as written in the text, such as "3 cups", "1 ½ tsp", "two and a half cups", "a stick and a half", "2" or "250 g". Copy it, never convert, add up, round or correct it.',
   'Use null for amount when the text gives no number, such as a splash, some, or to taste. Never make up an amount, also not when you know what is usual.',
   'ingredient name: the ingredient with the words that say which kind it is, copied from the text, without the amount and without how it is prepared. Correct an obvious typo only when one letter is wrong.',
-  'recipe name: only when the text says it, else null. makes: the words that say how many it makes, such as "24 cookies" or "serves 8", else null.',
+  'recipe name: the dish as the text names it, also in front of a colon ("Lemon bars: 2 cups flour") or in a sentence ("my grandma’s cookies"), for every recipe. null when the text has no name for it. makes: the words that say how many it makes, such as "24 cookies" or "serves 8", else null.',
   'Leave out equipment, oven temperatures, times and steps.',
 ].join(' ');
 

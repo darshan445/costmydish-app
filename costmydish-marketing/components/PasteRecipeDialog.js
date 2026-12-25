@@ -132,7 +132,7 @@ export function PasteRecipeDialog({ library, onAdd, onSuggest, onClose }) {
       setChoices(found.recipes);
       return;
     }
-    const best = found?.recipes.length ? bestReading(normal, found.recipes[0]) : normal;
+    const best = bestReading(normal, found?.recipes[0]);
     // Without the AI's help a line or two is still worth checking, unless the text is something else
     if (best.lines.some((line) => !line.reason) || found?.recipes.length || (!answer && best.lines.length > 1)) {
       report('recipe', found?.recipes.length ? 'used' : 'failed', best.lines);

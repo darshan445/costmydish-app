@@ -77,9 +77,9 @@ const cleanName = (name) => {
   // "2 tsp vanilla" always means the extract
   return /^vanilla$/i.test(tidy) ? 'Vanilla extract' : capital(tidy);
 };
-const VAGUE_WORDS = /\b(?:to taste|as needed|optional|for (?:dusting|greasing|serving|garnish|frying|sprinkling)(?: the \w+)?|(?:a |some )?(?:handful|splash|drizzle|sprinkle|knob|glug|touch)(?: of)?|some)\b/gi;
+const VAGUE_WORDS = /\b(?:to taste|as needed|optional|for (?:dusting|greasing|serving|garnish|frying|sprinkling)(?: the \w+)?|(?:a |some )?(?:(?:little |tiny )?bit|handful|splash|drizzle|sprinkle|knob|glug|touch|dusting)(?: of)?|a (?:little|few)|lots of|plenty of|some)\b/gi;
 // "A splash of vanilla" is not one vanilla
-const NO_REAL_AMOUNT = /^(?:small |large |big |good |generous |little )?(?:handfuls?|splash(?:es)?|drizzles?|sprinkles?|knobs?|glugs?|touch|bit)\b/i;
+const NO_REAL_AMOUNT = /^(?:small |large |big |good |generous |little )?(?:handfuls?|splash(?:es)?|drizzles?|sprinkles?|knobs?|glugs?|touch|bit|little|few)\b/i;
 
 /** The ingredient's name in a line whose amount can't be read: "3 large eggs plus 1 egg yolk" → "Large eggs", "Salt to taste" → "Salt". */
 const guessName = (words) => cleanName(words.replace(BULLET, '').replace(VAGUE_WORDS, ' ').split(/\s+(?:plus|and|or|\+)\s+(?=\d)/i)[0].replace(new RegExp(NUMBER, 'g'), ' '));
@@ -219,12 +219,19 @@ export function readAiRecipes(answer, source) {
   return { kind: answer?.kind === 'receipt' ? 'receipt' : 'other', dish: '', recipes: [] };
 }
 
+/** The recipe with the sentences that seem to hold another ingredient, for her to look at. */
+function withOpenProse(recipe, prose) {
+  if (recipe.lines.length === 0) return recipe;
+  const open = prose.filter((words) => HAS_MEASURE.test(words));
+  return { ...recipe, leftOut: recipe.leftOut - open.length, lines: [...recipe.lines, ...open.map((words) => ({ words, name: words.slice(0, 60), reason: 'Is there another ingredient in here? Write only that, like “2 tbsp butter”, or skip it.' }))] };
+}
+
 /**
  * The normal reading with the AI's help. When most of it was read, only the lines that weren't are taken from the AI, so a line she wrote
- * clearly never changes. When little was read, the AI's reading is used.
+ * clearly never changes. When little was read, the AI's reading is used. A sentence with an amount that nobody took is shown, not dropped.
  */
 export function bestReading(normal, ai) {
-  if (!ai?.lines.length) return normal;
+  if (!ai?.lines.length) return withOpenProse(normal, normal.prose ?? []);
   const read = normal.lines.filter(isRead);
   const keep = { name: normal.name || ai.name, yieldQty: normal.yieldQty || ai.yieldQty, yieldUnit: normal.yieldUnit ?? ai.yieldUnit };
   if (read.length === 0 || normal.lines.length - read.length > read.length) return { ...ai, name: ai.name || normal.name, yieldQty: ai.yieldQty || normal.yieldQty, yieldUnit: ai.yieldUnit ?? normal.yieldUnit };
@@ -237,8 +244,15 @@ export function bestReading(normal, ai) {
     return found.length ? found : [line];
   });
   const names = new Set(lines.map((line) => plainName(line.name)));
-  const more = (normal.prose ?? []).flatMap(take).filter((line) => !names.has(plainName(line.name)));
-  return { ...normal, ...keep, lines: [...lines, ...more] };
+  let leftOut = normal.leftOut;
+  const open = [];
+  const more = (normal.prose ?? []).flatMap((words) => {
+    const found = take(words);
+    if (found.length) leftOut -= 1;
+    else open.push(words);
+    return found.filter((line) => !names.has(plainName(line.name)));
+  });
+  return withOpenProse({ ...normal, ...keep, leftOut, lines: [...lines, ...more] }, open);
 }
 
 /**
