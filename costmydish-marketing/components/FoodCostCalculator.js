@@ -27,6 +27,7 @@ import {
 } from '@/lib/food-cost';
 import { CurrencySelect } from '@/components/CurrencySelect';
 import { IngredientNameInput } from '@/components/IngredientNameInput';
+import { PasteRecipeDialog } from '@/components/PasteRecipeDialog';
 import { PublicExtraCosts } from '@/components/PublicExtraCosts';
 import { PublicSaveDish, SaveLosingDish } from '@/components/PublicSaveDish';
 import { SuggestIngredientsDialog } from '@/components/SuggestIngredientsDialog';
@@ -36,6 +37,7 @@ import { canSaveEarly, isCostedRow, isFilledRow, unfinishedRowCount } from '@/li
 import { EMPTY_EXTRAS, extrasAreValid, fullCost as countFullCost, fullPrice, hasExtras } from '@/lib/full-cost';
 import { libraryRowFields, nameKey, sameAsLibrary } from '@/lib/library-match';
 import { findLibraryMatch, hasMoreStoredSuggestions, namesLooselyMatch, resolveSuggestedIngredientNames } from '@/lib/suggest-ingredients';
+import { pastedRows } from '@/lib/paste-recipe';
 import { BASE_CURRENCY, getCurrency, localPriceText, localizeRows } from '@/lib/currency';
 import { CAKE_EXTRAS, PRESETS } from '@/lib/presets';
 import { decimalQuantity, quantityError } from '@/lib/recipe-scale';
@@ -48,8 +50,9 @@ function nextRowId() {
   return `row-${rowId}`;
 }
 
-function makeRow([name = '', buyPrice = '', buyQty = '1', buyUnit = 'kg', useQty = '', useUnit = 'g', wastePercent = ''] = [], id = nextRowId()) {
-  return { id, name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent };
+function makeRow([name = '', buyPrice = '', buyQty = '1', buyUnit = 'kg', useQty = '', useUnit = 'g', wastePercent = '', pasted = ''] = [], id = nextRowId()) {
+  // pasted: the person's own words, when the row came from a pasted recipe
+  return { id, name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent, pasted };
 }
 
 /** An example value that follows the visitor's currency until they type over it. */
@@ -366,7 +369,7 @@ function startFromDish(dish) {
     dishName: dish.name ?? '',
     makes: dish.yieldQty ?? '',
     unitWord: dish.yieldUnit,
-    rows: dish.ingredients.map((row) => [row.name, row.buyPrice, row.buyQty, row.buyUnit, row.useQty, row.useUnit, row.wastePercent]),
+    rows: dish.ingredients.map((row) => [row.name, row.buyPrice, row.buyQty, row.buyUnit, row.useQty, row.useUnit, row.wastePercent, row.pasted]),
   };
 }
 
@@ -484,6 +487,24 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
     setSuggestion({ mode, names: result.names, exhausted: result.exhausted });
   }
 
+  const [pasting, setPasting] = useState(false);
+  function openPaste() {
+    track('recipe_paste_opened', { ingredient_count: existingNames.length });
+    setPasting(true);
+  }
+  /** recipe: { name, yieldQty, yieldUnit, lines } as checked in the dialog. What is already filled in stays. */
+  function addPasted(recipe) {
+    const added = pastedRows(recipe.lines, library, suggest.unitSystem).map((row) => ({ ...makeRow(), ...row }));
+    track('recipe_paste_added', { row_count: added.length, library_matches: added.filter((row) => row.buyPrice).length, unread_count: recipe.lines.filter((line) => line.reason).length });
+    if (recipe.name && !dishName.trim()) setDishName(recipe.name.slice(0, NAME_MAX_LENGTH));
+    if (recipe.yieldQty && !makes.trim()) {
+      setMakes(recipe.yieldQty);
+      if (recipe.yieldUnit) setYieldUnit(toSellingUnit(recipe.yieldUnit));
+    }
+    setRows((current) => [...current.filter((row) => row.name.trim() || row.buyPrice.trim() || row.useQty.trim()), ...added]);
+    setPasting(false);
+  }
+
   function confirmSuggest(selected) {
     const picked = selected.filter((name) => !existingNames.some((existing) => namesLooselyMatch(existing, name)));
     const newRows = picked.map((name) => {
@@ -571,7 +592,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
       targetPercent: target,
       sellingPrice,
       ...keptExtras,
-      ingredients: filledRows.map(({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent }) => ({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent })),
+      ingredients: filledRows.map(({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent, pasted }) => ({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent, ...(pasted ? { pasted } : {}) })),
     })
     : '';
   const onDraftChangeRef = useRef(onDraftChange);
@@ -630,6 +651,18 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
             <span aria-hidden="true">✨</span> Suggest ingredients
           </button>
         ) : null}
+        {suggest ? (
+          <button
+            type="button"
+            onClick={openPaste}
+            className={existingNames.length === 0
+              ? 'mt-2 flex min-h-11 w-full items-center justify-center rounded-xl border-2 border-primary/40 bg-surface px-5 py-3 text-sm font-bold text-primary transition hover:border-primary hover:bg-primary/5'
+              : 'mr-4 mt-2 min-h-8 text-xs font-semibold text-text-secondary underline hover:text-primary'}
+          >
+            {existingNames.length === 0 ? 'I have a recipe: paste it' : 'Paste a recipe'}
+          </button>
+        ) : null}
+        {pasting ? <PasteRecipeDialog library={library} onAdd={addPasted} onClose={() => setPasting(false)} /> : null}
         {canSuggestMore ? (
           <button type="button" onClick={openSuggest} className="mt-2 text-xs font-semibold text-text-secondary underline hover:text-primary">
             ✨ Add from suggestions
@@ -654,7 +687,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
 
         {rows.length === 0 ? (
           <p className="mt-3 text-sm text-text-secondary">
-            {suggest ? 'No ingredients yet. Suggest a list from the dish name, or add one by one.' : 'No ingredients yet. Add one to start.'}
+            {suggest ? 'No ingredients yet. Suggest a list from the dish name, paste your recipe, or add one by one.' : 'No ingredients yet. Add one to start.'}
           </p>
         ) : null}
 
@@ -698,6 +731,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
                   </button>
                 </div>
                 {library ? <LibraryNote row={row} item={libraryByKey.get(nameKey(row.name))} currency={currency} onUseLibrary={pickLibraryItem} /> : null}
+                {row.pasted ? <p className="mt-2 text-xs text-text-secondary [overflow-wrap:anywhere]" data-testid="pasted">From your recipe: “{row.pasted}”</p> : null}
                 <div className="mt-4 grid gap-4 @2xl:grid-cols-[3fr_2fr]">
                   <div>
                     <span className={sectionLabelClass}>What you bought</span>

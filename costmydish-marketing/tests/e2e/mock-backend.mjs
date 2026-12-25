@@ -131,6 +131,13 @@ const server = http.createServer(async (req, res) => {
     return send(status, answer);
   }
   if (name === 'my_receipt_scan_allowance') return send(200, db.allowance ?? { limit: 3, used: 0, remaining: 3, period: 'total' });
+  // db.recipe: { status, body, delay }. Without it, off as in the real project. db.recipeTexts keeps what was sent
+  if (name === 'read-recipe') {
+    (db.recipeTexts ??= []).push(body);
+    const { status = 410, body: answer = { error: 'gone' }, delay = 0 } = db.recipe ?? {};
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    return send(status, answer);
+  }
   if (url.pathname.startsWith('/functions/v1/')) {
     return send(200, { names: ['All-purpose flour', 'Butter', 'Sugar', 'Eggs', 'Vanilla extract', 'Baking powder', 'Salt', 'Milk'] });
   }
