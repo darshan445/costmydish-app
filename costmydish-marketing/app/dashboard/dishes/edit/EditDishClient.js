@@ -2,15 +2,17 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FoodCostCalculator } from '@/components/FoodCostCalculator';
 import { SaveDishPanel } from '@/components/SaveDishPanel';
-import { DashboardError, loadAccountCurrency, loadDish, loadLibrary } from '@/lib/dashboard-data';
+import { DashboardError, loadAccountCurrency, loadDish, loadDishes, loadLibrary } from '@/lib/dashboard-data';
 import { typedAmount, usedQuantity } from '@/lib/dish-rows';
 import { loadHourlyRate } from '@/lib/extra-costs';
 import { EMPTY_EXTRAS, hasExtras } from '@/lib/full-cost';
 import { applyAmounts, readAmountsParam } from '@/lib/try-amounts';
 import { libraryRowFields } from '@/lib/library-match';
+import { recipeChoices } from '@/lib/made-recipes';
+import { loadPackaging } from '@/lib/packaging-store';
 import { useDashboardUser } from '../../DashboardGate';
 import { ErrorState, ListSkeleton, PageBody } from '../../ui';
 
@@ -49,10 +51,17 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
   const amounts = params.get('amounts');
   const [state, setState] = useState(null);
   const [library, setLibrary] = useState([]);
+  // null until they are loaded; the form works without them
+  const [dishes, setDishes] = useState(null);
+  const [packaging, setPackaging] = useState([]);
+  const unitSystem = state?.currency.unitSystem;
+  const recipes = useMemo(() => dishes && recipeChoices(dishes, { self: id, unitSystem }), [dishes, id, unitSystem]);
   const [error, setError] = useState(null);
   const [panelKey, setPanelKey] = useState(0);
 
   const reloadLibrary = useCallback(async () => {
+    loadDishes().then(setDishes, () => {});
+    loadPackaging().then(setPackaging, () => {});
     try {
       setLibrary((await loadLibrary(user.id)).items);
     } catch {
@@ -116,6 +125,8 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
               title={state.dish.name}
               currencyCode={state.currency.code}
               library={library}
+              recipes={recipes}
+              packaging={packaging}
               suggest={{ userId: user.id, currency: state.currency.code, unitSystem: state.currency.unitSystem }}
               fullCost={!state.dish.extrasFailed}
               startExtras={state.startExtras}
@@ -127,6 +138,7 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
                   recipeId={state.dish.id}
                   extraFormats={state.extraFormats}
                   savedExtras={state.savedExtras}
+                  usedIn={state.dish.usedIn}
                   startRate={state.dish.extras?.labourRate || state.startExtras.labourRate}
                   onSaved={(savedId, dish) => {
                     setState((before) => ({ ...before, savedExtras: dish.extras && hasExtras(dish.extras) ? dish.extras : null }));

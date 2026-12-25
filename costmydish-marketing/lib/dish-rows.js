@@ -165,6 +165,7 @@ export function rowCost(typed) {
   if (!saved) {
     const name = normalizeName(row.name);
     const choose = unitFamily(row.buyUnit) === 'weight' ? 'Weigh it and choose g or oz.' : 'Measure it and choose cups or ml.';
+    if (row.recipeId) return { cost: null, error: unitFamily(row.buyUnit) === 'weight' ? 'To use cups, enter how many cups one batch makes. Or weigh it and choose g or oz.' : 'To use a weight, enter what one batch weighs. Or measure it in cups.' };
     return { cost: null, error: name ? `We don’t know what a cup of ${name} weighs. ${choose}` : 'Type the ingredient’s name, so we know what a cup of it weighs.' };
   }
   const { cost, error } = ingredientLineCost(saved);

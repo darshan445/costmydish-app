@@ -29,6 +29,8 @@ import { CurrencySelect } from '@/components/CurrencySelect';
 import { IngredientNameInput } from '@/components/IngredientNameInput';
 import { PasteRecipeDialog } from '@/components/PasteRecipeDialog';
 import { PublicExtraCosts } from '@/components/PublicExtraCosts';
+import { RecipeIngredientCard } from '@/components/RecipeIngredientCard';
+import { RecipePickerDialog } from '@/components/RecipePickerDialog';
 import { PublicSaveDish, SaveLosingDish } from '@/components/PublicSaveDish';
 import { SuggestIngredientsDialog } from '@/components/SuggestIngredientsDialog';
 import { track } from '@/lib/analytics';
@@ -37,6 +39,7 @@ import { canSaveEarly, isCostedRow, isFilledRow, unfinishedRowCount } from '@/li
 import { EMPTY_EXTRAS, extrasAreValid, fullCost as countFullCost, fullPrice, hasExtras } from '@/lib/full-cost';
 import { libraryRowFields, nameKey, sameAsLibrary } from '@/lib/library-match';
 import { findLibraryMatch, hasMoreStoredSuggestions, namesLooselyMatch, resolveSuggestedIngredientNames } from '@/lib/suggest-ingredients';
+import { recipeRow } from '@/lib/made-recipes';
 import { pastedRows } from '@/lib/paste-recipe';
 import { BASE_CURRENCY, getCurrency, localPriceText, localizeRows } from '@/lib/currency';
 import { CAKE_EXTRAS, PRESETS } from '@/lib/presets';
@@ -50,9 +53,9 @@ function nextRowId() {
   return `row-${rowId}`;
 }
 
-function makeRow([name = '', buyPrice = '', buyQty = '1', buyUnit = 'kg', useQty = '', useUnit = 'g', wastePercent = '', pasted = ''] = [], id = nextRowId()) {
-  // pasted: the person's own words, when the row came from a pasted recipe
-  return { id, name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent, pasted };
+function makeRow([name = '', buyPrice = '', buyQty = '1', buyUnit = 'kg', useQty = '', useUnit = 'g', wastePercent = '', pasted = '', recipeId = ''] = [], id = nextRowId()) {
+  // pasted: the person's own words, when the row came from a pasted recipe · recipeId: one of the person's own recipes
+  return { id, name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent, pasted, recipeId };
 }
 
 /** An example value that follows the visitor's currency until they type over it. */
@@ -369,7 +372,7 @@ function startFromDish(dish) {
     dishName: dish.name ?? '',
     makes: dish.yieldQty ?? '',
     unitWord: dish.yieldUnit,
-    rows: dish.ingredients.map((row) => [row.name, row.buyPrice, row.buyQty, row.buyUnit, row.useQty, row.useUnit, row.wastePercent, row.pasted]),
+    rows: dish.ingredients.map((row) => [row.name, row.buyPrice, row.buyQty, row.buyUnit, row.useQty, row.useUnit, row.wastePercent, row.pasted, row.recipeId]),
   };
 }
 
@@ -378,6 +381,14 @@ function LibraryNote({ row, item, currency, onUseLibrary }) {
   if (!row.name.trim()) return null;
   if (!item) {
     return <p className="mt-2 text-xs text-text-secondary">New ingredient — it will be added to your Library when you save.</p>;
+  }
+  if (item.made) {
+    return (
+      <p className="mt-2 text-xs text-text-secondary">
+        This is one of your recipes, so its cost comes from there.{' '}
+        <button type="button" onClick={() => onUseLibrary(row.id, item)} className="font-semibold underline">Use my recipe</button>
+      </p>
+    );
   }
   if (sameAsLibrary(item, row)) {
     return <p className="mt-2 text-xs font-semibold text-primary">✓ From your Library</p>;
@@ -394,7 +405,7 @@ function LibraryNote({ row, item, currency, onUseLibrary }) {
   );
 }
 
-function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BASE_CURRENCY, defaultTarget, pricing, costLabel, fullCost, startExtras, blank = false, initial, library, renderSave, suggest, draftMode = false, onDraftChange, draftStatus }) {
+function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BASE_CURRENCY, defaultTarget, pricing, costLabel, fullCost, startExtras, blank = false, initial, library, recipes, packaging, renderSave, suggest, draftMode = false, onDraftChange, draftStatus }) {
   const [initialStart] = useState(() => (initial ? startFromDish(initial) : null));
   const start = initialStart ?? (blank ? BLANK_START : recipe ?? PRESETS[preset] ?? PRESETS.cookies);
   const fixedPrices = blank || Boolean(initialStart);
@@ -421,7 +432,14 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
     [fixedPrices, start, code, from],
   );
   const [editedRows, setEditedRows] = useState(null);
-  const rows = editedRows ?? exampleRows;
+  const typedRows = editedRows ?? exampleRows;
+  // One of her own recipes costs what it costs now, also in a draft of last week. A recipe that was deleted is an ordinary ingredient again
+  const choiceById = useMemo(() => new Map((recipes ?? []).map((choice) => [choice.id, choice])), [recipes]);
+  const rows = useMemo(() => (recipes && typedRows.some((row) => row.recipeId) ? typedRows.map((row) => {
+    if (!row.recipeId) return row;
+    const choice = choiceById.get(row.recipeId);
+    return choice ? { ...row, buyPrice: String(choice.cost) } : { ...row, recipeId: '' };
+  }) : typedRows), [recipes, typedRows, choiceById]);
   const setRows = (update) => setEditedRows((current) => update(current ?? exampleRows));
 
   const updateRow = (id, field, value) =>
@@ -443,6 +461,25 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
       if (!unitCanStay(next, next.buyUnit)) next.useUnit = defaultUsedUnit(next.buyUnit);
       return next;
     }));
+  const patchRow = (id, patch) => setRows((current) => current.map((row) => {
+    if (row.id !== id) return row;
+    const next = { ...row, ...patch };
+    if (patch.buyUnit && !unitCanStay(row, patch.buyUnit)) next.useUnit = defaultUsedUnit(patch.buyUnit);
+    return next;
+  }));
+  const [picking, setPicking] = useState(false);
+  const freeRecipes = (recipes ?? []).filter((choice) => !rows.some((row) => row.recipeId === choice.id));
+  /** id: the row that turns into the recipe, or null for a new one. An amount that is there already stays when its unit fits. */
+  function addRecipe(choice, id = null) {
+    track('recipe_ingredient_added', { from: id ? 'name' : 'list', first_use: !choice.itemId, size_known: Boolean(choice.size.quantity) });
+    setPicking(false);
+    const fields = recipeRow(choice);
+    if (!id) {
+      setRows((current) => [...current.filter((row) => row.name.trim() || row.buyPrice.trim() || row.useQty.trim()), { ...makeRow(), ...fields }]);
+      return;
+    }
+    setRows((current) => current.map((row) => (row.id !== id ? row : { ...row, ...fields, ...(row.useQty.trim() && unitCanStay({ ...row, ...fields, useQty: row.useQty, useUnit: row.useUnit }, fields.buyUnit) ? { useQty: row.useQty, useUnit: row.useUnit } : {}) })));
+  }
   // New rows start in the units the person buys in; read on the click, so the server and the browser agree on the first page
   const newRow = (name = '') => {
     const [buyUnit, useUnit] = startUnits(suggest?.unitSystem ?? unitSystemFor(code));
@@ -568,7 +605,10 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
     // undefined leaves saved extra costs alone, empty ones remove them
     extras: withExtras ? extras : undefined,
     ingredients: (draftMode ? costedRows : filledRows)
-      .map(({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent }) => ({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent })),
+      .map(({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent, recipeId }) => ({
+        name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent,
+        ...(recipeId ? { recipeId, batchGrams: choiceById.get(recipeId)?.grams ?? 0, batchMakes: choiceById.get(recipeId)?.makes.quantity ?? 0 } : {}),
+      })),
   };
 
   // Counted once, and only when the price stays: on the way to "12" the "1" loses money too
@@ -592,7 +632,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
       targetPercent: target,
       sellingPrice,
       ...keptExtras,
-      ingredients: filledRows.map(({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent, pasted }) => ({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent, ...(pasted ? { pasted } : {}) })),
+      ingredients: filledRows.map(({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent, pasted, recipeId }) => ({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent, ...(pasted ? { pasted } : {}), ...(recipeId ? { recipeId } : {}) })),
     })
     : '';
   const onDraftChangeRef = useRef(onDraftChange);
@@ -694,6 +734,10 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
         <div className="mt-3 space-y-3">
           {rows.map((row) => {
             const line = lines[row.id];
+            const fractions = SPOON_UNITS.includes(row.useUnit) ? <FractionButtons value={row.useQty} onChange={(v) => updateRow(row.id, 'useQty', v)} name={row.name} /> : null;
+            if (row.recipeId) {
+              return <RecipeIngredientCard key={row.id} row={row} line={line} choice={choiceById.get(row.recipeId) ?? null} currency={currency} onChange={(patch) => patchRow(row.id, patch)} onRemove={() => removeRow(row.id)}>{fractions}</RecipeIngredientCard>;
+            }
             return (
               <div key={row.id} className="rounded-xl border border-border bg-surface p-4">
                 <div className="flex items-center gap-3">
@@ -702,7 +746,9 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
                       value={row.name}
                       onChange={(value) => updateRow(row.id, 'name', value)}
                       onPick={(item) => pickLibraryItem(row.id, item)}
+                      onPickRecipe={(choice) => addRecipe(choice, row.id)}
                       library={library}
+                      recipes={recipes}
                       usedKeys={usedKeysExcept(row.id)}
                       currency={currency}
                       className={`${inputClass} font-semibold`}
@@ -785,7 +831,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
                         />
                       </label>
                     </div>
-                    {SPOON_UNITS.includes(row.useUnit) ? <FractionButtons value={row.useQty} onChange={(v) => updateRow(row.id, 'useQty', v)} name={row.name} /> : null}
+                    {fractions}
                   </div>
                 </div>
                 {line?.converted ? <p className="mt-2 text-xs text-text-secondary" data-testid="converted">{usedText(decimalQuantity(row.useQty), row.useUnit)}, about {usedText(line.converted.quantity, line.converted.unit)}. The phone app shows the weight.</p> : null}
@@ -802,6 +848,12 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
         >
           + Add ingredient
         </button>
+        {freeRecipes.length ? (
+          <button type="button" onClick={() => setPicking(true)} className="mt-2 flex min-h-11 w-full items-center justify-center rounded-xl text-sm font-bold text-primary underline transition hover:bg-primary/5">
+            + Use one of my recipes
+          </button>
+        ) : null}
+        {picking ? <RecipePickerDialog recipes={freeRecipes} currency={currency} onPick={(choice) => addRecipe(choice)} onClose={() => setPicking(false)} /> : null}
 
         {draftMode ? (
           costedRows.length > 0 ? (
@@ -912,7 +964,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
               )}
             </>
           )}
-          {withExtras ? <PublicExtraCosts extras={extras} onChange={setExtras} currency={currency} ingredientCost={totalCost} makes={validMakes} price={sellingPriceError || !sellingPrice.trim() ? summary.suggestedPrice : Number(sellingPrice)} word={word} open={extrasOpen} onOpen={setExtrasOpen} /> : null}
+          {withExtras ? <PublicExtraCosts extras={extras} onChange={setExtras} currency={currency} ingredientCost={totalCost} makes={validMakes} price={sellingPriceError || !sellingPrice.trim() ? summary.suggestedPrice : Number(sellingPrice)} word={word} open={extrasOpen} onOpen={setExtrasOpen} saved={packaging} /> : null}
           {(renderSave ?? ((state) => <PublicSaveDish {...state} currencyCode={code} />))({
             canSave,
             // Started cards that can't be costed yet are left out of an early save
@@ -944,6 +996,8 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
  *   replaces the public save button (sign-up prompt when signed out)
  * @param {object} [props.initial] a dish in the renderSave `dish` shape to start from, prices as typed
  * @param {Array} [props.library] the signed-in user's Library items: name suggestions and price checks
+ * @param {Array} [props.recipes] the signed-in user's own recipes that can go into this dish (recipeChoices in lib/made-recipes.js)
+ * @param {Array} [props.packaging] the signed-in user's saved packaging
  * @param {{ userId: string, currency: string, unitSystem: string }} [props.suggest] signed-in only: shows
  *   "Suggest ingredients" (AI, through the suggest-ingredients Edge Function)
  * @param {boolean} [props.draftMode] dashboard new dish: running "cost so far" bar, save as soon as the dish
@@ -968,6 +1022,8 @@ export function FoodCostCalculator({
   currencyCode,
   initial,
   library,
+  recipes,
+  packaging,
   renderSave,
   suggest,
   draftMode = false,
@@ -1015,6 +1071,8 @@ export function FoodCostCalculator({
           blank={blank}
           initial={initial}
           library={library}
+          recipes={recipes}
+          packaging={packaging}
           renderSave={renderSave}
           suggest={suggest}
           draftMode={draftMode}

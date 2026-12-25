@@ -16,6 +16,8 @@ export function libraryRowFields(item) {
     buyQty: String(Number(item.purchase_quantity)),
     buyUnit: item.purchase_unit,
     wastePercent: waste > 0 ? String(waste) : '',
+    // Made from one of the person's own recipes
+    ...(item.made ? { recipeId: item.made.recipeId } : {}),
   };
 }
 

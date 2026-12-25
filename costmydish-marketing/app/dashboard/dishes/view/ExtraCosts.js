@@ -1,11 +1,12 @@
+import { PackagingName, PackagingNote } from '@/components/PackagingName';
 import { addButton, Field, RemoveButton, SelectField } from '@/components/ToolKit';
 import { formatMoney } from '@/lib/food-cost';
 import { MAX_PACKAGING_ROWS, extraCostError, packagingIngredients } from '@/lib/full-cost';
 
 const EMPTY_PACKAGING = { name: '', cost: '', quantity: '1', per: 'item' };
 
-/** Fields for the packaging, labour and overhead of a saved dish. extras: see lib/full-cost.js. full: the calculated costs. */
-export function ExtraCosts({ extras, onChange, full, currency, word, ingredientNames }) {
+/** Fields for the packaging, labour and overhead of a saved dish. extras: see lib/full-cost.js. full: the calculated costs. saved: the person's packaging to pick from. */
+export function ExtraCosts({ extras, onChange, full, currency, word, ingredientNames, saved }) {
   const update = (patch) => onChange({ ...extras, ...patch });
   const packaging = extras.packaging.length ? extras.packaging : [EMPTY_PACKAGING];
   const updatePackaging = (index, patch) => update({ packaging: packaging.map((row, i) => (i === index ? { ...row, ...patch } : row)) });
@@ -24,11 +25,12 @@ export function ExtraCosts({ extras, onChange, full, currency, word, ingredientN
         <ul className="mt-2 space-y-4 sm:space-y-3">
           {packaging.map((row, index) => (
             <li key={index} className="relative grid grid-cols-[1fr_0.8fr_1.3fr] items-start gap-2 @lg:grid-cols-[minmax(0,1.6fr)_1fr_0.8fr_1.1fr_auto]">
-              <Field className="col-span-3 pr-12 @lg:col-span-1 @lg:pr-0" label="What" type="text" value={row.name} onChange={(name) => updatePackaging(index, { name })} placeholder="e.g. Cake box" maxLength={80} />
+              <PackagingName className="col-span-3 pr-12 @lg:col-span-1 @lg:pr-0" label="What" row={row} onChange={(patch) => updatePackaging(index, patch)} saved={saved} currency={currency} placeholder="e.g. Cake box" />
               <Field label="Cost each" prefix={currency} value={row.cost} onChange={(cost) => updatePackaging(index, { cost })} error={extraCostError(row.cost, 'cost')} placeholder="0.00" />
               <Field label="How many" value={row.quantity} onChange={(quantity) => updatePackaging(index, { quantity })} error={extraCostError(row.quantity, 'quantity')} placeholder="1" />
               <SelectField label="Used" value={row.per} onChange={(per) => updatePackaging(index, { per })} options={[['item', `per ${word}`], ['batch', 'per batch']]} />
               <span className="absolute right-0 top-5 @lg:static @lg:pt-5"><RemoveButton label={`Remove packaging ${row.name || index + 1}`} onClick={() => update({ packaging: packaging.filter((_, i) => i !== index) })} /></span>
+              <PackagingNote className="col-span-full" row={row} onChange={(patch) => updatePackaging(index, patch)} saved={saved} currency={currency} />
             </li>
           ))}
         </ul>

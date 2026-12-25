@@ -8,6 +8,7 @@ import {
   deleteIngredient,
   loadAccountCurrency,
   loadLibrary,
+  saveMadeIngredient,
   updateIngredient,
 } from '@/lib/dashboard-data';
 import { track } from '@/lib/analytics';
@@ -35,6 +36,8 @@ import {
 } from '../ui';
 import { startUnits } from '@/lib/unit-system';
 import { IngredientDialog } from './IngredientDialog';
+import { MadeDialog } from './MadeDialog';
+import { PackagingTab } from './PackagingTab';
 import { PriceHistoryDialog } from './PriceHistoryDialog';
 import { PriceImpact } from './PriceImpact';
 import { usePriceReport } from './use-price-report';
@@ -57,6 +60,9 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
   const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(null);
+  // 'ingredients' | 'packaging'
+  const [tab, setTab] = useState('ingredients');
+  const [addingPackaging, setAddingPackaging] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -87,8 +93,10 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
   }, [refresh]);
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('add') !== 'kept') return;
+    const params = new URLSearchParams(window.location.search);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the address and browser storage can only be read after the first render
+    if (params.get('tab') === 'packaging') setTab('packaging');
+    if (params.get('add') !== 'kept') return;
     setKept(readIngredient());
     window.history.replaceState(null, '', window.location.pathname);
   }, []);
@@ -162,6 +170,20 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
     }
   }
 
+  /** The size of a batch changed: the dishes that use the recipe cost something else per gram, piece or cup. */
+  async function handleSaveMade({ name, quantity, unit, batch }) {
+    const before = editing;
+    await saveMadeIngredient({ recipeId: before.made.recipeId, name, cost: batch.cost, quantity, unit, grams: batch.grams, makes: before.made.makes });
+    setEditing(null);
+    await refresh();
+    if (before.dishCount > 0 && (Number(before.purchase_quantity) !== quantity || before.purchase_unit !== unit)) await report.add([before]);
+  }
+
+  function openTab(next) {
+    setTab(next);
+    window.history.replaceState(null, '', next === 'packaging' ? '?tab=packaging' : window.location.pathname);
+  }
+
   async function handleDelete() {
     setDeleting(true);
     setDeleteError('');
@@ -176,7 +198,7 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
     }
   }
 
-  const subtitle = library
+  const subtitle = tab === 'packaging' ? 'Boxes, bags and labels: save the price once, use it on every dish' : library
     ? `${items.length} item${items.length === 1 ? '' : 's'}${Number.isFinite(plan.ingredients) ? ` of ${plan.ingredients} on the ${plan.name} plan` : ''} · Your buy prices — reuse across dishes`
     : 'Your buy prices — reuse across dishes';
 
@@ -185,7 +207,7 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
       <PageHeader
         title="Library"
         subtitle={subtitle}
-        action={library ? (
+        action={library && tab === 'packaging' ? <button type="button" onClick={() => setAddingPackaging(true)} className={primaryButtonClass}>Add packaging</button> : library ? (
           <div className="flex flex-wrap gap-2">
             {items.length > 0 ? (
               <button
@@ -203,6 +225,12 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
           </div>
         ) : null}
       />
+
+      <div role="tablist" aria-label="Library" className="mt-4 inline-flex rounded-full border border-border bg-surface p-1">
+        {[['ingredients', 'Ingredients'], ['packaging', 'Packaging']].map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => openTab(key)} className={`min-h-11 rounded-full px-5 text-sm font-bold transition ${tab === key ? 'bg-primary text-white' : 'text-text-secondary hover:text-primary'}`}>{label}</button>
+        ))}
+      </div>
 
       {downloadError ? <p className="mt-3 text-sm font-semibold text-red-600" role="alert">{downloadError}</p> : null}
 
@@ -253,6 +281,7 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
 
       {library && report.shown?.dishes ? <div className="mt-6"><PriceImpact key={report.shown.at} report={report.shown.report} dishes={report.shown.dishes} library={items} symbol={symbol} onDismiss={report.close} /></div> : null}
 
+      {tab === 'packaging' ? <div className="mt-6"><PackagingTab userId={user.id} symbol={symbol} adding={addingPackaging} onAdding={setAddingPackaging} /></div> : (
       <div className="mt-6">
         {loadError && !library ? (
           <ErrorState message="Couldn’t load your library." onRetry={refresh} />
@@ -288,6 +317,7 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
                         <p className="truncate font-semibold text-text">{item.name}</p>
                         <p className="mt-0.5 text-xs text-text-secondary">
                           {formatMoney(Number(item.purchase_price), symbol)} per {quantityText(item.purchase_quantity)} {unitLabel(item.purchase_unit)}
+                          {item.made ? <span className="font-semibold text-primary"> · your recipe</span> : null}
                           {Number(item.waste_percent) > 0 ? <span className="text-amber-700"> · {Number(item.waste_percent)}% waste</span> : null}
                           {item.dishCount > 0 ? ` · in ${item.dishCount} dish${item.dishCount === 1 ? '' : 'es'}` : ''}
                         </p>
@@ -311,8 +341,9 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
           </>
         )}
       </div>
+      )}
 
-      {editing ? (
+      {editing?.made ? <MadeDialog item={editing} symbol={symbol} onSave={handleSaveMade} onClose={() => setEditing(null)} /> : editing ? (
         <IngredientDialog
           ingredient={editing === 'new' ? null : editing}
           start={editing === 'new' ? kept : null}

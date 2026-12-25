@@ -3,7 +3,7 @@
 // The label of a saved dish: website-only tables, so the mobile app never sees them.
 
 import { track } from '@/lib/analytics';
-import { labelRecord } from '@/lib/dish-label';
+import { labelIngredients, labelRecord } from '@/lib/dish-label';
 import { loadQuoteBusiness } from '@/lib/quote-store';
 import { getSupabase } from '@/lib/supabase';
 
@@ -18,7 +18,7 @@ export class LabelTooLongError extends Error {}
 /** { record, madeOf } for one dish. Throws when they can't be loaded. */
 export async function loadDishLabel(dish) {
   const supabase = getSupabase();
-  const ids = [...new Set((dish.recipe_ingredients ?? []).map((row) => row.ingredient?.id).filter(Boolean))];
+  const ids = labelIngredients(dish).map((item) => item.id);
   const [record, info] = await Promise.all([
     supabase.from('recipe_labels').select('label, recipe_fingerprint, checked_at').eq('recipe_id', dish.id).maybeSingle().then(ensure),
     ids.length ? supabase.from('ingredient_label_info').select('ingredient_id, made_of').in('ingredient_id', ids).then(ensure) : [],

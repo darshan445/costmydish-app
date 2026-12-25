@@ -4,6 +4,7 @@
 
 import { track } from '@/lib/analytics';
 import { extrasFromRecord, extrasToRecord, hasExtras } from '@/lib/full-cost';
+import { rememberPackaging } from '@/lib/packaging-store';
 import { getSupabase } from '@/lib/supabase';
 
 const FIELDS = 'packaging, labour_minutes, labour_hourly_rate, overhead_type, overhead_value';
@@ -46,6 +47,7 @@ export async function saveExtraCosts({ userId, recipeId, extras, saved = null, s
     ? await supabase.from('recipe_extra_costs').upsert({ recipe_id: recipeId, user_id: userId, ...record }, { onConflict: 'recipe_id' })
     : await supabase.from('recipe_extra_costs').delete().eq('recipe_id', recipeId);
   if (error) throw error;
+  await rememberPackaging(userId, record.packaging);
 
   if (record.labour_hourly_rate != null && extras.labourRate !== startRate) {
     // Only a convenience for the next dish: this dish already has its rate

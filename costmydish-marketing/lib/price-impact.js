@@ -14,6 +14,14 @@ const lineCost = (row, item) => ingredientLineCost({
   useQty: String(row.quantity ?? ''), useUnit: row.unit, wastePercent: String(item.waste_percent ?? 0),
 }).cost;
 const cents = (value) => Math.round(value * 100);
+
+/** The Library item as it was before the prices changed. A recipe used as an ingredient cost what its own ingredients cost then. */
+function itemBefore(item, before) {
+  if (before[item.id]) return before[item.id];
+  if (!item.made?.rows.some((row) => changed(row, before))) return item;
+  return { ...item, purchase_price: item.made.rows.reduce((sum, row) => sum + ((row.ingredient && lineCost(row, itemBefore(row.ingredient, before))) || 0), 0) };
+}
+const changed = (row, before) => Boolean(row.ingredient && (before[row.ingredient.id] || row.ingredient.made?.rows.some((part) => changed(part, before))));
 const foodCostOf = (total, quantity, price) => Math.round((total / quantity / price) * 10000) / 100;
 
 /** The report with these changed Library items in it, as they were. What it already knows stays, so two edits read as one change. */
@@ -22,7 +30,7 @@ export function addToReport(report, items, dishes) {
   for (const item of items) before[item.id] ??= item;
   const start = { ...report?.start };
   for (const dish of dishes) {
-    if (!(dish.recipe_ingredients ?? []).some((row) => before[row.ingredient?.id])) continue;
+    if (!(dish.recipe_ingredients ?? []).some((row) => changed(row, before))) continue;
     for (const format of dish.cost.formats) if (format.price != null) start[format.id] ??= format.price;
   }
   return { before, start };
@@ -74,7 +82,7 @@ export function dishImpact(dishes, { before, start = {} }, prices = {}) {
     for (const row of dish.recipe_ingredients ?? []) {
       if (!row.ingredient) continue;
       const cost = lineCost(row, row.ingredient);
-      const oldCost = before[row.ingredient.id] ? lineCost(row, before[row.ingredient.id]) : cost;
+      const oldCost = changed(row, before) ? lineCost(row, itemBefore(row.ingredient, before)) : cost;
       if (cost == null && oldCost != null) broken = true;
       oldFood += oldCost ?? 0;
       food += cost ?? 0;

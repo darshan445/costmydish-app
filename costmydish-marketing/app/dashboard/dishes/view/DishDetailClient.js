@@ -14,6 +14,7 @@ import { downloadTextFile, printHtml } from '@/lib/download';
 import { dishSheetFilename, generateDishCsv, generateDishSheetHtml } from '@/lib/export-dish';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
 import { EMPTY_EXTRAS, extrasAreValid, fullCost, hasExtras, withFullCost } from '@/lib/full-cost';
+import { loadPackaging } from '@/lib/packaging-store';
 import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
 import { linesFromDish } from '@/lib/nutrition-recipe';
 import { readWork, SAVE_KEY, workForDish } from '@/lib/pending-nutrition';
@@ -203,6 +204,13 @@ function ExtraCostsForm({ dish, symbol, word, onSaved, onClose }) {
   const [extras, setExtras] = useState(dish.extras ?? EMPTY_EXTRAS);
   const [startRate, setStartRate] = useState(dish.extras?.labourRate ?? '');
   const [state, setState] = useState('');
+  const [saved, setSaved] = useState([]);
+
+  useEffect(() => {
+    let current = true;
+    loadPackaging().then((items) => { if (current) setSaved(items); }, () => {});
+    return () => { current = false; };
+  }, []);
 
   useEffect(() => {
     // The hourly pay of an earlier dish, unless this dish or the person has one already
@@ -237,7 +245,7 @@ function ExtraCostsForm({ dish, symbol, word, onSaved, onClose }) {
     <form onSubmit={save} className="@container mt-6 rounded-2xl border border-border bg-surface p-4 sm:p-5" data-testid="extra-costs-form">
       <h2 className="text-lg font-bold text-text">Packaging, labor and overhead</h2>
       <p className="mb-4 mt-0.5 text-xs text-text-secondary">All optional. They show on the website only, not in the phone app. Your food cost % still counts ingredients only.</p>
-      <ExtraCosts extras={extras} onChange={setExtras} full={full} currency={symbol} word={word} ingredientNames={lines.map((line) => line.name)} />
+      <ExtraCosts extras={extras} onChange={setExtras} full={full} currency={symbol} word={word} ingredientNames={lines.map((line) => line.name)} saved={saved} />
       <p className="mt-5 flex flex-wrap justify-between gap-x-6 gap-y-1 border-t border-border pt-4 text-sm text-text" aria-live="polite">
         <span>Full cost per {word}: <strong>{formatMoney(full.perItem, symbol)}</strong></span>
         {full.realProfit != null ? <span>Real profit per {word}: <strong className={full.realProfit < 0 ? 'text-red-600' : 'text-emerald-700'}>{formatMoney(full.realProfit, symbol)}</strong></span> : null}
@@ -494,6 +502,14 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
 
       <CostSummary dish={dish} symbol={symbol} word={word} />
 
+      {dish.usedIn.length ? (
+        <p className="mt-4 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-primary-dark" data-testid="used-in">
+          Used in {dish.usedIn.map((other, index) => (
+            <span key={other.id}>{index ? ', ' : ''}<Link href={`/dashboard/dishes/view?id=${other.id}`} className="font-semibold underline">{other.name}</Link></span>
+          ))}. When this recipe’s cost changes, {dish.usedIn.length === 1 ? 'that dish changes' : 'those dishes change'} too.
+        </p>
+      ) : null}
+
       <UseDishSection dish={dish} />
 
       {final || !hasExtras(dish.extras) ? <FullCostSection dish={dish} symbol={symbol} word={word} onSaved={(extras) => setDish((current) => ({ ...current, extras, cost: withFullCost(current.ingredientCost, extras) }))} onPrice={refresh} /> : null}
@@ -557,7 +573,8 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
               {cost.lines.map((line) => (
                 <tr key={line.id} className="border-b border-border/70 last:border-0">
                   <td className="px-3 py-3 sm:px-4 font-medium text-text [overflow-wrap:anywhere]">
-                    {line.name}
+                    {line.recipeId ? <Link href={`/dashboard/dishes/view?id=${line.recipeId}`} className="font-semibold text-primary underline">{line.name}</Link> : line.name}
+                    {line.recipeId ? <span className="mt-0.5 block text-xs font-normal text-text-secondary">Your recipe</span> : null}
                     {line.error ? <span className="mt-0.5 block text-xs font-normal text-red-600">{line.error}</span> : null}
                   </td>
                   <td className="px-3 py-3 sm:px-4 whitespace-nowrap text-right text-text-secondary">
@@ -592,7 +609,7 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
       {confirming ? (
         <ConfirmDialog
           title="Delete dish"
-          message={`Delete “${dish.name}”? This removes it from the web and the app. Your Library ingredients stay.`}
+          message={`Delete “${dish.name}”? This removes it from the web and the app. Your Library ingredients stay.${dish.usedIn.length ? ` It’s used in ${dish.usedIn.map((other) => `“${other.name}”`).join(', ')}: the cost there stays as it is today, but food labels and shopping lists will no longer know what is inside it.` : ''}`}
           confirmLabel="Delete"
           busy={deleting}
           error={deleteError}

@@ -3,6 +3,7 @@
  * entry: { quantity, unit, low_level, counted_at }, quantity and low_level both in unit. quantity null = never counted, which is not 0.
  */
 import { compatibleUnitOptions, convertQuantity, ingredientLineCost } from './food-cost.js';
+import { flatRows } from './made-recipes.js';
 
 // Counting past midnight is still the same count
 const SAME_COUNT_MS = 6 * 60 * 60 * 1000;
@@ -156,7 +157,7 @@ function linePacks(row) {
 export function batchStock(plan, stock) {
   const uses = new Map();
   for (const { dish, factor } of plan) {
-    for (const row of dish.recipe_ingredients ?? []) {
+    for (const row of flatRows(dish.recipe_ingredients, { waste: true })) {
       if (!row.ingredient) continue;
       const use = uses.get(row.ingredient.id) ?? { item: row.ingredient, packs: 0, waste: Number(row.ingredient.waste_percent) > 0 };
       const packs = linePacks(row);

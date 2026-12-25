@@ -8,6 +8,7 @@ import { usedWeight } from './dish-rows.js';
 import { countryRules } from './country.js';
 import { GRAMS, HOME_KITCHEN_EXAMPLE, labelSheets, LABEL_SHEETS } from './food-label.js';
 import { packagingIngredients } from './full-cost.js';
+import { flatRows } from './made-recipes.js';
 import { quantityLabel } from './batch-plan.js';
 import { readNumber } from './tool-number.js';
 
@@ -30,10 +31,10 @@ export function hash(value) {
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }
 
-/** The dish's ingredients, one entry per Library ingredient: { id, name, uses: [{ quantity, unit }] }. */
+/** The dish's ingredients, those of the recipes inside it included, one entry per Library ingredient: { id, name, uses: [{ quantity, unit }] }. */
 export function labelIngredients(dish) {
   const byId = new Map();
-  for (const row of dish.recipe_ingredients ?? []) {
+  for (const row of flatRows(dish.recipe_ingredients)) {
     if (!row.ingredient) continue;
     const entry = byId.get(row.ingredient.id) ?? { id: row.ingredient.id, name: row.ingredient.name, uses: [] };
     entry.uses.push({ quantity: Number(row.quantity), unit: row.unit });
@@ -130,7 +131,7 @@ export function labelStart(dish, { record = null, madeOf = {}, settings = null }
   return {
     changed,
     changes: changed ? recipeChanges(saved.source, source) : [],
-    removed: (dish.recipe_ingredients ?? []).filter((row) => !row.ingredient).length,
+    removed: flatRows(dish.recipe_ingredients).filter((row) => !row.ingredient).length,
     values: {
       // Follows a renamed dish until the label has its own name
       name: saved.name && saved.name !== saved.dishName ? text(saved.name, 80) : text(dish.name, 80),

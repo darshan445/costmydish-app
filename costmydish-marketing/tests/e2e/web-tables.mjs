@@ -1,5 +1,5 @@
 /**
- * The rules of the website-only tables, copied from supabase/migrations/20261222*.sql and 20261223*.sql, so the stand-in database refuses
+ * The rules of the website-only tables, copied from supabase/migrations/20261222*.sql, 20261223*.sql and 20261225152535*.sql, so the stand-in database refuses
  * what the real one would. Change this together with a migration.
  */
 import { jsonbSize } from '../../lib/jsonb-size.js';
@@ -27,6 +27,19 @@ export const WEB_TABLES = {
     ...parent('recipes', 'recipe_id'), required: ['recipe_id'],
     defaults: { packaging: [], labour_minutes: null, labour_hourly_rate: null, overhead_type: 'amount', overhead_value: null },
     columns: { recipe_id: id, user_id: id, packaging: array(16384), labour_minutes: atLeast0, labour_hourly_rate: atLeast0, overhead_type: oneOf('amount', 'percent'), overhead_value: atLeast0, ...TIMES },
+  },
+  web_made_ingredients: {
+    ...parent('ingredients', 'ingredient_id'), required: ['ingredient_id', 'recipe_id', 'makes_quantity', 'makes_unit'], defaults: { base_grams: null, base_makes: null },
+    columns: { ingredient_id: id, recipe_id: id, user_id: id, makes_quantity: (value) => isNumber(value) && value > 0, makes_unit: text(20, 1), base_grams: above0, base_makes: above0, ...TIMES },
+  },
+  web_packaging: {
+    unique: 'id', required: ['name', 'cost'], defaults: { pack_price: null, pack_quantity: null },
+    columns: { id, user_id: id, name: (value) => text(80, 1)(value) && value.trim() !== '', cost: (value) => isNumber(value) && value >= 0, pack_price: atLeast0, pack_quantity: above0, ...TIMES },
+    taken: (row, db) => db.web_packaging.some((item) => item.name.toLowerCase() === row.name?.toLowerCase()),
+    // A new price or name reaches the dishes that follow it
+    update(old, now, db) {
+      for (const row of db.recipe_extra_costs) row.packaging = row.packaging.map((item) => (item.name.toLowerCase() === old.name.toLowerCase() && item.cost === old.cost ? { ...item, name: now.name, cost: now.cost } : item));
+    },
   },
   web_dish_prices: { ...parent('recipes', 'recipe_id'), required: ['recipe_id', 'wholesale_price'], defaults: {}, columns: { recipe_id: id, user_id: id, wholesale_price: (value) => isNumber(value) && value > 0, ...TIMES } },
   web_cost_settings: { unique: 'user_id', required: [], defaults: { labour_hourly_rate: null }, columns: { user_id: id, labour_hourly_rate: atLeast0, ...TIMES } },
@@ -109,6 +122,7 @@ export function refusal(name, { method, params, prefer, rows, userId, db }) {
     if (full) return refuse(400, 'P0001', full);
     if (given.user_id !== undefined && given.user_id !== userId) return refuse(403, '42501', `new row violates row-level security policy for table "${name}"`);
     if (table.parent && !db[table.parent[0]].some((row) => row.id === given[table.parent[1]] && (row.user_id === undefined || row.user_id === userId))) return refuse(403, '42501', `new row violates row-level security policy for table "${name}"`);
+    if (table.taken?.(given, db)) return refuse(409, '23505', 'duplicate key value violates unique constraint');
     if (table.row && !table.row({ ...table.defaults, ...given })) return refuse(400, '23514', `new row for relation "${name}" violates check constraint`);
     const key = table.unique.split(',').map((column) => given[column] ?? (column === 'user_id' ? userId : table.defaults[column])).join('|');
     if (seen.has(key)) return refuse(400, '21000', 'ON CONFLICT DO UPDATE command cannot affect row a second time');

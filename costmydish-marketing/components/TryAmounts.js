@@ -16,7 +16,7 @@ function Goal({ met, children }) {
 
 /**
  * Other amounts beside live calories and protein, with a goal. Nothing in the recipe changes until onUse(changes).
- * nutrition: from useNutrition · complete: is every ingredient counted? · useText: what the button says.
+ * nutrition: from useNutrition · complete: is every ingredient counted? · useText: what the button says. Without onUse it is only for trying.
  */
 export function TryAmounts({ nutrition, servings, complete, onUse, useText, useHint }) {
   const { lines, counted } = nutrition;
@@ -74,7 +74,7 @@ export function TryAmounts({ nutrition, servings, complete, onUse, useText, useH
         {changes.length ? (
           <div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={quietButton} disabled={wrong || state === 'busy' || changes.length === shown.length && changes.every(({ to }) => !to)} onClick={use}>{state === 'busy' ? 'One moment…' : useText}</button>
+              {onUse ? <button type="button" className={quietButton} disabled={wrong || state === 'busy' || changes.length === shown.length && changes.every(({ to }) => !to)} onClick={use}>{state === 'busy' ? 'One moment…' : useText}</button> : null}
               <button type="button" className="min-h-11 px-2 text-sm font-semibold text-text-secondary underline" onClick={() => setTyped({})}>Back to the recipe</button>
             </div>
             <p className="mt-1 text-xs text-text-secondary">{useHint}</p>

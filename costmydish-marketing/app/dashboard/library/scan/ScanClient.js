@@ -19,6 +19,8 @@ import { ReceiptRow } from './ReceiptRow';
 
 const NEEDS_YOU = ['fix', 'choose', 'check'];
 /** Ids of the lines that can't be saved without the person. */
+/** What a shop can sell: a recipe of her own in the Library is never on a receipt. */
+const shopped = (items) => items.filter((item) => !item.made);
 const needsYou = (rows, library) => reviewRows(rows, library).filter((state) => NEEDS_YOU.includes(state.status)).map((state) => state.row.id);
 const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 const STOCK_TEXT = {
@@ -90,8 +92,8 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
       const [library, currency, tier, left] = await Promise.all([loadLibrary(user.id), loadAccountCurrency(user.id), loadTier(user.id), loadAllowance().catch(() => null)]);
       const kept = readReview(user.id);
       setAllowance(left);
-      setReview(kept && !kept.asked ? { ...kept, asked: needsYou(kept.rows, library.items) } : kept);
-      setData({ items: library.items, tier, currency });
+      setReview(kept && !kept.asked ? { ...kept, asked: needsYou(kept.rows, shopped(library.items)) } : kept);
+      setData({ items: shopped(library.items), tier, currency });
       if (left?.remaining === 0 && !kept && tier !== 'business') track('paywall_triggered', { reason: 'receiptScan', source: 'receipt_scan' });
       if (kept?.rows.some((row) => row.saved)) setShelf(await loadShelf(user.id));
     } catch {
@@ -261,7 +263,7 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
       const keys = new Map(states.map((state) => [state.row.id, state.key]));
       const rows = review.rows.map((row) => (!row.saved && ids.has(keys.get(row.id)) ? { ...row, action: 'update', libraryId: ids.get(keys.get(row.id)), saved: true } : row));
       setErrors(problems);
-      if (library) setData((current) => ({ ...current, items: library.items }));
+      if (library) setData((current) => ({ ...current, items: shopped(library.items) }));
       keep({ ...review, rows, reported: true });
       track('receipt_prices_saved', { updated_count: ready.filter((state) => state.item && !problems[state.row.id]).length, new_count: ready.filter((state) => !state.item && !problems[state.row.id]).length, failed_count: Object.keys(problems).length, open_count: needs.length });
       if (ids.size) {

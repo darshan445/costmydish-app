@@ -10,6 +10,7 @@ import { TryAmounts } from '@/components/TryAmounts';
 import { track } from '@/lib/analytics';
 import { DashboardError, isBusinessTier, loadDish, loadTier } from '@/lib/dashboard-data';
 import { hasOtherLabel, loadDishNutrition, saveDishNutrition } from '@/lib/dish-nutrition-store';
+import { flatRows } from '@/lib/made-recipes';
 import { portions } from '@/lib/nutrition';
 import { readLabelForm } from '@/lib/nutrition-form';
 import { linesFromDish, nutritionRecord, nutritionStart } from '@/lib/nutrition-recipe';
@@ -34,7 +35,7 @@ export function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, 
   // The label is optional: it opens for a dish that has one, or when the person came for it
   const [labelOpen, setLabelOpen] = useState(Boolean(wantsLabel || work || loaded?.record?.label_made_at));
   // Deleted from the Library
-  const removed = (dish.recipe_ingredients ?? []).filter((row) => !row.ingredient).length;
+  const removed = flatRows(dish.recipe_ingredients).filter((row) => !row.ingredient).length;
   const recipeLines = useMemo(() => linesFromDish(dish), [dish]);
   const nutrition = useNutrition(recipeLines, values.choices);
   const { lines, counted, open, off, totals } = nutrition;
@@ -147,9 +148,9 @@ export function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, 
               nutrition={nutrition}
               servings={readNumber(values.servings, { allowZero: false, max: 100000 })}
               complete={!open.length && !removed}
-              onUse={useAmounts}
+              onUse={dish.recipe_ingredients?.some((row) => row.ingredient?.made) ? null : useAmounts}
               useText={saveAmounts ? 'Save these amounts' : 'Use in my dish'}
-              useHint={saveAmounts ? 'Changes your recipe. Check its label again after this.' : 'Opens the dish with these amounts, so you see the new cost before you save.'}
+              useHint={dish.recipe_ingredients?.some((row) => row.ingredient?.made) ? 'Some of these are inside another recipe of yours. To keep new amounts, change them there or in this dish.' : saveAmounts ? 'Changes your recipe. Check its label again after this.' : 'Opens the dish with these amounts, so you see the new cost before you save.'}
             />
           </details>
         ) : null}

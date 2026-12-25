@@ -1,18 +1,20 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AuthLoading } from '@/components/AuthShell';
 import { FoodCostCalculator } from '@/components/FoodCostCalculator';
 import { SaveDishPanel } from '@/components/SaveDishPanel';
 import { track } from '@/lib/analytics';
 import { isCurrencyCode } from '@/lib/currency';
-import { loadLibrary } from '@/lib/dashboard-data';
+import { loadDishes, loadLibrary } from '@/lib/dashboard-data';
 import { clearDishDraft, readDishDraft } from '@/lib/dish-draft';
 import { loadHourlyRate } from '@/lib/extra-costs';
 import { EMPTY_EXTRAS } from '@/lib/full-cost';
 import { moveToDish } from '@/lib/light-store';
+import { recipeChoices } from '@/lib/made-recipes';
 import { DISH_FEATURES } from '@/lib/make-features';
+import { loadPackaging } from '@/lib/packaging-store';
 import { getSupabase } from '@/lib/supabase';
 import { useWizardAutosave } from '@/lib/use-wizard-autosave';
 import { readWizardDraft, writeWizardDraft } from '@/lib/wizard-draft';
@@ -125,10 +127,16 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
   const [loadError, setLoadError] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const [library, setLibrary] = useState([]);
+  // null until they are loaded; the form works without them
+  const [dishes, setDishes] = useState(null);
+  const [packaging, setPackaging] = useState([]);
+  const recipes = useMemo(() => dishes && recipeChoices(dishes, { unitSystem: settings?.unitSystem }), [dishes, settings?.unitSystem]);
   // The calculator hand-off is taken out of storage once; kept here so a re-run of refresh still shows it
   const handoffRef = useRef(undefined);
 
   const reloadLibrary = useCallback(async () => {
+    loadDishes().then(setDishes, () => {});
+    loadPackaging().then(setPackaging, () => {});
     try {
       setLibrary((await loadLibrary(user.id)).items);
     } catch {
@@ -223,6 +231,8 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
                 defaultTarget={settings.target}
                 startExtras={settings.startExtras}
                 library={library}
+                recipes={recipes}
+                packaging={packaging}
                 suggest={{ userId: user.id, currency: settings.currency, unitSystem: settings.unitSystem }}
                 draftMode
                 onDraftChange={autosave.schedule}

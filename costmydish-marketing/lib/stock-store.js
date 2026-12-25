@@ -20,10 +20,14 @@ export async function loadStock() {
   return new Map(rows.map(({ ingredient_id: id, ...entry }) => [id, { ...entry, quantity: numberOrNull(entry.quantity), low_level: numberOrNull(entry.low_level) }]));
 }
 
+/** What can be counted: the Library without the person's own recipes, because making a batch takes their ingredients off the shelf. */
 export async function loadStockItems() {
-  return ensure(
-    await getSupabase().from('ingredients').select('id, name, purchase_price, purchase_quantity, purchase_unit, waste_percent').eq('is_archived', false).order('name'),
-  ) ?? [];
+  const [items, made] = await Promise.all([
+    getSupabase().from('ingredients').select('id, name, purchase_price, purchase_quantity, purchase_unit, waste_percent').eq('is_archived', false).order('name').then(ensure),
+    getSupabase().from('web_made_ingredients').select('ingredient_id').then(ensure),
+  ]);
+  const own = new Set((made ?? []).map((row) => row.ingredient_id));
+  return (items ?? []).filter((item) => !own.has(item.id));
 }
 
 /** entries: { ingredientId: { quantity, unit, low_level, counted_at } } */

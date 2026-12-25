@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { loadDishes } from '@/lib/dashboard-data';
-import { labelStart } from '@/lib/dish-label';
+import { labelIngredients, labelStart } from '@/lib/dish-label';
 import { loadAllLabels } from '@/lib/dish-label-store';
 import { loadAllNutrition, nutritionState } from '@/lib/dish-nutrition-store';
 import { lightDish } from '@/lib/light-recipe';
@@ -45,7 +45,7 @@ const PAGES = {
       return [
         ...recipes.filter((recipe) => recipe.nutrition || !recipe.label).map((recipe) => ({ recipe, status: recipe.nutrition ? status(lightDish(recipe), { record: recipe.nutrition.record, rows: recipe.nutrition.rows ?? [] }) : ['Not saved yet', OPEN[1]] })),
         ...dishes.filter((dish) => records.has(dish.id)).map((dish) => {
-          const ids = new Set((dish.recipe_ingredients ?? []).map((row) => row.ingredient?.id));
+          const ids = new Set(labelIngredients(dish).map((item) => item.id));
           return { dish, status: status(dish, { record: records.get(dish.id), rows: rows.filter((row) => ids.has(row.ingredient_id)) }) };
         }),
       ];

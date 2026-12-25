@@ -5,6 +5,7 @@
 import { typedAmount } from './dish-rows.js';
 import { formatMoney, ingredientLineCost, unitFamily } from './food-cost.js';
 import { fullCost } from './full-cost.js';
+import { flatRows, innerRecipes } from './made-recipes.js';
 import { packsOf } from './stock.js';
 import { esc, printDocument } from './print-doc.js';
 import { amountText, kitchenFraction, scalingNote, tidyAmount } from './recipe-scale.js';
@@ -58,6 +59,20 @@ export function batchAmounts(dish, factor) {
   return { lines, removed: rows.length - lines.length, cost: dish.cost.totalCost * factor };
 }
 
+const amountOf = (quantity, unit) => (['piece', 'each'].includes(unit) ? `${quantityLabel(quantity, unit)} ${near(quantity, 1) ? 'piece' : 'pieces'}` : quantityLabel(quantity, unit));
+
+/**
+ * The recipes inside the dishes, to make first: [{ id, name, makes: '600 g', times: 0.5, usedFor: ['Vanilla cake'], lines }].
+ * plan: [{ dish, factor }]. The same recipe in two dishes is made once, for both.
+ */
+export function innerBatches(plan) {
+  return innerRecipes(plan).map(({ id, name, item, factor, usedFor, rows }) => ({
+    id, name, times: factor, usedFor,
+    makes: amountOf(Number(item.purchase_quantity) * factor, item.purchase_unit),
+    lines: rows.filter((row) => row.ingredient).map((row) => ({ id: row.id, name: row.ingredient.name, batch: lineLabel(row, factor), note: scalingNote(row.ingredient.name, factor) })),
+  }));
+}
+
 /** Packs of the ingredient this recipe line uses, waste included, or null when the units don't fit. */
 function packsUsed(row) {
   const { purchase_quantity: size, purchase_unit: unit, waste_percent: waste } = row.ingredient;
@@ -86,7 +101,7 @@ export function shoppingList(plan, low = [], stock = null) {
   for (const { dish, makes } of plan) {
     const factor = batchFactor(dish, makes);
     if (!factor) continue;
-    for (const row of dish.recipe_ingredients ?? []) {
+    for (const row of flatRows(dish.recipe_ingredients, { waste: true })) {
       if (!row.ingredient) continue;
       const item = ingredients.get(row.ingredient.id) ?? { ingredient: row.ingredient, packs: 0, unknown: [] };
       const packs = packsUsed(row);

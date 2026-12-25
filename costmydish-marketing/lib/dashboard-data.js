@@ -8,6 +8,7 @@ import { typedAmount } from '@/lib/dish-rows';
 import { loadAllExtraCosts, loadExtraCosts } from '@/lib/extra-costs';
 import { ingredientLineCost, roundPriceUp } from '@/lib/food-cost';
 import { withFullCost } from '@/lib/full-cost';
+import { outOfStep, resolveRecipes } from '@/lib/made-recipes';
 import { UPGRADE_HINT, planLimits } from '@/lib/plans';
 import { getSupabase } from '@/lib/supabase';
 
@@ -93,7 +94,10 @@ function lineFor(row) {
     useUnit: row.unit,
     wastePercent: String(ingredient.waste_percent ?? 0),
   });
-  return { id: row.id, ingredientId: ingredient.id, name: ingredient.name, quantity: Number(row.quantity), unit: row.unit, typed: typedAmount({ ...row, name: ingredient.name }), cost, error };
+  const line = { id: row.id, ingredientId: ingredient.id, name: ingredient.name, quantity: Number(row.quantity), unit: row.unit, typed: typedAmount({ ...row, name: ingredient.name }), cost, error };
+  if (!ingredient.made) return line;
+  // Its recipe misses a price, so the cost of a batch is too low to use
+  return { ...line, recipeId: ingredient.made.recipeId, ...(ingredient.made.missing ? { cost: null, error: 'An ingredient in this recipe has no cost yet. Open the recipe to add it.' } : {}) };
 }
 
 /**
@@ -128,35 +132,74 @@ const DISH_SELECT = `
 `;
 const FORMAT_SELECT = 'id, recipe_id, name, unit_quantity, selling_price, is_default, created_at, selling_unit:selling_units ( name, label )';
 
-/** Dishes newest first, each with its cost picture and its extra costs (null when none, or when they didn't load). */
-export async function loadDishes() {
+/** Which Library items are made from which recipe. Never skipped after an error: a label without what is inside could miss an allergen. */
+async function loadLinks() {
+  return ensure(await getSupabase().from('web_made_ingredients').select('ingredient_id, recipe_id, makes_quantity, makes_unit, base_grams, base_makes')) ?? [];
+}
+
+/**
+ * All recipes with the recipes inside them put together, newest first. Returns { recipes, formats: Map of recipe id → rows, live, links }.
+ * What a recipe inside others costs is written back to its Library item, so the phone app shows the same cost.
+ */
+async function loadRecipes(links) {
   const supabase = getSupabase();
-  const recipes = ensure(
+  const stored = ensure(
     await supabase.from('recipes').select(DISH_SELECT).eq('is_archived', false).order('created_at', { ascending: false }),
   ) ?? [];
-  if (recipes.length === 0) return [];
-  const [formatRows, extraCosts] = await Promise.all([
-    supabase.from('recipe_selling_formats').select(FORMAT_SELECT).in('recipe_id', recipes.map((r) => r.id)).order('created_at'),
-    loadAllExtraCosts().catch(() => new Map()),
-  ]);
-  const formats = ensure(formatRows) ?? [];
-  return recipes.map((recipe) => {
+  const rows = stored.length ? ensure(await supabase.from('recipe_selling_formats').select(FORMAT_SELECT).in('recipe_id', stored.map((r) => r.id)).order('created_at')) ?? [] : [];
+  const formats = new Map(stored.map((recipe) => [recipe.id, rows.filter((row) => row.recipe_id === recipe.id)]));
+  const makes = new Map([...formats].map(([id, list]) => {
+    const main = list.find((format) => format.is_default) ?? list[0];
+    return [id, { quantity: Number(main?.unit_quantity) || 1, unitName: main?.selling_unit?.name ?? null }];
+  }));
+  const { recipes, live } = resolveRecipes(stored, links, makes);
+  const items = stored.flatMap((recipe) => (recipe.recipe_ingredients ?? []).map((row) => row.ingredient));
+  for (const { id, values } of live.size ? outOfStep(items, live) : []) {
+    // Only for the phone app; here the live cost is used already
+    supabase.from('ingredients').update(values).eq('id', id).then(() => {}, () => {});
+  }
+  return { recipes, formats, live, links };
+}
+
+/** The dishes that use this dish as an ingredient, and the Library item it is there: { usedIn: [{ id, name }], asIngredient: { id, name, quantity, unit } | null }. */
+function whereUsed(id, { recipes, live, links }) {
+  const link = links.find((item) => item.recipe_id === id);
+  const now = link && live.get(link.ingredient_id);
+  if (!now) return { usedIn: [], asIngredient: null };
+  const rows = recipes.flatMap((recipe) => (recipe.recipe_ingredients ?? []).filter((row) => row.ingredient?.id === link.ingredient_id).map((row) => ({ recipe, row })));
+  return {
+    usedIn: [...new Map(rows.map(({ recipe }) => [recipe.id, { id: recipe.id, name: recipe.name }])).values()],
+    asIngredient: { id: link.ingredient_id, name: rows[0]?.row.ingredient.name ?? null, quantity: now.purchase_quantity, unit: now.purchase_unit },
+  };
+}
+
+/** Dishes newest first, each with its cost picture and its extra costs (null when none, or when they didn't load), and where it is used as an ingredient. */
+export async function loadDishes() {
+  const [loaded, extraCosts] = await Promise.all([loadLinks().then(loadRecipes), loadAllExtraCosts().catch(() => new Map())]);
+  return loaded.recipes.map((recipe) => {
     const extras = extraCosts.get(recipe.id) ?? null;
-    return { ...recipe, extras, cost: withFullCost(dishCost(recipe, formats.filter((f) => f.recipe_id === recipe.id)), extras) };
+    return { ...recipe, ...whereUsed(recipe.id, loaded), extras, cost: withFullCost(dishCost(recipe, loaded.formats.get(recipe.id)), extras) };
   });
 }
 
 /** One dish with its cost picture (ingredientCost: the same before the extra costs), plus its website-only extra costs (null when none, extrasFailed when they didn't load). */
 export async function loadDish(id) {
   const supabase = getSupabase();
-  const recipe = ensure(await supabase.from('recipes').select(DISH_SELECT).eq('id', id).eq('is_archived', false).maybeSingle());
-  if (!recipe) throw new DashboardError('not_found', 'This dish doesn’t exist or was deleted.');
-  const [formats, extra] = await Promise.all([
+  const [stored, links] = await Promise.all([
+    supabase.from('recipes').select(DISH_SELECT).eq('id', id).eq('is_archived', false).maybeSingle().then((result) => ensure(result)),
+    loadLinks(),
+  ]);
+  if (!stored) throw new DashboardError('not_found', 'This dish doesn’t exist or was deleted.');
+  // The other recipes only matter when one is in here, or this one is in another
+  const linked = links.some((link) => link.recipe_id === id || (stored.recipe_ingredients ?? []).some((row) => row.ingredient?.id === link.ingredient_id));
+  const [formats, extra, all] = await Promise.all([
     supabase.from('recipe_selling_formats').select(FORMAT_SELECT).eq('recipe_id', id).order('created_at'),
     loadExtraCosts(id).then((extras) => ({ extras, extrasFailed: false }), () => ({ extras: null, extrasFailed: true })),
+    linked ? loadRecipes(links) : null,
   ]);
+  const recipe = all?.recipes.find((item) => item.id === id) ?? stored;
   const ingredientCost = dishCost(recipe, ensure(formats) ?? []);
-  return { ...recipe, ingredientCost, cost: withFullCost(ingredientCost, extra.extras), ...extra };
+  return { ...recipe, ...(all ? whereUsed(id, all) : { usedIn: [], asIngredient: null }), ingredientCost, cost: withFullCost(ingredientCost, extra.extras), ...extra };
 }
 
 /** Changes only the price of one way a dish is sold. */
@@ -279,10 +322,10 @@ export async function deleteAccount() {
 
 // ---- Library ----
 
-/** Library newest first, with how many dishes use each item. */
+/** Library newest first, with how many dishes use each item. An item made from a recipe has the price and size that recipe gives now. */
 export async function loadLibrary(userId) {
   const supabase = getSupabase();
-  const [items, uses, tier] = await Promise.all([
+  const [items, uses, tier, links] = await Promise.all([
     supabase
       .from('ingredients')
       .select('id, name, purchase_price, purchase_quantity, purchase_unit, waste_percent, notes, created_at, updated_at')
@@ -290,8 +333,10 @@ export async function loadLibrary(userId) {
       .order('created_at', { ascending: false }),
     supabase.from('recipe_ingredients').select('ingredient_id, recipe_id'),
     loadTier(userId),
+    loadLinks(),
   ]);
-  const library = ensure(items) ?? [];
+  const { live } = links.length ? await loadRecipes(links) : { live: new Map() };
+  const library = (ensure(items) ?? []).map((item) => ({ ...item, ...live.get(item.id) }));
   const usage = new Map();
   for (const row of ensure(uses) ?? []) {
     const set = usage.get(row.ingredient_id) ?? new Set();
@@ -342,6 +387,19 @@ export async function addIngredient(userId, values) {
 export async function updateIngredient(id, values) {
   const { error } = await getSupabase().from('ingredients').update(values).eq('id', id);
   if (error) throw writeError(error, values.name, 'Couldn’t update this ingredient. Please try again.');
+}
+
+/**
+ * Keeps the Library item of a recipe: made when it isn't there yet, else changed. name must be free. Returns its id.
+ * grams and makes: what the recipe weighs and makes today, so a bigger recipe later gives more.
+ */
+export async function saveMadeIngredient({ recipeId, name, cost, quantity, unit, grams, makes }) {
+  const { data, error } = await getSupabase().rpc('web_save_made_ingredient', {
+    p_recipe_id: recipeId, p_name: name, p_price: Number(Math.max(cost, 0.0001).toFixed(4)), p_quantity: quantity, p_unit: unit,
+    p_base_grams: grams > 0 ? Number(grams.toFixed(3)) : null, p_base_makes: makes > 0 ? makes : null,
+  });
+  if (error) throw writeError(error, name, 'Couldn’t save this recipe as an ingredient. Please try again.');
+  return data;
 }
 
 /** Same as the app: removes it from any dishes first, then deletes it. */

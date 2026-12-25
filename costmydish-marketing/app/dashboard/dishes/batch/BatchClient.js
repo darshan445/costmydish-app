@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { CopyButton, Field, PrintButton, SelectField } from '@/components/ToolKit';
 import { track } from '@/lib/analytics';
-import { batchAmounts, batchFactor, batchHtml, batchText, planParam, readPlanParam, shoppingList, shoppingTotal } from '@/lib/batch-plan';
+import { batchAmounts, batchFactor, batchHtml, batchText, innerBatches, planParam, readPlanParam, shoppingList, shoppingTotal } from '@/lib/batch-plan';
 import { isBusinessTier, isPaidTier, loadAccountCurrency, loadDishes, loadTier } from '@/lib/dashboard-data';
 import { loadAllExtraCosts } from '@/lib/extra-costs';
 import { formatMoney } from '@/lib/food-cost';
@@ -93,6 +93,27 @@ function DishCard({ dish, entry, symbol, onChange, onRemove }) {
       {amounts?.lines.length ? (
         <p className="flex justify-between gap-3 border-t border-border px-3 py-3 text-sm font-bold text-text sm:px-4"><span>Ingredients used</span><span>{formatMoney(amounts.cost, symbol)}</span></p>
       ) : null}
+    </section>
+  );
+}
+
+/** A recipe that goes into the dishes of this batch, with the amounts to make of it. */
+function InnerBatch({ batch }) {
+  return (
+    <section className="rounded-2xl border border-primary/25 bg-surface" data-testid="inner-batch">
+      <div className="p-4">
+        <p className="text-xs font-bold uppercase tracking-wide text-primary">Make first</p>
+        <h2 className="mt-0.5 font-bold text-text [overflow-wrap:anywhere]">{batch.name}: {batch.makes}</h2>
+        <p className="mt-0.5 text-xs text-text-secondary">For {batch.usedFor.join(', ')}. That is {short(batch.times)} × the recipe.</p>
+      </div>
+      <ul className="border-t border-border text-sm">
+        {batch.lines.map((line) => (
+          <li key={line.id} className="flex items-start justify-between gap-3 border-b border-border/70 px-3 py-2.5 last:border-0 sm:px-4">
+            <span className="min-w-0 font-medium text-text [overflow-wrap:anywhere]">{line.name}{line.note ? <span className="mt-0.5 block text-xs font-normal text-text-secondary">{line.note}</span> : null}</span>
+            <span className="shrink-0 font-bold text-text">{line.batch}</span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -189,6 +210,8 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
   const { dishes, symbol, paid, business } = data;
   const plan = entries.map((entry) => ({ entry, dish: dishes.find((dish) => dish.id === entry.id), makes: readNumber(entry.makes, RULE) }));
   const ready = plan.filter(({ makes }) => makes);
+  // Frosting, filling, dough
+  const inner = innerBatches(ready.map(({ dish, makes }) => ({ dish, factor: batchFactor(dish, makes) })));
   const everything = shoppingList(ready, lowItems);
   const lessStock = shelf ? shoppingList(ready, lowItems, shelf.stock) : everything;
   const counted = lessStock.some((item) => item.home);
@@ -205,7 +228,7 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
     symbol,
     items,
     have,
-    sections: ready.map(({ dish, makes }) => ({ title: dish.name, yields: yieldText(Number(short(makes)), dish.cost.main.unitName, dish.cost.main.unitLabel), lines: batchAmounts(dish, batchFactor(dish, makes)).lines })),
+    sections: [...inner.map(({ name, makes, usedFor, lines }) => ({ title: `${name} (for ${usedFor.join(', ')})`, yields: makes, lines })), ...ready.map(({ dish, makes }) => ({ title: dish.name, yields: yieldText(Number(short(makes)), dish.cost.main.unitName, dish.cost.main.unitLabel), lines: batchAmounts(dish, batchFactor(dish, makes)).lines }))],
   });
   const event = (name) => track(name === 'tool_printed' ? 'batch_printed' : 'batch_copied', { dish_count: ready.length, item_count: items.length });
 
@@ -243,6 +266,7 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
               onRemove={entries.length > 1 || lowItems.length ? () => update(entries.filter((item) => item.id !== entry.id)) : null}
             />
           ))}
+          {inner.map((batch) => <InnerBatch key={batch.id} batch={batch} />)}
           {others.length === 0 ? null : paid ? (
             <SelectField label={entries.length ? 'Add another dish to this list' : 'Add a dish to this list'} value={adding} onChange={addDish} options={[['', 'Choose a dish'], ...others.map((dish) => [dish.id, dish.name])]} />
           ) : lockedFeature ? null : (

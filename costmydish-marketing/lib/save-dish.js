@@ -6,7 +6,9 @@
 
 import { parseDecimal, parsePositive, SELLING_UNITS } from '@/lib/food-cost';
 import { savedRow, typedNote } from '@/lib/dish-rows';
+import { saveMadeIngredient } from '@/lib/dashboard-data';
 import { nameKey, normalizeName } from '@/lib/library-match';
+import { freeName } from '@/lib/made-recipes';
 import { UPGRADE_HINT, overIngredientLimit, planLimits } from '@/lib/plans';
 import { getSupabase } from '@/lib/supabase';
 
@@ -66,7 +68,8 @@ function toLibraryRow(typed) {
   // Cups of something bought by weight are saved in grams, so the phone app can cost them too. The cups stay in the row's notes
   const ingredient = savedRow(typed) ?? { ...typed, useQty: '' };
   return {
-    key: nameKey(ingredient.name),
+    key: typed.recipeId ? `recipe:${typed.recipeId}` : nameKey(ingredient.name),
+    ...(typed.recipeId ? { recipeId: typed.recipeId, grams: typed.batchGrams, makes: typed.batchMakes } : {}),
     name: normalizeName(ingredient.name),
     purchasePrice: parsePositive(ingredient.buyPrice),
     purchaseQuantity: parsePositive(ingredient.buyQty),
@@ -86,21 +89,41 @@ async function requireUserId(supabase) {
 }
 
 async function loadAccountState(supabase, userId) {
-  const [profile, dishes, library] = await Promise.all([
+  const [profile, dishes, library, made] = await Promise.all([
     supabase.from('profiles').select('subscription_tier').eq('id', userId).maybeSingle(),
     supabase.from('recipes').select('id', { count: 'exact', head: true }).eq('is_archived', false),
     supabase
       .from('ingredients')
       .select('id, name, purchase_price, purchase_quantity, purchase_unit, waste_percent')
       .eq('is_archived', false),
+    supabase.from('web_made_ingredients').select('ingredient_id, recipe_id'),
   ]);
-  const failed = [profile, dishes, library].find((result) => result.error);
+  const failed = [profile, dishes, library, made].find((result) => result.error);
   if (failed) throw new DishSaveError('failed', 'Could not reach your account. Please try again.');
   return {
     tier: profile.data?.subscription_tier ?? 'free',
     dishCount: dishes.count ?? 0,
     library: library.data ?? [],
+    links: made.data ?? [],
   };
+}
+
+/** The Library item a row stands for: the one made from its recipe, else the one with its name. */
+function existingItem(row, { library, links }) {
+  if (!row.recipeId) return library.find((item) => nameKey(item.name) === row.key);
+  const link = links.find((item) => item.recipe_id === row.recipeId);
+  return link && library.find((item) => item.id === link.ingredient_id);
+}
+
+/** A dish can't contain itself, not even through another recipe: its cost would never end. */
+async function assertNoLoop(supabase, recipeId, rows, links) {
+  const made = new Map(links.map((link) => [link.ingredient_id, link.recipe_id]));
+  if (made.size === 0) return;
+  const { data, error } = await supabase.from('recipe_ingredients').select('recipe_id, ingredient_id').in('ingredient_id', [...made.keys()]);
+  if (error) throw new DishSaveError('failed', 'Could not reach your account. Please try again.');
+  const reaches = (id, seen = new Set()) => id === recipeId || (!seen.has(id) && Boolean(seen.add(id)) && data.some((row) => row.recipe_id === id && reaches(made.get(row.ingredient_id), seen)));
+  const loop = rows.find((row) => reaches(row.recipeId ?? made.get(row.itemId)));
+  if (loop) throw new DishSaveError('invalid', `“${loop.name}” is made with this dish, so it can’t be an ingredient of it.`);
 }
 
 /**
@@ -111,19 +134,20 @@ async function loadAccountState(supabase, userId) {
 export async function previewDishSave(dish, { recipeId = null } = {}) {
   const supabase = getSupabase();
   const userId = await requireUserId(supabase);
-  const [{ tier, dishCount, library }, settings] = await Promise.all([
+  const [{ tier, dishCount, library, links }, settings] = await Promise.all([
     loadAccountState(supabase, userId),
     supabase.from('user_settings').select('currency').eq('user_id', userId).maybeSingle(),
   ]);
-  const byName = new Map(library.map((item) => [nameKey(item.name), item]));
+  const recipes = new Set(links.map((link) => link.ingredient_id));
   const seen = new Set();
   const matches = [];
   let newCount = 0;
   for (const ingredient of dish.ingredients.map(toLibraryRow)) {
     if (seen.has(ingredient.key)) continue;
     seen.add(ingredient.key);
-    const existing = byName.get(ingredient.key);
-    if (existing) matches.push({ name: existing.name, libraryId: existing.id, samePrice: sameLibraryItem(existing, ingredient) });
+    const existing = existingItem(ingredient, { library, links });
+    // The price of the person's own recipe is never asked about: it is what its ingredients cost
+    if (existing) matches.push({ name: existing.name, libraryId: existing.id, samePrice: recipes.has(existing.id) || sameLibraryItem(existing, ingredient) });
     else newCount += 1;
   }
   return {
@@ -170,6 +194,7 @@ function validateDish(dish) {
  *   name, yieldQty, yieldUnit (selling unit, e.g. 'piece'), targetPercent,
  *   sellingPrice (optional), suggestedPrice (used when no price is entered, as in the app),
  *   ingredients: [{ name, buyPrice, buyQty, buyUnit, wastePercent, useQty, useUnit }]
+ *     one of the person's own recipes also has recipeId, batchGrams and batchMakes (see lib/made-recipes.js)
  * }
  * updateLibrary: Library ingredient ids whose price should be replaced with the dish's price;
  *   other name matches reuse the Library item as it is.
@@ -183,21 +208,29 @@ export async function saveDish(dish, { updateLibrary = [], recipeId = null, extr
   const rows = validateDish(dish);
   const supabase = getSupabase();
   const userId = await requireUserId(supabase);
-  const { tier, dishCount, library } = await loadAccountState(supabase, userId);
+  const { tier, dishCount, library, links } = await loadAccountState(supabase, userId);
+  if (recipeId) await assertNoLoop(supabase, recipeId, rows.map((row) => ({ ...row, itemId: existingItem(row, { library, links })?.id })), links);
   const plan = planLimits(tier);
 
   if (!recipeId && dishCount >= plan.dishes) {
     throw new DishSaveError('dish_limit', `The ${plan.name} plan includes ${plan.dishes} dishes. ${UPGRADE_HINT}`);
   }
 
-  const byName = new Map(library.map((item) => [nameKey(item.name), item]));
+  const madeIds = new Set(links.map((link) => link.ingredient_id));
   const idByKey = new Map();
   const toCreate = [];
   const toUpdate = [];
+  // The person's own recipes: the Library item is made on the first use, and changed when a batch makes something else now
+  const toMake = new Map();
   for (const row of rows) {
-    if (idByKey.has(row.key) || toCreate.some((item) => nameKey(item.name) === row.key)) continue;
-    const existing = byName.get(row.key);
-    if (existing) {
+    if (idByKey.has(row.key) || toMake.has(row.key) || toCreate.some((item) => nameKey(item.name) === row.key)) continue;
+    const existing = existingItem(row, { library, links });
+    if (row.recipeId) {
+      if (existing) idByKey.set(row.key, existing.id);
+      if (!existing || Number(existing.purchase_quantity) !== row.purchaseQuantity || existing.purchase_unit !== row.purchaseUnit) toMake.set(row.key, { row, existing });
+    } else if (existing && madeIds.has(existing.id)) {
+      idByKey.set(row.key, existing.id);
+    } else if (existing) {
       idByKey.set(row.key, existing.id);
       if (updateLibrary.includes(existing.id) && !sameLibraryItem(existing, row)) toUpdate.push({ id: existing.id, row });
     } else {
@@ -214,7 +247,7 @@ export async function saveDish(dish, { updateLibrary = [], recipeId = null, extr
     }
   }
 
-  if (overIngredientLimit({ tier, libraryCount: library.length, newCount: toCreate.length, editing: Boolean(recipeId) })) {
+  if (overIngredientLimit({ tier, libraryCount: library.length, newCount: toCreate.length + [...toMake.values()].filter(({ existing }) => !existing).length, editing: Boolean(recipeId) })) {
     throw new DishSaveError(
       'ingredient_limit',
       `The ${plan.name} plan includes ${plan.ingredients} ingredients. ${UPGRADE_HINT}`,
@@ -239,6 +272,13 @@ export async function saveDish(dish, { updateLibrary = [], recipeId = null, extr
         })
         .eq('id', id);
       if (error) throw error;
+    }
+
+    const names = [...library, ...toCreate].map((item) => item.name);
+    for (const [key, { row, existing }] of toMake) {
+      const name = existing?.name ?? freeName(row.name, names);
+      names.push(name);
+      idByKey.set(key, await saveMadeIngredient({ recipeId: row.recipeId, name, cost: row.purchasePrice, quantity: row.purchaseQuantity, unit: row.purchaseUnit, grams: row.grams, makes: row.makes }));
     }
 
     const { data: units, error: unitsError } = await supabase.from('selling_units').select('id, name');

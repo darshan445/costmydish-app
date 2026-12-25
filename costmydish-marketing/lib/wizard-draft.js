@@ -26,7 +26,7 @@ export function normalizeWizardDish(dish) {
   return {
     ...pick(dish, DISH_FIELDS),
     ...(hasExtras(dish?.extras) ? { extras: normalizeExtras(dish.extras) } : {}),
-    ingredients: ingredients.filter((row) => row && typeof row === 'object').map((row) => ({ ...pick(row, ROW_FIELDS), ...(text(row.pasted) ? { pasted: text(row.pasted).slice(0, 300) } : {}) })),
+    ingredients: ingredients.filter((row) => row && typeof row === 'object').map((row) => ({ ...pick(row, ROW_FIELDS), ...(text(row.pasted) ? { pasted: text(row.pasted).slice(0, 300) } : {}), ...(text(row.recipeId) ? { recipeId: text(row.recipeId).slice(0, 100) } : {}) })),
   };
 }
 
