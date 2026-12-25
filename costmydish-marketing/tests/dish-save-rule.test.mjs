@@ -7,11 +7,11 @@ const unfinished = { name: 'Sugar', buyPrice: '2', buyQty: '1', buyUnit: 'kg', u
 const empty = { name: '', buyPrice: '', buyQty: '1', buyUnit: 'kg', useQty: '', useUnit: 'g', wastePercent: '' };
 const base = { dishName: 'Brownies', makes: '', target: '30', sellingPrice: '', rows: [costed] };
 
-test('a named dish with one costed ingredient can be saved without a yield', () => {
+test('a named recipe with one costed ingredient can be saved without a yield', () => {
   assert.equal(canSaveEarly(base), true);
 });
 
-test('needs a dish name', () => {
+test('needs a recipe name', () => {
   assert.equal(canSaveEarly({ ...base, dishName: '  ' }), false);
 });
 

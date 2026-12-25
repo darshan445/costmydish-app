@@ -129,7 +129,7 @@ test('a clear line never changes: the AI only fills in the ones that were not re
   assert.equal(bestReading(readPasted(text), null).leftOut, 0);
 });
 
-test('what the text is: a dish name, a receipt, something else, or two recipes', () => {
+test('what the text is: a recipe name, a receipt, something else, or two recipes', () => {
   const text = 'can you give me something for banana bread please';
   assert.deepEqual(readAiRecipes({ kind: 'dish_name', dish: 'banana bread', recipes: [] }, text), { kind: 'dish_name', dish: 'Banana bread', recipes: [] });
   // A dish that isn't in the text, or a recipe without anything from the text

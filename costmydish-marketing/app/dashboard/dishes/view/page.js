@@ -3,7 +3,7 @@ import { appStoreLink, playStoreLink } from '@/lib/site';
 import { DishDetailClient } from './DishDetailClient';
 
 export const metadata = {
-  title: 'Dish — CostMyDish',
+  title: 'Recipe — CostMyDish',
   robots: { index: false, follow: false },
 };
 

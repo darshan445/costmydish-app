@@ -41,3 +41,7 @@ verify_jwt = true
 
 [functions.scan-receipt]
 verify_jwt = true
+
+# Checks who is asking itself: signed-in people and visitors of the public calculators (the public key is no JWT)
+[functions.read-recipe]
+verify_jwt = false

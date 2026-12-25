@@ -2,7 +2,7 @@ import { appStoreLink, playStoreLink } from '@/lib/site';
 import { LibraryClient } from './LibraryClient';
 
 export const metadata = {
-  title: 'Library — CostMyDish',
+  title: 'Ingredients — CostMyDish',
   robots: { index: false, follow: false },
 };
 

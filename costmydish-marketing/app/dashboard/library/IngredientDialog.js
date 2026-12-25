@@ -82,14 +82,14 @@ export function IngredientDialog({ ingredient, start = null, defaultUnit = 'kg',
 
   return (
     <Dialog
-      title={ingredient ? 'Edit ingredient' : 'Add to library'}
+      title={ingredient ? 'Edit ingredient' : 'Add ingredient'}
       onClose={onClose}
       busy={saving}
       footer={(
         <>
           <button type="button" onClick={onClose} disabled={saving} className={secondaryButtonClass}>Cancel</button>
           <button type="submit" form="ingredient-form" disabled={saving} className={primaryButtonClass}>
-            {saving ? 'Saving…' : ingredient ? 'Save changes' : 'Add to library'}
+            {saving ? 'Saving…' : ingredient ? 'Save changes' : 'Add ingredient'}
           </button>
         </>
       )}
@@ -152,7 +152,7 @@ export function IngredientDialog({ ingredient, start = null, defaultUnit = 'kg',
         ) : null}
         {ingredient?.dishCount > 0 ? (
           <p className="rounded-lg bg-primary/5 px-3 py-2 text-xs text-primary-dark">
-            Used in {ingredient.dishCount} dish{ingredient.dishCount === 1 ? '' : 'es'} — they update with the new price.
+            Used in {ingredient.dishCount} recipe{ingredient.dishCount === 1 ? '' : 's'} — they update with the new price.
           </p>
         ) : null}
         {formError ? <p className="text-sm font-semibold text-red-600" role="alert">{formError}</p> : null}

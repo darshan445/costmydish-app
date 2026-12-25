@@ -15,7 +15,7 @@ const flour = { name: 'Flour', buyPrice: '2.50', buyQty: '1', buyUnit: 'kg', use
 const eggs = { name: 'Eggs', buyPrice: '0.30', buyQty: '1', buyUnit: 'each', useQty: '2', useUnit: 'each', wastePercent: '' };
 const dish = { name: 'Brownies', yieldQty: '12', yieldUnit: 'piece', targetPercent: '30', sellingPrice: '', ingredients: [butter, flour, eggs] };
 
-test('round-trips a dish with its currency and page', () => {
+test('round-trips a recipe with its currency and page', () => {
   const now = 5_000_000;
   const raw = serializePendingDish({ dish, currencyCode: 'GBP', fromPath: '/food-cost-calculator' }, now);
   assert.equal(JSON.parse(raw).v, 1);

@@ -22,14 +22,14 @@ function Headline({ impact, moves, onDismiss }) {
   const less = impact.filter((dish) => dish.profit && dish.profit.after < dish.profit.before - 0.000001).length;
   const more = impact.filter((dish) => dish.profit && dish.profit.after > dish.profit.before + 0.000001).length;
   const [up, down] = [moves.filter(({ percent }) => percent > 0), moves.filter(({ percent }) => percent < 0)];
-  const title = impact.length === 0 ? 'No dish costs change'
-    : less ? `${plural(less, 'dish earns', 'dishes earn')} less${more ? `, ${more} ${more === 1 ? 'earns' : 'earn'} more` : ''}`
-      : more ? `${plural(more, 'dish earns', 'dishes earn')} more` : `${plural(impact.length, 'dish changes', 'dishes change')}`;
+  const title = impact.length === 0 ? 'No recipe costs change'
+    : less ? `${plural(less, 'recipe earns', 'recipes earn')} less${more ? `, ${more} ${more === 1 ? 'earns' : 'earn'} more` : ''}`
+      : more ? `${plural(more, 'recipe earns', 'recipes earn')} more` : `${plural(impact.length, 'recipe changes', 'recipes change')}`;
   return (
     <div className="flex items-start justify-between gap-3 p-4 pb-3">
       <div className="min-w-0">
         <h2 className="font-bold text-text">{title}</h2>
-        {impact.length === 0 ? <p className="mt-0.5 text-xs text-text-secondary">None of your dishes use these prices, or the cost stays the same.</p> : null}
+        {impact.length === 0 ? <p className="mt-0.5 text-xs text-text-secondary">None of your recipes use these prices, or the cost stays the same.</p> : null}
         {impact.length && up.length ? <p className="mt-0.5 text-xs text-text-secondary [overflow-wrap:anywhere]"><span className="font-semibold text-red-700">Went up:</span> {movesText(up)}</p> : null}
         {impact.length && down.length ? <p className="mt-0.5 text-xs text-text-secondary [overflow-wrap:anywhere]"><span className="font-semibold text-emerald-700">Went down:</span> {movesText(down)}</p> : null}
       </div>
@@ -179,7 +179,7 @@ export function PriceImpact({ report, dishes, library, symbol, onDismiss }) {
       {offered.length ? (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border px-4 py-3">
           <p className="text-xs text-text-secondary">
-            {chosen.length ? 'Your selling prices change when you tap the button.' : `Select ${offered.length === 1 ? 'the dish' : 'the dishes'} you want to change. Nothing changes by itself.`}{' '}
+            {chosen.length ? 'Your selling prices change when you tap the button.' : `Select ${offered.length === 1 ? 'the recipe' : 'the recipes'} you want to change. Nothing changes by itself.`}{' '}
             {offered.length > 1 && chosen.length < offered.length ? <button type="button" disabled={busy} onClick={() => setPicked(Object.fromEntries(offered.map((dish) => [dish.id, true])))} className="min-h-11 font-semibold text-primary underline">Select all {offered.length}</button> : null}
           </p>
           <button type="button" disabled={busy || wrong || changes.length === 0} onClick={() => write(changes.map(({ dish, format, text }) => ({ dish, format, to: parseDecimal(text) })))} className={primaryButtonClass}>

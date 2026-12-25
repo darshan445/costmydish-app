@@ -59,7 +59,7 @@ test('waste is bought too, and very big batches still work', () => {
   assert.equal(shoppingList([{ dish: pie, makes: 5000 }])[0].buy, '6000 × 1 kg');
 });
 
-test('several dishes: the same ingredient is added up before rounding to packs', () => {
+test('several recipes: the same ingredient is added up before rounding to packs', () => {
   const list = shoppingList([{ dish: cookies, makes: 24 }, { dish: cake, makes: 1 }]);
   assert.equal(list.filter((entry) => entry.name === 'Flour').length, 1);
   assert.deepEqual([buy(list, 'Flour').need, buy(list, 'Flour').buy], ['700 g', '1 × 1 kg']);

@@ -1,19 +1,20 @@
 'use client';
 
+import dynamic from 'next/dynamic';
+import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DishResult } from '@/components/DishResult';
+import { useSignedIn } from '@/components/HeaderAccountLink';
 import { IngredientNameInput } from '@/components/IngredientNameInput';
-import { IngredientRow, PriceFields, PriceList, RowTitles, nameInput } from '@/components/IngredientRow';
-import { PasteRecipeDialog } from '@/components/PasteRecipeDialog';
+import { IngredientRow, PriceList, RowTitles, nameInput } from '@/components/IngredientRow';
 import { PublicExtraCosts } from '@/components/PublicExtraCosts';
 import { PublicSaveDish, SaveLosingDish } from '@/components/PublicSaveDish';
 import { RecipeIngredientRow } from '@/components/RecipeIngredientRow';
-import { RecipePickerDialog } from '@/components/RecipePickerDialog';
-import { SuggestIngredientsDialog } from '@/components/SuggestIngredientsDialog';
-import { Field, ResultRow, StatusPill, inputClass, labelClass, useExampleValue } from '@/components/calculator-parts';
+import { Field, ResultRow, inputClass, labelClass, useExampleValue } from '@/components/calculator-parts';
 import { track } from '@/lib/analytics';
 import { BASE_CURRENCY, localizeRows } from '@/lib/currency';
 import { rowCost, sureLibraryMatch, unitCanStay, unitsFor, usedText, usualUnitIn } from '@/lib/dish-rows';
+import { saveDishDraft } from '@/lib/dish-draft';
 import { canSaveEarly, isCostedRow, isFilledRow, unfinishedRowCount } from '@/lib/dish-save-rule';
 import {
   NAME_MAX_LENGTH, SELLING_UNITS, cakePrice, defaultUsedUnit, dishSummary, foodCostPercentError, formatMoney, formatPercent, positiveNumberError, priceError,
@@ -22,11 +23,18 @@ import {
 import { EMPTY_EXTRAS, extrasAreValid, fullCost as countFullCost, fullPrice, goalPrice, goalTarget, hasExtras, profitError, profitGoal, withoutGoal } from '@/lib/full-cost';
 import { libraryRowFields, nameKey, sameAsLibrary } from '@/lib/library-match';
 import { recipeRow } from '@/lib/made-recipes';
-import { pastedRows } from '@/lib/paste-recipe';
 import { CAKE_EXTRAS, PRESETS } from '@/lib/presets';
 import { decimalQuantity, quantityError } from '@/lib/recipe-scale';
 import { findLibraryMatch, hasMoreStoredSuggestions, namesLooselyMatch, resolveSuggestedIngredientNames } from '@/lib/suggest-ingredients';
 import { unitSystemFor } from '@/lib/unit-system';
+import { usRows } from '@/lib/us-examples';
+import { useUsUnits } from '@/lib/use-us-units';
+import { dropWritten, readWritten } from '@/lib/written-recipe';
+
+// Only downloaded when they are opened, so the public pages stay light
+const PasteRecipeDialog = dynamic(() => import('@/components/PasteRecipeDialog').then((mod) => mod.PasteRecipeDialog), { ssr: false });
+const RecipePickerDialog = dynamic(() => import('@/components/RecipePickerDialog').then((mod) => mod.RecipePickerDialog), { ssr: false });
+const SuggestIngredientsDialog = dynamic(() => import('@/components/SuggestIngredientsDialog').then((mod) => mod.SuggestIngredientsDialog), { ssr: false });
 
 let rowId = 0;
 function nextRowId() {
@@ -125,8 +133,8 @@ function startFromDish(dish) {
 }
 
 const linkClass = 'inline-flex min-h-8 items-center font-semibold underline @lg:min-h-0';
-/** "$8.00 for 1 kg" */
-const packPrice = (price, size, unit, currency) => `${formatMoney(Number(price), currency)} for ${usedText(decimalQuantity(size), unit)}`;
+/** "$8.00 for 1 kg", "$0.30 each" */
+const packPrice = (price, size, unit, currency) => (['each', 'piece'].includes(unit) && Number(decimalQuantity(size)) === 1 ? `${formatMoney(Number(price), currency)} each` : `${formatMoney(Number(price), currency)} for ${usedText(decimalQuantity(size), unit)}`);
 const priceMissing = (row) => Boolean(priceError(row.buyPrice) || quantityError(row.buyQty) || !row.buyUnit);
 const isStarted = (row) => row.name.trim() || row.buyPrice.trim() || row.useQty.trim();
 
@@ -146,7 +154,7 @@ function PriceStatus({ row, item, asked, currency, onUseRecipe, onAsk }) {
   if (!asked) {
     return (
       <span>
-        <span className="font-semibold text-primary">✓ <span className="hidden @lg:inline">From your </span>Library</span> · {packPrice(row.buyPrice, row.buyQty, row.buyUnit, currency)} ·{' '}
+        <span className="font-semibold text-primary">✓ Saved price</span> · {packPrice(row.buyPrice, row.buyQty, row.buyUnit, currency)} ·{' '}
         <button type="button" onClick={onAsk} aria-label="Change price" className={linkClass}>Change<span className="hidden @lg:inline">&nbsp;price</span></button>
       </span>
     );
@@ -160,16 +168,18 @@ function PriceStatus({ row, item, asked, currency, onUseRecipe, onAsk }) {
 function OtherPrice({ item, currency, onUse }) {
   return (
     <p className="mt-0.5 text-xs text-amber-700">
-      Your Library has {packPrice(item.purchase_price, Number(item.purchase_quantity), item.purchase_unit, currency)}
+      Your saved price is {packPrice(item.purchase_price, Number(item.purchase_quantity), item.purchase_unit, currency)}
       {Number(item.waste_percent) > 0 ? `, ${Number(item.waste_percent)}% waste` : ''}. You’ll be asked whether to update it when you save.{' '}
-      <button type="button" onClick={onUse} className={linkClass}>Use Library price</button>
+      <button type="button" onClick={onUse} className={linkClass}>Use my saved price</button>
     </p>
   );
 }
 
+const PRICE_HELP = 'No price yet? Leave it empty and we suggest one at your target food cost %. Not sure of a target? Start at 30%.';
+
 /**
  * The recipe form: ingredients on one line each, the missing prices in one list after them, and what it costs beside it.
- * library: only for a signed-in person's own recipe. Without it (the public calculators) every ingredient shows its price fields.
+ * library: only for a signed-in person's own recipe. Without it (the public calculators) the list asks every price.
  */
 export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BASE_CURRENCY, defaultTarget, pricing, costLabel, fullCost, startExtras, blank = false, initial, library, recipes, packaging, renderSave, suggest, draftMode = false, onDraftChange, draftStatus }) {
   const own = Boolean(library);
@@ -195,11 +205,12 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
     setTargetText(value);
     if (value.trim() !== '' && !foodCostPercentError(value)) setValidTarget(value);
   };
-  // Example rows show local prices until the visitor edits them; after that only the symbol changes, as in the app
-  const exampleRows = useMemo(
-    () => (fixedPrices ? start.rows : localizeRows(start.rows, code, from)).map((row, index) => makeRow(row, `example-${index}`)),
-    [fixedPrices, start, code, from],
-  );
+  // Example rows show local prices and units until the visitor edits them; after that only the symbol changes, as in the app
+  const inUsUnits = useUsUnits(code);
+  const exampleRows = useMemo(() => {
+    const local = fixedPrices ? start.rows : localizeRows(start.rows, code, from);
+    return (!fixedPrices && inUsUnits ? usRows(local) : local).map((row, index) => makeRow(row, `example-${index}`));
+  }, [fixedPrices, start, code, from, inUsUnits]);
   const [editedRows, setEditedRows] = useState(() => {
     // An unfinished recipe may wait for a price the Library got since, from a receipt
     const rows = own && initialStart ? initialStart.rows.map((row, index) => makeRow(row, `example-${index}`)) : [];
@@ -311,7 +322,7 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
     const mode = existingNames.length > 0 ? 'more' : 'fill';
     track('dish_auto_fill_tapped', { ingredient_count: existingNames.length, has_name: dish.trim().length >= 2, mode });
     if (dish.trim().length < 2) {
-      setSuggestion({ mode, names: [], error: 'Enter a dish name first so we can suggest ingredients.' });
+      setSuggestion({ mode, names: [], error: 'Enter a recipe name first so we can suggest ingredients.' });
       return;
     }
     setSuggestion({ mode, names: [], loading: true });
@@ -350,26 +361,37 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
   }
 
   // ---- A recipe she writes or pastes ----
-  const [pasting, setPasting] = useState(false);
+  const signedIn = useSignedIn();
+  const pathname = usePathname();
+  // What she wrote on a public calculator before she had an account
+  const [waiting] = useState(() => (own && draftMode && suggest && typeof window !== 'undefined' ? readWritten() : ''));
+  const [pasting, setPasting] = useState(Boolean(waiting));
   function openPaste() {
-    track('recipe_paste_opened', { ingredient_count: existingNames.length });
+    track('recipe_paste_opened', { ingredient_count: existingNames.length, page: pathname });
     setPasting(true);
   }
-  /** recipe: { name, yieldQty, yieldUnit, lines } as checked in the dialog. What is already filled in stays. */
-  function addPasted(written) {
-    const added = pastedRows(written.lines, library, suggest.unitSystem).map((row) => ({ ...makeRow(), ...row }));
-    track('recipe_paste_added', { row_count: added.length, library_matches: added.filter((row) => row.buyPrice).length, unread_count: written.lines.filter((line) => line.reason).length });
-    if (written.name && !dishName.trim()) setDishName(written.name.slice(0, NAME_MAX_LENGTH));
-    if (written.yieldQty && !makes.trim()) {
-      setMakes(written.yieldQty);
-      if (written.yieldUnit) setYieldUnit(toSellingUnit(written.yieldUnit));
-    }
-    setRows((current) => [...current.filter(isStarted), ...added]);
+  function closePaste() {
+    if (waiting) dropWritten();
     setPasting(false);
+  }
+  /** recipe: { name, yieldQty, yieldUnit, lines } as checked in the dialog. What is already filled in stays, but an example makes room. */
+  async function addPasted(written) {
+    const { pastedRows } = await import('@/lib/paste-recipe');
+    const added = pastedRows(written.lines, library ?? [], unitSystem()).map((row) => ({ ...makeRow(), ...row }));
+    track('recipe_paste_added', { row_count: added.length, library_matches: added.filter((row) => row.buyPrice).length, unread_count: written.lines.filter((line) => line.reason).length, page: pathname });
+    const exampleName = !own && dishName === start.dishName;
+    const exampleYield = !own && makes === String(start.makes);
+    if (exampleName || (written.name && !dishName.trim())) setDishName(written.name.slice(0, NAME_MAX_LENGTH));
+    if (exampleYield || (written.yieldQty && !makes.trim())) {
+      setMakes(written.yieldQty);
+      if (written.yieldUnit || exampleYield) setYieldUnit(toSellingUnit(written.yieldUnit ?? 'piece'));
+    }
+    setRows((current) => [...current.filter((row) => isStarted(row) && (own || !row.id.startsWith('example-'))), ...added]);
+    closePaste();
   }
   /** Only the name of a dish was written: Suggest ingredients takes it from there. */
   function suggestFor(name) {
-    setPasting(false);
+    closePaste();
     if (!dishName.trim()) setDishName(name.slice(0, NAME_MAX_LENGTH));
     openSuggest(name);
   }
@@ -404,7 +426,7 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
 
   // ---- What to charge: from the profit she wants, or from a food cost target ----
   const typedPrice = sellingPriceError || !sellingPrice.trim() ? null : Number(sellingPrice);
-  const profitType = own && withExtras ? extras.profitType ?? '' : '';
+  const profitType = withExtras ? extras.profitType ?? '' : '';
   const goal = profitType ? profitGoal(extras) : null;
   let suggestedPrice = ingredientSummary.suggestedPrice;
   if (profitType) suggestedPrice = goal ? goalPrice(costEach, goal) : null;
@@ -504,7 +526,9 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
     const item = libraryByKey.get(nameKey(row.name));
     return askedAgain.includes(row.id) || !item || (!item.made && !sameAsLibrary(item, row));
   };
-  const askedRows = own ? rows.filter((row) => row.name.trim() && !row.recipeId && !libraryByKey.get(nameKey(row.name))?.made && priceIsAsked(row)) : [];
+  const askedRows = rows.filter((row) => row.name.trim() && !row.recipeId && !libraryByKey.get(nameKey(row.name))?.made && priceIsAsked(row));
+  // The bar on a public page offers Save once the example is hers
+  const changed = own || editedRows != null || dishName !== start.dishName;
   const save = (
     // On a wide screen the panel is as high as the window, and Save stays at its foot
     <div id="save-dish" className={own ? 'bg-surface @4xl/calc:sticky @4xl/calc:bottom-0 @4xl/calc:-mx-5 @4xl/calc:-mb-5 @4xl/calc:px-5 @4xl/calc:pb-5' : undefined}>
@@ -517,7 +541,7 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
       })}
     </div>
   );
-  const extraCosts = withExtras ? <PublicExtraCosts extras={extras} onChange={setExtras} currency={currency} ingredientCost={totalCost} makes={validMakes} price={shownPrice} word={word} open={extrasOpen} onOpen={setExtrasOpen} saved={packaging} bare={own} /> : null;
+  const extraCosts = withExtras ? <PublicExtraCosts extras={extras} onChange={setExtras} currency={currency} ingredientCost={totalCost} makes={validMakes} word={word} open={extrasOpen} onOpen={setExtrasOpen} saved={packaging} /> : null;
   const barClass = 'sticky z-10 mt-4 flex items-center justify-between gap-3 rounded-2xl bg-primary-dark px-4 py-3 text-white shadow-lg @4xl/calc:hidden';
 
   return (
@@ -550,7 +574,17 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
             </button>
           </>
         ) : null}
-        {pasting ? <PasteRecipeDialog library={library} onAdd={addPasted} onSuggest={suggestFor} onClose={() => setPasting(false)} /> : null}
+        {own ? null : (
+          <button type="button" onClick={openPaste} className="mt-3 flex min-h-11 w-full items-center justify-center rounded-xl border-2 border-primary/40 bg-surface px-5 py-3 text-sm font-bold text-primary transition hover:border-primary hover:bg-primary/5">
+            Write or paste my recipe
+          </button>
+        )}
+        {pasting ? (
+          <PasteRecipeDialog
+            library={library ?? []} startText={waiting} onAdd={addPasted} onSuggest={suggestFor} onClose={closePaste}
+            visitor={own ? null : { signedIn, keep: (name) => saveDishDraft({ name, yieldQty: '', yieldUnit: 'piece', ingredients: [] }, code, pathname) }}
+          />
+        ) : null}
         {suggestion ? (
           <SuggestIngredientsDialog
             key={`${suggestion.loading ? 'loading' : 'ready'}-${suggestion.names.join('|')}`}
@@ -570,7 +604,7 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
 
         {rows.length === 0 ? (
           <p className="mt-3 text-sm text-text-secondary">
-            {suggest ? 'No ingredients yet. Suggest a list from the dish name, write or paste your recipe, or add one by one.' : 'No ingredients yet. Add one to start.'}
+            {suggest ? 'No ingredients yet. Suggest a list from the recipe name, write or paste your recipe, or add one by one.' : 'No ingredients yet. Add one to start.'}
           </p>
         ) : <RowTitles />}
 
@@ -608,15 +642,13 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
                 ) : (
                   <input aria-label="Name" className={nameInput} value={row.name} onChange={(event) => updateRow(row.id, 'name', event.target.value)} placeholder="e.g. Butter" maxLength={NAME_MAX_LENGTH} />
                 )}
-                status={own ? (
+                status={(
                   <>
                     <PriceStatus row={row} item={item} asked={priceIsAsked(row)} currency={currency} onUseRecipe={() => pickLibraryItem(row.id, item)} onAsk={() => askPrice(row.id)} />
                     {row.pasted && !row.useQty.trim() ? <span className="[overflow-wrap:anywhere]" data-testid="pasted">You wrote: “{row.pasted}”</span> : null}
                   </>
-                ) : null}
-              >
-                {own ? null : <div className="mt-2 border-t border-border/60 pt-2"><PriceFields row={row} currency={currency} onChange={(field, value) => updateRow(row.id, field, value)} /></div>}
-              </IngredientRow>
+                )}
+              />
             );
           })}
         </div>
@@ -636,48 +668,51 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
         <PriceList
           currency={currency}
           onChange={updateRow}
+          note={own ? undefined : changed ? '' : 'Change these to what you paid.'}
           rows={askedRows.map((row) => {
             const item = libraryByKey.get(nameKey(row.name));
             return { row, missing: priceMissing(row), note: item && row.buyPrice.trim() && !sameAsLibrary(item, row) ? <OtherPrice item={item} currency={currency} onUse={() => pickLibraryItem(row.id, item)} /> : null };
           })}
         />
 
-        {own ? (
-          filledRows.length > 0 && ['idle', 'error', 'checking', 'saving'].includes(saveStep) ? (
-            <div className={`${barClass} bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-3`} data-testid="save-bar">
-              <a href="#calculator-result" className="flex min-w-0 flex-1 justify-between gap-3">
-                <span className="min-w-0">
-                  <span className="block truncate text-[11px] text-white/75">{yieldSet ? costEachLabel : 'Cost so far'}</span>
-                  <span className="block text-lg font-extrabold">{formatMoney(yieldSet && totalCost > 0 ? costEach : totalCost, currency)}</span>
+        {filledRows.length > 0 && ['idle', 'error', 'checking', 'saving'].includes(saveStep) ? (
+          <div className={`${barClass} ${own ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-3' : 'bottom-3'}`} data-testid="save-bar">
+            <a href="#calculator-result" className="flex min-w-0 flex-1 justify-between gap-3">
+              <span className="min-w-0">
+                <span className="block truncate text-[11px] text-white/75">{yieldSet ? costEachLabel : 'Cost so far'}</span>
+                <span className="block text-lg font-extrabold">{formatMoney(yieldSet && totalCost > 0 ? costEach : totalCost, currency)}</span>
+              </span>
+              {pricing === 'cake' ? (
+                <span className="min-w-0 text-right">
+                  <span className="block truncate text-[11px] text-white/75">Ingredients total</span>
+                  <span className="block text-lg font-extrabold">{formatMoney(totalCost, currency)}</span>
                 </span>
-                {yieldSet && shownPrice ? (
-                  <span className="min-w-0 text-right">
-                    <span className="block truncate text-[11px] text-white/75">{typedPrice == null ? 'Suggested' : 'Your price'}</span>
-                    <span className="block text-lg font-extrabold">{formatMoney(shownPrice, currency)}</span>
-                  </span>
-                ) : null}
-              </a>
+              ) : yieldSet && shownPrice ? (
+                <span className="min-w-0 text-right">
+                  <span className="block truncate text-[11px] text-white/75">{typedPrice == null ? 'Suggested' : 'Your price'}</span>
+                  <span className="block text-lg font-extrabold">{formatMoney(shownPrice, currency)}</span>
+                </span>
+              ) : null}
+            </a>
+            {changed ? (
               <button type="button" onClick={saveFromBar} disabled={saveStep === 'checking' || saveStep === 'saving'} className="min-h-11 shrink-0 rounded-full bg-white px-5 text-sm font-bold text-primary-dark disabled:opacity-70">
                 {saveStep === 'checking' || saveStep === 'saving' ? 'Saving…' : 'Save'}
               </button>
-            </div>
-          ) : null
-        ) : (
-          <a href="#calculator-result" className={`${barClass} bottom-3`}>
-            <span>
-              <span className="block text-[11px] text-white/75">{costEachLabel}</span>
-              <span className="block text-lg font-extrabold">{formatMoney(totalCost > 0 ? costEach : null, currency)}</span>
-            </span>
-            <span className="text-right">
-              <span className="block text-[11px] text-white/75">{pricing === 'cake' ? 'Ingredients total' : `Suggested per ${word}`}</span>
-              <span className="block text-lg font-extrabold">{formatMoney(pricing === 'cake' ? totalCost : summary.suggestedPrice, currency)}</span>
-            </span>
-          </a>
-        )}
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       <div id="calculator-result" className="min-w-0 scroll-mt-20 @4xl/calc:sticky @4xl/calc:top-24 @4xl/calc:self-start">
-        {own ? (
+        {pricing === 'cake' ? (
+          <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
+            <p className="text-xs font-bold uppercase tracking-wider text-primary">{dishName || 'Your recipe'}</p>
+            <ResultRow label="Total ingredient cost" value={formatMoney(totalCost, currency)} />
+            <ResultRow label={costLabel && word !== 'serving' ? `${costLabel} (${word})` : `Cost per ${word}`} value={formatMoney(totalCost > 0 ? summary.costPerUnit : null, currency)} strong />
+            <CakePricingPanel currency={currency} code={code} totalCost={totalCost} makes={validMakes} word={word} />
+            {save}
+          </div>
+        ) : (
           <DishResult
             title={dishName}
             count={costedRows.length}
@@ -696,48 +731,10 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
             result={{ suggested: suggestedPrice, profit: shownPrice ? shownPrice - costEach : null, foodCost: summary.foodCostPercent, status: typedPrice == null ? null : summary.status }}
             onAddExtras={() => setExtrasOpen(true)}
             extras={extraCosts}
+            page={own ? null : { costLabel: costLabel && word !== 'serving' ? `${costLabel} (${word})` : undefined, help: PRICE_HELP, losing: <SaveLosingDish dish={currentDish} currencyCode={code} /> }}
           >
             {save}
           </DishResult>
-        ) : (
-          <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
-            <p className="text-xs font-bold uppercase tracking-wider text-primary">{dishName || 'Your dish'}</p>
-            <ResultRow label="Total ingredient cost" value={formatMoney(totalCost, currency)} />
-            <ResultRow label={added > 0 ? `Ingredients per ${word}` : costLabel && word !== 'serving' ? `${costLabel} (${word})` : `Cost per ${word}`} value={formatMoney(totalCost > 0 ? summary.costPerUnit : null, currency)} strong />
-            {pricing === 'cake' ? (
-              <CakePricingPanel currency={currency} code={code} totalCost={totalCost} makes={validMakes} word={word} />
-            ) : (
-              <>
-                <div className="grid grid-cols-2 gap-3 py-3">
-                  <Field label="Food cost target" suffix="%" value={target} onChange={setTarget} error={targetError} placeholder="30" />
-                  <Field label={`Your price per ${word}`} prefix={currency} value={sellingPrice} onChange={setSellingPrice} error={sellingPriceError} placeholder="Optional" />
-                </div>
-                <p className="-mt-1 mb-2 text-xs text-text-secondary">No price yet? Leave it empty and we suggest one at your target food cost %. Not sure of a target? Start at 30%.</p>
-                <ResultRow label={`Suggested per ${word}`} value={formatMoney(summary.suggestedPrice, currency)} strong tone="good" />
-                {withExtras && totalCost > 0 ? (
-                  <p className="mb-2 text-xs text-text-secondary" data-testid="suggested-note">
-                    {added > 0 ? `Covers ingredients at ${formatPercent(summary.target)}, plus your packaging, labor and overhead.` : <>Counts ingredients only. <button type="button" onClick={() => setExtrasOpen(true)} className="inline-flex min-h-11 items-center font-semibold text-primary underline">Add packaging and your time</button></>}
-                  </p>
-                ) : null}
-                {summary.foodCostPercent != null ? (
-                  <>
-                    <ResultRow label="Food cost" value={formatPercent(summary.foodCostPercent)} />
-                    <ResultRow label={added > 0 ? `Left per ${word} after ingredients` : `Profit per ${word}`} value={formatMoney(summary.profit, currency)} tone={summary.profit < 0 ? 'bad' : 'good'} />
-                    {summary.status === 'loss' ? (
-                      <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="status" data-testid="loses-money">
-                        <p><strong>You lose money at this price.</strong> One {word} costs you {formatMoney(costEach, currency)} and you charge {formatMoney(typedPrice, currency)}. We suggest {formatMoney(summary.suggestedPrice, currency)}.</p>
-                        <div className="mt-3"><SaveLosingDish dish={currentDish} currencyCode={code} /></div>
-                      </div>
-                    ) : <div className="mt-3"><StatusPill status={summary.status} /></div>}
-                  </>
-                ) : (
-                  <p className="mt-2 text-xs text-text-secondary">Enter your price to see food cost % and profit.</p>
-                )}
-              </>
-            )}
-            {extraCosts}
-            {save}
-          </div>
         )}
       </div>
     </div>

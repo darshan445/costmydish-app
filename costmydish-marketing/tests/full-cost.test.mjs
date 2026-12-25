@@ -69,7 +69,7 @@ test('a profit goal gives the price: a share of the price, or money on each one'
   assert.equal(extrasAreValid({ ...percent, profitValue: '' }), true);
 });
 
-test('a profit goal is saved with the dish and is not an extra cost', () => {
+test('a profit goal is saved with the recipe and is not an extra cost', () => {
   assert.equal(hasExtras(percent), false);
   const record = extrasToRecord(percent);
   assert.deepEqual([record.profit_type, record.profit_value], ['percent', 40]);
@@ -80,7 +80,7 @@ test('a profit goal is saved with the dish and is not an extra cost', () => {
   assert.deepEqual([goalTarget(0.001, 5), goalTarget(3, 2), goalTarget(0, 2)], [1, 100, null]);
 });
 
-test('a saved dish follows its profit goal, with and without other costs', () => {
+test('a saved recipe follows its profit goal, with and without other costs', () => {
   const format = (price, quantity = 24) => ({ quantity, price, target: 30, costPerUnit: 2.4 / quantity, status: 'good', foodCostPercent: 5 });
   const cost = (price) => { const main = format(price); return { totalCost: 2.4, formats: [main], main, missing: 0 }; };
   const plain = withFullCost(cost(null), percent);

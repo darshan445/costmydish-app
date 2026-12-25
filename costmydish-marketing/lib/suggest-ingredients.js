@@ -6,7 +6,6 @@
 // names from that stored list that are not on the dish yet. Available on every plan, as in the app.
 
 import { findLibraryMatch, namesLooselyMatch, normalizeIngredientName } from '@/lib/library-match';
-import { getSupabase } from '@/lib/supabase';
 
 export { findLibraryMatch, namesLooselyMatch, normalizeIngredientName };
 
@@ -70,6 +69,8 @@ export function hasMoreStoredSuggestions({ userId, dishName, existingNames }) {
 }
 
 async function fetchFromFunction({ dishName, currency, unitSystem, libraryNames }) {
+  // Loaded when it is needed: the public calculators share this form and must stay light
+  const { getSupabase } = await import('@/lib/supabase');
   const { data, error } = await getSupabase().functions.invoke('suggest-ingredients', {
     body: {
       dish_name: dishName,
@@ -95,7 +96,7 @@ async function fetchFromFunction({ dishName, currency, unitSystem, libraryNames 
   }
   if (data?.error && !data?.exhausted) return { error: String(data.error) };
   const names = uniqueCleanNames(data?.names);
-  if (!names.length) return { error: 'No ingredient suggestions for that dish. Try a clearer name.' };
+  if (!names.length) return { error: 'No ingredient suggestions for that recipe. Try a clearer name.' };
   return { names };
 }
 
@@ -104,7 +105,7 @@ async function fetchFromFunction({ dishName, currency, unitSystem, libraryNames 
  */
 export async function resolveSuggestedIngredientNames({ userId, dishName, currency, unitSystem, existingNames = [], libraryNames = [] }) {
   const trimmed = String(dishName ?? '').replace(/\s+/g, ' ').trim();
-  if (trimmed.length < 2) return { error: 'Enter a dish name first so we can suggest ingredients.' };
+  if (trimmed.length < 2) return { error: 'Enter a recipe name first so we can suggest ingredients.' };
   const key = storageKey(userId, trimmed, browserRegion());
   const stored = loadStored(key);
   if (stored) {

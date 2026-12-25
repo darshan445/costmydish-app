@@ -14,6 +14,7 @@ import {
 import { track } from '@/lib/analytics';
 import { downloadTextFile } from '@/lib/download';
 import { generateLibraryCsv, libraryFilename } from '@/lib/export-dish';
+import { usedText } from '@/lib/dish-rows';
 import { formatMoney } from '@/lib/food-cost';
 import { PAID_FEATURE_COPY, UPGRADE_HINT, UPGRADE_PATH, WEB_BILLING_ENABLED, planLimits, upgradePathFor } from '@/lib/plans';
 import { alreadySaved } from '@/lib/receipt';
@@ -32,7 +33,6 @@ import {
   UpgradePrompt,
   primaryButtonClass,
   secondaryButtonClass,
-  unitLabel,
 } from '../ui';
 import { startUnits } from '@/lib/unit-system';
 import { IngredientDialog } from './IngredientDialog';
@@ -43,11 +43,6 @@ import { PriceImpact } from './PriceImpact';
 import { usePriceReport } from './use-price-report';
 
 const SCAN_PATH = '/dashboard/library/scan';
-
-function quantityText(value) {
-  const n = Number(value);
-  return Number.isInteger(n) ? String(n) : String(Number(n.toFixed(3)));
-}
 
 export function LibraryClient({ appStoreHref, playStoreHref }) {
   const user = useDashboardUser();
@@ -123,7 +118,7 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
       track('library_download_completed', { method: 'download', ingredient_count: items.length });
     } catch (error) {
       track('library_download_failed', { message: error?.message ?? 'unknown' });
-      setDownloadError('Couldn’t download your library. Please try again.');
+      setDownloadError('Couldn’t download your ingredients. Please try again.');
     }
   }
 
@@ -198,14 +193,14 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
     }
   }
 
-  const subtitle = tab === 'packaging' ? 'Boxes, bags and labels: save the price once, use it on every dish' : library
-    ? `${items.length} item${items.length === 1 ? '' : 's'}${Number.isFinite(plan.ingredients) ? ` of ${plan.ingredients} on the ${plan.name} plan` : ''} · Your buy prices — reuse across dishes`
-    : 'Your buy prices — reuse across dishes';
+  const subtitle = tab === 'packaging' ? 'Boxes, bags and labels: save the price once, use it on every recipe' : library
+    ? `${items.length} item${items.length === 1 ? '' : 's'}${Number.isFinite(plan.ingredients) ? ` of ${plan.ingredients} on the ${plan.name} plan` : ''} · Your buy prices — reuse across recipes`
+    : 'Your buy prices — reuse across recipes';
 
   return (
     <PageBody>
       <PageHeader
-        title="Library"
+        title="Ingredients"
         subtitle={subtitle}
         action={library && tab === 'packaging' ? <button type="button" onClick={() => setAddingPackaging(true)} className={primaryButtonClass}>Add packaging</button> : library ? (
           <div className="flex flex-wrap gap-2">
@@ -214,19 +209,19 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
                 type="button"
                 onClick={handleDownload}
                 className={secondaryButtonClass}
-                aria-label={canExport ? 'Download library as CSV' : 'Download library — upgrade to unlock'}
+                aria-label={canExport ? 'Download ingredients as CSV' : 'Download ingredients — upgrade to unlock'}
               >
                 {canExport ? <DownloadIcon /> : <LockIcon />}
                 {canExport ? <>Download<span className="hidden sm:inline"> library</span></> : <>Download<span className="hidden sm:inline"> · Upgrade</span></>}
               </button>
             ) : null}
             {items.length > 0 ? <Link href={SCAN_PATH} onClick={() => track('receipt_scan_opened', { source: 'library' })} className={secondaryButtonClass}>Scan receipt</Link> : null}
-            <button type="button" onClick={startAdd} className={primaryButtonClass}>Add to library</button>
+            <button type="button" onClick={startAdd} className={primaryButtonClass}>Add ingredient</button>
           </div>
         ) : null}
       />
 
-      <div role="tablist" aria-label="Library" className="mt-4 inline-flex rounded-full border border-border bg-surface p-1">
+      <div role="tablist" aria-label="Ingredients and packaging" className="mt-4 inline-flex rounded-full border border-border bg-surface p-1">
         {[['ingredients', 'Ingredients'], ['packaging', 'Packaging']].map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => openTab(key)} className={`min-h-11 rounded-full px-5 text-sm font-bold transition ${tab === key ? 'bg-primary text-white' : 'text-text-secondary hover:text-primary'}`}>{label}</button>
         ))}
@@ -270,7 +265,7 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
 
       {kept && library ? (
         <div className="mt-6 rounded-2xl border border-primary/25 bg-primary/5 p-4" role="status">
-          <p className="text-sm font-bold text-text">{kept.name || 'Your pack'}: {formatMoney(kept.price, kept.currency && kept.currency !== currencyCode ? `${kept.currency} ` : symbol)} for {quantityText(kept.quantity)} {unitLabel(kept.unit)}</p>
+          <p className="text-sm font-bold text-text">{kept.name || 'Your pack'}: {formatMoney(kept.price, kept.currency && kept.currency !== currencyCode ? `${kept.currency} ` : symbol)} for {usedText(kept.quantity, kept.unit)}</p>
           <p className="mt-1 text-xs text-text-secondary">From the unit price calculator.{kept.currency && currencyCode && kept.currency !== currencyCode ? ' This price is in another currency than your account, so change it before you save.' : ' Check it and save.'}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={startAdd} className={primaryButtonClass}>Check and save</button>
@@ -284,14 +279,14 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
       {tab === 'packaging' ? <div className="mt-6"><PackagingTab userId={user.id} symbol={symbol} adding={addingPackaging} onAdding={setAddingPackaging} /></div> : (
       <div className="mt-6">
         {loadError && !library ? (
-          <ErrorState message="Couldn’t load your library." onRetry={refresh} />
+          <ErrorState message="Couldn’t load your ingredients." onRetry={refresh} />
         ) : !library ? (
           <ListSkeleton rows={6} />
         ) : items.length === 0 ? (
           <EmptyState
-            title="Library is empty"
-            description="Add buy prices here, or save ingredients while you calculate food cost for a dish."
-            actionLabel="Add to library"
+            title="No ingredients yet"
+            description="Add buy prices here, or save ingredients while you calculate food cost for a recipe."
+            actionLabel="Add ingredient"
             onAction={startAdd}
           >
             <p className="mt-5 text-sm text-text-secondary">Have a shop receipt or invoice? Start with all your prices at once.</p>
@@ -299,7 +294,7 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
           </EmptyState>
         ) : (
           <>
-            <SearchInput value={search} onChange={setSearch} placeholder="Search library…" />
+            <SearchInput value={search} onChange={setSearch} placeholder="Search ingredients…" />
             {visible.length === 0 ? (
               <div className="mt-4">
                 <EmptyState title="No results" description={`No items matching “${search.trim()}”.`} />
@@ -316,10 +311,10 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold text-text">{item.name}</p>
                         <p className="mt-0.5 text-xs text-text-secondary">
-                          {formatMoney(Number(item.purchase_price), symbol)} per {quantityText(item.purchase_quantity)} {unitLabel(item.purchase_unit)}
+                          {formatMoney(Number(item.purchase_price), symbol)} for {usedText(item.purchase_quantity, item.purchase_unit)}
                           {item.made ? <span className="font-semibold text-primary"> · your recipe</span> : null}
                           {Number(item.waste_percent) > 0 ? <span className="text-amber-700"> · {Number(item.waste_percent)}% waste</span> : null}
-                          {item.dishCount > 0 ? ` · in ${item.dishCount} dish${item.dishCount === 1 ? '' : 'es'}` : ''}
+                          {item.dishCount > 0 ? ` · in ${item.dishCount} recipe${item.dishCount === 1 ? '' : 's'}` : ''}
                         </p>
                       </div>
                       <span className="hidden text-xs font-semibold text-primary sm:inline">Edit</span>
@@ -362,11 +357,11 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
 
       {pendingDelete ? (
         <ConfirmDialog
-          title="Remove from library"
+          title="Remove ingredient"
           message={
             pendingDelete.dishCount > 0
-              ? `Remove “${pendingDelete.name}”? It’s used in ${pendingDelete.dishCount} dish${pendingDelete.dishCount === 1 ? '' : 'es'} — it will be taken out of them and their costs will change.`
-              : `Remove “${pendingDelete.name}” from your library?`
+              ? `Remove “${pendingDelete.name}”? It’s used in ${pendingDelete.dishCount} recipe${pendingDelete.dishCount === 1 ? '' : 's'} — it will be taken out of them and their costs will change.`
+              : `Remove “${pendingDelete.name}” from your ingredients?`
           }
           confirmLabel="Delete"
           busy={deleting}

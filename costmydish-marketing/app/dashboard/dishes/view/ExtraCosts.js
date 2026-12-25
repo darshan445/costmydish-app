@@ -46,7 +46,7 @@ export function ExtraCosts({ extras, onChange, full, currency, word, ingredientN
           <Field label="Pay per hour" prefix={currency} value={extras.labourRate} onChange={(labourRate) => update({ labourRate })} error={extraCostError(extras.labourRate, 'rate')} placeholder="0.00" />
         </div>
         <p className={`mt-1 text-xs leading-relaxed ${minutesWithoutRate ? 'font-semibold text-amber-800' : 'text-text-secondary'}`}>
-          {minutesWithoutRate ? 'Add the pay per hour to count this time.' : 'We remember your hourly pay for the next dish.'}
+          {minutesWithoutRate ? 'Add the pay per hour to count this time.' : 'We remember your hourly pay for the next recipe.'}
         </p>
       </fieldset>
 

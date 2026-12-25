@@ -46,8 +46,8 @@ export function RecipeBatchClient() {
   return (
     <PageBody>
       <div className="mx-auto max-w-2xl">
-        <Link href="/dashboard/batch" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-secondary hover:text-primary">← Back to dishes</Link>
-        <h1 className="mt-1 text-2xl font-extrabold text-text sm:text-3xl">Make a batch</h1>
+        <Link href="/dashboard/batch" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-secondary hover:text-primary">← Back to recipes</Link>
+        <h1 className="mt-1 text-2xl font-extrabold text-text sm:text-3xl">Scale & shopping list</h1>
         <div className="mt-6">
           {error === 'not_found' ? <ErrorState message="This recipe doesn’t exist or was deleted." />
             : error ? <ErrorState message="Couldn’t load this recipe." onRetry={refresh} />

@@ -8,10 +8,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSignedIn } from '@/components/HeaderAccountLink';
 import { NutritionLabelForm } from '@/components/NutritionLabelForm';
 import { CalculatorLayout, finishedGrams, IngredientCheck, NutritionResult, PortionFields, useNutrition } from '@/components/NutritionParts';
+import { WriteRecipeButton } from '@/components/WriteRecipeButton';
 import { addButton, Choice, Field, nextId, primaryButton, quietButton, RemoveButton, SelectField, ToolShell, useToolTracking } from '@/components/ToolKit';
 import { track } from '@/lib/analytics';
 import { saveDishDraft } from '@/lib/dish-draft';
-import { dishRow } from '@/lib/dish-rows';
+import { dishRow, usedQuantity } from '@/lib/dish-rows';
 import { UNIT_OPTIONS } from '@/lib/food-cost';
 import { nameKey } from '@/lib/library-match';
 import { portions } from '@/lib/nutrition';
@@ -25,28 +26,43 @@ import { useCurrencyCode } from '@/lib/use-currency';
 /** A typed recipe with everything worked out from it. start: { name, rows, servings } · foods: known foods and matches for the start rows. */
 function useRecipe(start, knownFoods) {
   const [work, setWork] = useState({ finished: '', finishedUnit: 'g', choices: {}, ...start });
+  const [example] = useState(() => new Set(start.rows.map((row) => row.id)));
   const { lines, waiting } = useMemo(() => linesFromRows(work.rows), [work.rows]);
   const nutrition = useNutrition(lines, work.choices, knownFoods);
   const finished = finishedGrams(work.finished, work.finishedUnit);
   const parts = portions(nutrition.totals, { servings: readNumber(work.servings, { allowZero: false, max: 100000 }), finished });
   const set = (patch) => setWork((before) => ({ ...before, ...patch }));
   const setChoice = (key, choice) => setWork((before) => ({ ...before, choices: { ...before.choices, [key]: choice } }));
-  return { work, set, setChoice, ...nutrition, waiting, parts, finished };
+  return { work, set, setChoice, example, ...nutrition, waiting, parts, finished };
 }
 
 const MAX_ROWS = 100;
 const emptyRow = (unit = 'g') => ({ id: nextId('food'), name: '', amount: '', unit });
 
-/** Name, ingredients, amounts and units. state: { work: { name, rows }, set(patch), unit (new rows start in it) }. No prices. */
+/**
+ * Name, ingredients, amounts and units, typed or read from her own text. No prices.
+ * state: { work: { name, rows, servings }, set(patch), unit (new rows start in it), example (ids of rows that make room for a recipe of hers) }.
+ */
 export function RecipeInput({ state }) {
-  const { work, set, unit = 'g' } = state;
+  const { work, set, unit = 'g', example } = state;
   const { rows } = work;
+  function addWritten(recipe) {
+    const kept = rows.filter((row) => (row.name.trim() || row.amount.trim()) && !example?.has(row.id));
+    const added = recipe.lines.map((line) => ({ id: nextId('food'), name: line.name, amount: line.reason ? '' : usedQuantity(line.quantity, line.unit), unit: line.reason ? unit : line.unit }));
+    const fresh = kept.length === 0;
+    set({
+      rows: [...kept, ...added].slice(0, MAX_ROWS),
+      ...(recipe.name && (fresh || !work.name.trim()) ? { name: recipe.name.slice(0, 80) } : fresh ? { name: '' } : {}),
+      ...('servings' in work && (recipe.yieldQty || fresh) ? { servings: recipe.yieldQty } : {}),
+    });
+  }
   const update = (id, patch) => set({ rows: rows.map((row) => (row.id === id ? { ...row, ...patch } : row)) });
   return (
     <div className="space-y-4">
       <Field label="Recipe name" type="text" value={work.name} onChange={(name) => set({ name })} maxLength={80} />
       <fieldset>
         <legend className="mb-2 text-sm font-bold text-text">Ingredients</legend>
+        <WriteRecipeButton onRecipe={addWritten} className="mb-3" />
         <ul className="space-y-3">
           {rows.map((row, index) => {
             const name = row.name.trim() || `ingredient ${index + 1}`;
@@ -89,10 +105,10 @@ function SaveRecipe({ state, label }) {
     <div className="mt-5 rounded-xl border border-primary/25 bg-primary/5 p-4" data-cta-location="nutrition-save">
       <p className="text-sm font-bold text-primary-dark">Keep this recipe</p>
       <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-        Save it as a dish and your food choices are kept too. Add what you pay for each ingredient and you also see what a serving costs.
+        Save it to your account and your food choices are kept too. Add what you pay for each ingredient and you also see what a serving costs.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-        <Link href={signedIn ? next : `/signup?next=${encodeURIComponent(next)}&from=calculator`} onClick={() => keep(signedIn ? 'account' : 'signup')} className={`inline-flex items-center ${primaryButton}`}>{signedIn ? 'Save as a dish' : 'Save this free'}</Link>
+        <Link href={signedIn ? next : `/signup?next=${encodeURIComponent(next)}&from=calculator`} onClick={() => keep(signedIn ? 'account' : 'signup')} className={`inline-flex items-center ${primaryButton}`}>{signedIn ? 'Save this recipe' : 'Save this free'}</Link>
         {signedIn ? null : <Link href={`/login?next=${encodeURIComponent(next)}`} onClick={() => keep('login')} className="inline-flex min-h-11 items-center text-xs font-semibold text-text-secondary underline hover:text-primary">I have an account</Link>}
       </div>
     </div>

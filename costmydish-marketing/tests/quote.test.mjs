@@ -12,7 +12,7 @@ const cookies = ({ price = 1.5, missing = 0, total = 6, extras = null } = {}) =>
 const line = (name, qty, price, more = {}) => ({ ...typedLine(name), qty, price, ...more });
 const quote = (doc, more = {}) => ({ kind: 'quote', status: 'draft', number: 7, customer: 'Ann', neededOn: '2027-02-14', doc: normalizeQuote({ currency: 'USD', ...doc }), ...more });
 
-test('a dish on a quote: own price, or the suggested one, and its cost', () => {
+test('a recipe on a quote: own price, or the suggested one, and its cost', () => {
   const own = dishLine(cookies(), { code: 'USD' });
   assert.deepEqual([own.qty, own.price, own.dish], ['24', '1.50', { cost: 0.25, full: false, price: 1.5, own: true }]);
   assert.equal(dishLine(cookies({ price: null }), { code: 'USD' }).price, '0.84');
@@ -115,7 +115,7 @@ test('prices that changed: shown, and taken over without touching a price typed 
   assert.equal(changedLines(doc, new Map()).length, 0);
 });
 
-test('shopping list: the same dish twice is one entry', () => {
+test('shopping list: the same recipe twice is one entry', () => {
   const doc = normalizeQuote({ lines: [{ ...dishLine(cookies(), { code: 'USD' }), qty: '24' }, { ...dishLine(cookies(), { code: 'USD' }), qty: '12' }, line('Cake', '1', '80')] });
   assert.deepEqual(quotePlan(doc), [{ id: 'cookies', makes: '36' }]);
 });

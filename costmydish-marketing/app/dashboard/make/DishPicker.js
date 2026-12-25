@@ -48,26 +48,26 @@ export function DishPicker({ dishes, recipes = [], dishHref, recipeHref, onPick,
         </Link>
       ) : null}
       {total ? (
-        <section className="rounded-2xl border border-border bg-surface" aria-label="Your dishes">
+        <section className="rounded-2xl border border-border bg-surface" aria-label="Your recipes">
           <div className="p-4">
-            <h2 className="font-bold text-text">{typed ? 'Or use one you saved' : 'Pick a saved dish'}</h2>
-            {total > 5 ? <div className="mt-3 flex"><SearchInput value={search} onChange={setSearch} placeholder="Search dishes…" /></div> : null}
+            <h2 className="font-bold text-text">{typed ? 'Or use one you saved' : 'Pick a saved recipe'}</h2>
+            {total > 5 ? <div className="mt-3 flex"><SearchInput value={search} onChange={setSearch} placeholder="Search recipes…" /></div> : null}
           </div>
           {shownDishes.length + shownRecipes.length ? (
             <ul className="max-h-96 divide-y divide-border overflow-y-auto border-t border-border">
               {shownDishes.map((dish) => <PickRow key={dish.id} name={dish.name} detail={makes(dish)} href={onPick ? undefined : dishHref(dish.id)} onPick={onPick ? () => onPick(dish) : undefined} />)}
               {shownRecipes.map((recipe) => <PickRow key={recipe.id} name={recipe.name} detail="No prices yet" href={recipeHref(recipe.id)} />)}
             </ul>
-          ) : <p className="border-t border-border p-4 text-sm text-text-secondary">No dish matches “{search.trim()}”.</p>}
+          ) : <p className="border-t border-border p-4 text-sm text-text-secondary">No recipe matches “{search.trim()}”.</p>}
         </section>
       ) : null}
       {full ? (
         <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="dish-limit">
-          Your {plan.name} plan holds {plan.dishes} dishes, and you have {dishes.length}.{' '}
+          Your {plan.name} plan holds {plan.dishes} recipes, and you have {dishes.length}.{' '}
           {WEB_BILLING_ENABLED ? <Link href={UPGRADE_PATH} className="inline-flex min-h-11 items-center font-semibold underline">Choose a plan to add more</Link> : 'Upgrade in the app to add more.'}
         </p>
-      ) : onNew ? <button type="button" onClick={onNew} className={newClass}>+ New dish</button>
-        : <Link href={newHref} className={newClass}>+ New dish{typed ? ' with prices' : ''}</Link>}
+      ) : onNew ? <button type="button" onClick={onNew} className={newClass}>+ New recipe</button>
+        : <Link href={newHref} className={newClass}>+ New recipe{typed ? ' with prices' : ''}</Link>}
     </div>
   );
 }

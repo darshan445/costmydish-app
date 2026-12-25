@@ -60,7 +60,7 @@ test('batch: 60 cookies from a recipe for 24, whole packs, print, copy, nothing 
   await catchPrints(page);
   await start(page, 'free');
   await page.goto('/dashboard/dishes/view?id=cookies');
-  await page.getByRole('main').getByRole('link', { name: 'Make a batch' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Scale this recipe' }).click();
   await page.getByLabel('How many to make').fill('60');
   await expect(page.getByText('Makes 24 pieces. You want')).toBeVisible();
   await expect(page.getByText('That is 2.5 × the recipe.')).toBeVisible();
@@ -103,24 +103,24 @@ test('batch: 60 cookies from a recipe for 24, whole packs, print, copy, nothing 
   expect(after.recipe_ingredients).toEqual(BAKERY.recipe_ingredients);
 });
 
-test('batch, free plan: one dish works, a second one shows a calm note', async ({ page }) => {
+test('batch, free plan: one recipe works, a second one shows a calm note', async ({ page }) => {
   await start(page, 'free');
   await page.goto('/dashboard/dishes/batch?dishes=cookies:24,cake:1');
   await expect(page.getByTestId('batch-dish')).toHaveCount(1);
-  await page.getByRole('button', { name: /Add another dish · Upgrade/ }).click();
-  await expect(page.getByText('Shop for several dishes at once')).toBeVisible();
+  await page.getByRole('button', { name: /Add another recipe · Upgrade/ }).click();
+  await expect(page.getByText('Shop for several recipes at once')).toBeVisible();
   await expect(page.getByTestId('to-spend')).toBeVisible();
   await page.getByRole('button', { name: 'Dismiss' }).click();
-  await page.getByRole('button', { name: /Add another dish · Upgrade/ }).click();
+  await page.getByRole('button', { name: /Add another recipe · Upgrade/ }).click();
   await page.getByRole('link', { name: 'Choose a plan' }).click();
-  await expect(page.getByText('One shopping list for several dishes is available on Hobbyist and Business.')).toBeVisible();
+  await expect(page.getByText('One shopping list for several recipes is available on Hobbyist and Business.')).toBeVisible();
 });
 
 for (const tier of ['hobbyist', 'business']) {
-  test(`batch, ${tier}: two dishes become one list`, async ({ page }) => {
+  test(`batch, ${tier}: two recipes become one list`, async ({ page }) => {
     await start(page, tier);
     await page.goto('/dashboard/dishes/batch?dishes=cookies');
-    await page.getByLabel('Add another dish to this list').selectOption({ label: 'Butter cake' });
+    await page.getByLabel('Add another recipe to this list').selectOption({ label: 'Butter cake' });
     await expect(page.getByTestId('batch-dish')).toHaveCount(2);
     await expect(shop(page, 'All-purpose flour')).toHaveCount(1);
     await expect(shop(page, 'All-purpose flour')).toContainText('Need 680 g');
@@ -133,20 +133,20 @@ for (const tier of ['hobbyist', 'business']) {
   });
 }
 
-test('batch: an old dish, and packaging that cannot be loaded', async ({ page }) => {
+test('batch: an old recipe, and packaging that cannot be loaded', async ({ page }) => {
   await signIn(page, user, { ...structuredClone(OLD_DISH), fails: [{ name: 'recipe_extra_costs', method: 'GET', times: 99 }] });
   await page.goto('/dashboard/dishes/batch?dishes=old-dish:10');
   await expect(shop(page, 'Beef mince')).toContainText('3 × 1 kg');
   await expect(shop(page, 'Burger buns')).toContainText('3 × pack of 4');
   await expect(page.getByText('Couldn’t load your packaging')).toBeVisible();
   await page.goto('/dashboard/dishes/batch?dishes=nope');
-  await expect(page.getByText('This dish doesn’t exist or was deleted.')).toBeVisible();
+  await expect(page.getByText('This recipe doesn’t exist or was deleted.')).toBeVisible();
 });
 
 const weightOf = (page, name) => page.getByRole('group', { name: 'Ingredients and weights in the recipe' }).locator('div.rounded-xl').filter({ has: page.locator(`input[value="${name}"]`) });
 const checked = (page) => page.getByLabel(/I checked the allergens/);
 
-test('label: filled from the dish, saved, reused, checked again when the recipe changes', async ({ page }) => {
+test('label: filled from the recipe, saved, reused, checked again when the recipe changes', async ({ page }) => {
   await catchPrints(page);
   await start(page, 'free');
   await page.goto('/dashboard/dishes/view?id=cookies');
@@ -202,7 +202,7 @@ test('label: filled from the dish, saved, reused, checked again when the recipe 
   await page.getByLabel('Label sheet').selectOption('4x2');
   const saveButton = page.getByRole('button', { name: 'Save label' });
   if (await saveButton.isEnabled()) await saveButton.click();
-  await expect(page.getByText('Saved with this dish')).toBeVisible();
+  await expect(page.getByText('Saved with this recipe')).toBeVisible();
   let data = await db(user);
   expect(data.recipe_labels).toHaveLength(1);
   expect(data.recipe_labels[0].checked_at).toBeTruthy();
@@ -212,8 +212,8 @@ test('label: filled from the dish, saved, reused, checked again when the recipe 
   expect(data.recipe_ingredients).toEqual(BAKERY.recipe_ingredients);
 
   // Comes back as saved, ready to print
-  await page.getByRole('link', { name: '← Back to dish' }).click();
-  await expect(page.getByTestId('label-state')).toHaveText('Your label is saved with this dish.');
+  await page.getByRole('link', { name: '← Back to recipe' }).click();
+  await expect(page.getByTestId('label-state')).toHaveText('Your label is saved with this recipe.');
   await page.getByRole('link', { name: 'Open the label' }).click();
   await expect(checked(page)).toBeChecked();
   await expect(page.getByLabel('Label sheet')).toHaveValue('4x2');
@@ -233,7 +233,7 @@ test('label: filled from the dish, saved, reused, checked again when the recipe 
   await expect(print).toBeDisabled();
   await checked(page).check();
   await saveButton.click();
-  await expect(page.getByText('Saved with this dish')).toBeVisible();
+  await expect(page.getByText('Saved with this recipe')).toBeVisible();
   await expect(page.getByTestId('recipe-changed')).toHaveCount(0);
 
   // The next label starts with the business details and home-kitchen wording
@@ -258,7 +258,7 @@ test('label: too much text says so instead of failing to save, and shorter text 
   expect((await db(user)).recipe_labels).toEqual([]);
   for (let index = own; index < own + 9; index += 1) await madeOf.nth(index).fill('sugar');
   await page.getByRole('button', { name: 'Save label' }).click();
-  await expect(page.getByText('Saved with this dish')).toBeVisible();
+  await expect(page.getByText('Saved with this recipe')).toBeVisible();
   expect((await db(user)).recipe_labels).toHaveLength(1);
 });
 
@@ -273,7 +273,7 @@ test('label: removing an ingredient keeps it in sight, and it can be put back', 
 });
 
 const LABEL_TABLES = ['recipe_labels', 'ingredient_label_info', 'web_label_settings'];
-test('label tables unreachable: the dish opens, and a label can still be made and printed', async ({ page }) => {
+test('label tables unreachable: the recipe opens, and a label can still be made and printed', async ({ page }) => {
   await catchPrints(page);
   await start(page, 'free', { fails: LABEL_TABLES.flatMap((name) => ['GET', 'POST'].map((method) => ({ name, method, times: 99 }))) });
   await page.goto('/dashboard/dishes/view?id=cake');
@@ -292,7 +292,7 @@ test('label tables unreachable: the dish opens, and a label can still be made an
   await page.getByRole('button', { name: 'Save label' }).click();
   await expect(page.getByText('Your label wasn’t saved.')).toBeVisible();
   await page.getByRole('button', { name: 'Save label' }).click();
-  await expect(page.getByText('Saved with this dish')).toBeVisible();
+  await expect(page.getByText('Saved with this recipe')).toBeVisible();
 });
 
 test('the public label maker works as before', async ({ page }) => {

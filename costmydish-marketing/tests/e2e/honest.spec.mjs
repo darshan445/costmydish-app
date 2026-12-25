@@ -33,7 +33,7 @@ const KITCHEN = () => {
 };
 const row = (page, name) => page.getByRole('listitem').filter({ hasText: name });
 
-test('one status on Home, the list and the dish; losing money has its own number and filter', async ({ page }, info) => {
+test('one status on Home, the list and the recipe; losing money has its own number and filter', async ({ page }, info) => {
   await signIn(page, user, KITCHEN());
   await page.goto('/dashboard');
   const losing = page.getByRole('link', { name: /Losing money 2/ });
@@ -56,7 +56,7 @@ test('one status on Home, the list and the dish; losing money has its own number
   await row(page, NAMES.plain).getByRole('link').click();
   await expect(page.getByRole('heading', { name: NAMES.plain, level: 1 })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('dish-status')).toHaveText('Labor and packaging not added');
-  await page.getByRole('button', { name: 'This dish has no other costs' }).click();
+  await page.getByRole('button', { name: 'This recipe has no other costs' }).click();
   await expect(page.getByTestId('dish-status')).toHaveText('On target');
   await page.reload();
   await expect(page.getByTestId('dish-status')).toHaveText('On target');
@@ -72,7 +72,7 @@ test('the suggested price is only hers when she says so', async ({ page }, info)
   await expect(take).not.toBeChecked();
   await expect(cards(page)).toHaveCount(1);
   await shot(page, 'price-question', info);
-  await page.getByRole('button', { name: 'Save dish' }).click();
+  await page.getByRole('button', { name: 'Save recipe' }).click();
   await expect(savedNote(page)).toContainText('It has no price yet. We suggest $0.67.');
   expect((await db(user)).recipe_selling_formats[0].selling_price).toBeNull();
   await viewSaved(page);
@@ -85,7 +85,7 @@ test('the suggested price is only hers when she says so', async ({ page }, info)
   await dishBasics(page, 'More cookies', '12');
   await addIngredient(page, { name: 'Butter', price: '8', size: '1', unit: 'kg', use: '300', useUnit: 'g' });
   await take.check();
-  await page.getByRole('button', { name: 'Save dish' }).click();
+  await page.getByRole('button', { name: 'Save recipe' }).click();
   await expect(savedNote(page)).toBeVisible();
   await expect(page.getByTestId('saved-priceless')).toHaveCount(0);
   expect((await db(user)).recipe_selling_formats[1].selling_price).toBe(0.67);

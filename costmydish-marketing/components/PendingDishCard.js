@@ -75,8 +75,8 @@ export function PendingDishCard({ page }) {
         </p>
         <p className="mt-1 text-xs leading-relaxed text-text-secondary">
           {example
-            ? 'Swap in your own prices and amounts, then tap Save dish.'
-            : 'Nothing to type again: check the numbers and tap Save dish.'}
+            ? 'Swap in your own prices and amounts, then tap Save recipe.'
+            : 'Nothing to type again: check the numbers and tap Save recipe.'}
         </p>
       </div>
     </div>

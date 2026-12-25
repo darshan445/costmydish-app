@@ -104,10 +104,10 @@ function CostSheetCard({ dish, symbol, canExport, appStoreHref, playStoreHref })
             <p className="font-bold text-text">Cost sheet</p>
             <p className="mt-0.5 text-xs text-text-secondary">
               {empty
-                ? 'Add ingredients to this dish to download its cost sheet.'
+                ? 'Add ingredients to this recipe to download its cost sheet.'
                 : canExport
                   ? 'Save a printable PDF (choose “Save as PDF” in the print window) or a spreadsheet for Excel and Google Sheets.'
-                  : 'Printable PDF and spreadsheet of this dish’s costs, prices and margins. Comes with Hobbyist and Business.'}
+                  : 'Printable PDF and spreadsheet of this recipe’s costs, prices and margins. Comes with Hobbyist and Business.'}
             </p>
           </div>
         </div>
@@ -148,8 +148,8 @@ function CostSheetCard({ dish, symbol, canExport, appStoreHref, playStoreHref })
 const NUTRITION_CARD = {
   none: ['Calories, macros and a Nutrition Facts label, worked out from this recipe.', 'See nutrition'],
   brought: ['Your food choices from the calculator are ready here.', 'See nutrition'],
-  saved: ['Your food choices are saved with this dish.', 'Open nutrition'],
-  label: ['Your nutrition label is saved with this dish.', 'Open nutrition'],
+  saved: ['Your food choices are saved with this recipe.', 'Open nutrition'],
+  label: ['Your nutrition label is saved with this recipe.', 'Open nutrition'],
   changed: ['Your recipe changed. Check the nutrition label again.', 'Check nutrition'],
 };
 
@@ -170,19 +170,19 @@ function UseDishSection({ dish }) {
   }, [dish]);
   const card = 'flex flex-col items-start justify-between gap-3 rounded-2xl border border-border bg-surface p-4';
   return (
-    <section className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Use this dish">
+    <section className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Use this recipe">
       <div className={card}>
         <div>
-          <h2 className="font-bold text-text">Make a batch</h2>
+          <h2 className="font-bold text-text">Scale & shopping list</h2>
           <p className="mt-0.5 text-xs leading-relaxed text-text-secondary">Choose how many to make. See the amounts and a shopping list.</p>
         </div>
-        <Link href={`/dashboard/dishes/batch?dishes=${dish.id}`} className={secondaryButtonClass}>Make a batch</Link>
+        <Link href={`/dashboard/dishes/batch?dishes=${dish.id}`} className={secondaryButtonClass}>Scale this recipe</Link>
       </div>
       <div className={card}>
         <div>
           <h2 className="font-bold text-text">Food label</h2>
           <p className={`mt-0.5 text-xs leading-relaxed ${label === 'changed' ? 'font-semibold text-amber-800' : 'text-text-secondary'}`} data-testid="label-state">
-            {label === 'changed' ? 'Your recipe changed. Check this label again.' : label === 'saved' ? 'Your label is saved with this dish.' : 'Ingredients, allergens and net weight, ready to print on stickers.'}
+            {label === 'changed' ? 'Your recipe changed. Check this label again.' : label === 'saved' ? 'Your label is saved with this recipe.' : 'Ingredients, allergens and net weight, ready to print on stickers.'}
           </p>
         </div>
         <Link href={`/dashboard/dishes/label?id=${dish.id}`} className={secondaryButtonClass}>{label === 'changed' ? 'Check the label' : label === 'saved' ? 'Open the label' : 'Make a label'}</Link>
@@ -343,7 +343,7 @@ function NoOtherCosts({ dish, onSaved }) {
   }
   return (
     <>
-      <button type="button" disabled={state === 'saving'} onClick={save} className="min-h-11 text-xs font-semibold text-text-secondary underline">This dish has no other costs</button>
+      <button type="button" disabled={state === 'saving'} onClick={save} className="min-h-11 text-xs font-semibold text-text-secondary underline">This recipe has no other costs</button>
       {state === 'failed' ? <span role="alert" className="text-xs font-semibold text-red-600">Not saved. Try again.</span> : null}
     </>
   );
@@ -375,7 +375,7 @@ function FullCostSection({ dish, symbol, word, onSaved, onPrice }) {
   const { main, totalCost } = dish.cost;
   const [editing, setEditing] = useState(false);
   if (dish.extrasFailed) {
-    return <p className="mt-6 rounded-2xl border border-border bg-surface p-4 text-sm text-text-secondary" role="alert">Couldn’t load the packaging, labor and overhead of this dish. Reload the page to try again.</p>;
+    return <p className="mt-6 rounded-2xl border border-border bg-surface p-4 text-sm text-text-secondary" role="alert">Couldn’t load the packaging, labor and overhead of this recipe. Reload the page to try again.</p>;
   }
   if (editing) return <ExtraCostsForm dish={dish} symbol={symbol} word={word} onSaved={onSaved} onClose={() => setEditing(false)} />;
   if (!hasExtras(dish.extras)) {
@@ -487,14 +487,14 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
       await deleteDish(dish.id);
       router.replace('/dashboard/dishes');
     } catch (failure) {
-      setDeleteError(failure instanceof DashboardError ? failure.message : 'Couldn’t delete this dish. Please try again.');
+      setDeleteError(failure instanceof DashboardError ? failure.message : 'Couldn’t delete this recipe. Please try again.');
       setDeleting(false);
     }
   }
 
   const backLink = (
     <Link href="/dashboard/dishes" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-secondary hover:text-primary">
-      ← All dishes
+      ← All recipes
     </Link>
   );
 
@@ -504,8 +504,8 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
         {backLink}
         <div className="mt-4">
           {error.code === 'not_found'
-            ? <ErrorState message="This dish doesn’t exist or was deleted." />
-            : <ErrorState message="Couldn’t load this dish." onRetry={refresh} />}
+            ? <ErrorState message="This recipe doesn’t exist or was deleted." />
+            : <ErrorState message="Couldn’t load this recipe." onRetry={refresh} />}
         </div>
       </PageBody>
     );
@@ -540,7 +540,7 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
         </div>
         <div className="flex gap-2">
           <Link href={`/dashboard/dishes/edit?id=${dish.id}`} className={primaryButtonClass}>
-            Edit dish
+            Edit recipe
           </Link>
           <button type="button" onClick={() => setConfirming(true)} className={`${secondaryButtonClass} text-red-600`}>
             Delete
@@ -555,7 +555,7 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
         <p className="mt-4 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-primary-dark" data-testid="used-in">
           Used in {dish.usedIn.map((other, index) => (
             <span key={other.id}>{index ? ', ' : ''}<Link href={`/dashboard/dishes/view?id=${other.id}`} className="font-semibold underline">{other.name}</Link></span>
-          ))}. When this recipe’s cost changes, {dish.usedIn.length === 1 ? 'that dish changes' : 'those dishes change'} too.
+          ))}. When this recipe’s cost changes, {dish.usedIn.length === 1 ? 'that recipe changes' : 'those recipes change'} too.
         </p>
       ) : null}
 
@@ -646,19 +646,19 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
           </table>
         </div>
         {!final ? (
-          <p className="mt-2 text-xs text-amber-700">Some ingredients have no cost yet, so the total may be low. Edit the dish to fix them.</p>
+          <p className="mt-2 text-xs text-amber-700">Some ingredients have no cost yet, so the total may be low. Edit the recipe to fix them.</p>
         ) : null}
         <p className="mt-3 text-xs text-text-secondary">
-          Change a buy price in your <Link href="/dashboard/library" className="font-semibold text-primary underline">Library</Link> and
-          this dish updates. To change quantities or ingredients,{' '}
-          <Link href={`/dashboard/dishes/edit?id=${dish.id}`} className="font-semibold text-primary underline">edit the dish</Link>.
+          Change a price in your <Link href="/dashboard/library" className="font-semibold text-primary underline">ingredients</Link> and
+          this recipe updates. To change quantities or ingredients,{' '}
+          <Link href={`/dashboard/dishes/edit?id=${dish.id}`} className="font-semibold text-primary underline">edit the recipe</Link>.
         </p>
       </section>
 
       {confirming ? (
         <ConfirmDialog
-          title="Delete dish"
-          message={`Delete “${dish.name}”? This removes it from the web and the app. Your Library ingredients stay.${dish.usedIn.length ? ` It’s used in ${dish.usedIn.map((other) => `“${other.name}”`).join(', ')}: the cost there stays as it is today, but food labels and shopping lists will no longer know what is inside it.` : ''}`}
+          title="Delete recipe"
+          message={`Delete “${dish.name}”? This removes it from the web and the app. Your ingredients stay.${dish.usedIn.length ? ` It’s used in ${dish.usedIn.map((other) => `“${other.name}”`).join(', ')}: the cost there stays as it is today, but food labels and shopping lists will no longer know what is inside it.` : ''}`}
           confirmLabel="Delete"
           busy={deleting}
           error={deleteError}

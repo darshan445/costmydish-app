@@ -61,11 +61,11 @@ function AttentionRow({ dish, status, symbol }) {
 }
 
 const JOBS = [
-  { job: 'price', href: '/dashboard/calculate', title: 'Price a dish', text: 'What it costs and what to charge' },
+  { job: 'price', href: '/dashboard/calculate', title: 'Price a recipe', text: 'What it costs and what to charge' },
   { job: 'quote', href: '/dashboard/quotes', title: 'Make a quote', text: 'A price for a customer’s order or event' },
   { job: 'label', href: '/dashboard/labels', title: 'Make a food label', text: 'Ingredients and allergens, no prices needed' },
   { job: 'nutrition', href: '/dashboard/nutrition', title: 'See the nutrition', text: 'Calories per serving, no prices needed' },
-  { job: 'batch', href: '/dashboard/batch', title: 'Make a batch', text: 'Bigger or smaller, with a shopping list' },
+  { job: 'batch', href: '/dashboard/batch', title: 'Scale & shopping list', text: 'Make more or less, and see what to buy' },
 ];
 
 /** What a person can do here, each on its own. A new account can start with any of them. */
@@ -140,7 +140,7 @@ export function DashboardHome() {
             {hasDishes ? 'A quick look at your recent food costs' : 'Costs and prices, quotes, labels and nutrition for the food you make'}
           </p>
         </div>
-        {hasDishes ? <Link href="/dashboard/calculate" className={primaryButtonClass}>Calculate food cost</Link> : null}
+        {hasDishes ? <Link href="/dashboard/calculate" className={primaryButtonClass}>New recipe</Link> : null}
       </div>
 
       {wantsTemplate ? (
@@ -149,7 +149,7 @@ export function DashboardHome() {
             <p className="font-bold text-text">Your recipe costing template</p>
             <p className="mt-1 text-sm leading-relaxed text-text-secondary">
               The Excel / Google Sheets template is here whenever you need it. Or cost the recipe right here: prices you
-              save update every dish that uses them.
+              save update every recipe that uses them.
             </p>
           </div>
           <div className="mt-4 flex shrink-0 flex-wrap gap-2 sm:mt-0">
@@ -183,16 +183,16 @@ export function DashboardHome() {
       {draftName != null ? (
         <div className="mt-6 rounded-2xl border border-primary/20 bg-surface p-5 sm:flex sm:items-center sm:justify-between sm:gap-6">
           <div>
-            <p className="font-bold text-text">{draftName ? `“${draftName}” is waiting to be saved` : 'Your dish is waiting to be saved'}</p>
+            <p className="font-bold text-text">{draftName ? `“${draftName}” is waiting to be saved` : 'Your recipe is waiting to be saved'}</p>
             <p className="mt-1 text-sm text-text-secondary">You calculated it before signing in. Save it to your account now.</p>
           </div>
-          <Link href="/dashboard/calculate" className={`${primaryButtonClass} mt-3 shrink-0 sm:mt-0`}>Save dish</Link>
+          <Link href="/dashboard/calculate" className={`${primaryButtonClass} mt-3 shrink-0 sm:mt-0`}>Save recipe</Link>
         </div>
       ) : null}
 
       {loadError && !home ? (
         <div className="mt-8">
-          <ErrorState message="Couldn’t load your dishes." onRetry={refresh} />
+          <ErrorState message="Couldn’t load your recipes." onRetry={refresh} />
         </div>
       ) : !home ? (
         <div className="mt-8 space-y-6" aria-busy="true" aria-label="Loading">
@@ -208,7 +208,7 @@ export function DashboardHome() {
           <Jobs isNew={false} />
           <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
             <StatCard
-              label="Total dishes"
+              label="Total recipes"
               href="/dashboard/dishes"
               value={dishes.length}
               detail={home.isBusiness ? null : `of ${planLimits(home.tier).dishes} on the ${planLimits(home.tier).name} plan`}
@@ -218,19 +218,19 @@ export function DashboardHome() {
               href={losing ? '/dashboard/dishes?show=loss' : '/dashboard/dishes'}
               value={losing}
               tone={losing > 0 ? 'danger' : 'default'}
-              detail={losing ? 'The price doesn’t cover the cost' : 'No dish you priced'}
+              detail={losing ? 'The price doesn’t cover the cost' : 'No recipe you priced'}
             />
             <StatCard
               label="Over target"
               href={over ? '/dashboard/dishes?show=over' : '/dashboard/dishes'}
               value={over}
-              detail={over ? 'Food cost is above your target' : 'No dish you priced'}
+              detail={over ? 'Food cost is above your target' : 'No recipe you priced'}
             />
             <StatCard
               label="Plan"
               href="/dashboard/settings"
               value={home.isFree ? 'Free' : home.isBusiness ? 'Business' : 'Hobbyist'}
-              detail={home.isFree ? 'See usage and upgrade' : home.isBusiness ? 'Unlimited dishes' : 'See usage and upgrade'}
+              detail={home.isFree ? 'See usage and upgrade' : home.isBusiness ? 'Unlimited recipes' : 'See usage and upgrade'}
             />
           </div>
 

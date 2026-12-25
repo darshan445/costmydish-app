@@ -23,7 +23,7 @@ function labelState(dish, record, madeOf) {
 const PAGES = {
   label: {
     title: 'Food labels', subtitle: 'Ingredients, allergens, net weight and your business details, ready to print', button: '+ New label', newHref: '/dashboard/labels/new', editHref: '/dashboard/labels/edit',
-    empty: ['No labels yet', 'Type the ingredients or pick a saved dish. The label puts the heaviest first and points out likely allergens. You don’t need prices.'],
+    empty: ['No labels yet', 'Type the ingredients or pick a saved recipe. The label puts the heaviest first and points out likely allergens. You don’t need prices.'],
     async load() {
       const [dishes, { records, madeOf }, recipes] = await Promise.all([loadDishes(), loadAllLabels(), loadLightRecipes()]);
       return [
@@ -35,7 +35,7 @@ const PAGES = {
   },
   nutrition: {
     title: 'Nutrition', subtitle: 'Calories and nutrition from your ingredients, and US Nutrition Facts labels', button: '+ New nutrition facts', newHref: '/dashboard/nutrition/new', editHref: '/dashboard/nutrition/edit',
-    empty: ['No nutrition facts yet', 'Type the ingredients or pick a saved dish, and see the calories of a serving. You don’t need prices.'],
+    empty: ['No nutrition facts yet', 'Type the ingredients or pick a saved recipe, and see the calories of a serving. You don’t need prices.'],
     async load() {
       const [dishes, { records, rows }, recipes] = await Promise.all([loadDishes(), loadAllNutrition(), loadLightRecipes()]);
       const status = (dish, loaded) => {
@@ -87,7 +87,7 @@ export function SavedClient({ kind }) {
                       <Link href={dish ? DISH_FEATURES[kind].href(dish.id) : `${page.editHref}?id=${recipe.id}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border border-border bg-surface p-4 transition hover:border-primary/30 hover:shadow-sm">
                         <span className="min-w-0">
                           <span className="block font-bold text-text [overflow-wrap:anywhere]">{(dish ?? recipe).name}</span>
-                          <span className="block text-xs text-text-secondary">{dish ? 'Saved dish' : 'No prices yet'}</span>
+                          <span className="block text-xs text-text-secondary">{dish ? 'Saved recipe' : 'No prices yet'}</span>
                         </span>
                         <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${tone}`}>{text}</span>
                       </Link>

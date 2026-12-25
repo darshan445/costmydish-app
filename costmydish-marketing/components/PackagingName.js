@@ -38,10 +38,10 @@ export function PackagingNote({ row, onChange, saved, currency, className = '' }
   const { state, item } = packagingState(row, saved);
   if (state === 'none') return null;
   if (state === 'same') return <p className={`text-xs font-semibold text-primary ${className}`}>✓ From your packaging</p>;
-  if (state === 'new') return <p className={`text-xs text-text-secondary ${className}`}>New: we’ll keep it, so you can pick it for your next dish.</p>;
+  if (state === 'new') return <p className={`text-xs text-text-secondary ${className}`}>New: we’ll keep it, so you can pick it for your next recipe.</p>;
   return (
     <p className={`text-xs text-amber-700 ${className}`}>
-      You saved it at {formatMoney(Number(item.cost), currency)}. Only this dish uses your new cost.{' '}
+      You saved it at {formatMoney(Number(item.cost), currency)}. Only this recipe uses your new cost.{' '}
       <button type="button" onClick={() => onChange({ cost: costText(item) })} className="inline-flex min-h-11 items-center font-semibold underline">Use {formatMoney(Number(item.cost), currency)}</button>
     </p>
   );

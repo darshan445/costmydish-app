@@ -50,19 +50,19 @@ function DraftNotice({ draft, accountCurrency, onDiscard }) {
           Change the prices and amounts to what you pay and use, then tap Save dish.
         </p>
         <button type="button" onClick={onDiscard} className="inline-flex min-h-11 items-center text-xs font-semibold text-text-secondary underline">
-          Start a blank dish instead
+          Start a blank recipe instead
         </button>
       </div>
     );
   }
   return (
     <div className="mb-4 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm" role="status" data-testid="handoff-notice">
-      <p className="font-bold text-primary-dark">We brought over your dish from the calculator.</p>
+      <p className="font-bold text-primary-dark">We brought over your recipe from the calculator.</p>
       <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-        Check the numbers and tap Save dish.{currencyNote}
+        Check the numbers and tap Save recipe.{currencyNote}
       </p>
       <button type="button" onClick={onDiscard} className="inline-flex min-h-11 items-center text-xs font-semibold text-text-secondary underline">
-        Discard and start a new dish
+        Discard and start a new recipe
       </button>
     </div>
   );
@@ -83,11 +83,11 @@ function RestoredNotice({ restored, onDiscard }) {
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3">
       <p className="text-xs leading-relaxed text-text-secondary">
-        <span className="font-bold text-primary-dark">Welcome back — we kept your {restored.dish.name.trim() || 'unsaved dish'}.</span>{' '}
+        <span className="font-bold text-primary-dark">Welcome back — we kept your {restored.dish.name.trim() || 'unsaved recipe'}.</span>{' '}
         Last edited {savedAgo(restored.savedAt)}.
       </p>
       <button type="button" onClick={onDiscard} className="inline-flex min-h-11 items-center text-xs font-semibold text-text-secondary underline">
-        Start a blank dish instead
+        Start a blank recipe instead
       </button>
     </div>
   );
@@ -98,7 +98,7 @@ function ComingBack({ feature, moving, onRetry, onSkip }) {
   if (moving === 'failed') {
     return (
       <div role="alert" className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        <p className="font-bold">Your dish is saved, but its label and nutrition didn’t move over yet.</p>
+        <p className="font-bold">Your recipe is saved, but its label and nutrition didn’t move over yet.</p>
         <p className="mt-1">They are still with the recipe without prices. Nothing is lost.</p>
         <button type="button" onClick={onRetry} className="mr-4 inline-flex min-h-11 items-center font-semibold underline">Try again</button>
         <button type="button" onClick={onSkip} className="inline-flex min-h-11 items-center font-semibold underline">Go on without them</button>
@@ -107,7 +107,7 @@ function ComingBack({ feature, moving, onRetry, onSkip }) {
   }
   return (
     <p role="status" className="mb-4 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-primary-dark" data-testid="coming-back">
-      {moving ? `Taking you to ${feature.name}…` : <>Save the dish and you go straight on to <strong>{feature.name}</strong>.</>}
+      {moving ? `Taking you to ${feature.name}…` : <>Save the recipe and you go straight on to <strong>{feature.name}</strong>.</>}
     </p>
   );
 }
@@ -204,7 +204,7 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
   return (
     <div className="px-4 py-8 sm:px-6 sm:py-10">
       <div className="mx-auto max-w-5xl">
-        <h1 className="text-2xl font-extrabold text-text sm:text-3xl">Calculate food cost</h1>
+        <h1 className="text-2xl font-extrabold text-text sm:text-3xl">New recipe</h1>
         <p className="mt-1 text-sm text-text-secondary">
           List what goes in, add what you paid, and see what to charge. It is saved to your account and shows in the app too.
         </p>
@@ -226,7 +226,7 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
                 key={resetKey}
                 blank
                 initial={draft?.dish ?? restored?.dish}
-                title="New dish"
+                title="Your recipe"
                 currencyCode={settings.currency}
                 defaultTarget={settings.target}
                 startExtras={settings.startExtras}
@@ -247,7 +247,7 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
                     startGoal={profitGoal(settings.startExtras)}
                     saveSignal={saveSignal}
                     onStep={onStep}
-                    cantSaveHint={params.get('recipe') ? 'Add what you pay for each ingredient, so your label and nutrition come along complete.' : 'Add a dish name and one ingredient with its amount and price to save. You can finish the rest later.'}
+                    cantSaveHint={params.get('recipe') ? 'Add what you pay for each ingredient, so your label and nutrition come along complete.' : 'Add a recipe name and one ingredient with its amount and price to save. You can finish the rest later.'}
                     onSaved={(id, dish) => {
                       clearDishDraft();
                       handoffRef.current = null;

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { OrderLines, printedLines, readLines } from '@/components/OrderLines';
+import { DepositQuestion } from '@/components/DepositQuestion';
 import { SavedFormNote } from '@/components/SavedFormNote';
 import { SaveQuote } from '@/components/SaveQuote';
 import { Choice, DownloadLinks, Field, PrintButton, Row, SelectField, TextArea, ToolGrid, ToolShell, useToolTracking } from '@/components/ToolKit';
@@ -39,6 +40,7 @@ export function BakeryOrderForm() {
   const [deposit, setDeposit] = useState('50');
   const [paid, setPaid] = useState('');
   const [terms, setTerms] = useState(DEFAULT_TERMS);
+  const [quoted, setQuoted] = useState(false);
   const { kept, clear } = useSavedForm('cmd-bakery-order:v1', { type, info, items, delivery, tax, deposit, paid, terms }, (stored) => {
     setType(stored.type);
     setInfo((current) => ({ ...current, ...stored.info }));
@@ -61,6 +63,8 @@ export function BakeryOrderForm() {
     deposit: { percent: depositPercent },
     paid: readNumber(paid, optional) ?? 0,
   });
+  // Only when this order or quote had one: an invoice that was opened as an invoice may have had none
+  const askDeposit = invoice && quoted && !paid.trim() && totals.deposit > 0 && totals.total > 0;
   const heading = invoice ? 'Bakery invoice' : 'Cake and bakery order form';
   const build = (blank) => orderDocumentHtml({
     heading,
@@ -110,7 +114,8 @@ export function BakeryOrderForm() {
           )}
         >
           <div className="space-y-5">
-            <Choice legend="Document" name="bakery-document" value={type} onChange={setType} options={[['order', 'Order form'], ['invoice', 'Invoice']]} />
+            {askDeposit ? <DepositQuestion deposit={formatMoney(totals.deposit, symbol)} total={formatMoney(totals.total, symbol)} onYes={() => setPaid(totals.deposit.toFixed(2))} onNo={() => setPaid('0')} /> : null}
+            <Choice legend="Document" name="bakery-document" value={type} onChange={(next) => { setType(next); setQuoted(next === 'invoice'); }} options={[['order', 'Order form'], ['invoice', 'Invoice']]} />
             <TextArea label="Your bakery name and contact details" rows={3} value={info.business} onChange={set('business')} placeholder={'Bakery name\nPhone, email, address'} />
             <div className="grid gap-3 @md/calc:grid-cols-2">
               <Field label={invoice ? 'Invoice number' : 'Order number'} type="text" value={info.number} onChange={set('number')} />

@@ -133,6 +133,8 @@ const server = http.createServer(async (req, res) => {
   if (name === 'my_receipt_scan_allowance') return send(200, db.allowance ?? { limit: 3, used: 0, remaining: 3, period: 'total' });
   // db.recipe: { status, body, delay }. Without it, off as in the real project. db.recipeTexts keeps what was sent
   if (name === 'read-recipe') {
+    // The website's public key is no session: only the public calculators may ask without one
+    if (!userId && body.guest !== true) return send(401, { error: 'Sign in required.' });
     (db.recipeTexts ??= []).push(body);
     const { status = 410, body: answer = { error: 'gone' }, delay = 0 } = db.recipe ?? {};
     await new Promise((resolve) => setTimeout(resolve, delay));

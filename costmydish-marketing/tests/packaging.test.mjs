@@ -17,11 +17,11 @@ test('a row follows the saved packaging while its name and cost are the same', (
   assert.equal(packagingState({ name: '', cost: '1' }, [box]).state, 'none');
 });
 
-test('packaging typed on a dish is kept once, without prices of 0', () => {
+test('packaging typed on a recipe is kept once, without prices of 0', () => {
   assert.deepEqual(newPackaging([{ name: 'Cake box', cost: 0.6 }, { name: 'Ribbon', cost: 0.1 }, { name: 'ribbon', cost: 0.2 }, { name: 'Gift note', cost: 0 }, { name: 'Packaging', cost: 1 }], [box]), [{ name: 'Ribbon', cost: 0.1 }]);
 });
 
-test('counts the dishes that follow it', () => {
+test('counts the recipes that follow it', () => {
   const extras = new Map([['a', { packaging: [{ name: 'Cake box', cost: '0.48' }] }], ['b', { packaging: [{ name: 'Cake box', cost: '0.5' }] }], ['c', { packaging: [] }]]);
   assert.equal(dishesWith(box, extras), 1);
 });

@@ -26,7 +26,7 @@ const shot = async (page, name, fullPage = false) => {
 const box = (page) => page.locator('#calculator');
 const phone = () => test.info().project.use.viewport.width < 1024;
 
-test('homepage calculator: the example, own dish, saved into a new account', async ({ page }) => {
+test('homepage calculator: the example, own recipe, saved into a new account', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Recipe costing software for home bakers, caterers and restaurants');
   await expect(page.locator('#calculator-result').getByText('Suggested per piece')).toBeVisible();
@@ -39,7 +39,7 @@ test('homepage calculator: the example, own dish, saved into a new account', asy
   await dishBasics(page, 'Banana bread', '10', 'slice');
   await fillCard(cards(page).first(), { name: 'Flour', price: '2', size: '1', unit: 'kg', use: '250', useUnit: 'g' });
   await addIngredient(page, { name: 'Bananas', price: '1,50', size: '6', unit: 'each', use: '3', useUnit: 'each' });
-  await expect(cards(page).last()).toContainText(/comma/i);
+  await expect(page.getByTestId('prices')).toContainText(/comma/i);
   await fillCard(cards(page).last(), { price: '1.50' });
   // 0.50 + 0.75 = 1.25, ten slices
   await expect(page.locator('#calculator-result')).toContainText('$1.25');
@@ -54,7 +54,7 @@ test('homepage calculator: the example, own dish, saved into a new account', asy
   await expect(page).toHaveURL(/\/dashboard\/calculate/);
   await expect(page.getByLabel('What are you making?')).toHaveValue('Banana bread');
   await expect(cards(page)).toHaveCount(2);
-  await page.locator('#calculator-result').getByRole('button', { name: 'Save dish', exact: true }).click();
+  await page.locator('#calculator-result').getByRole('button', { name: 'Save recipe', exact: true }).click();
   await viewSaved(page);
   await expect(page.getByText('$0.13').first()).toBeVisible();
   const data = await db(user);

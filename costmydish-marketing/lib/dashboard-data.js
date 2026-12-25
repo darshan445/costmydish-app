@@ -185,7 +185,7 @@ export async function loadDish(id) {
     supabase.from('recipes').select(DISH_SELECT).eq('id', id).eq('is_archived', false).maybeSingle().then((result) => ensure(result)),
     loadLinks(),
   ]);
-  if (!stored) throw new DashboardError('not_found', 'This dish doesn’t exist or was deleted.');
+  if (!stored) throw new DashboardError('not_found', 'This recipe doesn’t exist or was deleted.');
   // The other recipes only matter when one is in here, or this one is in another
   const linked = links.some((link) => link.recipe_id === id || (stored.recipe_ingredients ?? []).some((row) => row.ingredient?.id === link.ingredient_id));
   const [formats, extra, all] = await Promise.all([
@@ -206,7 +206,7 @@ export async function updateSellingPrice(formatId, price) {
 /** Same order as the app: formats, ingredient lines, then the dish. */
 export async function deleteDish(id) {
   const supabase = getSupabase();
-  const failed = 'Couldn’t delete this dish. Please try again.';
+  const failed = 'Couldn’t delete this recipe. Please try again.';
   // Website only: a recipe that became this dish would otherwise come back as one without prices
   await supabase.from('web_light_recipes').delete().eq('dish_id', id);
   ensure(await supabase.from('recipe_selling_formats').delete().eq('recipe_id', id), failed);

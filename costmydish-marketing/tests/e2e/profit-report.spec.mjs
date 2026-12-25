@@ -70,13 +70,13 @@ test('US warehouse receipt: only the cookies need a new price; it survives a rel
   await start(page, scanOf(CLUB));
   await read(page);
   // The reader said 640 ml and "brown sugar"
-  await expect(receiptRow(page, 'HVY WHIP CRM').getByTestId('new-price')).toContainText('$10.79 per 64 fl oz');
+  await expect(receiptRow(page, 'HVY WHIP CRM').getByTestId('new-price')).toContainText('$10.79 for 64 fl oz');
   await expect(receiptRow(page, 'LT BRN SUGAR')).toHaveAttribute('data-status', 'ready');
   for (const raw of ['COOKIE BAGS', 'PAPER TOWEL']) await receiptRow(page, raw).getByLabel('Ingredient for').selectOption('skip');
   await shot(page, 'us-1-review');
   await saveAll(page);
 
-  await expect(report(page).getByRole('heading')).toHaveText('3 dishes earn less');
+  await expect(report(page).getByRole('heading')).toHaveText('3 recipes earn less');
   await expect(report(page)).toContainText('Went up: Unsalted butter 28.3%, Vanilla extract 17.4%, Heavy whipping cream 13.7% and 2 more');
   await expect(report(page)).toContainText('Went down: Light brown sugar 23.3%, Powdered sugar 19.2%');
   await expect(page.getByTestId('impact-dish').first()).toContainText('Brown sugar cookies');
@@ -115,8 +115,8 @@ test('US warehouse receipt: only the cookies need a new price; it survives a rel
   // On to the Library: still there, until she closes it
   await page.getByRole('link', { name: 'Done', exact: true }).click();
   await page.waitForURL(/\/dashboard\/library$/);
-  await expect(page.getByRole('heading', { name: 'Library', exact: true })).toBeVisible();
-  await expect(report(page).getByRole('heading')).toHaveText('3 dishes earn less');
+  await expect(page.getByRole('heading', { name: 'Ingredients', exact: true })).toBeVisible();
+  await expect(report(page).getByRole('heading')).toHaveText('3 recipes earn less');
   await shot(page, 'us-4-library');
   await report(page).getByRole('button', { name: 'Close' }).click();
   await expect(report(page)).toHaveCount(0);
@@ -125,14 +125,14 @@ test('US warehouse receipt: only the cookies need a new price; it survives a rel
   await expect(report(page)).toHaveCount(0);
 });
 
-test('US supplier invoice (PDF): cheaper by the case, so dishes earn more and no price is asked for', async ({ page }) => {
+test('US supplier invoice (PDF): cheaper by the case, so recipes earn more and no price is asked for', async ({ page }) => {
   await start(page, scanOf(INVOICE, { store: 'LONE STAR FOODSERVICE SUPPLY' }));
   await read(page);
   // "SUGAR" is powdered and "FLOUR" is bread flour: the printed text says so
-  await expect(receiptRow(page, 'SUGAR POWDERED').getByTestId('new-price')).toContainText('$21.10 per 25 lb');
+  await expect(receiptRow(page, 'SUGAR POWDERED').getByTestId('new-price')).toContainText('$21.10 for 25 lb');
   await receiptRow(page, 'MILK WHOLE').getByLabel('Ingredient for').selectOption('skip');
   await saveAll(page);
-  await expect(report(page).getByRole('heading')).toHaveText('3 dishes earn more');
+  await expect(report(page).getByRole('heading')).toHaveText('3 recipes earn more');
   await expect(dish(page, 'cookies').getByTestId('impact-profit')).toHaveText('Real profit per piece: $0.36 → $0.39');
   await expect(dish(page, 'cupcakes').getByTestId('impact-profit')).toHaveText('Real profit per piece: $1.55 → $1.63');
   await expect(page.getByTestId('impact-offer')).toHaveCount(0);
@@ -177,7 +177,7 @@ test('US grocery receipt: "2 @ 5.79" read as one pack is caught before it reache
   await shot(page, 'grocery-report');
 });
 
-test('several dishes at once, both ways a dish is sold, and a save that fails', async ({ page }) => {
+test('several recipes at once, both ways a recipe is sold, and a save that fails', async ({ page }) => {
   await start(page, scanOf([line('339142 BUTTER UNSLTD 4/1LB', 'butter', 1, 4, 'lb', 21.99)]), { ...US, recipe_selling_formats: US.recipe_selling_formats.map((entry) => (entry.id === 'rolls-each' ? { ...entry, selling_price: 1.2 } : entry.id === 'rolls-box' ? { ...entry, selling_price: 12 } : entry.id === 'cupcakes-each' ? { ...entry, selling_price: 2.5 } : entry)) });
   await read(page);
   await saveAll(page);

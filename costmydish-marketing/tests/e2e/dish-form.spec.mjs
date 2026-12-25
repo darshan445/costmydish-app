@@ -18,7 +18,7 @@ test.afterEach(async ({ page }) => {
 
 const events = (name) => net.events.filter((event) => event.event === name);
 const result = (page) => page.locator('#calculator-result');
-const save = (page, name = 'Save dish') => result(page).getByRole('button', { name, exact: true });
+const save = (page, name = 'Save recipe') => result(page).getByRole('button', { name, exact: true });
 const shot = async (page, name) => {
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-${test.info().project.name}.png`, fullPage: true });
 };
@@ -30,7 +30,7 @@ async function openNew(page, data = { ingredients: structuredClone(LIBRARY) }) {
 const BUSINESS = () => ({ profiles: [{ id: user, full_name: 'Test Cook', subscription_tier: 'business' }] });
 const SUGAR = { name: 'Sugar', price: '2', size: '1', unit: 'kg', use: '100', useUnit: 'g' };
 
-test('new dish: only the form, a Library ingredient, a new one, saved and opened', async ({ page }) => {
+test('new recipe: only the form, a Library ingredient, a new one, saved and opened', async ({ page }) => {
   await openNew(page);
   await shot(page, 'new-dish-empty');
   await expect(page.locator('textarea, input[type=file]')).toHaveCount(0);
@@ -38,11 +38,11 @@ test('new dish: only the form, a Library ingredient, a new one, saved and opened
   await page.getByRole('button', { name: '+ Add ingredient' }).click();
   await cards(page).last().getByLabel('Name', { exact: true }).fill('but');
   await page.getByRole('option', { name: /Butter/ }).click();
-  await expect(cards(page).last()).toContainText('✓ From your Library · $8.00 for 1 kg');
+  await expect(cards(page).last()).toContainText('✓ Saved price · $8.00 for 1 kg');
   // The Library has the price, so nothing is asked
   await expect(page.getByTestId('prices')).toHaveCount(0);
   await fillCard(cards(page).last(), { use: '250', useUnit: 'g' });
-  await expect(cards(page).last()).toContainText('From your Library');
+  await expect(cards(page).last()).toContainText('Saved price');
   await addIngredient(page, SUGAR);
   await expect(cards(page).last()).toContainText('$2.00 for 1 kg');
   await expect(page.getByTestId('prices')).toContainText('✓ Every price is in');
@@ -84,7 +84,7 @@ test('suggest ingredients: names to pick from, no prices', async ({ page }) => {
   await expect(page.getByRole('group', { name: 'Price of Vanilla extract' }).getByLabel('Price paid')).toHaveValue('');
 });
 
-test('autosave: the unsaved dish comes back after a reload', async ({ page }) => {
+test('autosave: the unsaved recipe comes back after a reload', async ({ page }) => {
   await openNew(page);
   await dishBasics(page, 'Draft pie', '6');
   await addIngredient(page, SUGAR);
@@ -92,11 +92,11 @@ test('autosave: the unsaved dish comes back after a reload', async ({ page }) =>
   await page.reload();
   await expect(page.getByText('Welcome back')).toContainText('Draft pie');
   await expect(cards(page)).toHaveCount(1);
-  await page.getByRole('button', { name: 'Start a blank dish instead' }).click();
+  await page.getByRole('button', { name: 'Start a blank recipe instead' }).click();
   await expect(cards(page)).toHaveCount(0);
 });
 
-test('calculator to sign-up: the dish is brought over and saves', async ({ page }) => {
+test('calculator to sign-up: the recipe is brought over and saves', async ({ page }) => {
   await page.goto('/recipe-cost-calculator');
   await expect(async () => {
     await page.getByLabel('What are you making?').fill('Handoff cookies');
@@ -114,13 +114,13 @@ test('calculator to sign-up: the dish is brought over and saves', async ({ page 
   expect((await db(user.toLowerCase())).recipes).toHaveLength(1);
 });
 
-test('free plan: a fourth dish is stopped, nothing typed is lost', async ({ page }) => {
+test('free plan: a fourth recipe is stopped, nothing typed is lost', async ({ page }) => {
   const three = ['a', 'b', 'c'].map((id) => ({ ...OLD_DISH.recipes[0], id }));
   await openNew(page, { ingredients: structuredClone(LIBRARY), recipes: three });
   await dishBasics(page, 'Fourth', '4');
   await addIngredient(page, SUGAR);
   await save(page).click();
-  await expect(result(page).getByRole('alert')).toContainText('You have reached the 3 dishes included in the Free plan.');
+  await expect(result(page).getByRole('alert')).toContainText('You have reached the 3 recipes included in the Free plan.');
   await shot(page, 'dish-limit');
   await result(page).getByRole('button', { name: 'Back' }).click();
   await expect(page.getByLabel('What are you making?')).toHaveValue('Fourth');
@@ -133,9 +133,9 @@ test('edit: a changed Library price is asked about, keep editing goes on', async
   await fillCard(cards(page).first(), { price: '14' });
   await shot(page, 'edit-dish');
   await save(page, 'Save changes').click();
-  await expect(result(page)).toContainText('Already in your Library');
+  await expect(result(page)).toContainText('You have a saved price for these');
   await result(page).getByRole('checkbox').check();
-  await result(page).getByRole('button', { name: 'Save dish', exact: true }).click();
+  await result(page).getByRole('button', { name: 'Save recipe', exact: true }).click();
   await expect(savedNote(page)).toContainText('Saved changes to “House burger”');
   expect((await db(user)).ingredients[0].purchase_price).toBe(14);
   await page.getByRole('button', { name: 'Keep editing' }).click();
@@ -151,7 +151,7 @@ async function downloadCsv(page) {
   return readFile(await download.path(), 'utf8');
 }
 
-test('extra costs: added, changed and removed on the saved dish; food cost % stays the same', async ({ page }) => {
+test('extra costs: added, changed and removed on the saved recipe; food cost % stays the same', async ({ page }) => {
   await signIn(page, user, { ...structuredClone(OLD_DISH), ...BUSINESS() });
   await page.goto('/dashboard/dishes/view?id=old-dish');
   await expect(page.getByText('30.0%').first()).toBeVisible();
@@ -228,7 +228,7 @@ test('extra costs fail to save: it says so, keeps what was typed, and trying aga
   expect((await db(user)).recipe_extra_costs).toHaveLength(1);
 });
 
-test('extra costs fail to load: the dish still opens, they can’t be overwritten, and an edit keeps them', async ({ page }) => {
+test('extra costs fail to load: the recipe still opens, they can’t be overwritten, and an edit keeps them', async ({ page }) => {
   await signIn(page, user, { ...structuredClone(OLD_DISH), fails: [{ name: 'recipe_extra_costs', method: 'GET', times: 20 }] });
   await page.goto('/dashboard/dishes/view?id=old-dish');
   await expect(page.getByText('Couldn’t load the packaging')).toBeVisible();
@@ -249,7 +249,7 @@ test('packaging that is already an ingredient gets a note', async ({ page }) => 
   await expect(page.getByTestId('extra-costs-form')).toContainText('already in your ingredients');
 });
 
-test('a dish with an ingredient deleted from the Library doesn’t look cheaper than it is', async ({ page }) => {
+test('a recipe with an ingredient deleted from the Library doesn’t look cheaper than it is', async ({ page }) => {
   const data = structuredClone(OLD_DISH);
   data.recipe_ingredients[1].ingredient_id = 'gone';
   await signIn(page, user, data);
@@ -259,7 +259,7 @@ test('a dish with an ingredient deleted from the Library doesn’t look cheaper 
   await expect(page.getByText('Cost so far').first()).toBeVisible();
 });
 
-test('delete a dish', async ({ page }) => {
+test('delete a recipe', async ({ page }) => {
   await signIn(page, user, structuredClone(OLD_DISH));
   await page.goto('/dashboard/dishes/view?id=old-dish');
   await page.getByRole('button', { name: /^Delete/ }).first().click();

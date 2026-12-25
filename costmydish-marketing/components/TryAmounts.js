@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useUsNutrition } from '@/components/NutritionParts';
 import { Field, quietButton } from '@/components/ToolKit';
 import { amountWords, NUTRIENTS, portions } from '@/lib/nutrition';
 import { numberError, readNumber } from '@/lib/tool-number';
@@ -19,6 +20,7 @@ function Goal({ met, children }) {
  * nutrition: from useNutrition · complete: is every ingredient counted? · useText: what the button says. Without onUse it is only for trying.
  */
 export function TryAmounts({ nutrition, servings, complete, onUse, useText, useHint }) {
+  const us = useUsNutrition();
   const { lines, counted } = nutrition;
   const [typed, setTyped] = useState({});
   const [protein, setProtein] = useState('');
@@ -32,7 +34,7 @@ export function TryAmounts({ nutrition, servings, complete, onUse, useText, useH
   const wrong = shown.some((line) => typed[line.id] != null && numberError(typed[line.id], amountRule));
   const least = readNumber(protein, targetRule);
   const most = readNumber(calories, targetRule);
-  const amount = (values, key) => (key === 'calories' ? `${Math.round(values[key].value).toLocaleString('en-US')} kcal` : amountWords(values[key].value, NUTRIENTS[key].unit));
+  const amount = (values, key) => (key === 'calories' ? `${Math.round(values[key].value).toLocaleString('en-US')}${us ? '' : ' kcal'}` : amountWords(values[key].value, NUTRIENTS[key].unit));
 
   async function use() {
     setState('busy');
@@ -58,7 +60,7 @@ export function TryAmounts({ nutrition, servings, complete, onUse, useText, useH
         <p className="text-sm font-bold text-text">Your goal for one serving</p>
         <div className="grid grid-cols-2 items-end gap-3">
           <Field label="Protein, at least" suffix="g" value={protein} onChange={setProtein} error={numberError(protein, targetRule)} placeholder="40" />
-          <Field label="Calories, at most" suffix="kcal" value={calories} onChange={setCalories} error={numberError(calories, targetRule)} placeholder="550" />
+          <Field label="Calories, at most" suffix={us ? undefined : 'kcal'} value={calories} onChange={setCalories} error={numberError(calories, targetRule)} placeholder="550" />
         </div>
         <table className="w-full text-sm" data-testid="tried">
           <thead><tr className="border-b border-border text-xs text-text-secondary"><th scope="col" className="py-1.5 text-left font-semibold">One serving</th><th scope="col" className="py-1.5 text-right font-semibold">Recipe</th><th scope="col" className="py-1.5 text-right font-semibold">Now</th></tr></thead>
@@ -69,7 +71,7 @@ export function TryAmounts({ nutrition, servings, complete, onUse, useText, useH
           </tbody>
         </table>
         {least > 0 ? <Goal met={complete && next.protein.value >= least}>{next.protein.value >= least ? `Protein is ${amountWords(next.protein.value, 'g')}` : `${amountWords(least - next.protein.value, 'g')} protein short`}</Goal> : null}
-        {most > 0 ? <Goal met={complete && next.calories.value <= most}>{next.calories.value <= most ? `${Math.round(next.calories.value)} kcal, under your ${Math.round(most)}` : `${Math.ceil(next.calories.value - most)} kcal too many`}</Goal> : null}
+        {most > 0 ? <Goal met={complete && next.calories.value <= most}>{next.calories.value <= most ? `${Math.round(next.calories.value)} ${us ? 'calories' : 'kcal'}, under your ${Math.round(most)}` : `${Math.ceil(next.calories.value - most)} ${us ? 'calories' : 'kcal'} too many`}</Goal> : null}
         {complete ? null : <p className="text-xs font-semibold text-amber-800">Some ingredients aren’t counted yet, so the real numbers are higher.</p>}
         {changes.length ? (
           <div>

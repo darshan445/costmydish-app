@@ -58,7 +58,7 @@ for (const [id, data] of [['old-dish', OLD_DISH], ['full-dish', FULL_DISH]]) {
     const before = await numbers(page);
     expect(before).toEqual(NUMBERS[id].filter((number) => info.project.use.viewport.width >= 640 || !SHARES.includes(number)));
 
-    await page.getByRole('link', { name: 'Edit dish' }).click();
+    await page.getByRole('link', { name: 'Edit recipe' }).click();
     await expect(save(page)).toBeEnabled();
     await save(page).click();
     await viewSaved(page);
@@ -80,23 +80,23 @@ for (const [id, data] of [['old-dish', OLD_DISH], ['full-dish', FULL_DISH]]) {
 const NEW_TABLES = ['recipe_extra_costs', 'web_cost_settings'];
 const failing = NEW_TABLES.flatMap((name) => ['GET', 'POST', 'DELETE'].map((method) => ({ name, method, times: 99 })));
 
-test('3a. new tables unreachable: an old dish still opens, edits and saves', async ({ page }) => {
+test('3a. new tables unreachable: an old recipe still opens, edits and saves', async ({ page }) => {
   await signIn(page, user, { ...structuredClone(OLD_DISH), fails: failing });
   await page.goto('/dashboard/dishes/view?id=old-dish');
   await expect(page.getByText('30.0%').first()).toBeVisible();
-  await page.getByRole('link', { name: 'Edit dish' }).click();
+  await page.getByRole('link', { name: 'Edit recipe' }).click();
   await fillCard(cards(page).first(), { use: '250' });
   await save(page).click();
   await expect(savedNote(page)).toContainText('Saved changes to “House burger”');
   expect((await db(user)).recipe_ingredients.find((line) => line.ingredient_id === 'ing-beef').quantity).toBe(250);
 });
 
-test('3b. new tables unreachable: a new dish without extra costs saves', async ({ page }) => {
+test('3b. new tables unreachable: a new recipe without extra costs saves', async ({ page }) => {
   await signIn(page, user, { ingredients: structuredClone(LIBRARY), fails: failing });
   await page.goto('/dashboard/calculate');
   await dishBasics(page, 'Toast', '2');
   await addIngredient(page, { name: 'Butter', price: '8', size: '1', unit: 'kg', use: '20', useUnit: 'g' });
-  await save(page, 'Save dish').click();
+  await save(page, 'Save recipe').click();
   await expect(savedNote(page)).toContainText('Saved “Toast”');
   expect((await db(user)).recipes).toHaveLength(1);
 });
@@ -117,8 +117,8 @@ const OLD_FIELDS = { name: 'Shortbread', yieldQty: '16', yieldUnit: 'piece', tar
 
 for (const [label, key, value] of [
   ['4a. autosaved draft', (id) => `cmd-wizard-draft:${id}`, { v: 1, dish: OLD_FIELDS }],
-  ['4b. pending calculator dish', () => 'cmd-pending-dish:v1', { v: 1, dish: OLD_FIELDS, currencyCode: 'USD', fromPath: '/recipe-cost-calculator', source: 'calculator' }],
-  ['4c. pending calculator dish, oldest format', () => 'cmd-dish-draft', { dish: OLD_FIELDS, currencyCode: 'USD', fromPath: '/recipe-cost-calculator' }],
+  ['4b. pending calculator recipe', () => 'cmd-pending-dish:v1', { v: 1, dish: OLD_FIELDS, currencyCode: 'USD', fromPath: '/recipe-cost-calculator', source: 'calculator' }],
+  ['4c. pending calculator recipe, oldest format', () => 'cmd-dish-draft', { dish: OLD_FIELDS, currencyCode: 'USD', fromPath: '/recipe-cost-calculator' }],
 ]) {
   test(`${label} in the old format still loads`, async ({ page }) => {
     await signIn(page, user, {});
@@ -144,7 +144,7 @@ for (const [label, key, value] of [
 const SAFFRON = { name: 'Saffron', price: '5', size: '10', unit: 'g', use: '2', useUnit: 'g' };
 const CHEDDAR = { name: 'Cheddar', price: '8', size: '1', unit: 'kg', use: '50', useUnit: 'g' };
 const many = (count) => Array.from({ length: count }, (_, i) => ({ ...LIBRARY[1], id: `m${i}`, name: `Item ${i}` }));
-const dishes = (count) => Array.from({ length: count }, (_, i) => ({ ...OLD_DISH.recipes[0], id: `d${i}`, name: `Dish ${i}` }));
+const dishes = (count) => Array.from({ length: count }, (_, i) => ({ ...OLD_DISH.recipes[0], id: `d${i}`, name: `Recipe ${i}` }));
 
 for (const tier of ['free', 'hobbyist', 'business']) {
   test(`5. ${tier}: limits and paid access`, async ({ page }) => {
@@ -162,11 +162,11 @@ for (const tier of ['free', 'hobbyist', 'business']) {
 
     // A fourth dish with a new ingredient, 30 already in the Library
     await page.goto('/dashboard/calculate');
-    await dishBasics(page, 'Fourth dish', '2');
+    await dishBasics(page, 'Fourth recipe', '2');
     await addIngredient(page, SAFFRON);
-    await save(page, 'Save dish').click();
+    await save(page, 'Save recipe').click();
     if (paid) await expect(savedNote(page)).toBeVisible();
-    else await expect(page.getByText('You have reached the 3 dishes included in the free plan.')).toBeVisible();
+    else await expect(page.getByText('You have reached the 3 recipes included in the free plan.')).toBeVisible();
     expect((await db(user)).recipes).toHaveLength(paid ? 4 : 3);
   });
 }
@@ -185,7 +185,7 @@ const openEdit = async (page) => {
 };
 const dishLines = async () => (await db(user)).recipe_ingredients.map(({ ingredient_id: id, quantity }) => [id, quantity]);
 
-test('6a. free with 25 ingredients: amounts, a price and extra costs of a saved dish can be changed', async ({ page }) => {
+test('6a. free with 25 ingredients: amounts, a price and extra costs of a saved recipe can be changed', async ({ page }) => {
   await signIn(page, user, overLimit());
   await openEdit(page);
   await fillCard(cards(page).first(), { price: '13', use: '250' });
@@ -193,7 +193,7 @@ test('6a. free with 25 ingredients: amounts, a price and extra costs of a saved 
   await save(page).click();
   // The changed price is asked about, as always
   await result(page).getByRole('checkbox').check();
-  await result(page).getByRole('button', { name: 'Save dish', exact: true }).click();
+  await result(page).getByRole('button', { name: 'Save recipe', exact: true }).click();
   await viewSaved(page);
   await saveExtras(page, { what: '', minutes: '10', rate: '12' });
   await expect(page.getByTestId('full-cost')).toBeVisible();
@@ -224,7 +224,7 @@ test('6c. free with 25 ingredients: a new one is stopped with a way out, and not
   await save(page).click();
   const note = result(page).getByRole('alert');
   await expect(note).toContainText('would go over the 20 ingredients');
-  await expect(note).toContainText('Remove the new ingredient, or swap it for one from your Library, and your other changes will save.');
+  await expect(note).toContainText('Remove the new ingredient, or swap it for one you saved, and your other changes will save.');
   await expect(note.getByRole('link', { name: 'Choose a plan' })).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/over-limit-${page.viewportSize().width}.png`, fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
@@ -239,26 +239,26 @@ test('6c. free with 25 ingredients: a new one is stopped with a way out, and not
   expect(await dishLines()).toEqual([['ing-beef', 250], ['ing-bun', 1]]);
 });
 
-test('6d. free with 25 ingredients: a new dish is stopped as before', async ({ page }) => {
+test('6d. free with 25 ingredients: a new recipe is stopped as before', async ({ page }) => {
   await signIn(page, user, overLimit());
   await page.goto('/dashboard/calculate');
-  await dishBasics(page, 'Second dish', '2');
+  await dishBasics(page, 'Second recipe', '2');
   await addIngredient(page, CHEDDAR);
-  await save(page, 'Save dish').click();
+  await save(page, 'Save recipe').click();
   await expect(result(page).getByRole('alert')).toContainText('would go over the 20 ingredients');
   await expect(result(page).getByRole('alert')).not.toContainText('your other changes will save');
   expect((await db(user)).recipes).toHaveLength(1);
 });
 
-test('6e. free with 25 ingredients: label, nutrition and stock of a saved dish still save', async ({ page }) => {
+test('6e. free with 25 ingredients: label, nutrition and stock of a saved recipe still save', async ({ page }) => {
   await signIn(page, user, overLimit());
   await page.goto('/dashboard/dishes/label?id=old-dish');
   await page.getByLabel('Product name').fill('Burger');
   await page.getByRole('button', { name: 'Save label' }).click();
-  await expect(page.getByText('Saved with this dish')).toBeVisible();
+  await expect(page.getByText('Saved with this recipe')).toBeVisible();
   await page.goto('/dashboard/dishes/nutrition?id=old-dish');
   await page.getByRole('button', { name: 'Save nutrition' }).click();
-  await expect(page.getByText('Saved with this dish')).toBeVisible();
+  await expect(page.getByText('Saved with this recipe')).toBeVisible();
   await page.goto('/dashboard/stock');
   await page.getByLabel(/Beef mince/).and(page.getByRole('textbox')).first().fill('2');
   await expect.poll(async () => (await db(user)).ingredient_stock.map(({ ingredient_id: id, quantity }) => [id, quantity])).toEqual([['ing-beef', 2]]);

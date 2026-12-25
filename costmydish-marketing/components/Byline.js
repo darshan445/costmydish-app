@@ -2,10 +2,10 @@ import Link from 'next/link';
 import { FOUNDER } from '@/lib/seo';
 
 function formatDate(iso) {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
-/** "By Darsh, founder of CostMyDish · Published 28 October 2026 · Updated 22 December 2026" under the H1. */
+/** "By Darsh, founder of CostMyDish · Published October 28, 2026 · Updated December 22, 2026" under the H1. */
 export function Byline({ updated, published }) {
   return (
     <p className="mt-3 text-sm text-text-secondary sm:mt-4">

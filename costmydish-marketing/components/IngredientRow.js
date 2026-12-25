@@ -43,8 +43,8 @@ function FractionButtons({ value, onChange, name }) {
 }
 
 /**
- * One ingredient on one line: its name, how much the recipe uses, and what that costs. What was paid for it is asked in PriceList, or in
- * children on the public calculators. name: the name box · status: a short line under it · onEnter: Enter in the amount goes on to the next.
+ * One ingredient on one line: its name, how much the recipe uses, and what that costs. What was paid for it is asked in PriceList.
+ * name: the name box · status: a short line under it · onEnter: Enter in the amount goes on to the next.
  */
 export function IngredientRow({ row, line, currency, name, status = null, onAmount, onUnit, onRemove, onEnter, tint = false, testId, children }) {
   const [typing, setTyping] = useState(false);
@@ -123,7 +123,7 @@ const LIST_COLUMNS = '@lg:grid @lg:grid-cols-[minmax(0,1fr)_23rem] @lg:items-cen
  * "What did you pay?": every ingredient whose price isn't in the Library, in one list after the recipe itself.
  * rows: [{ row, missing, note }] · note: shown under the name, when the Library has another price.
  */
-export function PriceList({ rows, currency, onChange, link = null }) {
+export function PriceList({ rows, currency, onChange, note = 'We save it, so you type it once.' }) {
   if (rows.length === 0) return null;
   const left = rows.filter(({ missing }) => missing).length;
   return (
@@ -132,7 +132,7 @@ export function PriceList({ rows, currency, onChange, link = null }) {
         <h3 className="text-base font-bold text-text">What did you pay?</h3>
         <p role="status" className={`text-xs font-semibold ${left ? 'text-amber-700' : 'text-primary'}`}>{left ? `${left} ${left === 1 ? 'price' : 'prices'} to add` : '✓ Every price is in'}</p>
       </div>
-      <p className="mt-0.5 text-xs text-text-secondary">From the package or your receipt. It goes into your Library, so you type it once.{link}</p>
+      <p className="mt-0.5 text-xs text-text-secondary">From the package or your receipt. {note}</p>
       <div aria-hidden="true" className={`mt-3 hidden text-[11px] font-bold uppercase tracking-wider text-text-secondary ${LIST_COLUMNS}`}>
         <span />
         <span className={`grid gap-2 ${PRICE_COLUMNS}`}><span>Price paid</span><span className="col-span-2">Package size</span></span>

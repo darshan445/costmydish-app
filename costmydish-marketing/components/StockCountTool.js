@@ -24,7 +24,7 @@ function sheetHtml(rows, totals, symbol) {
   const amount = (value, unit) => (value == null ? '' : `${amountValue(value)} ${UNIT_LABELS[unit] ?? unit}`);
   return printDocument({
     title: 'Stock count',
-    body: `<h1>Stock count</h1><p class="muted">${esc(new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))} · ${totals.counted} of ${totals.items} counted</p>
+    body: `<h1>Stock count</h1><p class="muted">${esc(new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }))} · ${totals.counted} of ${totals.items} counted</p>
 <table><thead><tr><th>Item</th><th>Pack</th><th class="num">Counted</th><th class="num">Value</th><th class="num">Low level</th><th class="num">Packs to buy</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${esc(row.name)}</td><td>${esc(amount(row.item.purchase_quantity, row.item.purchase_unit))}</td><td class="num">${esc(amount(row.quantity, row.unit))}</td><td class="num">${row.quantity == null ? '' : esc(formatMoney(row.value, symbol))}</td><td class="num">${esc(amount(row.lowLevel, row.unit))}</td><td class="num">${row.low ? packsToBuy(row) : ''}</td></tr>`).join('')}</tbody></table>
 <p><strong>Stock value: ${esc(formatMoney(totals.total, symbol))}</strong></p>`,
     css: 'thead{display:table-header-group}',

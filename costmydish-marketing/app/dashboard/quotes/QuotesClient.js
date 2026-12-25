@@ -61,7 +61,7 @@ export function QuotesClient() {
     <PageBody>
       <div className="ph-no-capture">
         <PageHeader
-          title="Quotes"
+          title="Quotes & invoices"
           subtitle={data && Number.isFinite(limit) ? `${Math.min(quotes.length, limit)} of ${limit} quotes used` : 'Prices for a customer’s order or event, with your profit next to it'}
           action={quotes.length && !full ? <Link href={NEW} className={primaryButtonClass}>+ New quote</Link> : null}
         />
@@ -69,7 +69,7 @@ export function QuotesClient() {
         <div className="mt-4 space-y-4">
           {failed ? <ErrorState message="Couldn’t load your quotes." onRetry={refresh} />
             : !data ? <ListSkeleton rows={3} />
-              : !quotes.length ? <EmptyState title="No quotes yet" description="Add your saved dishes or type your own lines, such as “Custom cake”. You see your cost and profit; your customer sees only the price. Print it, save a PDF or copy it as a message." actionLabel="+ New quote" actionHref={NEW} />
+              : !quotes.length ? <EmptyState title="No quotes yet" description="Add your saved recipes or type your own lines, such as “Custom cake”. You see your cost and profit; your customer sees only the price. Print it, save a PDF or copy it as a message." actionLabel="+ New quote" actionHref={NEW} />
                 : (
                   <>
                     {full ? (

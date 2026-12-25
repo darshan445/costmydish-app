@@ -12,13 +12,13 @@ import { formatPercent } from '@/lib/food-cost';
 import { newDishHref } from '@/lib/make-features';
 import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, planLimits, upgradePathFor } from '@/lib/plans';
 import {
-  amountRule, changedLines, countRule, dishLine, documentName, MAX_LINES, openDeposit, paidName, percentRule, priceText, quoteHtml, quoteMoney, quotePlan, quoteProfit, quoteText, quoteTotals, refreshLines, typedLine, usedLines, whatsappUrl,
+  amountRule, changedLines, countRule, dishLine, documentName, MAX_LINES, openDeposit, paidName, percentRule, priceText, quoteHtml, quoteMoney, quotePlan, quoteProfit, quoteText, quoteTotals, refreshLines, typedLine, usedLines, whatsappUrl, emailUrl, textUrl,
 } from '@/lib/quote';
 import { STATUS_OPTIONS } from '@/lib/quote-status';
 import { deleteQuote } from '@/lib/quote-store';
 import { numberError, readNumber } from '@/lib/tool-number';
 import { DishPicker } from '../../make/DishPicker';
-import { ConfirmDialog, LockIcon, UpgradePrompt, secondaryButtonClass } from '../../ui';
+import { ConfirmDialog, UpgradePrompt, secondaryButtonClass } from '../../ui';
 import { QuoteLine } from './QuoteLine';
 import { useQuoteSaving } from './use-quote-saving';
 
@@ -41,7 +41,7 @@ function AmountOrPercent({ label, value, type, symbol, onValue, onType, hint }) 
 function Profit({ profit, money }) {
   return (
     <section className="mt-5 rounded-xl bg-surface-alt p-4" aria-label="Your profit" data-testid="quote-profit">
-      <h3 className="flex items-center gap-1.5 text-sm font-bold text-text"><LockIcon size={14} /> Only you see this</h3>
+      <h3 className="text-sm font-bold text-text">Only you see this</h3>
       {profit.profit == null ? <p className="mt-2 text-sm text-text-secondary">Your cost and profit show here once a line has a known cost.</p> : (
         <>
           <Row label="Your costs" value={money(profit.cost)} />
@@ -180,7 +180,7 @@ export function QuoteEditor({ user, start, dishes, wholesale, tier, accountCurre
                   </div>
                 ) : doc.lines.length < MAX_LINES ? (
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" className={addButton} onClick={() => setPicking(true)}>+ Add a dish</button>
+                    <button type="button" className={addButton} onClick={() => setPicking(true)}>+ Add a recipe</button>
                     <button type="button" className={addButton} onClick={() => changeDoc({ lines: [...doc.lines, typedLine()] })}>+ Add a custom item</button>
                   </div>
                 ) : null}
@@ -188,7 +188,7 @@ export function QuoteEditor({ user, start, dishes, wholesale, tier, accountCurre
                   // On a phone the totals are far below: the two that matter while adding items
                   <div className="mt-3 flex flex-wrap justify-between gap-x-4 gap-y-1 rounded-xl bg-surface px-4 py-3 text-sm @4xl/calc:hidden" data-testid="quote-short">
                     <span className="text-text-secondary">Total <strong className="text-text">{money(totals.total)}</strong></span>
-                    {profit.profit == null ? null : <span className="flex items-center gap-1 text-text-secondary"><LockIcon size={12} /> {profit.without.length ? 'Profit on the rest' : 'Your profit'} <strong className={profit.profit < 0 ? 'text-red-700' : 'text-emerald-700'}>{money(profit.profit)}</strong></span>}
+                    {profit.profit == null ? null : <span className="text-text-secondary">{profit.without.length ? 'Profit on the rest' : 'Your profit'} <strong className={profit.profit < 0 ? 'text-red-700' : 'text-emerald-700'}>{money(profit.profit)}</strong></span>}
                   </div>
                 ) : null}
               </section>
@@ -206,7 +206,7 @@ export function QuoteEditor({ user, start, dishes, wholesale, tier, accountCurre
                 </div>
                 <CheckField label="Charge tax on delivery, staff and service too" checked={doc.taxFees} onChange={set('taxFees')} />
                 <details className="rounded-xl bg-surface px-3">
-                  <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold text-primary"><LockIcon size={14} /> What delivery, staff and other things cost you</summary>
+                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary">What delivery, staff and other things cost you (only you see this)</summary>
                   <div className="grid gap-3 pb-3 @md/calc:grid-cols-3">
                     <Field label="Delivery costs you" prefix={symbol} value={doc.deliveryCost} onChange={set('deliveryCost')} error={numberError(doc.deliveryCost, amountRule)} />
                     <Field label="Staff cost you" prefix={symbol} value={doc.staffCost} onChange={set('staffCost')} error={numberError(doc.staffCost, amountRule)} />
@@ -266,9 +266,16 @@ export function QuoteEditor({ user, start, dishes, wholesale, tier, accountCurre
               <div className="mt-5 flex flex-wrap items-start gap-2">
                 <PrintButton build={() => quoteHtml(paper, country)} title={name} event={given} disabled={!ready || waiting} />
                 {ready ? <CopyButton text={() => quoteText(paper, country)} event={given}>Copy as message</CopyButton> : null}
-                {ready ? <a href={waiting ? undefined : whatsappUrl(quoteText(paper, country), doc.contact)} aria-disabled={waiting || undefined} target="_blank" rel="noopener noreferrer" onClick={() => given('tool_shared', { method: 'whatsapp' })} className={secondaryButtonClass}>Send on WhatsApp</a> : null}
+                {ready ? (
+                  <>
+                    <a href={waiting ? undefined : emailUrl(quoteText(paper, country), name, doc.contact)} aria-disabled={waiting || undefined} onClick={() => given('tool_shared', { method: 'email' })} className={secondaryButtonClass}>Email it</a>
+                    {/* A computer often has nothing that opens a text */}
+                    <a href={waiting ? undefined : textUrl(quoteText(paper, country), doc.contact)} aria-disabled={waiting || undefined} onClick={() => given('tool_shared', { method: 'text' })} className={`${secondaryButtonClass} pointer-fine:hidden`}>Text it</a>
+                    <a href={waiting ? undefined : whatsappUrl(quoteText(paper, country), doc.contact)} aria-disabled={waiting || undefined} target="_blank" rel="noopener noreferrer" onClick={() => given('tool_shared', { method: 'whatsapp' })} className={secondaryButtonClass}>WhatsApp</a>
+                  </>
+                ) : null}
               </div>
-              <p className="mt-2 text-xs text-text-secondary">We don’t send anything. You send the PDF or the message yourself, and WhatsApp opens with the message ready.</p>
+              <p className="mt-2 text-xs text-text-secondary">We don’t send anything. You send the PDF or the message yourself: these buttons open your own email, texts or WhatsApp with the message ready.</p>
               {handed && quote.status === 'draft' ? <button type="button" onClick={() => setStatusTo('sent')} className={`mt-2 ${secondaryButtonClass}`}>I sent it: mark as sent</button> : null}
               <div className="mt-4 border-t border-border pt-4">
                 <SelectField label="Status" value={quote.status} onChange={setStatusTo} options={STATUS_OPTIONS[kind]} />

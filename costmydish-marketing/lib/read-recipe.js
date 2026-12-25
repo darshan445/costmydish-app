@@ -4,10 +4,10 @@
 
 import { getSupabase } from '@/lib/supabase';
 
-/** { answer } or { error }. The answer is checked against the text by readAiAnswer. */
-export async function askAiForRecipe(text) {
+/** { answer } or { error }. The answer is checked against the text by readAiAnswer. guest: a visitor of a public calculator without an account. */
+export async function askAiForRecipe(text, { guest = false } = {}) {
   try {
-    const { data, error } = await getSupabase().functions.invoke('read-recipe', { body: { text } });
+    const { data, error } = await getSupabase().functions.invoke('read-recipe', { body: { text, ...(guest ? { guest: true } : {}) } });
     if (!error && data && !data.error) return { answer: data };
     const body = typeof error?.context?.json === 'function' ? await error.context.json().catch(() => null) : data;
     return { error: body?.code === 'limit' ? body.error : 'failed' };

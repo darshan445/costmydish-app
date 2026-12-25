@@ -9,6 +9,8 @@ import { nameKey } from '@/lib/library-match';
 import { amountWords, isIncomplete, NUTRIENTS, packetPer100, recipeTotals, saltFromSodium, WEIGHT_NOTES } from '@/lib/nutrition';
 import { countedLines, openLines, resolveLines } from '@/lib/nutrition-recipe';
 import { numberError, readNumber } from '@/lib/tool-number';
+import { useCurrencyCode } from '@/lib/use-currency';
+import { useUsUnits } from '@/lib/use-us-units';
 
 async function askFoods(body) {
   const response = await fetch('/api/foods', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -81,8 +83,16 @@ function LookupFailed({ onRetry }) {
 const PACKET_FIELDS = ['calories', 'fat', 'saturated', 'trans', 'cholesterol', 'sodium', 'carbs', 'fiber', 'sugars', 'addedSugars', 'protein', 'vitaminD', 'calcium', 'iron', 'potassium'];
 const plain = (value) => (value == null ? '' : String(Number(Number(value).toPrecision(5))));
 
+/** Nutrition in American words: "Calories", not "kcal", and no salt line, which is how labels in the UK and EU count sodium. */
+export function useUsNutrition() {
+  return useUsUnits(useCurrencyCode());
+}
+/** "Fat (g)", and in the US "Calories" without a unit. */
+export const nutrientLabel = (key, us) => (key === 'calories' && us ? NUTRIENTS[key].label : `${NUTRIENTS[key].label} (${NUTRIENTS[key].unit})`);
+
 function PacketForm({ line, onSave, onCancel }) {
   const saved = line.choice.packet;
+  const us = useUsNutrition();
   const [grams, setGrams] = useState(saved ? plain(saved.grams) : '');
   const [values, setValues] = useState(() => Object.fromEntries(PACKET_FIELDS.map((key) => [key, saved?.per100?.[key] == null ? '' : plain((saved.per100[key] * saved.grams) / 100)])));
   const rule = { optional: true, max: 100000 };
@@ -95,7 +105,7 @@ function PacketForm({ line, onSave, onCancel }) {
       <Field className="mt-2 max-w-60" label="These numbers are for" suffix="g" value={grams} onChange={setGrams} error={grams ? numberError(grams, { allowZero: false, max: 10000 }) : null} hint="The serving weight, or 100" />
       <div className="mt-3 grid grid-cols-2 items-end gap-2 @md/calc:grid-cols-3">
         {PACKET_FIELDS.map((key) => (
-          <Field key={key} label={`${NUTRIENTS[key].label} (${NUTRIENTS[key].unit})`} value={values[key]} onChange={(value) => setValues({ ...values, [key]: value })} error={numberError(values[key], rule)} />
+          <Field key={key} label={nutrientLabel(key, us)} value={values[key]} onChange={(value) => setValues({ ...values, [key]: value })} error={numberError(values[key], rule)} />
         ))}
       </div>
       <p className="mt-2 text-xs text-text-secondary">Calories, fat, carbohydrate and protein are needed. Leave the rest blank when the package doesn’t show it: a blank is never counted as 0.</p>
@@ -110,6 +120,7 @@ function PacketForm({ line, onSave, onCancel }) {
 const WEIGHT_QUESTION = { cup: 'One cup weighs', each: 'One weighs', loaf: 'One loaf weighs' };
 
 function FoodSearch({ line, onPick }) {
+  const us = useUsNutrition();
   const [text, setText] = useState(line.name);
   const [found, setFound] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -140,7 +151,7 @@ function FoodSearch({ line, onPick }) {
             <li key={food.id}>
               <button type="button" onClick={() => onPick(food)} className={`flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-primary/5 ${food.id === line.food?.id ? 'font-bold text-primary' : 'text-text'}`}>
                 <span className="[overflow-wrap:anywhere]">{food.name}</span>
-                <span className="shrink-0 text-xs font-normal text-text-secondary">{Math.round(food.per100.calories)} kcal / 100 g</span>
+                <span className="shrink-0 text-xs font-normal text-text-secondary">{Math.round(food.per100.calories)} {us ? 'calories in' : 'kcal /'} 100 g</span>
               </button>
             </li>
           ))}
@@ -171,6 +182,7 @@ function WeightField({ line, onChange }) {
 
 /** onChoice(key, choice) replaces the choice of an ingredient · onFood(food) keeps a food picked from the search. */
 function IngredientRow({ line, onChoice, onFood }) {
+  const us = useUsNutrition();
   const [open, setOpen] = useState(false);
   const [packet, setPacket] = useState(false);
   const { choice, state, food } = line;
@@ -192,7 +204,7 @@ function IngredientRow({ line, onChoice, onFood }) {
           {state === 'ok' ? (
             <>
               <p className="text-xs text-text [overflow-wrap:anywhere]"><span className="text-text-secondary">Matched with </span>{food.name}</p>
-              <p className="text-xs text-text-secondary">{gramsText(line.grams)}{WEIGHT_NOTES[line.weightSource] ? ` (${WEIGHT_NOTES[line.weightSource]})` : ''}{Number.isFinite(food.per100?.calories) ? ` · ${Math.round((food.per100.calories * line.grams) / 100).toLocaleString('en-US')} kcal` : ''}</p>
+              <p className="text-xs text-text-secondary">{gramsText(line.grams)}{WEIGHT_NOTES[line.weightSource] ? ` (${WEIGHT_NOTES[line.weightSource]})` : ''}{Number.isFinite(food.per100?.calories) ? ` · ${Math.round((food.per100.calories * line.grams) / 100).toLocaleString('en-US')} ${us ? 'calories' : 'kcal'}` : ''}</p>
             </>
           ) : null}
           {state === 'loading' ? <p className="text-xs text-text-secondary">Looking it up…</p> : null}
@@ -268,6 +280,7 @@ const names = (items) => { const unique = [...new Set(items)]; return unique.len
  * parts: portions() · open: lines that aren't counted yet · waiting: rows without an amount or a name · off: food left out by the person.
  */
 export function NutritionResult({ parts, open, waiting = [], off = [], finished, counted }) {
+  const us = useUsNutrition();
   const { perServing, per100, perBatch } = parts;
   const uncounted = [...open.map((line) => line.name), ...waiting];
   const columns = [perServing && ['Serving', perServing], per100 && ['100 g', per100], ['Batch', perBatch]].filter(Boolean);
@@ -308,10 +321,10 @@ export function NutritionResult({ parts, open, waiting = [], off = [], finished,
               {columns.map(([label, values]) => <td key={label} className={cell}>{value(values, key)}</td>)}
             </tr>
           ))}
-          <tr>
+          {us ? null : <tr>
             <th scope="row" className="py-2 pl-3 text-left font-medium text-text-secondary">as salt</th>
             {columns.map(([label, values]) => <td key={label} className={cell}>{amountWords(saltFromSodium(values.sodium.value), 'g')}</td>)}
-          </tr>
+          </tr>}
         </tbody>
       </table>
       <p className="mt-2 text-xs leading-relaxed text-text-secondary">

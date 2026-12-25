@@ -192,8 +192,8 @@ function SubscriptionCard({ settings, onUpgrade, onManage }) {
           <PlanBadge isFree />
         </div>
         <div className="mt-5 space-y-3">
-          <UsageBar label="Dishes" used={settings.dishCount} limit={limits.dishes} />
-          <UsageBar label="Library" used={settings.ingredientCount} limit={limits.ingredients} />
+          <UsageBar label="Recipes" used={settings.dishCount} limit={limits.dishes} />
+          <UsageBar label="Ingredients" used={settings.ingredientCount} limit={limits.ingredients} />
         </div>
         <button type="button" onClick={onUpgrade} className={`${primaryButtonClass} mt-5 w-full`}>
           Choose a plan
@@ -219,16 +219,16 @@ function SubscriptionCard({ settings, onUpgrade, onManage }) {
             {paidThrough
               ? `${settings.webBilled ? 'Renews' : 'Paid through'} ${paidThrough}`
               : settings.isHobbyist
-                ? 'Capped dishes & library'
-                : 'Unlimited dishes & library'}
+                ? 'Capped recipes & ingredients'
+                : 'Unlimited recipes & ingredients'}
           </p>
         </div>
         <PlanBadge isFree={false} label="Active" />
       </div>
       {settings.isHobbyist ? (
         <div className="mt-5 space-y-3">
-          <UsageBar label="Dishes" used={settings.dishCount} limit={limits.dishes} />
-          <UsageBar label="Library" used={settings.ingredientCount} limit={limits.ingredients} />
+          <UsageBar label="Recipes" used={settings.dishCount} limit={limits.dishes} />
+          <UsageBar label="Ingredients" used={settings.ingredientCount} limit={limits.ingredients} />
         </div>
       ) : null}
       <ul className="mt-4 space-y-1.5">
@@ -433,7 +433,7 @@ function CurrencyDialog({ current, dishCount, onSave, onClose }) {
         )}
       >
         <p className="text-sm leading-relaxed text-text-secondary">
-          Changing currency won’t convert your existing dish prices. You’ll need to update them manually.
+          Changing currency won’t convert your existing recipe prices. You’ll need to update them manually.
         </p>
         {error ? <p className="mt-3 text-sm font-semibold text-red-600" role="alert">{error}</p> : null}
       </Dialog>
@@ -583,7 +583,7 @@ function FoodCostDialog({ current, onSave, onClose }) {
           {error ? (
             <span className="mt-1 block text-xs font-semibold text-red-600" role="alert">{error}</span>
           ) : (
-            <span className="mt-1 block text-xs text-text-secondary">Typical range: 25–35%. Used for new dishes.</span>
+            <span className="mt-1 block text-xs text-text-secondary">Typical range: 25–35%. Used for new recipes.</span>
           )}
         </label>
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -895,7 +895,7 @@ export function SettingsClient() {
               </Card>
             </Section>
 
-            <Section title="Account actions" note="Deleting your account permanently removes all your dishes, library items and data.">
+            <Section title="Account actions" note="Deleting your account permanently removes all your recipes, ingredients and data.">
               <Card>
                 <Row label="Sign out" onClick={() => setDialog('signOut')} />
                 <Row label="Delete account" onClick={() => setDialog('delete')} danger />
@@ -949,7 +949,7 @@ export function SettingsClient() {
       {dialog === 'signOut' ? (
         <ConfirmAction
           title="Sign out"
-          message="You’ll need to sign in again to see your dishes and library."
+          message="You’ll need to sign in again to see your recipes and ingredients."
           confirmLabel="Sign out"
           busyLabel="Signing out…"
           cancelLabel="Stay signed in"
@@ -960,7 +960,7 @@ export function SettingsClient() {
       {dialog === 'delete' ? (
         <ConfirmAction
           title="Delete account"
-          message={'This will permanently delete all your dishes, library items and account data — on the web and in the app.\n\nThis cannot be undone. Deleting your account doesn’t cancel a subscription — if you have one, cancel it first under Manage subscription.'}
+          message={'This will permanently delete all your recipes, ingredients and account data — on the web and in the app.\n\nThis cannot be undone. Deleting your account doesn’t cancel a subscription — if you have one, cancel it first under Manage subscription.'}
           confirmLabel="Yes, delete everything"
           busyLabel="Deleting…"
           cancelLabel="Keep my account"

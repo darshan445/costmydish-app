@@ -40,16 +40,17 @@ function PriceBy({ type, onType, currency }) {
  * The right side of the recipe screen: what it costs, the profit she wants, and the price that gives it.
  * price: { type, value, onType, onValue, error, target, onTarget, targetError } · cost: { each, ingredients, added, perPiece } for one item
  * selling: { text, onChange, error, price } · result: { suggested, profit, foodCost, status } · extras: the packaging and labor form.
+ * page: on a public page, { costLabel, help, losing }: its word for the cost, a line under the price fields, and what to offer below a losing price.
  */
-export function DishResult({ title, count, yieldSet, word, currency, totalCost, cost, counted, price, selling, result, onAddExtras, extras, children }) {
+export function DishResult({ title, count, yieldSet, word, currency, totalCost, cost, counted, price, selling, result, onAddExtras, extras, page = null, children }) {
   const money = (amount) => formatMoney(amount, currency);
   const known = totalCost > 0;
   const { suggested } = result;
   const at = selling.price ?? suggested;
   const share = result.profit != null && at > 0 ? (result.profit / at) * 100 : null;
   return (
-    <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm @4xl/calc:max-h-[calc(100dvh-7rem)] @4xl/calc:overflow-y-auto">
-      <p className="text-xs font-bold uppercase tracking-wider text-primary">{title || 'Your dish'}</p>
+    <div className={`rounded-2xl border border-border bg-surface p-5 shadow-sm ${page ? '' : '@4xl/calc:max-h-[calc(100dvh-7rem)] @4xl/calc:overflow-y-auto'}`}>
+      <p className="text-xs font-bold uppercase tracking-wider text-primary">{title || 'Your recipe'}</p>
       <p className="mt-1 text-xs text-text-secondary">
         {count === 0 ? 'Costs appear as soon as an ingredient has its amount and price.' : `${count} ${count === 1 ? 'ingredient' : 'ingredients'} costed${yieldSet ? `, ${money(totalCost)} for the whole recipe` : ` · add a yield for the cost per ${word}`}`}
       </p>
@@ -57,7 +58,7 @@ export function DishResult({ title, count, yieldSet, word, currency, totalCost, 
       {yieldSet ? (
         <>
           {cost.added > 0 ? <Row label={`Ingredients per ${word}`} value={money(cost.ingredients)} /> : null}
-          <Row label={cost.added > 0 ? `Full cost per ${word}` : `Cost per ${word}`} value={known ? money(cost.each) : '—'} strong />
+          <Row label={cost.added > 0 ? `Full cost per ${word}` : page?.costLabel ?? `Cost per ${word}`} value={known ? money(cost.each) : '—'} strong />
         </>
       ) : null}
       {extras}
@@ -69,6 +70,7 @@ export function DishResult({ title, count, yieldSet, word, currency, totalCost, 
           : <Field label="Food cost target" suffix="%" value={price.target} onChange={price.onTarget} error={price.targetError} placeholder="30" />}
         <Field label={`Your price per ${word}`} prefix={currency} value={selling.text} onChange={selling.onChange} error={selling.error} placeholder={suggested ? suggested.toFixed(2) : 'Optional'} />
       </div>
+      {page?.help && !price.type ? <p className="-mt-1 mb-2 text-xs text-text-secondary">{page.help}</p> : null}
       <Row label={`Suggested per ${word}`} value={money(suggested)} strong tone="good" />
       {known ? (
         <p className="py-1.5 text-xs text-text-secondary" data-testid="suggested-note">
@@ -86,6 +88,7 @@ export function DishResult({ title, count, yieldSet, word, currency, totalCost, 
           {result.status === 'loss' ? (
             <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="status" data-testid="loses-money">
               <strong>You lose money at this price.</strong> One {word} costs you {money(cost.each)} and you charge {money(selling.price)}. We suggest {money(suggested)}.
+              {page?.losing ? <div className="mt-3">{page.losing}</div> : null}
             </div>
           ) : result.status ? (
             <div className="mt-3">{result.status === 'good' && !counted ? <Pill tone="none">{NOT_COUNTED}</Pill> : <Pill tone={result.status}>{price.type ? GOAL_WORDS[result.status] : MARGIN_LABELS[result.status]}</Pill>}</div>

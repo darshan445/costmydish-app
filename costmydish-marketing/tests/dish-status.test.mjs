@@ -25,7 +25,7 @@ test('no good news while labor and packaging are missing; 0 minutes says there a
   assert.equal(key([format('danger', 50)], { extras: null })[0], 'over');
 });
 
-test('a dish without a price, and a frosting that only goes into others', () => {
+test('a recipe without a price, and a frosting that only goes into others', () => {
   assert.deepEqual(key([format(null)]), ['unfinished', 'No price yet']);
   assert.deepEqual(key([format(null)], { usedIn: [{ id: 'cake' }] }), ['unfinished', 'Used in other recipes']);
   assert.equal(dishStatus(dish([format(null)])).urgent, false);

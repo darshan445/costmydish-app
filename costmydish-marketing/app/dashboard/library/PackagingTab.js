@@ -11,7 +11,7 @@ import { ConfirmDialog, Dialog, EmptyState, ErrorState, ListSkeleton, primaryBut
 
 const PACK_RULE = { allowZero: false, max: 1000000 };
 const text = (value) => (value == null ? '' : String(Number(value)));
-const dishes = (count) => `${count} dish${count === 1 ? '' : 'es'}`;
+const dishes = (count) => `${count} recipe${count === 1 ? '' : 's'}`;
 
 function PackagingDialog({ item, symbol, onSave, onClose }) {
   const [name, setName] = useState(item?.name ?? '');
@@ -121,7 +121,7 @@ export function PackagingTab({ userId, symbol, adding, onAdding }) {
     <div data-testid="packaging">
       {note ? <p role="status" className="mb-4 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{note}</p> : null}
       {failed && !items ? <ErrorState message="Couldn’t load your packaging." onRetry={refresh} /> : !items ? <ListSkeleton rows={3} /> : items.length === 0 ? (
-        <EmptyState title="No packaging yet" description="Save a box, bag or label once with its price. Then pick it on any dish, and a new price reaches all of them." actionLabel="Add packaging" onAction={() => onAdding(true)} />
+        <EmptyState title="No packaging yet" description="Save a box, bag or label once with its price. Then pick it on any recipe, and a new price reaches all of them." actionLabel="Add packaging" onAction={() => onAdding(true)} />
       ) : (
         <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
           {items.map((item) => (

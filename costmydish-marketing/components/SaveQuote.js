@@ -19,7 +19,7 @@ export function SaveQuote({ build }) {
   return (
     <div className="mt-5 rounded-xl border border-primary/25 bg-primary/5 p-4" data-cta-location="quote-save">
       <p className="text-sm font-bold text-primary-dark">Save this in your account</p>
-      <p className="mt-1 text-xs leading-relaxed text-text-secondary">Keep every quote in one place, add dishes you have costed, and see your profit next to the price. {FREE_QUOTES} quotes are free.</p>
+      <p className="mt-1 text-xs leading-relaxed text-text-secondary">Keep every quote in one place, add recipes you have costed, and see your profit next to the price. {FREE_QUOTES} quotes are free.</p>
       <Link href={signedIn ? PENDING_QUOTE_PATH : `/signup?next=${next}&from=calculator`} onClick={() => keep(signedIn ? 'account' : 'signup')} className="mt-3 inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-bold text-white hover:bg-primary-dark">{signedIn ? 'Save in my account' : 'Save this free'}</Link>
       {signedIn ? null : <Link href={`/login?next=${next}`} onClick={() => keep('login')} className="ml-3 inline-flex min-h-11 items-center text-xs font-semibold text-text-secondary underline hover:text-primary">I have an account</Link>}
     </div>

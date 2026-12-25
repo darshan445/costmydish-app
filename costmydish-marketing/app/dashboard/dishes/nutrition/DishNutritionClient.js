@@ -91,10 +91,10 @@ export function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, 
     <div className="mt-4 border-t border-border pt-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <button type="button" onClick={save} disabled={state === 'saving' || loading || (Boolean(stored.record) && !dirty)} className={secondaryButtonClass}>{state === 'saving' ? 'Saving…' : 'Save nutrition'}</button>
-        <span role="status" className="text-xs text-text-secondary">{state === 'saving' || state === 'failed' ? '' : stored.record ? (dirty ? 'Changes not saved yet' : dish.light ? 'Saved' : 'Saved with this dish') : 'Not saved yet'}</span>
+        <span role="status" className="text-xs text-text-secondary">{state === 'saving' || state === 'failed' ? '' : stored.record ? (dirty ? 'Changes not saved yet' : dish.light ? 'Saved' : 'Saved with this recipe') : 'Not saved yet'}</span>
       </div>
       {state === 'failed' ? <p role="alert" className="mt-2 text-xs font-semibold text-red-600">This wasn’t saved. The numbers here still work. Try saving again.</p> : null}
-      {dish.light ? null : <p className="mt-2 text-xs text-text-secondary">The food you pick for an ingredient is used in all your dishes.</p>}
+      {dish.light ? null : <p className="mt-2 text-xs text-text-secondary">The food you pick for an ingredient is used in all your recipes.</p>}
     </div>
   ) : null;
 
@@ -106,7 +106,7 @@ export function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, 
           <button type="button" onClick={onReload} className="font-semibold underline">Try again</button>
         </div>
       ) : null}
-      {work ? <p role="status" className="mb-4 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-primary-dark">We brought your food choices from the calculator. Save to keep them with this dish.</p> : null}
+      {work ? <p role="status" className="mb-4 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-primary-dark">We brought your food choices from the calculator. Save to keep them with this recipe.</p> : null}
       {start.changed && !stored.values?.label.confirmed ? (
         <div role="alert" className={noticeClass} data-testid="nutrition-changed">
           <p className="font-bold">Your recipe changed. Check the nutrition label again.</p>
@@ -117,8 +117,8 @@ export function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, 
       {removed ? (
         <div role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" data-testid="nutrition-missing">
           <p className="font-bold">These numbers miss part of the recipe</p>
-          <p className="mt-1">{removed === 1 ? 'One ingredient was' : `${removed} ingredients were`} deleted from your Library.</p>
-          <Link href={`/dashboard/dishes/edit?id=${dish.id}`} className="inline-flex min-h-11 items-center font-semibold underline">Edit the dish</Link>
+          <p className="mt-1">{removed === 1 ? 'One ingredient was' : `${removed} ingredients were`} deleted from your ingredients.</p>
+          <Link href={`/dashboard/dishes/edit?id=${dish.id}`} className="inline-flex min-h-11 items-center font-semibold underline">Edit the recipe</Link>
         </div>
       ) : null}
       {above?.({ leave, busy: state === 'saving' })}
@@ -128,7 +128,7 @@ export function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, 
             <PortionFields
               servings={values.servings}
               onServings={(servings) => change({ servings })}
-              servingsHint={dish.light ? 'How many people or pieces this recipe makes.' : `The dish makes ${yieldText(main.quantity, main.unitName, main.unitLabel)}. ${['whole dish', 'dozen', 'box', 'pack'].includes(word) ? 'Type how many people or pieces that is.' : word === 'serving' ? 'Change this if you serve bigger or smaller portions.' : `One serving is one ${word}, unless you change this.`}`}
+              servingsHint={dish.light ? 'How many people or pieces this recipe makes.' : `The recipe makes ${yieldText(main.quantity, main.unitName, main.unitLabel)}. ${['whole dish', 'dozen', 'box', 'pack'].includes(word) ? 'Type how many people or pieces that is.' : word === 'serving' ? 'Change this if you serve bigger or smaller portions.' : `One serving is one ${word}, unless you change this.`}`}
               finished={values.finished}
               onFinished={(value) => change({ finished: value })}
               unit={values.finishedUnit}
@@ -149,8 +149,8 @@ export function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, 
               servings={readNumber(values.servings, { allowZero: false, max: 100000 })}
               complete={!open.length && !removed}
               onUse={dish.recipe_ingredients?.some((row) => row.ingredient?.made) ? null : useAmounts}
-              useText={saveAmounts ? 'Save these amounts' : 'Use in my dish'}
-              useHint={dish.recipe_ingredients?.some((row) => row.ingredient?.made) ? 'Some of these are inside another recipe of yours. To keep new amounts, change them there or in this dish.' : saveAmounts ? 'Changes your recipe. Check its label again after this.' : 'Opens the dish with these amounts, so you see the new cost before you save.'}
+              useText={saveAmounts ? 'Save these amounts' : 'Use in my recipe'}
+              useHint={dish.recipe_ingredients?.some((row) => row.ingredient?.made) ? 'Some of these are inside another recipe of yours. To keep new amounts, change them there or in this recipe.' : saveAmounts ? 'Changes your recipe. Check its label again after this.' : 'Opens the recipe with these amounts, so you see the new cost before you save.'}
             />
           </details>
         ) : null}
@@ -185,7 +185,7 @@ export function DishNutrition({ user, dish, loaded, work, onReload, wantsLabel, 
               parts={parts}
               finished={finished}
               open={unsettled}
-              off={[...off.map((line) => line.name), ...(removed ? ['ingredients deleted from your Library'] : [])]}
+              off={[...off.map((line) => line.name), ...(removed ? ['ingredients deleted from your ingredients'] : [])]}
               name={dish.name}
               event={event}
               onPrint={() => { if (loaded && (dirty || !stored.record?.label_made_at)) save(); }}
@@ -231,12 +231,12 @@ export function DishNutritionClient({ appStoreHref, playStoreHref }) {
 
   return (
     <PageBody>
-      <Link href={id ? `/dashboard/dishes/view?id=${id}` : '/dashboard/dishes'} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-secondary hover:text-primary">← Back to dish</Link>
+      <Link href={id ? `/dashboard/dishes/view?id=${id}` : '/dashboard/dishes'} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-secondary hover:text-primary">← Back to recipe</Link>
       <h1 className="mt-1 text-2xl font-extrabold text-text [overflow-wrap:anywhere] sm:text-3xl">{state ? `Nutrition of ${state.dish.name}` : 'Nutrition'}</h1>
       <p className="mt-1 text-sm text-text-secondary">Worked out from your recipe with USDA food data. Check the foods, then make a label if you need one.</p>
       <div className="mt-6">
-        {error === 'not_found' ? <ErrorState message="This dish doesn’t exist or was deleted." />
-          : error ? <ErrorState message="Couldn’t load this dish." onRetry={refresh} />
+        {error === 'not_found' ? <ErrorState message="This recipe doesn’t exist or was deleted." />
+          : error ? <ErrorState message="Couldn’t load this recipe." onRetry={refresh} />
             : !state ? <ListSkeleton rows={4} />
               : <DishNutrition key={state.key} user={user} dish={state.dish} loaded={state.loaded} work={state.work} onReload={refresh} wantsLabel={params.has('label')} appStoreHref={appStoreHref} playStoreHref={playStoreHref} />}
       </div>

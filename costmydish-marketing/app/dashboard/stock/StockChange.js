@@ -108,7 +108,7 @@ export function StockChange({ compute, changeKey, stock, waiting, userId, onStoc
                   <td className="py-2 pr-2 font-medium text-text [overflow-wrap:anywhere]">
                     {change.name}
                     {change.short ? <span className="block text-xs font-normal text-amber-700">The count was lower than what you used, so it goes to 0.</span> : null}
-                    {change.waste ? <span className="block text-xs font-normal text-text-secondary">With the waste set in your Library.</span> : null}
+                    {change.waste ? <span className="block text-xs font-normal text-text-secondary">With the waste saved for it.</span> : null}
                   </td>
                   <td className={`${cell} text-text-secondary`}>{amount(change.before, change.unit)}</td>
                   <td className={`${cell} text-text-secondary`}>{amount(change.used, change.unit)}</td>

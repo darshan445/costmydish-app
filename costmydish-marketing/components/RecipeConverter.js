@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { PublicSaveDish } from '@/components/PublicSaveDish';
+import { WriteRecipeButton } from '@/components/WriteRecipeButton';
 import {
   addButton, Choice, CopyButton, Field, PrintButton, RemoveButton, Row, SelectField, TextArea, ToolShell, nextId, useToolTracking,
 } from '@/components/ToolKit';
 import { getCurrency } from '@/lib/currency';
-import { usedOfLine } from '@/lib/dish-rows';
+import { usedOfLine, usedText } from '@/lib/dish-rows';
 import { formatMoney, ingredientLineCost } from '@/lib/food-cost';
 import { esc, printDocument } from '@/lib/print-doc';
 import { handOffRecipe } from '@/lib/recipe-handoff';
@@ -63,6 +64,14 @@ export function RecipeConverter() {
   const flagged = lines.filter((line) => FLAGS[line.status]);
   const servings = scale === 'servings' ? wanted : makes && factor ? makes * factor : null;
   const title = name.trim() || 'Scaled recipe';
+
+  /** Notes or a paragraph, as the list this tool scales */
+  function fromWritten(recipe) {
+    setEntry('paste');
+    setText(recipe.lines.map((line) => (line.reason ? line.words : `${usedText(line.quantity, line.unit).replace(/ each$/, '')} ${line.name}`)).join('\n'));
+    setName(recipe.name);
+    setFrom(recipe.yieldQty);
+  }
 
   const priceKey = (line) => `${line.name.toLowerCase()}|${line.unit ?? 'each'}`;
   const priceOf = (line) => prices[priceKey(line)] ?? { buyPrice: '', buyQty: '1', buyUnit: buyUnitOptions(line)[0].units.at(-1)[0] };
@@ -120,7 +129,10 @@ ${priced ? `<p><strong>Ingredient cost: ${esc(formatMoney(total, symbol))}</stro
           <Field label="Recipe name (optional)" type="text" value={name} onChange={setName} />
           <Choice legend="Ingredients" name="recipe-entry" value={entry} onChange={setEntry} options={[['paste', 'Paste a recipe'], ['rows', 'Type them in']]} />
           {entry === 'paste' ? (
-            <TextArea label="Ingredient list, one per line" rows={9} value={text} onChange={setText} hint="Fractions, ranges and US or metric units all work: 1½ cups, 2-3 cloves, 250 g." />
+            <div>
+              <TextArea label="Ingredient list, one per line" rows={9} value={text} onChange={setText} hint="Fractions, ranges and US or metric units all work: 1½ cups, 2-3 cloves, 250 g." />
+              <WriteRecipeButton onRecipe={fromWritten} className="mt-3">Not a list? Write it any way you like</WriteRecipeButton>
+            </div>
           ) : (
             <div className="space-y-3">
               {rows.map((row, index) => {

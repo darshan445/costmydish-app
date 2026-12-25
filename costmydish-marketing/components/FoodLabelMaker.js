@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useRef, useState } from 'react';
 import { RulesNotice, SellingCountry } from '@/components/SellingCountry';
+import { WriteRecipeButton } from '@/components/WriteRecipeButton';
 import { addButton, CheckField, Field, PrintButton, RemoveButton, SelectField, TextArea, ToolShell, nextId, useToolTracking } from '@/components/ToolKit';
 import {
   allergenSources, allergensFor, containsLine, getSheet, GRAMS, HOME_KITCHEN_EXAMPLE, ingredientList, labelDate, labelFontSize, labelSheetHtml, labelSheets, netWeightText, panelFits, panelHtml, sortByWeight,
@@ -10,6 +11,7 @@ import {
 import { CHECKED, stateOf, STATES } from '@/lib/cottage-food';
 import { countryRules, outsideUS } from '@/lib/country';
 import { NUTRITION_CSS, packMismatch, servingGramsText } from '@/lib/nutrition-label';
+import { usedText, usedWeight } from '@/lib/dish-rows';
 import { numberError, readNumber } from '@/lib/tool-number';
 import { useCountry } from '@/lib/use-country';
 
@@ -158,6 +160,16 @@ export function LabelForm({ start, markUsed, event, dish, user }) {
   const weightRule = { optional: true, allowZero: false };
   // Changing an ingredient means the allergens need checking again
   const changeRows = (next, patch) => change({ rows: next, confirmed: false, ...patch });
+  /** A recipe in her own words: cups become their usual weight, which she can correct. What has no known weight is asked. */
+  function addWritten(recipe) {
+    const mine = rows.filter((row) => (row.name.trim() || row.weight.trim()) && !EXAMPLE_ROWS.some(({ id }) => id === row.id));
+    const added = recipe.lines.map((line) => {
+      const known = line.reason ? null : usedWeight(line.name, line.quantity, line.unit);
+      return { id: nextId('label'), name: line.name, weight: known?.weight ?? '', unit: known?.unit ?? 'g', sub: '', ...(line.reason ? {} : { used: usedText(line.quantity, line.unit), estimated: Boolean(known?.estimated) }) };
+    });
+    // The net weight and the ticks belonged to the example
+    changeRows([...mine, ...added], mine.length ? undefined : { name: recipe.name.slice(0, 80), weight: '', overrides: {}, details: {} });
+  }
   const removeRow = (row) => changeRows(rows.filter((item) => item.id !== row.id), row.ingredientId ? { off: [...off, row] } : undefined);
   const sorted = sortByWeight(rows.map((row) => ({ ...row, weight: readNumber(row.weight, weightRule) })));
   const unweighed = sorted.filter((row) => row.grams == null).length;
@@ -205,6 +217,7 @@ export function LabelForm({ start, markUsed, event, dish, user }) {
           <fieldset className="space-y-3">
             <legend className="mb-1 text-sm font-bold text-text">Ingredients and weights in the recipe</legend>
             <p className="text-xs text-text-secondary">Type them in any order. The label lists the heaviest first.{dish ? ' For something bought ready-made, like chocolate, tap Change and copy what it is made of.' : ''}</p>
+            {dish ? null : <WriteRecipeButton onRecipe={addWritten} />}
             {rows.map((row, index) => {
               const update = (field) => (value) => changeRows(rows.map((item) => (item.id === row.id ? { ...item, [field]: value } : item)));
               if (dish && row.ingredientId && row.weight.trim() && !openRows.includes(row.id)) return <ShortRow key={row.id} row={row} onOpen={() => setOpenRows([...openRows, row.id])} onRemove={() => removeRow(row)} />;

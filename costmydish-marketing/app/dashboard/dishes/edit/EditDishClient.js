@@ -93,16 +93,16 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
   return (
     <PageBody>
       <Link href={backHref} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-secondary hover:text-primary">
-        ← Back to dish
+        ← Back to recipe
       </Link>
-      <h1 className="mt-1 text-2xl font-extrabold text-text sm:text-3xl">Edit dish</h1>
+      <h1 className="mt-1 text-2xl font-extrabold text-text sm:text-3xl">Edit recipe</h1>
       <p className="mt-1 text-sm text-text-secondary">Changes save to your account and show up in the app too.</p>
 
       <div className="mt-6">
         {error === 'not_found' ? (
-          <ErrorState message="This dish doesn’t exist or was deleted." />
+          <ErrorState message="This recipe doesn’t exist or was deleted." />
         ) : error ? (
-          <ErrorState message="Couldn’t load this dish." onRetry={refresh} />
+          <ErrorState message="Couldn’t load this recipe." onRetry={refresh} />
         ) : !state ? (
           <ListSkeleton rows={4} />
         ) : (
@@ -110,13 +110,13 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
             {state.tried ? <p role="status" className="mb-4 rounded-xl bg-primary/5 px-4 py-3 text-sm text-primary-dark" data-testid="tried-amounts">We filled in the amounts you tried. Check the cost, then save.</p> : null}
             {state.extraFormats.length > 0 ? (
               <p className="mb-4 rounded-xl bg-primary/5 px-4 py-3 text-xs text-primary-dark">
-                This dish is also sold {state.extraFormats.length === 1 ? 'one other way' : `${state.extraFormats.length} other ways`}. Those prices stay as they are.
+                This recipe is also sold {state.extraFormats.length === 1 ? 'one other way' : `${state.extraFormats.length} other ways`}. Those prices stay as they are.
               </p>
             ) : null}
             {state.droppedCount > 0 ? (
               <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-xs text-amber-800">
-                {state.droppedCount === 1 ? 'One ingredient was' : `${state.droppedCount} ingredients were`} deleted from your Library, so
-                {state.droppedCount === 1 ? ' it isn’t' : ' they aren’t'} shown. Saving removes {state.droppedCount === 1 ? 'it' : 'them'} from this dish.
+                {state.droppedCount === 1 ? 'One ingredient was' : `${state.droppedCount} ingredients were`} deleted from your ingredients, so
+                {state.droppedCount === 1 ? ' it isn’t' : ' they aren’t'} shown. Saving removes {state.droppedCount === 1 ? 'it' : 'them'} from this recipe.
               </p>
             ) : null}
             <FoodCostCalculator

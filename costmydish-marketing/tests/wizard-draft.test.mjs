@@ -11,7 +11,7 @@ import {
 const butter = { name: 'Butter', buyPrice: '4.50', buyQty: '1', buyUnit: 'kg', useQty: '200', useUnit: 'g', wastePercent: '' };
 const dish = { name: 'Brownies', yieldQty: '12', yieldUnit: 'piece', targetPercent: '30', sellingPrice: '', ingredients: [butter] };
 
-test('round-trips a dish', () => {
+test('round-trips a recipe', () => {
   const now = 1_000_000;
   assert.deepEqual(parseWizardDraft(serializeWizardDraft(dish, now), now), { dish, savedAt: now });
 });

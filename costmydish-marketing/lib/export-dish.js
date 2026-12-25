@@ -91,7 +91,8 @@ export function sellingFormatName(format, dishName) {
 const statusText = (format, dish) => (!format.status ? '' : format.status === 'good' && !hasExtras(dish?.extras) ? NOT_COUNTED : MARGIN_LABELS[format.status] ?? format.status);
 
 function categoryText(category) {
-  if (!category) return '';
+  // Every recipe saved on the website gets 'main_course', so it says nothing about a cookie
+  if (!category || category === 'main_course') return '';
   const s = String(category).replace(/_/g, ' ');
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
@@ -157,11 +158,11 @@ export function generateDishCsv({ dish, symbol = '$', generatedAt = new Date() }
   const lines = [];
 
   lines.push(csvRow(['CostMyDish cost sheet']));
-  lines.push(csvRow(['Dish', dish?.name ?? '']));
-  lines.push(csvRow(['Category', categoryText(dish?.category)]));
+  lines.push(csvRow(['Recipe', dish?.name ?? '']));
+  if (categoryText(dish?.category)) lines.push(csvRow(['Category', categoryText(dish?.category)]));
   lines.push(csvRow(['Target food cost %', cost.target ?? dish?.target_food_cost_percent ?? '']));
   if (main.quantity != null) lines.push(csvRow(['Yield quantity', formatQuantity(main.quantity)]));
-  lines.push(csvRow(['Total dish cost', hasAnyCost ? money(full?.total ?? totalCost, symbol) : '']));
+  lines.push(csvRow(['Total recipe cost', hasAnyCost ? money(full?.total ?? totalCost, symbol) : '']));
   if (full) lines.push(csvRow(['Ingredients only', hasAnyCost ? money(totalCost, symbol) : '']));
   lines.push(csvRow(['Downloaded', generatedAt.toISOString().slice(0, 10)]));
   lines.push('');
@@ -172,7 +173,7 @@ export function generateDishCsv({ dish, symbol = '$', generatedAt = new Date() }
     'Cost per unit',
     'Food cost %',
     'Profit per unit',
-    'Dish profit',
+    'Recipe profit',
     'Suggested min price',
     'Margin status',
   ]));
@@ -207,8 +208,8 @@ export function generateDishCsv({ dish, symbol = '$', generatedAt = new Date() }
     'Ingredient',
     'Used qty',
     'Used unit',
-    'Cost in dish',
-    '% of dish cost',
+    'Cost in recipe',
+    '% of recipe cost',
     'Buy price',
     'Buy qty',
     'Buy unit',
@@ -244,7 +245,7 @@ export function generateDishCsv({ dish, symbol = '$', generatedAt = new Date() }
 /** Full library as a price list. Same columns as the app's generateLibraryCsv. */
 export function generateLibraryCsv({ items = [], symbol = '$', generatedAt = new Date() }) {
   const lines = [];
-  lines.push(csvRow(['CostMyDish ingredient library']));
+  lines.push(csvRow(['CostMyDish ingredients']));
   lines.push(csvRow(['Downloaded', generatedAt.toISOString().slice(0, 10)]));
   lines.push(csvRow(['Items', items.length]));
   lines.push('');
@@ -289,7 +290,7 @@ export function generateDishSheetHtml({ dish, symbol = '$', generatedAt = new Da
   const main = cost.main ?? {};
   const formats = sheetFormats(dish);
   const m = (amount) => escapeHtml(money(amount, symbol) || '—');
-  const name = escapeHtml(dish?.name ?? 'Dish');
+  const name = escapeHtml(dish?.name ?? 'Recipe');
   const category = escapeHtml(categoryText(dish?.category));
   const dateLabel = escapeHtml(generatedAt.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }));
   const word = sellingUnitWord(main.unitName, main.unitLabel);
@@ -319,7 +320,7 @@ export function generateDishSheetHtml({ dish, symbol = '$', generatedAt = new Da
       [`Cost per ${unit}`, m(format.costPerUnit)],
       ['Food cost', escapeHtml(format.foodCostPercent != null ? formatPercent(format.foodCostPercent) : '—')],
       [`Profit per ${unit}`, m(format.profit)],
-      [`Total dish profit (${escapeHtml(formatQuantity(format.quantity))} × ${m(format.profit)})`, m(format.batchProfit)],
+      [`Total recipe profit (${escapeHtml(formatQuantity(format.quantity))} × ${m(format.profit)})`, m(format.batchProfit)],
     ];
     return `
       <div class="format">
@@ -419,9 +420,9 @@ export function generateDishSheetHtml({ dish, symbol = '$', generatedAt = new Da
 
     <h2>Summary</h2>
     <div class="summary">
-      <div class="summary-row total"><span>Total dish cost</span><span>${hasAnyCost ? m(full?.total ?? totalCost) : '—'}</span></div>
+      <div class="summary-row total"><span>Total recipe cost</span><span>${hasAnyCost ? m(full?.total ?? totalCost) : '—'}</span></div>
       ${full ? `<div class="summary-row"><span>Ingredients only</span><span>${m(totalCost)}</span></div>` : ''}
-      ${profitText ? `<div class="summary-row"><span>${profits.length > 1 ? 'Dish profit range' : 'Dish profit'}</span><span>${escapeHtml(profitText)}</span></div>` : ''}
+      ${profitText ? `<div class="summary-row"><span>${profits.length > 1 ? 'Recipe profit range' : 'Recipe profit'}</span><span>${escapeHtml(profitText)}</span></div>` : ''}
       ${fcpText ? `<div class="summary-row"><span>Food cost %</span><span>${escapeHtml(fcpText)}</span></div>` : ''}
     </div>
 

@@ -3,7 +3,7 @@ import { appStoreLink, playStoreLink } from '@/lib/site';
 import { BatchClient } from './BatchClient';
 
 export const metadata = {
-  title: 'Make a batch — CostMyDish',
+  title: 'Scale & shopping list — CostMyDish',
   robots: { index: false, follow: false },
 };
 

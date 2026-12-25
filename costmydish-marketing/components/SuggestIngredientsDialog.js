@@ -52,7 +52,7 @@ export function SuggestIngredientsDialog({ mode = 'fill', loading, error, exhaus
         <div className="py-6 text-center">
           <p className="text-2xl text-primary" aria-hidden="true">✓</p>
           <p className="mt-2 font-bold text-text">You’re covered</p>
-          <p className="mt-1 text-sm text-text-secondary">Nothing new to add for this dish. You can still add ingredients manually.</p>
+          <p className="mt-1 text-sm text-text-secondary">Nothing new to add for this recipe. You can still add ingredients manually.</p>
         </div>
       ) : error ? (
         <p className="py-6 text-center text-sm font-semibold text-red-600" role="alert">{error}</p>
@@ -60,7 +60,7 @@ export function SuggestIngredientsDialog({ mode = 'fill', loading, error, exhaus
         <>
           <p className="text-sm leading-relaxed text-text-secondary">
             {isMore
-              ? 'These were on your first suggestion and aren’t on the dish now. Add any you still want.'
+              ? 'These were on your first suggestion and aren’t on the recipe now. Add any you still want.'
               : 'Uncheck anything you don’t use. You’ll still enter purchased cost and used quantity.'}
           </p>
           <button

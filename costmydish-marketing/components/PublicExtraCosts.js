@@ -9,14 +9,14 @@ const EMPTY_ROW = { name: '', cost: '', quantity: '1', per: 'item' };
 
 /**
  * "Packaging, labor and overhead (optional)" under a recipe calculator's result, with the same maths as a saved dish.
- * extras: see lib/full-cost.js · price: what one item sells for, or null. The food cost % above stays ingredients only.
- * saved: the person's packaging (web_packaging), to pick from · bare: the screen around it shows the full cost and profit already.
+ * extras: see lib/full-cost.js. The screen around it shows the full cost and the profit; food cost % stays ingredients only.
+ * saved: the person's packaging (web_packaging), to pick from.
  */
-export function PublicExtraCosts({ extras, onChange, currency, ingredientCost, makes, price, word, open, onOpen, saved, bare = false }) {
+export function PublicExtraCosts({ extras, onChange, currency, ingredientCost, makes, word, open, onOpen, saved }) {
   const update = (patch) => onChange({ ...extras, ...patch });
   const packaging = extras.packaging.length ? extras.packaging : [EMPTY_ROW];
   const updateRow = (index, patch) => update({ packaging: packaging.map((row, i) => (i === index ? { ...row, ...patch } : row)) });
-  const full = fullCost(extras, { ingredientCost, makes, price });
+  const full = fullCost(extras, { ingredientCost, makes, price: null });
   const added = full.packaging + full.labour + full.overhead;
   const percent = extras.overheadType === 'percent';
 
@@ -47,11 +47,9 @@ export function PublicExtraCosts({ extras, onChange, currency, ingredientCost, m
         {added > 0 ? (
           <div aria-live="polite">
             <Row label="Added per batch" value={formatMoney(added, currency)} />
-            {bare ? null : <Row label={`Full cost per ${word}`} value={formatMoney(full.perItem, currency)} strong />}
-            {!bare && full.realProfit != null ? <Row label={`Real profit per ${word}`} value={full.realProfit < 0 ? `−${formatMoney(-full.realProfit, currency)}` : formatMoney(full.realProfit, currency)} tone={full.realProfit < 0 ? 'bad' : 'good'} /> : null}
           </div>
         ) : null}
-        <p className="text-xs text-text-secondary">Food cost % still counts ingredients only.{full.minutes > 0 && !(full.rate > 0) ? ' Add the pay per hour to count your time.' : ''} These costs are saved with the dish. They show on the website, not in the phone app.</p>
+        <p className="text-xs text-text-secondary">Food cost % still counts ingredients only.{full.minutes > 0 && !(full.rate > 0) ? ' Add the pay per hour to count your time.' : ''} These costs are saved with the recipe. They show on the website, not in the phone app.</p>
       </div>
     </details>
   );

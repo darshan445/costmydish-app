@@ -17,7 +17,7 @@ test('prices round up to the chosen step', () => {
   assert.equal(menuPrice(3, 0), null);
 });
 
-test('a menu of dishes: now, new, change and the average', () => {
+test('a menu of recipes: now, new, change and the average', () => {
   const { rows, averagePercent, count } = priceMenu([{ name: 'Burger, "XL"', cost: 3, price: 9 }, { name: 'Salad', cost: 2.5, price: null }, { name: 'Empty', cost: null, price: 5 }], 25, '0.01');
   assert.equal(rows[0].suggested, 12);
   assert.equal(rows[0].change, 3);

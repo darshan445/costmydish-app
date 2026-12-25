@@ -198,7 +198,7 @@ export function StockClient({ appStoreHref, playStoreHref }) {
       tier={data.tier}
       currencyCode={data.currencyCode}
       userId={user.id}
-      onSaved={async (count) => { dropCount(); setBrought(null); await refresh(); setNotice(`Saved ${count} ${count === 1 ? 'item' : 'items'} to your Library and inventory.`); }}
+      onSaved={async (count) => { dropCount(); setBrought(null); await refresh(); setNotice(`Saved ${count} ${count === 1 ? 'item' : 'items'} to your ingredients and inventory.`); }}
       onDiscard={() => { dropCount(); setBrought(null); }}
     />
   ) : null;
@@ -208,7 +208,7 @@ export function StockClient({ appStoreHref, playStoreHref }) {
     return (
       <PageBody>
         <PageHeader title="Inventory" subtitle="See what is in your kitchen and what it’s worth" />
-        {importCard ?? <div className="mt-6"><EmptyState title="Nothing to count yet" description="Your inventory uses the ingredients and prices in your Library. Add a few there first." actionLabel="Go to Library" actionHref="/dashboard/library" /></div>}
+        {importCard ?? <div className="mt-6"><EmptyState title="Nothing to count yet" description="Your inventory uses your saved ingredients and prices. Add a few there first." actionLabel="Go to ingredients" actionHref="/dashboard/library" /></div>}
       </PageBody>
     );
   }
@@ -248,7 +248,7 @@ export function StockClient({ appStoreHref, playStoreHref }) {
             <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Your inventory is worth</p>
             <p className="mt-1 text-3xl font-extrabold text-primary" data-testid="stock-total">{totals.counted ? formatMoney(totals.total, symbol) : '—'}</p>
             <p className="mt-1 text-sm text-text-secondary">
-              {totals.counted} of {totals.items} {totals.items === 1 ? 'ingredient' : 'ingredients'} counted, at the prices in your Library.
+              {totals.counted} of {totals.items} {totals.items === 1 ? 'ingredient' : 'ingredients'} counted, at your saved prices.
               {totals.never && totals.counted ? ` The other ${totals.never} ${totals.never === 1 ? 'isn’t' : 'aren’t'} in this value.` : ''}
               {totals.unpriced ? ` ${totals.unpriced === 1 ? '1 needs' : `${totals.unpriced} need`} a new count or a price first.` : ''}
             </p>
@@ -285,7 +285,7 @@ export function StockClient({ appStoreHref, playStoreHref }) {
           <LowStock rows={sortRows(rows.filter((row) => row.low))} paid={paid} onUpgrade={() => openUpgrade('lowStock')} />
           <PastCounts counts={counts} paid={paid} symbol={symbol} onRetry={refreshCounts} onUpgrade={() => openUpgrade('stockHistory')} />
           <p className="px-1 text-xs leading-relaxed text-text-secondary">
-            This is a count you make yourself. It doesn’t connect to your register or suppliers, and sales don’t change it. After cooking you can take a batch off it: open a dish and choose “Make a batch”.
+            This is a count you make yourself. It doesn’t connect to your register or suppliers, and sales don’t change it. After cooking you can take a batch off it: open a recipe and choose “Scale this recipe”.
           </p>
         </div>
       </div>

@@ -8,19 +8,21 @@ import { sureLibraryMatch, usedText } from '@/lib/dish-rows';
 import { MAX_PASTE, bestReading, needsAi, onlyAName, readAiRecipes, readLine, readPasted } from '@/lib/paste-recipe';
 import { UNREAD_REASONS } from '@/lib/recipe-text';
 import { askAiForRecipe } from '@/lib/read-recipe';
+import { keepWritten } from '@/lib/written-recipe';
 
 const EXAMPLE = 'Brown sugar cookies, makes 24\n3 cups bread flour\n1 cup butter\n\nor just tell us:\nI mix two cups of flour with a stick of butter and 3 eggs…';
 const NOT_A_RECIPE = 'This doesn’t look like a recipe. Tell us what goes in, like “2 cups flour, a stick of butter and 3 eggs”.';
 const NOT_READ = 'We couldn’t read this one right now. Put each ingredient on its own line, like “2 cups flour”, and try again.';
+const SCAN = '/dashboard/library/scan';
 const noAmount = (line) => line.reason === UNREAD_REASONS.no_amount;
 
-function ReadLineItem({ line, inLibrary, onSkip }) {
+function ReadLineItem({ line, inLibrary, prices, onSkip }) {
   return (
     <li className="flex items-start justify-between gap-3 border-b border-border/70 py-2.5 last:border-0" data-testid="paste-line">
       <div className="min-w-0">
         <p className="text-sm text-text"><strong>{line.unit === 'each' ? usedText(line.quantity, line.unit).replace(/ each$/, '') : usedText(line.quantity, line.unit)}</strong> {line.name}</p>
         <p className="mt-0.5 text-xs text-text-secondary [overflow-wrap:anywhere]">“{line.words}”{line.note ? ` · ${line.note}` : ''}</p>
-        <p className={`mt-0.5 text-xs ${inLibrary ? 'font-semibold text-primary' : 'text-text-secondary'}`}>{inLibrary ? '✓ Price from your Library' : 'New: you add its price next'}</p>
+        {prices ? <p className={`mt-0.5 text-xs ${inLibrary ? 'font-semibold text-primary' : 'text-text-secondary'}`}>{inLibrary ? '✓ Your saved price' : 'New: you add its price next'}</p> : null}
       </div>
       <button type="button" onClick={onSkip} aria-label={`Leave out ${line.name}`} className="flex h-11 w-9 shrink-0 items-center justify-center text-lg text-text-secondary hover:text-red-600">×</button>
     </li>
@@ -92,10 +94,13 @@ function ChooseRecipe({ recipes, onChoose, onClose, onBack }) {
 /**
  * Write or paste a recipe, any way she likes, check what was read, add it to the dish. onAdd gets { name, yieldQty, yieldUnit, lines }; lines
  * without an amount come along, so nothing from the recipe gets lost. onSuggest(name): the text was only the name of a dish.
- * The AI is only asked when the normal reading can't read all of it.
+ * The AI is only asked when the normal reading can't read all of it. startText: what is in the box already · prices: false for a tool without prices.
+ * visitor: on the public calculators, { signedIn, keep(name) }. What needs an account gets a link there, and nothing she wrote is lost.
  */
-export function PasteRecipeDialog({ library, onAdd, onSuggest, onClose }) {
-  const [text, setText] = useState('');
+export function PasteRecipeDialog({ library, onAdd, onSuggest, onClose, startText = '', visitor = null, prices = true }) {
+  const [text, setText] = useState(startText);
+  const guest = Boolean(visitor && !visitor.signedIn);
+  const toAccount = (path) => (guest ? `/signup?next=${encodeURIComponent(path)}&from=calculator` : path);
   const [recipe, setRecipe] = useState(null);
   const [choices, setChoices] = useState(null);
   // { error }, { dish } or { receipt } when there was nothing to read
@@ -123,7 +128,7 @@ export function PasteRecipeDialog({ library, onAdd, onSuggest, onClose }) {
       return;
     }
     setReading(true);
-    const { answer, error } = await askAiForRecipe(written.slice(0, MAX_PASTE));
+    const { answer, error } = await askAiForRecipe(written.slice(0, MAX_PASTE), { guest });
     if (closed.current) return;
     setReading(false);
     const found = answer ? readAiRecipes(answer, written) : null;
@@ -142,6 +147,7 @@ export function PasteRecipeDialog({ library, onAdd, onSuggest, onClose }) {
     report(found?.kind ?? 'unknown', answer ? 'used' : 'failed');
     if (found?.kind === 'dish_name') setNotice({ dish: found.dish });
     else if (found?.kind === 'receipt') setNotice({ receipt: true });
+    else if (guest && !answer) setNotice({ account: error && error !== 'failed' ? error : NOT_READ });
     else setNotice({ error: answer ? NOT_A_RECIPE : error && error !== 'failed' ? error : NOT_READ });
   }
 
@@ -169,7 +175,7 @@ export function PasteRecipeDialog({ library, onAdd, onSuggest, onClose }) {
         )}
       >
         <label className="block">
-          <span className="text-sm leading-relaxed text-text-secondary">Any way you like: a list, a paragraph or quick notes. We find the ingredients and amounts, and you check them.</span>
+          <span className="text-sm leading-relaxed text-text-secondary">Any way you like: a list, a paragraph or quick notes. We find the ingredients and amounts, and you check them.{visitor ? ' We don’t keep your text.' : ''}</span>
           <textarea
             value={text}
             onChange={(event) => { setText(event.target.value); setNotice(null); }}
@@ -184,11 +190,23 @@ export function PasteRecipeDialog({ library, onAdd, onSuggest, onClose }) {
         {text.length > MAX_PASTE ? <p className="mt-2 text-xs font-semibold text-amber-700">That is a long text. We only read the start, so paste just the recipe.</p> : null}
         {reading ? <p role="status" className="mt-2 text-sm text-text-secondary">Working out your recipe. Give us a few seconds.</p> : null}
         {notice?.error ? <p role="alert" className="mt-2 text-sm font-semibold text-red-600">{notice.error}</p> : null}
-        {notice?.receipt ? <p role="alert" className="mt-2 text-sm font-semibold text-amber-800">This looks like a receipt, not a recipe. <Link href="/dashboard/library/scan" className="underline">Scan it in your Library</Link> and your prices update.</p> : null}
+        {notice?.account ? (
+          <div role="alert" className="mt-3 rounded-xl border border-primary/30 bg-primary/5 p-3" data-testid="needs-account">
+            <p className="text-sm text-text">{notice.account}</p>
+            <Link href={toAccount('/dashboard/calculate')} onClick={() => { keepWritten(text); track('recipe_paste_to_account', { reason: 'ai' }); }} className={`${primaryButtonClass} mt-2 inline-block`}>Read it with a free account</Link>
+          </div>
+        ) : null}
+        {notice?.receipt ? (
+          <p role="alert" className="mt-2 text-sm font-semibold text-amber-800">
+            This looks like a receipt, not a recipe. <Link href={toAccount(SCAN)} className="underline">{guest ? 'Scan it with a free account' : 'Scan it with your ingredients'}</Link> and your prices {guest ? 'fill in' : 'update'}.
+          </p>
+        ) : null}
         {notice?.dish ? (
           <div role="alert" className="mt-3 rounded-xl border border-primary/30 bg-primary/5 p-3" data-testid="only-a-name">
-            <p className="text-sm text-text"><strong>{notice.dish}</strong> is the name of a dish. Add what goes in, or let us suggest the ingredients.</p>
-            <button type="button" onClick={() => onSuggest(notice.dish)} className={`${primaryButtonClass} mt-2`}>✨ Suggest ingredients</button>
+            <p className="text-sm text-text"><strong>{notice.dish}</strong> is the name of a dish. Add what goes in, or let us suggest the ingredients{guest ? ' with a free account' : ''}.</p>
+            {visitor
+              ? <Link href={toAccount('/dashboard/calculate')} onClick={() => { visitor.keep(notice.dish); track('recipe_paste_to_account', { reason: 'suggest' }); }} className={`${primaryButtonClass} mt-2 inline-block`}>✨ Suggest ingredients</Link>
+              : <button type="button" onClick={() => onSuggest(notice.dish)} className={`${primaryButtonClass} mt-2`}>✨ Suggest ingredients</button>}
           </div>
         ) : null}
       </Dialog>
@@ -211,7 +229,7 @@ export function PasteRecipeDialog({ library, onAdd, onSuggest, onClose }) {
       )}
     >
       <p className="text-sm text-text">
-        {recipe.name ? <strong>{recipe.name}</strong> : 'No dish name found'}{recipe.yieldQty ? ` · makes ${recipe.yieldQty}` : ' · you fill in how many it makes'}
+        {recipe.name ? <strong>{recipe.name}</strong> : 'No recipe name found'}{recipe.yieldQty ? ` · makes ${recipe.yieldQty}` : ' · you fill in how many it makes'}
       </p>
       {recipe.ai ? <p className="mt-1 text-xs text-text-secondary">AI split your text. Every amount is copied from what you wrote, so check them once.</p> : null}
       {recipe.tooLong ? <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">This text is very long. Check that nothing is missing at the end.</p> : null}
@@ -229,7 +247,7 @@ export function PasteRecipeDialog({ library, onAdd, onSuggest, onClose }) {
           <ul className="mt-1">{amounts.map((line) => <AmountItem key={line.id} line={line} onType={(typed) => change(line.id, { ...line, typed })} onSkip={() => change(line.id, null)} />)}</ul>
         </section>
       ) : null}
-      <ul className="mt-2">{done.map((line) => <ReadLineItem key={line.id} line={line} inLibrary={Boolean(sureLibraryMatch(line.name, library))} onSkip={() => change(line.id, null)} />)}</ul>
+      <ul className="mt-2">{done.map((line) => <ReadLineItem key={line.id} line={line} prices={prices} inLibrary={Boolean(sureLibraryMatch(line.name, library))} onSkip={() => change(line.id, null)} />)}</ul>
       {recipe.leftOut ? <p className="mt-1 text-xs text-text-secondary">We left out {recipe.leftOut === 1 ? '1 other line' : `${recipe.leftOut} other lines`}, like steps and headings.</p> : null}
     </Dialog>
   );

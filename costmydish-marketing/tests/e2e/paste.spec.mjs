@@ -49,7 +49,7 @@ test('a recipe page: seven lines pasted, one price typed, saved with its cups', 
   await expect(lines(page)).toHaveCount(6);
   await expect(lines(page).nth(1)).toContainText('1 cup Unsalted butter');
   await expect(lines(page).nth(1)).toContainText('“1 cup (2 sticks) unsalted butter, softened”');
-  await expect(dialog(page).getByText('✓ Price from your Library')).toHaveCount(5);
+  await expect(dialog(page).getByText('✓ Your saved price')).toHaveCount(5);
   await expect(dialog(page).getByTestId('paste-amounts')).toContainText('One has no amount in your text');
   await expect(dialog(page)).toContainText('We left out 4 other lines');
   await shot(page, 'paste-2-check');
@@ -73,7 +73,7 @@ test('a recipe page: seven lines pasted, one price typed, saved with its cups', 
   await fillCard(cards(page).nth(5), { price: '7.99', size: '1', unit: 'lb' });
   await expect(prices).toContainText('✓ Every price is in');
   await expect(page.locator('#calculator-result')).toContainText('$5.61');
-  await page.getByRole('button', { name: 'Save dish', exact: true }).click();
+  await page.getByRole('button', { name: 'Save recipe', exact: true }).click();
   await expect(savedNote(page)).toContainText('Brown Sugar Cookies');
   const data = await db(user);
   expect(data.recipes[0].name).toBe('Brown Sugar Cookies');
@@ -125,7 +125,7 @@ test('a paragraph: one call, spoken amounts, and an amount it made up is taken o
   expect((await db(user)).recipeTexts).toEqual([{ text: PARAGRAPH }]);
 });
 
-test('only a dish name goes on to Suggest ingredients, without the AI reader', async ({ page }) => {
+test('only a recipe name goes on to Suggest ingredients, without the AI reader', async ({ page }) => {
   await start(page);
   await paste(page, 'chocolate chip cookies');
   await expect(dialog(page).getByTestId('only-a-name')).toContainText('Chocolate chip cookies is the name of a dish');
@@ -147,7 +147,7 @@ test('something else is not a recipe, and a receipt goes to the scanner', async 
   await shot(page, 'paste-8-other');
   await db(user, { recipe: { status: 200, body: { kind: 'receipt', dish: null, recipes: [] } } });
   await read(page, 'BUTTER UNSLTD 1LB 5.79\nEGGS LG 18CT 5.49\nTOTAL 11.28');
-  await expect(dialog(page).getByRole('link', { name: 'Scan it in your Library' })).toBeVisible();
+  await expect(dialog(page).getByRole('link', { name: 'Scan it with your ingredients' })).toBeVisible();
 });
 
 test('two recipes in one text: she picks one', async ({ page }) => {
@@ -162,7 +162,7 @@ test('two recipes in one text: she picks one', async ({ page }) => {
   await expect(page.getByLabel('What are you making?')).toHaveValue('Brownies');
 });
 
-test('pasting into a dish that has ingredients adds to it and keeps its name', async ({ page }) => {
+test('pasting into a recipe that has ingredients adds to it and keeps its name', async ({ page }) => {
   await start(page);
   await page.goto('/dashboard/calculate');
   await page.getByLabel('What are you making?').fill('My cookies');

@@ -9,8 +9,9 @@ import { Field, ResultRow, StatusPill, labelClass, useExampleValue } from '@/com
 import { track } from '@/lib/analytics';
 import { getCurrency } from '@/lib/currency';
 import {
-  compatibleUnitOptions, defaultUsedUnit, dishSummary, foodCostPercentError, formatMoney, formatPercent, parsePositive, portionCost, positiveNumberError, priceError, typedError, unitFamily, wastePercentError,
+  compatibleUnitOptions, defaultUsedUnit, dishSummary, foodCostPercentError, formatMoney, formatPercent, parsePositive, portionCost, priceError, typedError, unitFamily, wastePercentError,
 } from '@/lib/food-cost';
+import { decimalQuantity, quantityError } from '@/lib/recipe-scale';
 import { useCurrencyCode } from '@/lib/use-currency';
 
 function QuickCalculator({ currency, code }) {
@@ -118,18 +119,18 @@ function PortionCalculator({ currency, code }) {
     setBuyUnitValue(unit);
     if (unitFamily(unit) !== unitFamily(portionUnit)) setPortionUnit(defaultUsedUnit(unit));
   };
-  const result = portionCost({ buyPrice, buyQty, buyUnit, portionQty, portionUnit, wastePercent, targetPercent: target });
+  const result = portionCost({ buyPrice, buyQty: decimalQuantity(buyQty), buyUnit, portionQty: decimalQuantity(portionQty), portionUnit, wastePercent, targetPercent: target });
 
   return (
     <div className="grid gap-6 @4xl/calc:grid-cols-[1fr_320px]">
       <div className="grid grid-cols-2 content-start gap-4 @xl:grid-cols-3">
-        <Field label="Price paid for the pack" prefix={currency} value={buyPrice} onChange={setBuyPrice} error={typedError(priceError, buyPrice)} placeholder="0.00" className="col-span-2 @xl:col-span-1" />
-        <Field label="Pack size" value={buyQty} onChange={setBuyQty} error={typedError((v) => positiveNumberError(v, 'quantity'), buyQty)} placeholder="1" />
+        <Field label="Price paid" prefix={currency} value={buyPrice} onChange={setBuyPrice} error={typedError(priceError, buyPrice)} placeholder="0.00" className="col-span-2 @xl:col-span-1" />
+        <Field label="Package size" value={buyQty} onChange={setBuyQty} error={typedError(quantityError, buyQty)} placeholder="1" />
         <label className="block">
-          <span className={labelClass}>Pack unit</span>
-          <UnitSelect label="Pack unit" value={buyUnit} onChange={setBuyUnit} />
+          <span className={labelClass}>Package unit</span>
+          <UnitSelect label="Package unit" value={buyUnit} onChange={setBuyUnit} />
         </label>
-        <Field label="Portion size" value={portionQty} onChange={setPortionQty} error={typedError((v) => positiveNumberError(v, 'quantity'), portionQty)} placeholder="8" />
+        <Field label="Portion size" value={portionQty} onChange={setPortionQty} error={typedError(quantityError, portionQty)} placeholder="8" />
         <label className="block">
           <span className={labelClass}>Portion unit</span>
           <UnitSelect label="Portion unit" value={portionUnit} onChange={setPortionUnit} options={compatibleUnitOptions(buyUnit)} />

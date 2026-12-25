@@ -23,7 +23,7 @@ export function RecipeIngredientRow({ row, line, choice, currency, onChange, onR
   const byWeight = ['g', 'kg', 'oz', 'lb'].includes(row.buyUnit);
   const hint = !row.buyQty.trim()
     ? 'Weigh or measure one batch.'
-    : guessed && byWeight ? 'What its ingredients weigh. Change it if you bake or cook it first, or scrape less out.' : choice?.usedIn ? 'Changing this changes every dish that uses this recipe.' : '';
+    : guessed && byWeight ? 'What its ingredients weigh. Change it if you bake or cook it first, or scrape less out.' : choice?.usedIn ? 'Changing this changes every recipe that uses this one.' : '';
   const error = typedError(quantityError, row.buyQty);
   const show = open || Boolean(line?.error);
   return (
@@ -53,7 +53,7 @@ export function RecipeIngredientRow({ row, line, choice, currency, onChange, onR
           {error ? <p className="mt-1 text-xs font-semibold text-red-600">{error}</p> : hint ? <p className="mt-1 text-xs text-text-secondary">{hint}</p> : null}
         </div>
       ) : null}
-      {choice?.hasExtras ? <p className="mt-1 text-xs text-text-secondary">Only its ingredients are counted here. Add the time and packaging to this dish.</p> : null}
+      {choice?.hasExtras ? <p className="mt-1 text-xs text-text-secondary">Only its ingredients are counted here. Add the time and packaging to this recipe.</p> : null}
     </IngredientRow>
   );
 }

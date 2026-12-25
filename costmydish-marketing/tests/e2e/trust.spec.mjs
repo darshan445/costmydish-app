@@ -51,7 +51,7 @@ test('price history compares prices per pound', async ({ page }) => {
   await shot(page, 'history');
 });
 
-test('one cost at the top of a dish and in the list, cups as typed', async ({ page }) => {
+test('one cost at the top of a recipe and in the list, cups as typed', async ({ page }) => {
   await start(page);
   await page.goto('/dashboard/dishes/view?id=cookies');
   const top = page.getByTestId('cost-summary');
@@ -74,7 +74,7 @@ test('one cost at the top of a dish and in the list, cups as typed', async ({ pa
   await shot(page, 'batch');
 });
 
-test('a dish without packaging or labor says so', async ({ page }) => {
+test('a recipe without packaging or labor says so', async ({ page }) => {
   await start(page, { recipe_extra_costs: [] });
   await page.goto('/dashboard/dishes/view?id=cookies');
   await expect(page.getByTestId('cost-summary')).toContainText('Ingredients per piece');
@@ -117,7 +117,7 @@ test('fractions are typed or tapped, saved in grams, and come back as cups', asy
   await expect(cards(page).nth(0).getByLabel('Amount in recipe')).toHaveValue('1 1/2');
 });
 
-test('VANILLA EXT PURE 16OZ is fluid ounces, and the dish keeps its cost', async ({ page }) => {
+test('VANILLA EXT PURE 16OZ is fluid ounces, and the recipe keeps its cost', async ({ page }) => {
   await start(page, { scan: { status: 200, body: { store: 'Test Warehouse Club', date: '2026-12-24', currency: 'USD', truncated: false, allowance: { limit: 20, used: 1, remaining: 19, period: 'month' },
     items: [{ raw_text: 'VANILLA EXT PURE 16OZ', name: 'Vanilla extract', kind: 'food', packs: 1, pack_size: 16, pack_unit: 'oz', line_total: 22.99, unsure: false }] } } });
   await page.goto('/dashboard/library/scan');
@@ -125,7 +125,7 @@ test('VANILLA EXT PURE 16OZ is fluid ounces, and the dish keeps its cost', async
   await page.getByRole('button', { name: 'Read this receipt' }).click();
   const row = page.getByTestId('receipt-row');
   await expect(row).toHaveAttribute('data-status', 'ready');
-  await expect(row.getByTestId('new-price')).toContainText('$22.99 per 16 fl oz');
+  await expect(row.getByTestId('new-price')).toContainText('$22.99 for 16 fl oz');
   await expect(row).toContainText('We read OZ as fluid ounces');
   await shot(page, 'receipt');
   await page.getByTestId('save-bar').getByRole('button', { name: /^Save/ }).click();

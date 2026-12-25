@@ -84,7 +84,7 @@ function toLibraryRow(typed) {
 async function requireUserId(supabase) {
   const { data } = await supabase.auth.getSession();
   const userId = data.session?.user?.id;
-  if (!userId) throw new DishSaveError('not_signed_in', 'Please sign in to save this dish.');
+  if (!userId) throw new DishSaveError('not_signed_in', 'Please sign in to save this recipe.');
   return userId;
 }
 
@@ -123,7 +123,7 @@ async function assertNoLoop(supabase, recipeId, rows, links) {
   if (error) throw new DishSaveError('failed', 'Could not reach your account. Please try again.');
   const reaches = (id, seen = new Set()) => id === recipeId || (!seen.has(id) && Boolean(seen.add(id)) && data.some((row) => row.recipe_id === id && reaches(made.get(row.ingredient_id), seen)));
   const loop = rows.find((row) => reaches(row.recipeId ?? made.get(row.itemId)));
-  if (loop) throw new DishSaveError('invalid', `“${loop.name}” is made with this dish, so it can’t be an ingredient of it.`);
+  if (loop) throw new DishSaveError('invalid', `“${loop.name}” is made with this recipe, so it can’t be an ingredient of it.`);
 }
 
 /**
@@ -178,11 +178,11 @@ function validateDish(dish) {
     if (!first) firstByKey.set(row.key, row);
     else if (first.purchasePrice !== row.purchasePrice || first.purchaseQuantity !== row.purchaseQuantity
       || first.purchaseUnit !== row.purchaseUnit || first.wastePercent !== row.wastePercent) {
-      throw new DishSaveError('invalid', `“${row.name}” is in this dish twice with different prices. Use one price for both.`);
+      throw new DishSaveError('invalid', `“${row.name}” is in this recipe twice with different prices. Use one price for both.`);
     }
   }
   if (!SELLING_UNITS.some(([value]) => value === dish.yieldUnit)) {
-    throw new DishSaveError('invalid', 'Choose how you sell this dish.');
+    throw new DishSaveError('invalid', 'Choose how you sell this recipe.');
   }
   return rows;
 }
@@ -213,7 +213,7 @@ export async function saveDish(dish, { updateLibrary = [], recipeId = null, extr
   const plan = planLimits(tier);
 
   if (!recipeId && dishCount >= plan.dishes) {
-    throw new DishSaveError('dish_limit', `The ${plan.name} plan includes ${plan.dishes} dishes. ${UPGRADE_HINT}`);
+    throw new DishSaveError('dish_limit', `The ${plan.name} plan includes ${plan.dishes} recipes. ${UPGRADE_HINT}`);
   }
 
   const madeIds = new Set(links.map((link) => link.ingredient_id));
@@ -332,6 +332,6 @@ export async function saveDish(dish, { updateLibrary = [], recipeId = null, extr
     if (error?.code === '23505') {
       throw new DishSaveError('failed', 'An ingredient with one of these names already exists. Please try again.');
     }
-    throw new DishSaveError('failed', 'Couldn’t save this dish. Please try again.');
+    throw new DishSaveError('failed', 'Couldn’t save this recipe. Please try again.');
   }
 }

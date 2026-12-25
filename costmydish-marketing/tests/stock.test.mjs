@@ -69,8 +69,8 @@ test('the date is the person’s own day', () => {
   assert.equal(stockRow(flour, entry(1, 'kg', null, new Date(2026, 11, 22, 9, 0)), lateNight).current, false);
   assert.equal(dayText('2026-12-22', now), 'today');
   assert.equal(dayText('2026-12-21', now), 'yesterday');
-  assert.equal(dayText('2026-12-15', now), '15 Dec');
-  assert.equal(dayText('2025-12-15', now), '15 Dec 2025');
+  assert.equal(dayText('2026-12-15', now), 'Dec 15');
+  assert.equal(dayText('2025-12-15', now), 'Dec 15, 2025');
 });
 
 test('a snapshot keeps counted items only, and changes are between neighbors', () => {

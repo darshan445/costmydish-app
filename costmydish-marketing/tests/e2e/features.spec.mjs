@@ -36,7 +36,7 @@ test('menu: every feature has its own place', async ({ page }) => {
   await shot(page, 'home-dishes');
   const phone = page.viewportSize().width < 1024;
   const nav = page.getByRole('navigation', { name: 'Dashboard' }).filter({ visible: true });
-  for (const [label, heading] of [['Quotes', 'Quotes'], ['Labels', 'Labels'], ['Nutrition', 'Nutrition'], ['Make a batch', 'Make a batch'], ['Inventory', 'Inventory'], ['Library', 'Library'], ['Settings', 'Settings']]) {
+  for (const [label, heading] of [[phone ? 'Quotes' : 'Quotes & invoices', 'Quotes & invoices'], ['Labels', 'Labels'], ['Nutrition', 'Nutrition'], ['Scale & shopping list', 'Scale & shopping list'], ['Inventory', 'Inventory'], ['Ingredients', 'Ingredients'], ['Settings', 'Settings']]) {
     if (phone && label !== 'Quotes') {
       await nav.getByRole('button', { name: 'More' }).click();
       if (label === 'Labels') await shot(page, 'more-menu');
@@ -47,7 +47,7 @@ test('menu: every feature has its own place', async ({ page }) => {
   }
 });
 
-test('first time, no dish: a label from only ingredients and amounts, then prices, then a dish with that label', async ({ page }) => {
+test('first time, no recipe: a label from only ingredients and amounts, then prices, then a recipe with that label', async ({ page }) => {
   await startEmpty(page);
   await page.goto('/dashboard');
   await shot(page, 'home-new');
@@ -118,17 +118,17 @@ test('nutrition without prices: servings, saved, and in the batch page as amount
   await shot(page, 'batch-recipe');
 });
 
-test('which dish: pick a saved one, or make one and go straight on', async ({ page }) => {
+test('which recipe: pick a saved one, or make one and go straight on', async ({ page }) => {
   await start(page, 'business');
   for (const [path, to] of [['/dashboard/labels/new', /dishes\/label\?id=cookies/], ['/dashboard/nutrition/new', /dishes\/nutrition\?id=cookies/], ['/dashboard/batch', /dishes\/batch/]]) {
     await page.goto(path);
-    await expect(page.getByRole('region', { name: 'Your dishes' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Your recipes' })).toBeVisible();
     if (path.includes('labels')) await shot(page, 'which-dish');
     await page.getByRole('link', { name: /Chocolate chip cookies/ }).click();
     await page.waitForURL(to);
   }
   await page.goto('/dashboard/batch');
-  await page.getByRole('link', { name: '+ New dish' }).click();
+  await page.getByRole('link', { name: '+ New recipe' }).click();
   await expect(page.getByTestId('coming-back')).toBeVisible();
 });
 

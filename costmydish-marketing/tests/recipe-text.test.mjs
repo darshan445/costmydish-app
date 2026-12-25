@@ -40,7 +40,7 @@ test('every line that is not an ingredient is reported, never dropped', () => {
   assert.equal(result.lines.length + result.unread.length + result.leftOut.length, text.split('\n').length);
 });
 
-test('dish name only when it is clear', () => {
+test('recipe name only when it is clear', () => {
   assert.equal(readRecipe('Recipe: Beef stew\n1 kg beef').name, 'Beef stew');
   assert.equal(readRecipe('Beef stew\nServes 4\n1 kg beef').name, 'Beef stew');
   assert.equal(readRecipe('# Beef stew\n1 kg beef').name, 'Beef stew');

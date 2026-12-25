@@ -52,7 +52,7 @@ export function MadeDialog({ item, symbol, onSave, onClose }) {
           <Field label="One batch makes" value={row.buyQty} onChange={(buyQty) => setRow({ ...row, buyQty })} error={error} />
           <SelectField label="Unit" value={row.buyUnit} onChange={(unit) => setRow({ ...row, buyUnit: unit, buyQty: changeSizeUnit(row, unit, { ...batch, makes: {} }) })} options={UNIT_OPTIONS} />
         </div>
-        {item.dishCount > 0 ? <p className="text-xs text-text-secondary">Used in {item.dishCount} dish{item.dishCount === 1 ? '' : 'es'}. A new batch size changes the cost there.</p> : null}
+        {item.dishCount > 0 ? <p className="text-xs text-text-secondary">Used in {item.dishCount} recipe{item.dishCount === 1 ? '' : 's'}. A new batch size changes the cost there.</p> : null}
         {failed ? <p role="alert" className="text-sm font-semibold text-red-600">{failed}</p> : null}
       </form>
     </Dialog>

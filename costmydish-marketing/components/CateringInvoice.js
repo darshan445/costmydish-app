@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { OrderLines, printedLines, readLines } from '@/components/OrderLines';
+import { DepositQuestion } from '@/components/DepositQuestion';
 import { SavedFormNote } from '@/components/SavedFormNote';
 import { SaveQuote } from '@/components/SaveQuote';
 import { CheckField, Choice, DownloadLinks, Field, PrintButton, Row, TextArea, ToolGrid, ToolShell, useToolTracking } from '@/components/ToolKit';
@@ -43,6 +44,7 @@ export function CateringInvoice() {
   const [deposit, setDeposit] = useState('50');
   const [paid, setPaid] = useState('');
   const [notes, setNotes] = useState(NOTES);
+  const [quoted, setQuoted] = useState(false);
   const { kept, clear } = useSavedForm('cmd-catering-invoice:v1', { type, info, guests, perPerson, menu, items, discount, service, delivery, tax, taxFees, deposit, paid, notes }, (stored) => {
     setType(stored.type);
     setInfo((current) => ({ ...current, ...stored.info }));
@@ -75,6 +77,8 @@ export function CateringInvoice() {
     deposit: { percent: readNumber(deposit, percentRule) ?? 0 },
     paid: readNumber(paid, optional) ?? 0,
   });
+  // Only when this order or quote had one: an invoice that was opened as an invoice may have had none
+  const askDeposit = invoice && quoted && !paid.trim() && totals.deposit > 0 && totals.total > 0;
   const heading = invoice ? 'Catering invoice' : 'Catering quote';
   const build = (blank) => orderDocumentHtml({
     heading,
@@ -125,7 +129,8 @@ export function CateringInvoice() {
           )}
         >
           <div className="space-y-5">
-            <Choice legend="Document" name="catering-document" value={type} onChange={setType} options={[['invoice', 'Invoice'], ['quote', 'Quote']]} />
+            {askDeposit ? <DepositQuestion deposit={formatMoney(totals.deposit, symbol)} total={formatMoney(totals.total, symbol)} onYes={() => setPaid(totals.deposit.toFixed(2))} onNo={() => setPaid('0')} /> : null}
+            <Choice legend="Document" name="catering-document" value={type} onChange={(next) => { setType(next); setQuoted(next === 'invoice'); }} options={[['invoice', 'Invoice'], ['quote', 'Quote']]} />
             <div className="grid gap-3 @md/calc:grid-cols-2">
               <Field className="@md/calc:col-span-2" label="Menu" type="text" value={menu} onChange={setMenu} />
               <Field label="Guests" value={guests} onChange={setGuests} error={numberError(guests, optional)} />

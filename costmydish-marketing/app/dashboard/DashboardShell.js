@@ -133,25 +133,25 @@ function SignOutIcon() {
 
 // `also`: pages of the feature that live under another address
 const HOME = { href: '/dashboard', label: 'Home', Icon: HomeIcon };
-const DISHES = { href: '/dashboard/dishes', label: 'Dishes', Icon: DishesIcon };
-const CALCULATE = { href: '/dashboard/calculate', label: 'Calculate', Icon: CalculatorIcon };
-const QUOTES = { href: '/dashboard/quotes', label: 'Quotes', Icon: QuoteIcon };
+const DISHES = { href: '/dashboard/dishes', label: 'Recipes', Icon: DishesIcon };
+const CALCULATE = { href: '/dashboard/calculate', label: 'New recipe', Icon: CalculatorIcon };
+const QUOTES = { href: '/dashboard/quotes', label: 'Quotes & invoices', short: 'Quotes', Icon: QuoteIcon };
 const LABELS = { href: '/dashboard/labels', label: 'Labels', Icon: LabelIcon, also: '/dashboard/dishes/label' };
 const NUTRITION = { href: '/dashboard/nutrition', label: 'Nutrition', Icon: NutritionIcon, also: '/dashboard/dishes/nutrition' };
-const BATCH = { href: '/dashboard/batch', label: 'Make a batch', Icon: BatchIcon, also: '/dashboard/dishes/batch' };
+const BATCH = { href: '/dashboard/batch', label: 'Scale & shopping list', Icon: BatchIcon, also: '/dashboard/dishes/batch' };
 const INVENTORY = { href: '/dashboard/stock', label: 'Inventory', Icon: StockIcon };
-const LIBRARY = { href: '/dashboard/library', label: 'Library', Icon: LibraryIcon };
+const LIBRARY = { href: '/dashboard/library', label: 'Ingredients', Icon: LibraryIcon };
 const SETTINGS = { href: '/dashboard/settings', label: 'Settings', Icon: SettingsIcon };
 
 const GROUPS = [
-  { items: [HOME, DISHES, CALCULATE] },
+  { items: [HOME, CALCULATE, DISHES] },
   { title: 'Make', items: [QUOTES, LABELS, NUTRITION, BATCH] },
-  { title: 'Kitchen', items: [INVENTORY, LIBRARY] },
+  { title: 'Kitchen', items: [LIBRARY, INVENTORY] },
   { items: [SETTINGS] },
 ];
 /** On a phone the rest is one tap away under More. */
-const TABS = [HOME, DISHES, CALCULATE, QUOTES];
-const MORE = [LABELS, NUTRITION, BATCH, INVENTORY, LIBRARY, SETTINGS];
+const TABS = [HOME, CALCULATE, DISHES, QUOTES];
+const MORE = [LIBRARY, INVENTORY, LABELS, NUTRITION, BATCH, SETTINGS];
 const ALL = GROUPS.flatMap(({ items }) => items);
 
 /** A small plain link: the website is the main place, the phone app is an extra. /get opens the phone's app store. */
@@ -349,10 +349,10 @@ function MobileTabBar({ pathname }) {
           </div>
         ) : null}
         <div className="flex">
-          {TABS.map(({ href, label, Icon }) => (
+          {TABS.map(({ href, label, Icon, short }) => (
             <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={active === href ? 'page' : undefined} className={tabClass(active === href && !open)}>
               <Icon />
-              {label}
+              {short ?? label}
             </Link>
           ))}
           <button ref={moreButton} type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="more-menu" className={tabClass(open || MORE.some(({ href }) => href === active))}>

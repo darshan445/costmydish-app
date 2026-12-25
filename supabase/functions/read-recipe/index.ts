@@ -3,6 +3,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 // Website only. Someone wrote or pasted a text and the website's own reader couldn't read all of it. This says what the text is, and splits
 // a recipe into its ingredients. It never works out amounts: the website reads them, and only keeps the ones that stand in the text with
 // that ingredient. The text is not stored. Each account has an allowance (public.start_recipe_read); a read without ingredients doesn't use it up.
+// The public calculators send guest: true for a visitor without an account, who gets a few reads (public.start_guest_recipe_read).
+// Deployed without the gateway's JWT check, because the website's public key isn't a JWT: who is asking is checked here.
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -77,6 +79,14 @@ const INSTRUCTIONS = [
 
 const clean = (value: unknown, max: number) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
+/** A visitor without an account, as a hash nobody can turn back into an address. */
+async function visitorOf(req: Request) {
+  const ip = req.headers.get('cf-connecting-ip') ?? req.headers.get('x-real-ip') ?? (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim();
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(SERVICE_ROLE_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const signed = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`recipe-reader:${ip || 'unknown'}`));
+  return [...new Uint8Array(signed)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
@@ -85,31 +95,40 @@ Deno.serve(async (req) => {
     return json({ error: 'Reading recipes is temporarily unavailable.' }, 503);
   }
 
-  const authHeader = req.headers.get('Authorization');
-  if (!authHeader) return json({ error: 'Sign in required.' }, 401);
-  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { headers: { Authorization: authHeader } } });
-  const { data: authData, error: authError } = await supabase.auth.getUser();
-  if (authError || !authData?.user) return json({ error: 'Sign in required.' }, 401);
-
   let body: Record<string, unknown>;
   try {
     body = await req.json();
   } catch {
     return json({ error: 'Invalid request.' }, 400);
   }
+  const authHeader = req.headers.get('Authorization') ?? '';
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { headers: { Authorization: authHeader } } });
+  // A public key instead of a session has no user
+  const { data: authData } = authHeader.split('.').length === 3 ? await supabase.auth.getUser() : { data: null };
+  const user = authData?.user ?? null;
+  const guest = !user && body?.guest === true;
+  if (!user && !guest) return json({ error: 'Sign in required.' }, 401);
+
   const text = typeof body.text === 'string' ? body.text.trim() : '';
   if (text.length < 10) return json({ error: 'Paste the recipe first.' }, 400);
   if (text.length > MAX_TEXT) return json({ error: 'That text is too long. Paste only the recipe.' }, 413);
 
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
-  const { data: started, error: startError } = await admin.rpc('start_recipe_read', { p_user_id: authData.user.id });
+  const { data: started, error: startError } = guest
+    ? await admin.rpc('start_guest_recipe_read', { p_visitor: await visitorOf(req) })
+    : await admin.rpc('start_recipe_read', { p_user_id: user!.id });
   if (startError || !started) {
     console.error('[read-recipe] could not start', startError?.message);
     return json({ error: 'Could not read this recipe. Please try again.' }, 500);
   }
-  if (!started.allowed) return json({ error: 'You have used all your AI reads. Put each ingredient on its own line, like “2 cups flour”.', code: started.reason }, 402);
+  if (!started.allowed) {
+    const used = guest && started.reason === 'limit' ? 'You have used your free AI reads. Put each ingredient on its own line, like “2 cups flour”, or get more with a free account.'
+      : guest ? 'Our AI reader is taking a break today. Put each ingredient on its own line, like “2 cups flour”.'
+      : 'You have used all your AI reads. Put each ingredient on its own line, like “2 cups flour”.';
+    return json({ error: used, code: guest ? 'limit' : started.reason }, 402);
+  }
   const finish = async (status: 'done' | 'failed', extra: Record<string, unknown> = {}) => {
-    const { error } = await admin.from('recipe_reads').update({ status, source: 'text', finished_at: new Date().toISOString(), ...extra }).eq('id', started.id);
+    const { error } = await admin.from(guest ? 'guest_recipe_reads' : 'recipe_reads').update({ status, source: 'text', finished_at: new Date().toISOString(), ...extra }).eq('id', started.id);
     if (error) console.error('[read-recipe] could not save status', error.message);
   };
 

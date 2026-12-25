@@ -28,7 +28,7 @@ test('amounts written after the name', () => {
   for (const text of ['Bake at 350', 'Protein: 5 g', 'Serves: 4', '9-inch pie crust']) assert.equal(parseIngredientLine(text).status, 'none', text);
 });
 
-test('a recipe line becomes a dish row that keeps its cups, without a price', () => {
+test('a recipe line becomes a recipe row that keeps its cups, without a price', () => {
   const row = (name, qty, unit) => { const { buyPrice, buyQty, buyUnit, useQty, useUnit } = dishRow({ name, qty, unit }); return [buyPrice, buyQty, buyUnit, useQty, useUnit]; };
   assert.deepEqual(row('All-purpose flour', 2.25, 'cup'), ['', '1', 'kg', '2.25', 'cup']);
   assert.deepEqual(row('Milk', 1, 'cup'), ['', '1', 'l', '1', 'cup']);

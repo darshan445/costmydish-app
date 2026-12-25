@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useUsNutrition } from '@/components/NutritionParts';
 import { RulesNotice, SellingCountry } from '@/components/SellingCountry';
 import { CheckField, Choice, Field, PrintButton, SelectField } from '@/components/ToolKit';
 import { amountWords, NUTRIENTS } from '@/lib/nutrition';
@@ -46,6 +47,7 @@ function OfficialLinks() {
  * onPrint: called when it prints · status: save state of a dish.
  */
 export function NutritionLabelForm({ values, onChange, totals, parts, finished = null, manual = false, open = [], off = [], name = '', event, onPrint, status, blank = false, user }) {
+  const us = useUsNutrition();
   const { country, choose, failed } = useCountry(user);
   const { paper } = countryRules(country);
   const [copies, setCopies] = useState('');
@@ -65,7 +67,7 @@ export function NutritionLabelForm({ values, onChange, totals, parts, finished =
   const addedNames = totals ? joined(totals.addedFrom) : '';
   const addedCheck = totals ? joined(totals.addedCheck) : '';
   const field = (key, hint) => (
-    <Field key={key} label={`${NUTRIENTS[key].label} per serving (${NUTRIENTS[key].unit})`} value={typed[key] ?? ''} onChange={setTyped(key)} error={numberError(typed[key], factRule)} hint={hint} placeholder={!manual && perServing && !missing.includes(key) ? trimmed(perServing[key].value) : undefined} />
+    <Field key={key} label={key === 'calories' && us ? 'Calories per serving' : `${NUTRIENTS[key].label} per serving (${NUTRIENTS[key].unit})`} value={typed[key] ?? ''} onChange={setTyped(key)} error={numberError(typed[key], factRule)} hint={hint} placeholder={!manual && perServing && !missing.includes(key) ? trimmed(perServing[key].value) : undefined} />
   );
 
   const todo = [

@@ -234,7 +234,17 @@ export function quoteHtml({ kind, number, customer, neededOn, doc }, country = '
   });
 }
 
-/** The same as a message for WhatsApp or email. */
+// "The Corner Cafe" and "Smith & Sons" keep their whole name
+const NOT_A_PERSON = /[&\d]|\b(the|and|cafe|café|coffee|bakery|catering|kitchen|restaurant|bar|grill|market|shop|store|church|school|club|team|events?|weddings?|hotel|inn|farm|foods?|inc|llc|ltd|co|corp|company|group|studio|office|mr|mrs|ms|mx|dr|prof)\b/i;
+/** "Hi Emily," for Emily Carter: a message uses the first name. */
+export function greeting(customer) {
+  const name = String(customer ?? '').trim().replace(/\s+/g, ' ');
+  const words = name.split(' ');
+  const person = words.length >= 2 && words.length <= 3 && !NOT_A_PERSON.test(name) && words.every((word) => /^\p{Lu}[\p{L}'’.-]*$/u.test(word));
+  return name ? `Hi ${person ? words[0] : name},` : 'Hi,';
+}
+
+/** The same as a message for email, text or WhatsApp. */
 export function quoteText({ kind, number, customer, neededOn, doc }, country = '') {
   const { tax: taxName, dates } = countryRules(country);
   const day = (value) => labelDate(value, dates);
@@ -245,7 +255,7 @@ export function quoteText({ kind, number, customer, neededOn, doc }, country = '
   const [from, ...contact] = doc.business.trim().split('\n');
   const sums = sumRows(totals, '', { stage: invoice ? 'invoice' : 'before', servicePercent: readNumber(doc.service, percentRule) ?? 0, taxPercent: readNumber(doc.tax, percentRule), taxName, money, paidLabel: paidName(doc, totals) }).filter(([label]) => label !== 'Items' || totals.items !== totals.total);
   return [
-    customer.trim() ? `Hi ${customer.trim()},` : 'Hi,',
+    greeting(customer),
     `Here is your ${invoice ? 'invoice' : 'quote'}${number ? ` (no. ${number})` : ''}${from ? ` from ${from}` : ''}${day(neededOn) ? ` for ${day(neededOn)}` : ''}.`,
     '',
     ...totals.rows.map((row) => `- ${row.qty ?? 1} × ${row.name || 'Item'}: ${money(row.total)}`),
@@ -265,6 +275,18 @@ export function quoteText({ kind, number, customer, neededOn, doc }, country = '
 export function whatsappUrl(message, contact = '') {
   const number = contact.match(/\+[\d\s().-]{7,20}/)?.[0].replace(/\D/g, '') ?? '';
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+}
+
+/** Opens her own email with the message ready. */
+export function emailUrl(message, subject, contact = '') {
+  const to = contact.match(/[^\s,;<>()]+@[^\s,;<>()]+\.[a-z]{2,}/i)?.[0] ?? '';
+  return `mailto:${encodeURIComponent(to).replace('%40', '@')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+}
+
+/** Opens her own texts with the message ready. "?&body" works on both iPhone and Android. */
+export function textUrl(message, contact = '') {
+  const number = contact.replace(/\S+@\S+/g, '').match(/\+?[\d][\d\s().-]{6,20}/)?.[0].replace(/[^\d+]/g, '') ?? '';
+  return `sms:${number}?&body=${encodeURIComponent(message)}`;
 }
 
 // ---- From the public forms ----

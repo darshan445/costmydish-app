@@ -41,7 +41,7 @@ test('a new price is only offered when 5% of the profit is gone', () => {
   assert.equal(at(8, 20), null);
 });
 
-test('a dish that lost money already gets the price that covers everything', () => {
+test('a recipe that lost money already gets the price that covers everything', () => {
   const [cookies] = dishImpact([dish('cookies', cookieRows(NEW), [['f', 24, 1.5]], extras())], { before: OLD });
   assert.ok(cookies.profit.before < 0);
   const { offer } = cookies.formats[0];
@@ -57,7 +57,7 @@ test('overhead as a share of the ingredients grows with them', () => {
   assert.equal(fullCost(costs, { ingredientCost: 12, makes: 1, price: null }).total.toFixed(2), '13.20');
 });
 
-test('every way a dish is sold gets its own price', () => {
+test('every way a recipe is sold gets its own price', () => {
   const [pie] = dishImpact([dish('pie', [[lib('a', 'A', 16, 1, 'kg'), 1]], [['slice', 8, 3, 'slice'], ['whole', 1, 20, 'whole']])], { before: { a: lib('a', 'A', 8, 1, 'kg') } });
   assert.deepEqual(pie.formats.map(({ id, offer }) => [id, offer.price]), [['slice', 4], ['whole', 28]]);
   assert.deepEqual([pie.unitName, pie.profit.before, pie.profit.after], ['slice', 2, 1]);
@@ -76,7 +76,7 @@ test('no profit is shown when it isn’t known', () => {
   assert.equal(dishImpact([dish('d', [[now, 1]], [['f', 1, 20]])], { before })[0].full, false);
 });
 
-test('changes under a cent an item are shown for the batch; dishes that lost most come first', () => {
+test('changes under a cent an item are shown for the batch; recipes that lost most come first', () => {
   const now = lib('a', 'A', 10.4, 1, 'kg');
   const before = { a: lib('a', 'A', 10, 1, 'kg') };
   const candy = dish('candy', [[now, 1]], [['c', 100, 1]]);

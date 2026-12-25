@@ -78,7 +78,7 @@ test('fingerprint: amounts, foods, typed numbers, yield and finished weight coun
 test('what changed is said in words', () => {
   const before = nutritionSource(BARS, { 'i-flour': { food: 7 } });
   const now = nutritionSource({ ...BARS, cost: { main: { quantity: 10 } } }, { 'i-flour': { food: 8 } });
-  assert.deepEqual(nutritionChanges(before, now), ['The nutrition numbers of Flour changed', 'The dish now makes 10 instead of 12']);
+  assert.deepEqual(nutritionChanges(before, now), ['The nutrition numbers of Flour changed', 'The recipe now makes 10 instead of 12']);
   assert.deepEqual(nutritionChanges(undefined, now).length > 0, true);
 });
 
@@ -106,7 +106,7 @@ test('save and reopen: checked stays checked, a changed recipe asks again and dr
   assert.deepEqual(nutritionRecord(BARS, { values: again.values, lines: resolve(BARS, again.values.choices), finished: null, printed: label, savedRows: loaded.rows, record: loaded.record }).rows, {});
 });
 
-test('a guess is never saved, a left-out ingredient stays out of this dish only', () => {
+test('a guess is never saved, a left-out ingredient stays out of this recipe only', () => {
   const item = dish([['i-k', 'Kerrygold butter', 50, 'g'], ['i-flour', 'Flour', 100, 'g']]);
   const { rows, loaded } = saveAndLoad(item, values({ choices: { 'i-flour': { off: true } } }), null);
   assert.deepEqual(rows, {});
@@ -137,7 +137,7 @@ test('panel in the food label: only on 4 × 6 in, not the wide layout; typed tex
   assert.doesNotMatch(labelSheetHtml(food, '4x6', 1), /nf/);
 });
 
-test('kept work: 7 days, bad data ignored, only for a dish with the same ingredients', () => {
+test('kept work: 7 days, bad data ignored, only for a recipe with the same ingredients', () => {
   const now = Date.now();
   const work = { v: 1, savedAt: now, name: 'x', names: ['flour', 'butter', 'sugar'], choices: { butter: { food: 9 } }, servings: '8' };
   assert.equal(parseWork(JSON.stringify(work), now + 8 * 864e5), null);

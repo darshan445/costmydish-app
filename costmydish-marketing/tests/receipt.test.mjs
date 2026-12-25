@@ -133,7 +133,7 @@ test('a first receipt starts as new ingredients, as many as fit', () => {
   assert.deepEqual([milk.status, Object.keys(milk.problems)], ['fix', ['size', 'unit']]);
   // A new name that is already there can't be added twice
   const twin = reviewRows([withTarget(startRows([line('butter', 1, 250, 'g', 4)], LIBRARY)[0], null)], LIBRARY)[0];
-  assert.match(twin.problems.name, /already in your Library/);
+  assert.match(twin.problems.name, /already in your ingredients/);
   assert.equal(alreadySaved(LIBRARY[0], { purchase_price: 4, purchase_quantity: 250, purchase_unit: 'g' }), true);
   assert.equal(alreadySaved(LIBRARY[0], { purchase_price: 4, purchase_quantity: 1, purchase_unit: 'g' }), false);
 });

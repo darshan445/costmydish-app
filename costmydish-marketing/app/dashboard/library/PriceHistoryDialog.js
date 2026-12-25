@@ -3,16 +3,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { loadPriceHistory } from '@/lib/dashboard-data';
 import { priceChanges } from '@/lib/export-dish';
+import { usedText } from '@/lib/dish-rows';
 import { formatMoney } from '@/lib/food-cost';
 import { unitPriceText } from '@/lib/unit-price';
-import { Dialog, secondaryButtonClass, unitLabel } from '../ui';
+import { Dialog, secondaryButtonClass } from '../ui';
 
-function quantityText(value) {
-  const n = Number(value);
-  return Number.isInteger(n) ? String(n) : String(Number(n.toFixed(3)));
-}
-
-const packText = (price, pack, symbol) => `${formatMoney(price, symbol)}${pack ? ` for ${quantityText(pack.quantity)} ${unitLabel(pack.unit)}` : ''}`;
+const packText = (price, pack, symbol) => `${formatMoney(price, symbol)}${pack ? ` for ${usedText(pack.quantity, pack.unit)}` : ''}`;
 
 const WHY = {
   unknown: 'The pack size wasn’t recorded back then, so we can’t say if it went up or down.',
@@ -59,7 +55,7 @@ export function PriceHistoryDialog({ ingredient, symbol, onClose }) {
       <div className="flex items-center justify-between gap-3 rounded-xl bg-surface-alt px-3 py-2.5 text-sm">
         <span className="text-text-secondary">Current price</span>
         <span className="font-bold text-text">
-          {formatMoney(Number(ingredient.purchase_price), symbol)} / {quantityText(ingredient.purchase_quantity)} {unitLabel(ingredient.purchase_unit)}
+          {formatMoney(Number(ingredient.purchase_price), symbol)} for {usedText(ingredient.purchase_quantity, ingredient.purchase_unit)}
         </span>
       </div>
 

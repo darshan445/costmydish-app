@@ -54,8 +54,8 @@ test('a recipe typed without the mouse: units follow the name, prices are asked 
   // cups of flour, cups of butter, eggs by the piece, salt and vanilla by the teaspoon, milk by the cup
   expect(await Promise.all([0, 1, 2, 3, 4, 5].map((index) => unit(page, index).inputValue()))).toEqual(['cup', 'cup', 'each', 'tsp', 'tsp', 'cup']);
   // "butter" is her unsalted butter, so its price comes along
-  await expect(cards(page).nth(1)).toContainText('✓ From your Library · $14.80 for 4 lb');
-  await expect(cards(page).nth(0)).toContainText('✓ From your Library · $18.99 for 25 lb');
+  await expect(cards(page).nth(1)).toContainText('✓ Saved price · $14.80 for 4 lb');
+  await expect(cards(page).nth(0)).toContainText('✓ Saved price · $18.99 for 25 lb');
   await expect(cards(page).nth(0).getByLabel('Price paid')).toHaveCount(0);
   const prices = page.getByTestId('prices');
   await expect(prices.getByRole('status')).toHaveText('3 prices to add');
@@ -71,7 +71,7 @@ test('a recipe typed without the mouse: units follow the name, prices are asked 
   await expect(prices.getByRole('status')).toHaveText('✓ Every price is in');
   await expect(cards(page).nth(4)).toContainText('$8.99 for 4 fl oz');
   await shot(page, 'screen-3-prices', info);
-  await page.getByRole('button', { name: 'Save dish', exact: true }).click();
+  await page.getByRole('button', { name: 'Save recipe', exact: true }).click();
   await expect(savedNote(page)).toBeVisible();
   const data = await db(user);
   expect(data.recipe_ingredients).toHaveLength(6);
@@ -87,8 +87,8 @@ test('a Library price can be changed here, and another name drops it', async ({ 
   await cards(page).first().getByRole('button', { name: 'Change price' }).click();
   await expect(price(page, 'Bread flour').getByLabel('Price paid')).toBeFocused();
   await price(page, 'Bread flour').getByLabel('Price paid').fill('20.50');
-  await expect(price(page, 'Bread flour')).toContainText('Your Library has $18.99 for 25 lb');
-  await price(page, 'Bread flour').getByRole('button', { name: 'Use Library price' }).click();
+  await expect(price(page, 'Bread flour')).toContainText('Your saved price is $18.99 for 25 lb');
+  await price(page, 'Bread flour').getByRole('button', { name: 'Use my saved price' }).click();
   await expect(page.getByTestId('prices')).toHaveCount(0);
   await cards(page).first().getByLabel('Name', { exact: true }).fill('Bread flour, organic');
   await expect(price(page, 'Bread flour, organic').getByLabel('Price paid')).toHaveValue('');
@@ -126,7 +126,7 @@ test('the profit she wants sets the price, in percent or dollars, and it is reme
   await expect(result(page)).toContainText('You get the profit you want');
   await expect(result(page).getByText('Profit per piece', { exact: false }).last().locator('..')).toContainText('$1.63 · 59.4%');
   await shot(page, 'screen-4-profit', info);
-  await page.getByRole('button', { name: 'Save dish', exact: true }).click();
+  await page.getByRole('button', { name: 'Save recipe', exact: true }).click();
   await expect(savedNote(page)).toBeVisible();
   let data = await db(user);
   expect(data.recipe_extra_costs[0]).toMatchObject({ profit_type: 'amount', profit_value: 1.5, labour_minutes: 30 });
@@ -138,7 +138,7 @@ test('the profit she wants sets the price, in percent or dollars, and it is reme
   await expect(page.getByTestId('dish-status')).toHaveText('On target');
   await expect(page.getByTestId('cost-summary')).toContainText('Suggested $2.62');
   await shot(page, 'screen-5-dish', info);
-  await page.getByRole('link', { name: 'Edit dish' }).click();
+  await page.getByRole('link', { name: 'Edit recipe' }).click();
   await expect(result(page).getByLabel('Profit per piece')).toHaveValue('1.5');
   // Back to a food cost target: the goal is gone, also for the next dish
   await result(page).getByText('Food cost %', { exact: true }).click();

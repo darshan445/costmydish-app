@@ -202,7 +202,7 @@ test('save free: food choices follow into the new account', async ({ page }) => 
   await typeRecipe(page, [['All-purpose flour', '200', 'g'], ['Kerrygold butter', '50', 'g']]);
   await page.getByLabel('Servings it makes').fill('4');
   await row(page, 'Kerrygold butter').getByRole('button', { name: 'Yes, use it' }).click();
-  await page.getByRole('link', { name: 'Save as a dish' }).click();
+  await page.getByRole('link', { name: 'Save this recipe' }).click();
   await page.waitForURL('**/dashboard/calculate**');
   await expect(page.getByText(/Kerrygold butter/i).or(page.locator('input[value*="Kerrygold"]')).first()).toBeVisible();
   // The dish is saved with prices as always; here straight into the database, named by the person
@@ -218,13 +218,13 @@ test('save free: food choices follow into the new account', async ({ page }) => 
   await page.getByRole('link', { name: 'See nutrition' }).click();
   await expect(row(page, 'Kerrygold butter')).toHaveAttribute('data-state', 'ok');
   await page.getByRole('button', { name: 'Save nutrition' }).click();
-  await expect(page.getByText('Saved with this dish')).toBeVisible();
+  await expect(page.getByText('Saved with this recipe')).toBeVisible();
   const saved = await stored();
   expect(saved.foods.map((item) => [item.ingredient_id, item.source]).sort()).toEqual([['ing-flour', 'usda'], ['ing-kerry', 'usda']]);
   expect(saved.dish[0]).toMatchObject({ recipe_id: 'toast', label_made_at: null, checked_at: null, servings: null });
 });
 
-test('saved dish: numbers, label, reopen, changed recipe, panel on the 4 × 6 food label', async ({ page, context }) => {
+test('saved recipe: numbers, label, reopen, changed recipe, panel on the 4 × 6 food label', async ({ page, context }) => {
   await start(page, 'hobbyist');
   await page.goto('/dashboard/dishes/view?id=cookies');
   await expect(page.getByTestId('nutrition-state')).toContainText('Calories, macros');
@@ -243,7 +243,7 @@ test('saved dish: numbers, label, reopen, changed recipe, panel on the 4 × 6 fo
   await shot(page, 'dish-nutrition');
   await print(page).click();
   await lastPrint(page);
-  await expect(page.getByText('Saved with this dish').first()).toBeVisible();
+  await expect(page.getByText('Saved with this recipe').first()).toBeVisible();
   let saved = await stored();
   expect(saved.foods).toHaveLength(5);
   expect(saved.dish[0].label_made_at).toBeTruthy();
@@ -292,38 +292,38 @@ test('saved dish: numbers, label, reopen, changed recipe, panel on the 4 × 6 fo
   expect(saved.dish).toHaveLength(1);
 });
 
-test('a food picked in one dish is used in the next, and changes that dish’s label', async ({ page }) => {
+test('a food picked in one recipe is used in the next, and changes that recipe’s label', async ({ page }) => {
   await start(page, 'business');
   await page.goto('/dashboard/dishes/nutrition?id=cookies');
   await expect(row(page, 'Butter')).toHaveAttribute('data-state', 'ok');
   await tick(page);
   await page.getByRole('button', { name: 'Save nutrition' }).click();
-  await expect(page.getByText('Saved with this dish')).toBeVisible();
+  await expect(page.getByText('Saved with this recipe')).toBeVisible();
   await page.goto('/dashboard/dishes/nutrition?id=cake');
   await row(page, 'Butter').getByRole('button', { name: /Change/ }).click();
   await row(page, 'Butter').getByLabel('Search the food list').fill('butter unsalted');
   await row(page, 'Butter').getByRole('list', { name: 'Foods found' }).getByRole('button', { name: /Butter, unsalted/ }).first().click();
   await page.getByRole('button', { name: 'Save nutrition' }).click();
-  await expect(page.getByText('Saved with this dish')).toBeVisible();
+  await expect(page.getByText('Saved with this recipe')).toBeVisible();
   await page.goto('/dashboard/dishes/nutrition?id=cookies');
   await expect(row(page, 'Butter')).toContainText('Butter, unsalted');
   await expect(page.getByTestId('nutrition-changed')).toContainText('The nutrition numbers of Butter changed');
 });
 
-test('free plan: one dish gets a label, the next shows numbers and an upgrade note, the first keeps its label', async ({ page }) => {
+test('free plan: one recipe gets a label, the next shows numbers and an upgrade note, the first keeps its label', async ({ page }) => {
   await start(page, 'free');
   await page.goto('/dashboard/dishes/nutrition?id=cookies');
   await expect(row(page, 'Butter')).toHaveAttribute('data-state', 'ok');
   await tick(page);
   await print(page).click();
-  await expect(page.getByText('Saved with this dish').first()).toBeVisible();
+  await expect(page.getByText('Saved with this recipe').first()).toBeVisible();
   await page.goto('/dashboard/dishes/nutrition?id=cake');
   await expect(page.getByTestId('calories')).toBeVisible();
-  await expect(page.getByText('Free accounts get one dish.')).toBeVisible();
+  await expect(page.getByText('Free accounts get one recipe.')).toBeVisible();
   await expect(print(page)).toHaveCount(0);
   await shot(page, 'dish-nutrition-free-second');
   await page.getByRole('button', { name: 'Save nutrition' }).click();
-  await expect(page.getByText('Saved with this dish')).toBeVisible();
+  await expect(page.getByText('Saved with this recipe')).toBeVisible();
   expect((await stored()).dish.find((item) => item.recipe_id === 'cake')).toMatchObject({ label_made_at: null, checked_at: null });
   await page.goto('/dashboard/dishes/nutrition?id=cookies');
   await expect(print(page)).toBeEnabled();
@@ -332,7 +332,7 @@ test('free plan: one dish gets a label, the next shows numbers and an upgrade no
   await expect(page.getByRole('heading', { name: 'Label for Butter cake' })).toBeVisible();
 });
 
-test('new tables failing: dish, food label, numbers and printing still work, and it says so', async ({ page }) => {
+test('new tables failing: recipe, food label, numbers and printing still work, and it says so', async ({ page }) => {
   const fails = ['ingredient_nutrition', 'recipe_nutrition'].flatMap((name) => ['GET', 'POST'].map((method) => ({ name, method, times: 99 })));
   await start(page, 'free', { fails });
   await page.goto('/dashboard/dishes/view?id=cookies');
@@ -357,6 +357,6 @@ test('save fails: says so, keeps the choices, and works the second time', async 
   await expect(page.getByText('This wasn’t saved.')).toBeVisible();
   await expect(page.getByLabel('Servings it makes')).toHaveValue('12');
   await page.getByRole('button', { name: 'Save nutrition' }).click();
-  await expect(page.getByText('Saved with this dish')).toBeVisible();
+  await expect(page.getByText('Saved with this recipe')).toBeVisible();
   expect((await stored()).dish[0].servings).toBe(12);
 });

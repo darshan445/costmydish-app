@@ -12,7 +12,7 @@ export function RecipePickerDialog({ recipes, currency, onPick, onClose }) {
   const shown = matching(recipes, nameKey(search));
   return (
     <Dialog title="Use one of my recipes" onClose={onClose} footer={<button type="button" onClick={onClose} className={secondaryButtonClass}>Cancel</button>}>
-      <p className="mb-3 text-sm text-text-secondary">Pick a frosting, filling or dough you cost already. When its price changes, this dish changes too.</p>
+      <p className="mb-3 text-sm text-text-secondary">Pick a frosting, filling or dough you cost already. When its price changes, this recipe changes too.</p>
       {recipes.length > 6 ? <SearchInput value={search} onChange={setSearch} placeholder="Search your recipes…" /> : null}
       {shown.length === 0 ? <p className="py-4 text-sm text-text-secondary">No recipe with that name.</p> : null}
       <ul className="mt-2 divide-y divide-border rounded-xl border border-border">

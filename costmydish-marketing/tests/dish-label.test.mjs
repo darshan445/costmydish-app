@@ -80,7 +80,7 @@ test('a changed recipe says what changed, asks for a new check and brings untick
   assert.deepEqual([unchecked.changed, unchecked.values.overrides.milk], [false, undefined]);
 });
 
-test('the label name follows a renamed dish until it has its own', () => {
+test('the label name follows a renamed recipe until it has its own', () => {
   const saved = store(dish, filled);
   assert.equal(labelStart({ ...dish, name: 'Best cookies' }, saved).values.name, 'Best cookies');
   assert.equal(labelStart({ ...dish, name: 'Best cookies' }, store(dish, { ...filled, name: 'Shop cookies' })).values.name, 'Shop cookies');

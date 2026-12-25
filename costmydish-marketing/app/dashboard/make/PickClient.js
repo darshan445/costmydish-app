@@ -12,21 +12,21 @@ import { DishPicker } from './DishPicker';
 
 const PAGES = {
   label: {
-    title: 'Which dish is the label for?',
+    title: 'Which recipe is the label for?',
     text: 'The label needs only the ingredients and how much of each. You don’t need prices.',
     back: ['/dashboard/labels', 'labels'],
     typed: { href: '/dashboard/labels/edit?new=1', title: 'Type the ingredients', text: 'Name, ingredients and amounts. No prices.' },
     recipeHref: (id) => `/dashboard/labels/edit?id=${id}`,
   },
   nutrition: {
-    title: 'Which dish do you want the nutrition of?',
+    title: 'Which recipe do you want the nutrition of?',
     text: 'Calories and nutrition need only the ingredients and how much of each. You don’t need prices.',
     back: ['/dashboard/nutrition', 'nutrition'],
     typed: { href: '/dashboard/nutrition/edit?new=1', title: 'Type the ingredients', text: 'Name, ingredients and amounts. No prices.' },
     recipeHref: (id) => `/dashboard/nutrition/edit?id=${id}`,
   },
   batch: {
-    title: 'Make a batch',
+    title: 'Scale & shopping list',
     text: 'Pick what you’re going to make. You get the amounts for the size you want and a shopping list.',
     recipeHref: (id) => `/dashboard/batch/recipe?id=${id}`,
   },
@@ -62,7 +62,7 @@ export function PickClient({ feature }) {
         <h1 className="mt-1 text-2xl font-extrabold text-text sm:text-3xl">{page.title}</h1>
         <p className="mt-1 text-sm text-text-secondary">{page.text}</p>
         <div className="mt-6">
-          {failed ? <ErrorState message="Couldn’t load your dishes." onRetry={refresh} />
+          {failed ? <ErrorState message="Couldn’t load your recipes." onRetry={refresh} />
             : !data ? <ListSkeleton rows={4} />
               : <DishPicker {...data} typed={page.typed} dishHref={(id) => DISH_FEATURES[feature].href(id)} recipeHref={page.recipeHref} newHref={newDishHref(feature)} />}
         </div>

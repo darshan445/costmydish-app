@@ -3,7 +3,7 @@ import { appStoreLink, playStoreLink } from '@/lib/site';
 import { CalculateClient } from './CalculateClient';
 
 export const metadata = {
-  title: 'Calculate food cost — CostMyDish',
+  title: 'New recipe — CostMyDish',
   robots: { index: false, follow: false },
 };
 

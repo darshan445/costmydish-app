@@ -6,7 +6,7 @@ import { buyPounds, cupsText, guestRows, portionPlan, PORTION_FOODS, poundsText 
 
 const near = (actual, expected, off = 0.01) => assert.ok(Math.abs(actual - expected) <= off, `${actual} is not ${expected}`);
 
-test('rice by hand: 50 people, side dish', () => {
+test('rice by hand: 50 people, side recipe', () => {
   // 50 × ¼ cup = 12.5 cups; 12.5 ÷ 2⅓ = 5.36 lb; × 7.5 = 40.2 cups cooked
   const plan = portionPlan({ food: 'rice', kindId: 'long', amount: 0.25, adults: 50, packSize: 5 });
   near(plan.dryCups, 12.5); near(plan.pounds, 5.357); near(plan.cookedCups, 40.18); assert.equal(plan.packs, 2);

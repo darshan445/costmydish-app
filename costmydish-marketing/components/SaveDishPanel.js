@@ -17,8 +17,8 @@ const secondaryClass =
 function limitMessage(code, tier) {
   const plan = planLimits(tier);
   return code === 'dish_limit'
-    ? `You have reached the ${plan.dishes} dishes included in the ${plan.name} plan.`
-    : `Saving this dish would go over the ${plan.ingredients} ingredients included in the ${plan.name} plan.`;
+    ? `You have reached the ${plan.dishes} recipes included in the ${plan.name} plan.`
+    : `Saving this recipe would go over the ${plan.ingredients} ingredients included in the ${plan.name} plan.`;
 }
 
 /**
@@ -44,7 +44,7 @@ export function SaveDishPanel({
   onSaved,
   onSignedOut,
   onReset,
-  resetLabel = 'Calculate another dish',
+  resetLabel = 'Calculate another recipe',
   recipeId = null,
   extraFormats = [],
   unfinishedCount = 0,
@@ -101,11 +101,11 @@ export function SaveDishPanel({
           .then(() => setExtrasFailed(false), () => setExtrasFailed(true));
       }
       setSavedId(saved.recipeId ?? null);
-      setSavedName(current.name.trim() || 'Your dish');
+      setSavedName(current.name.trim() || 'Your recipe');
       setStep('saved');
       onSaved?.(saved.recipeId ?? null, current);
     } catch (error) {
-      handleError(error, 'Couldn’t save this dish. Please try again.');
+      handleError(error, 'Couldn’t save this recipe. Please try again.');
     }
   }
 
@@ -175,12 +175,12 @@ export function SaveDishPanel({
         <p className="text-sm font-bold text-primary-dark">{editing ? `Saved changes to “${savedName}”` : `Saved “${savedName}”`}</p>
         <p className="mt-1 text-xs leading-relaxed text-text-secondary">
           {editing
-            ? 'The app shows the same changes. New ingredients were added to your Library.'
-            : 'It’s in your account now — open the CostMyDish app to see it there too. New ingredients were added to your Library.'}
+            ? 'The app shows the same changes. New ingredients were saved with their price.'
+            : 'It’s in your account now — open the CostMyDish app to see it there too. New ingredients were saved with their price.'}
         </p>
         {snapshot && priceless(snapshot) ? <p className="mt-2 text-xs text-text" data-testid="saved-priceless">It has no price yet. We suggest <strong>{suggested(snapshot)}</strong>. Open the dish to make it yours or type another.</p> : null}
         {usedIn.length ? <p className="mt-2 text-xs font-semibold text-primary-dark" data-testid="used-in-note">Also used in {usedIn.slice(0, 3).map((dish) => dish.name).join(', ')}{usedIn.length > 3 ? ` and ${usedIn.length - 3} more` : ''}. {usedIn.length === 1 ? 'Its cost is' : 'Their costs are'} updated too.</p> : null}
-        {extrasFailed ? <p role="alert" className="mt-2 text-xs font-semibold text-amber-800">Your packaging, labor and overhead weren’t saved. Open the dish and add them there.</p> : null}
+        {extrasFailed ? <p role="alert" className="mt-2 text-xs font-semibold text-amber-800">Your packaging, labor and overhead weren’t saved. Open the recipe and add them there.</p> : null}
         <div className="mt-4 space-y-2">
           {onReset ? (
             <button type="button" onClick={onReset} className={buttonClass}>
@@ -188,7 +188,7 @@ export function SaveDishPanel({
             </button>
           ) : null}
           <Link href={savedId ? `/dashboard/dishes/view?id=${savedId}` : '/dashboard/dishes'} className={secondaryClass}>
-            View dish
+            View recipe
           </Link>
         </div>
       </div>
@@ -251,10 +251,10 @@ export function SaveDishPanel({
   if (step === 'review') {
     return (
       <div className="mt-5 rounded-xl border border-border bg-surface p-4">
-        <p className="text-sm font-bold text-text">Already in your Library</p>
+        <p className="text-sm font-bold text-text">You have a saved price for these</p>
         <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-          These ingredients are saved with a different price. The dish will use your Library price unless you update it.
-          Updating changes every dish that uses that ingredient.
+          These ingredients are saved with a different price. The recipe will use your saved price unless you update it.
+          Updating changes every recipe that uses that ingredient.
         </p>
         <ul className="mt-3 space-y-2">
           {conflicts.map((item) => (
@@ -275,7 +275,7 @@ export function SaveDishPanel({
         </ul>
         <div className="mt-4 space-y-2">
           <button type="button" onClick={() => runSave(snapshot, updateIds)} className={buttonClass}>
-            Save dish
+            Save recipe
           </button>
           <button type="button" onClick={() => setStep('idle')} className={secondaryClass}>
             Cancel
@@ -292,21 +292,21 @@ export function SaveDishPanel({
         <div className="mb-3"><CheckField label={`Save ${suggested(dish)} as my price`} checked={takeSuggested} onChange={setTakeSuggested} hint="Leave this off to save without a price." /></div>
       ) : null}
       <button type="button" onClick={handleSave} disabled={!canSave || busy} className={buttonClass}>
-        {step === 'checking' ? 'Checking…' : step === 'saving' ? 'Saving…' : editing ? 'Save changes' : 'Save dish'}
+        {step === 'checking' ? 'Checking…' : step === 'saving' ? 'Saving…' : editing ? 'Save changes' : 'Save recipe'}
       </button>
       {step === 'error' && message ? (
         <p className="mt-3 text-xs font-semibold text-red-600" role="alert">{message}</p>
       ) : canSave && !editing ? null : (
         <p className="mt-3 text-xs leading-relaxed text-text-secondary">
           {canSave
-            ? 'Updates this dish on the web and in the CostMyDish app.'
+            ? 'Updates this recipe on the web and in the CostMyDish app.'
             : cantSaveHint ?? 'Fill in the yield and every ingredient’s name, price, quantities and units to save.'}
         </p>
       )}
       {canSave && unfinishedCount > 0 && step !== 'error' ? (
         <p className="mt-2 text-xs font-semibold leading-relaxed text-amber-700">
           {unfinishedCount === 1 ? '1 unfinished ingredient isn’t' : `${unfinishedCount} unfinished ingredients aren’t`} costed yet
-          and won’t be saved. You can add {unfinishedCount === 1 ? 'it' : 'them'} to the dish later.
+          and won’t be saved. You can add {unfinishedCount === 1 ? 'it' : 'them'} to the recipe later.
         </p>
       ) : null}
     </div>

@@ -28,7 +28,7 @@ const makes = new Map([['buttercream', { quantity: 1, unitName: 'whole' }], ['ca
 const BATCH = 3.3279;
 const dish = (recipe, extra = {}) => ({ ...recipe, extras: null, cost: { main: { id: 'f', quantity: 1, unitName: 'whole' }, formats: [], missing: 0, lines: [], totalCost: 0 }, ...extra });
 
-test('a recipe inside a dish costs what its ingredients cost, for the amount used', () => {
+test('a recipe inside a recipe costs what its ingredients cost, for the amount used', () => {
   const { recipes: [, cake], live } = resolveRecipes(recipes(), [link()], makes);
   near(live.get('bc-item').purchase_price, BATCH);
   assert.equal(live.get('bc-item').purchase_quantity, 707);
@@ -89,7 +89,7 @@ test('an amount that can’t be worked out never hides an ingredient on a label'
   assert.equal(bought.buy, null);
 });
 
-test('a dearer ingredient reaches the dishes through the recipe', () => {
+test('a dearer ingredient reaches the recipes through the recipe', () => {
   const formats = (quantity, price) => ({ main: { id: 'cake-f', quantity, unitName: 'whole', price }, formats: [{ id: 'cake-f', quantity, price, unitName: 'whole', target: 30, suggestedPrice: 0 }], missing: 0 });
   const dearer = recipes().map((recipe) => ({ ...recipe, recipe_ingredients: recipe.recipe_ingredients.filter(({ id }) => id !== 'c2').map((entry) => (entry.ingredient.id === 'butter' ? { ...entry, ingredient: { ...butter, purchase_price: 19.49 } } : entry)) }));
   const { recipes: [, cake] } = resolveRecipes(dearer, [link()], makes);

@@ -205,7 +205,7 @@ test('near midnight the count goes on the person’s own day', async ({ browser 
   await context.close();
 });
 
-test('paid: low stock first, a list with changed packs, joined with a dish', async ({ page }) => {
+test('paid: low stock first, a list with changed packs, joined with a recipe', async ({ page }) => {
   await start(page, 'hobbyist', { ingredient_stock: [have('flour', 0.5, 'kg', 2), have('salt', 100, 'g', 200), have('eggs', 2, 'dozen', 1), have('chips', 1000, 'g')] });
   await page.goto('/dashboard/stock');
   await expect(page.getByTestId('stock-row').first()).toContainText('All-purpose flour');
@@ -224,8 +224,8 @@ test('paid: low stock first, a list with changed packs, joined with a dish', asy
   await shot(page, 'shopping-low-only');
 
   // Cookies need 280 g of flour: 1.5 kg for the shelf and 0.28 kg for the dish still fit in 2 bags
-  await page.getByLabel('Add a dish to this list').selectOption({ label: 'Chocolate chip cookies' });
-  await expect(page.getByRole('heading', { name: 'Make a batch', level: 1 })).toBeVisible();
+  await page.getByLabel('Add a recipe to this list').selectOption({ label: 'Chocolate chip cookies' });
+  await expect(page.getByRole('heading', { name: 'Scale & shopping list', level: 1 })).toBeVisible();
   await expect(shop('All-purpose flour')).toHaveCount(1);
   await expect(shop('All-purpose flour')).toContainText('2 × 1 kg');
   await expect(shop('All-purpose flour')).toContainText('Need 1.78 kg');
@@ -330,7 +330,7 @@ test('paid: past counts, and the Library changes the value but not old counts', 
   expect(await saved('butter')).toMatchObject({ quantity: 2, unit: 'l', low_level: null });
 });
 
-test('the stock tables fail: Library, dishes and the shopping list still work', async ({ page }) => {
+test('the stock tables fail: Library, recipes and the shopping list still work', async ({ page }) => {
   await start(page, 'business', { fails: [{ name: 'ingredient_stock', method: 'GET', times: 99 }, { name: 'stock_counts', method: 'GET', times: 99 }] });
   await page.goto('/dashboard/library');
   await expect(page.getByText('Chocolate chips')).toBeVisible();
@@ -351,7 +351,7 @@ test('the stock tables fail: Library, dishes and the shopping list still work', 
 test('an empty Library points to the Library', async ({ page }) => {
   await signIn(page, user);
   await page.goto('/dashboard/stock');
-  await expect(page.getByRole('link', { name: 'Go to Library' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Go to ingredients' })).toBeVisible();
   await shot(page, 'stock-empty');
 });
 
@@ -407,7 +407,7 @@ test('public page: "Save this free" ends in the Library and stock of the account
   await signIn(page, user, { ingredients: [butter, ...others], profiles: [{ id: user, full_name: 'Test Cook', subscription_tier: 'free' }] });
   await page.goto('/dashboard/stock');
   const card = page.getByTestId('import-count');
-  await expect(card.getByRole('listitem').filter({ hasText: 'Butter' })).toContainText('Already in your Library');
+  await expect(card.getByRole('listitem').filter({ hasText: 'Butter' })).toContainText('Already in your ingredients');
   // Room for 4 new ones on the free plan, and 5 are new
   await expect(card).toContainText('you can add 4 new ones');
   await expect(card.getByRole('checkbox', { checked: true })).toHaveCount(5);
@@ -417,7 +417,7 @@ test('public page: "Save this free" ends in the Library and stock of the account
   await expect(card.getByRole('button', { name: /^Save 6/ })).toBeDisabled();
   await card.getByRole('listitem').filter({ hasText: 'Canned tomatoes' }).getByRole('checkbox').uncheck();
   await card.getByRole('button', { name: 'Save 5 to my inventory' }).click();
-  await expect(page.getByText('Saved 5 items to your Library and inventory.')).toBeVisible();
+  await expect(page.getByText('Saved 5 items to your ingredients and inventory.')).toBeVisible();
   const data = await db(user);
   expect(data.ingredients).toHaveLength(20);
   expect(data.ingredients.find(({ name }) => name === 'Butter').purchase_price).toBe(9);

@@ -17,13 +17,13 @@ export function localDate(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
-/** "today", "yesterday" or "15 Dec" for a moment, or for a saved YYYY-MM-DD. */
+/** "today", "yesterday" or "Dec 15", the way the browser's country writes it, for a moment, or for a saved YYYY-MM-DD. */
 export function dayText(value, now = new Date()) {
   const day = /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : localDate(new Date(value));
   if (day === localDate(now)) return 'today';
   if (day === localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return 'yesterday';
   const [year, month, date] = day.split('-').map(Number);
-  return new Date(year, month - 1, date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(year === now.getFullYear() ? {} : { year: 'numeric' }) });
+  return new Date(year, month - 1, date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(year === now.getFullYear() ? {} : { year: 'numeric' }) });
 }
 
 /** "2.5", "0.125": what goes in an amount field. */

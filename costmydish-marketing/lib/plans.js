@@ -95,8 +95,8 @@ export const WEB_BILLING_ENABLED = process.env.NEXT_PUBLIC_WEB_BILLING !== 'off'
 /** Where "Choose a plan" links go when a dish or library limit is reached. */
 export const UPGRADE_PATH = '/dashboard/settings?upgrade=limit';
 export const UPGRADE_HINT = WEB_BILLING_ENABLED
-  ? 'Upgrade for more dishes and ingredients.'
-  : 'Upgrade in the app for more dishes and ingredients.';
+  ? 'Upgrade for more recipes and ingredients.'
+  : 'Upgrade in the app for more recipes and ingredients.';
 /** "3 dishes and 20 ingredients" */
 export const FREE_PLAN_LIMITS = `${FREE_DISH_LIMIT} dishes and ${FREE_INGREDIENT_LIMIT} ingredients`;
 
@@ -110,17 +110,17 @@ export function overIngredientLimit({ tier, libraryCount, newCount, editing = fa
 }
 /** What still works when an edit is stopped by that limit. */
 export const editWithoutNewHint = (newCount) => (newCount === 1
-  ? 'Remove the new ingredient, or swap it for one from your Library, and your other changes will save.'
-  : 'Remove the new ingredients, or swap them for ones from your Library, and your other changes will save.');
+  ? 'Remove the new ingredient, or swap it for one you saved, and your other changes will save.'
+  : 'Remove the new ingredients, or swap them for ones you saved, and your other changes will save.');
 
 /** Paid-only features, with the same wording as the app's paywall (constants/copy.js → paywall). quotes, priceList, unpriced, shoppingList, nutritionLabel, stockHistory, lowStock and receiptScan are website only. */
 export const PAID_FEATURE_COPY = {
-  export: 'Downloading cost sheets and your library is available on Hobbyist and Business.',
+  export: 'Downloading cost sheets and your ingredients is available on Hobbyist and Business.',
   quotes: `Business has unlimited quotes and invoices. Hobbyist keeps ${HOBBYIST_QUOTES} and Free keeps ${FREE_QUOTES}.`,
   priceList: 'Printing a one-page wholesale price list for shops is available on Business.',
   unpriced: `Hobbyist keeps ${UNPRICED_LIMITS.hobbyist} recipes without prices and Business any number. Free accounts keep ${UNPRICED_LIMITS.free}.`,
-  shoppingList: 'One shopping list for several dishes is available on Hobbyist and Business.',
-  nutritionLabel: 'Nutrition labels for every saved dish are available on Business. Free and Hobbyist get one dish.',
+  shoppingList: 'One shopping list for several recipes is available on Hobbyist and Business.',
+  nutritionLabel: 'Nutrition labels for every saved recipe are available on Business. Free and Hobbyist get one recipe.',
   stockHistory: 'Past inventory counts, and how the value changed between them, are available on Business.',
   lowStock: 'A shopping list of everything that is low is available on Business.',
   receiptScan: `Hobbyist includes ${HOBBYIST_RECEIPT_SCANS} receipt scans a month and Business ${BUSINESS_RECEIPT_SCANS}, on the website.`,

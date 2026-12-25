@@ -19,7 +19,7 @@ function MissingIngredients({ removed }) {
   return (
     <div role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" data-testid="label-missing">
       <p className="font-bold">This label may be missing ingredients</p>
-      <p className="mt-1">{removed === 1 ? 'One ingredient of this dish was' : `${removed} ingredients of this dish were`} deleted from your Library. Add {removed === 1 ? 'it' : 'them'} below.</p>
+      <p className="mt-1">{removed === 1 ? 'One ingredient of this recipe was' : `${removed} ingredients of this recipe were`} deleted from your ingredients. Add {removed === 1 ? 'it' : 'them'} below.</p>
     </div>
   );
 }
@@ -80,7 +80,7 @@ export function DishLabel({ user, dish, loaded, nutrition, onReload, saveLabel =
     <div className="mt-4 border-t border-border pt-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <button type="button" onClick={() => save(values)} disabled={state === 'saving' || (hasSaved && !dirty)} className={secondaryButtonClass}>{state === 'saving' ? 'Saving…' : 'Save label'}</button>
-        <span role="status" className="text-xs text-text-secondary">{['saving', 'failed', 'long'].includes(state) ? '' : dirty ? 'Changes not saved yet' : hasSaved ? (dish.light ? 'Saved' : 'Saved with this dish') : 'Printing saves it too'}</span>
+        <span role="status" className="text-xs text-text-secondary">{['saving', 'failed', 'long'].includes(state) ? '' : dirty ? 'Changes not saved yet' : hasSaved ? (dish.light ? 'Saved' : 'Saved with this recipe') : 'Printing saves it too'}</span>
       </div>
       {state === 'long' ? <p role="alert" className="mt-2 text-xs font-semibold text-red-600">This label has too much text to save. Shorten “Made of” on the ingredients you added here. You can still print it.</p> : null}
       {state === 'failed' ? <p role="alert" className="mt-2 text-xs font-semibold text-red-600">Your label wasn’t saved. You can still print it. Try saving again.</p> : null}
@@ -143,12 +143,12 @@ export function DishLabelClient() {
 
   return (
     <PageBody>
-      <Link href={id ? `/dashboard/dishes/view?id=${id}` : '/dashboard/dishes'} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-secondary hover:text-primary">← Back to dish</Link>
+      <Link href={id ? `/dashboard/dishes/view?id=${id}` : '/dashboard/dishes'} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-secondary hover:text-primary">← Back to recipe</Link>
       <h1 className="mt-1 text-2xl font-extrabold text-text [overflow-wrap:anywhere] sm:text-3xl">{state ? `Label for ${state.dish.name}` : 'Food label'}</h1>
       <p className="mt-1 text-sm text-text-secondary">Filled in from your recipe. Check it, add what’s missing, then print.</p>
       <div className="mt-6">
-        {error === 'not_found' ? <ErrorState message="This dish doesn’t exist or was deleted." />
-          : error ? <ErrorState message="Couldn’t load this dish." onRetry={refresh} />
+        {error === 'not_found' ? <ErrorState message="This recipe doesn’t exist or was deleted." />
+          : error ? <ErrorState message="Couldn’t load this recipe." onRetry={refresh} />
             : !state ? <ListSkeleton rows={4} />
               : <DishLabel key={state.key} user={user} dish={state.dish} loaded={state.loaded} nutrition={state.nutrition} onReload={refresh} />}
       </div>

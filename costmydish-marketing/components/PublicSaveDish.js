@@ -33,7 +33,7 @@ export function SaveLosingDish({ dish, currencyCode }) {
     saveDishDraft(dish, currencyCode, pathname);
     track('save_dish_cta_clicked', { page: pathname, ingredient_count: dish.ingredients.length, costed_count: costedIngredients(dish).length, via: 'losing_money' });
   };
-  return <Link href={signedIn ? AFTER_AUTH_PATH : `/signup?next=${encodeURIComponent(AFTER_AUTH_PATH)}&from=calculator`} onClick={keep} className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-primary px-5 text-sm font-bold text-white transition hover:bg-primary-dark">Save this dish</Link>;
+  return <Link href={signedIn ? AFTER_AUTH_PATH : `/signup?next=${encodeURIComponent(AFTER_AUTH_PATH)}&from=calculator`} onClick={keep} className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-primary px-5 text-sm font-bold text-white transition hover:bg-primary-dark">Save this recipe</Link>;
 }
 
 /**
@@ -78,7 +78,7 @@ export function PublicSaveDish({ canSave, dish, currencyCode }) {
     return (
       <div className="mt-5 rounded-xl bg-primary/5 p-4">
         <Link href={AFTER_AUTH_PATH} onClick={() => keepDraft('account')} className={buttonClass}>Finish and save in my account</Link>
-        <p className="mt-3 text-xs leading-relaxed text-text-secondary">Opens this dish in your account with everything you typed. Fill in what is missing there, such as prices.</p>
+        <p className="mt-3 text-xs leading-relaxed text-text-secondary">Opens this recipe in your account with everything you typed. Fill in what is missing there, such as prices.</p>
       </div>
     );
   }
@@ -87,11 +87,11 @@ export function PublicSaveDish({ canSave, dish, currencyCode }) {
     return (
       <div className="mt-5 rounded-xl bg-primary/5 p-4">
         <button type="button" onClick={() => setMode('account')} disabled={!canSave} className={buttonClass}>
-          Save this dish
+          Save this recipe
         </button>
         <p className="mt-3 text-xs leading-relaxed text-text-secondary">
           {canSave
-            ? 'Saves to your account: it shows on the web and in the app. When butter goes up, every dish that uses it updates.'
+            ? 'Saves to your account: it shows on the web and in the app. When butter goes up, every recipe that uses it updates.'
             : 'Fill in the yield and every ingredient’s name, price, quantities and units to save.'}
         </p>
       </div>
@@ -101,12 +101,12 @@ export function PublicSaveDish({ canSave, dish, currencyCode }) {
   return (
     <div className="mt-5 rounded-xl border border-primary/25 bg-primary/5 p-4" data-cta-location="calculator-save">
       <p className="text-sm font-bold text-primary-dark">
-        {offerSave ? `Keep ${dishName ? `“${dishName}”` : 'this dish'} and track price changes` : 'Save your dishes and track price changes'}
+        {offerSave ? `Keep ${dishName ? `“${dishName}”` : 'this recipe'} and track price changes` : 'Save your recipes and track price changes'}
       </p>
       <p className="mt-1 text-xs leading-relaxed text-text-secondary">
         {offerSave
-          ? 'We’ll bring this dish into a free account so you don’t type it again. When an ingredient price changes, every dish that uses it updates.'
-          : 'Add a dish name or one ingredient with its price and quantities, then save it to a free account.'}
+          ? 'We’ll bring this recipe into a free account so you don’t type it again. When an ingredient price changes, every recipe that uses it updates.'
+          : 'Add a recipe name or one ingredient with its price and quantities, then save it to a free account.'}
       </p>
       <div className="mt-4 space-y-2">
         {offerSave ? (

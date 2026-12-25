@@ -4,7 +4,7 @@
 
 import { SELLING_UNITS, UNIT_OPTIONS, dishSummary, sellingUnitWord } from './food-cost.js';
 import { rowCost } from './dish-rows.js';
-import { hasExtras, normalizeExtras } from './full-cost.js';
+import { hasExtras, normalizeExtras, profitGoal } from './full-cost.js';
 
 export const PENDING_DISH_VERSION = 1;
 export const PENDING_DISH_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -38,7 +38,7 @@ export function normalizePendingDish(dish) {
     yieldUnit: KNOWN_SELLING_UNITS.has(yieldUnit) ? yieldUnit : 'piece',
     targetPercent: text(dish?.targetPercent),
     sellingPrice: text(dish?.sellingPrice),
-    ...(hasExtras(dish?.extras) ? { extras: normalizeExtras(dish.extras) } : {}),
+    ...(hasExtras(dish?.extras) || profitGoal(dish?.extras) ? { extras: normalizeExtras(dish.extras) } : {}),
     ingredients: ingredients
       .filter((row) => row && typeof row === 'object')
       .map((row) => {

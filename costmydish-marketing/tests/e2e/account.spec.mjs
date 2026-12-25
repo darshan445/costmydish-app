@@ -130,7 +130,7 @@ test('checkout that cannot open says so and keeps the plan', async ({ page }) =>
   await expect(page.getByText('We couldn’t open the checkout')).toBeVisible();
 });
 
-test('delete a dish that has a label, nutrition and packaging; then the whole account', async ({ page }) => {
+test('delete a recipe that has a label, nutrition and packaging; then the whole account', async ({ page }) => {
   const now = '2026-12-01T00:00:00Z';
   await signIn(page, user, {
     ...structuredClone(BAKERY), ...plan('business'),

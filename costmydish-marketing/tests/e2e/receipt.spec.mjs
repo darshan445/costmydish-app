@@ -32,7 +32,7 @@ const ITEMS = [
   line('OAT MILK 1L', 'Oat milk', 2, 1, 'l', 5.98),
   line('FOIL TRAY X10', 'Foil trays', 1, 10, 'piece', 3.5, { kind: 'packaging' }),
   line('SALT', 'Salt', 1, 500, 'g', 1),
-  line('DISH SOAP', 'Dish soap', 1, null, null, 2.99, { kind: 'other' }),
+  line('RECIPE SOAP', 'Recipe soap', 1, null, null, 2.99, { kind: 'other' }),
 ];
 const answer = (items = ITEMS, extra = {}) => ({ status: 200, body: { store: 'FreshMart', date: '2026-12-20', currency: 'USD', items, truncated: false, allowance: { limit: 3, used: 1, remaining: 2, period: 'total' }, ...extra } });
 const start = (page, tier, extra = {}) => signIn(page, user, { ...structuredClone(BAKERY), profiles: [{ id: user, full_name: 'Test Cook', subscription_tier: tier }], scan: answer(), ...extra });
@@ -47,7 +47,7 @@ const read = async (page, ...names) => {
 const ingredient = async (id) => (await db(user)).ingredients.find((item) => item.id === id);
 const events = (name) => net.events.filter((event) => event.event === name);
 
-test('free: from the Library to new prices, dishes that change, and the stock count', async ({ page }) => {
+test('free: from the Library to new prices, recipes that change, and the stock count', async ({ page }) => {
   // Salt by weight, so every ingredient has a cost and a new price can be suggested
   const recipe_ingredients = structuredClone(BAKERY.recipe_ingredients).map((item) => (item.id === 'c5' ? { ...item, unit: 'g' } : item));
   await start(page, 'free', { recipe_ingredients, ingredient_stock: [{ ingredient_id: 'butter', user_id: user, quantity: 0.25, unit: 'kg', low_level: 1, counted_at: '2026-12-15T10:00:00Z' }] });
@@ -67,16 +67,16 @@ test('free: from the Library to new prices, dishes that change, and the stock co
   await page.getByRole('button', { name: 'Read this receipt' }).click();
 
   await expect(page.getByRole('heading', { name: 'Check your receipt' })).toBeVisible();
-  await expect(page.getByText('FreshMart · 20 Dec · 8 lines')).toBeVisible();
+  await expect(page.getByText('FreshMart · Dec 20 · 8 lines')).toBeVisible();
   await expect(row(page, 'BUTTER UNSLTD')).toHaveAttribute('data-status', 'ready');
-  await expect(row(page, 'BUTTER UNSLTD')).toContainText('$4.00 per 250 g');
-  await expect(row(page, 'BUTTER UNSLTD').getByTestId('new-price')).toHaveText('$4.75 per 250 g+18.8%');
-  await expect(row(page, 'AP FLOUR').getByTestId('new-price')).toContainText('$6.49 per 5 lb');
+  await expect(row(page, 'BUTTER UNSLTD')).toContainText('$4.00 for 250 g');
+  await expect(row(page, 'BUTTER UNSLTD').getByTestId('new-price')).toHaveText('$4.75 for 250 g+18.8%');
+  await expect(row(page, 'AP FLOUR').getByTestId('new-price')).toContainText('$6.49 for 5 lb');
   await expect(row(page, 'AP FLOUR')).toContainText('the size changes with the price');
   await expect(row(page, 'EGGS LRG')).toContainText('No pack size on the receipt');
   await expect(row(page, 'CHOC CHIPS')).toContainText('goes up by 78%');
   await expect(row(page, 'SALT')).toHaveAttribute('data-status', 'same');
-  await expect(row(page, 'DISH SOAP')).toHaveAttribute('data-status', 'skip');
+  await expect(row(page, 'RECIPE SOAP')).toHaveAttribute('data-status', 'skip');
   await expect(bar(page)).toContainText('2 ready · 1 unchanged');
   await expect(bar(page)).toContainText('4 lines need you');
   // What needs the person comes first, the sure ones are short, the soap is folded away
@@ -97,9 +97,9 @@ test('free: from the Library to new prices, dishes that change, and the stock co
 
   // A reload doesn't cost another scan
   await page.reload();
-  await expect(row(page, 'CHOC CHIPS').getByTestId('new-price')).toContainText('$5.90 per 300 g');
+  await expect(row(page, 'CHOC CHIPS').getByTestId('new-price')).toContainText('$5.90 for 300 g');
   await bar(page).getByRole('button', { name: 'Save 5 prices' }).click();
-  await expect(page.getByText('6 lines saved to your Library.')).toBeVisible();
+  await expect(page.getByText('6 lines saved to your ingredients.')).toBeVisible();
 
   await expect(page.getByRole('heading', { name: 'Receipt saved' })).toBeVisible();
   const data = await db(user);
@@ -146,7 +146,7 @@ test('free: from the Library to new prices, dishes that change, and the stock co
   await expect(page.getByTestId('receipt-stock')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Show the new amounts' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Done', exact: true }).click();
-  await expect(page.getByText('$4.75 per 250 g')).toBeVisible();
+  await expect(page.getByText('$4.75 for 250 g')).toBeVisible();
   await page.goto('/dashboard/library/scan');
   await expect(page.getByTestId('receipt-picker')).toBeVisible();
 });
@@ -186,8 +186,8 @@ test('a new user with an empty Library: all lines start as new, up to what fits'
   await page.getByTestId('receipt-row').nth(0).getByLabel('Ingredient for').selectOption('skip');
   await page.getByTestId('receipt-row').nth(1).getByLabel('Ingredient for').selectOption('skip');
   await bar(page).getByRole('button', { name: 'Save 20 prices' }).click();
-  await expect(page.getByText('20 lines saved to your Library.')).toBeVisible();
-  await expect(page.getByText('No dish costs change')).toBeVisible();
+  await expect(page.getByText('20 lines saved to your ingredients.')).toBeVisible();
+  await expect(page.getByText('No recipe costs change')).toBeVisible();
   expect((await db(user)).ingredients).toHaveLength(20);
 });
 
@@ -269,7 +269,7 @@ test('limit: free, Hobbyist and Business each get a calm note', async ({ page })
   await expect.poll(() => events('paywall_triggered').length).toBe(1);
   await note.getByRole('link', { name: 'Choose a plan' }).click();
   await expect(page.getByRole('dialog')).toContainText('Hobbyist includes 20 receipt scans a month');
-  await expect(page.getByRole('dialog')).toContainText('One shopping list for several dishes, on the website');
+  await expect(page.getByRole('dialog')).toContainText('One shopping list for several recipes, on the website');
   await expect(page.getByRole('button', { name: 'Continue with Hobbyist' })).toBeInViewport({ ratio: 1 });
   // Nothing shows through below the buttons
   expect(await page.getByRole('dialog').evaluate((box) => Math.round(box.getBoundingClientRect().bottom - box.lastElementChild.getBoundingClientRect().bottom))).toBe(0);
@@ -310,9 +310,9 @@ test('duplicate lines, another kind of unit, and a missing price', async ({ page
   await expect(row(page, 'BUTTER B')).toHaveAttribute('data-status', 'other');
 
   await expect(row(page, 'EGGS BY WEIGHT')).toHaveAttribute('data-status', 'choose');
-  await expect(row(page, 'EGGS BY WEIGHT')).toContainText('Bought by g here, by dozen in your Library');
+  await expect(row(page, 'EGGS BY WEIGHT')).toContainText('Bought by g here, by dozen as you saved it');
   await row(page, 'EGGS BY WEIGHT').getByRole('button', { name: 'It’s Eggs' }).click();
-  await expect(row(page, 'EGGS BY WEIGHT')).toContainText('Your Library buys this by count, the receipt by weight');
+  await expect(row(page, 'EGGS BY WEIGHT')).toContainText('You saved this by count, the receipt by weight');
   await row(page, 'EGGS BY WEIGHT').getByLabel('This line is right').check();
 
   await expect(row(page, 'CHOC CHIPS')).toHaveAttribute('data-status', 'fix');
@@ -322,7 +322,7 @@ test('duplicate lines, another kind of unit, and a missing price', async ({ page
   await row(page, 'CHOC CHIPS').getByLabel('This line is right').check();
   await shot(page, 'scan-duplicates');
   await bar(page).getByRole('button', { name: 'Save 3 prices' }).click();
-  await expect(page.getByText('4 lines saved to your Library.')).toBeVisible();
+  await expect(page.getByText('4 lines saved to your ingredients.')).toBeVisible();
   expect(await ingredient('butter')).toMatchObject({ purchase_price: 4.4, purchase_quantity: 250 });
   expect(await ingredient('eggs')).toMatchObject({ purchase_price: 4, purchase_quantity: 600, purchase_unit: 'g' });
   await expect(page.getByTestId('price-impact')).toContainText('new unit doesn’t fit this recipe');
@@ -338,7 +338,7 @@ test('another currency has to be confirmed; a long receipt says it was cut', asy
   await shot(page, 'scan-currency');
   await page.getByLabel('Save these numbers as USD').check();
   await save.click();
-  await expect(page.getByText('1 line saved to your Library.')).toBeVisible();
+  await expect(page.getByText('1 line saved to your ingredients.')).toBeVisible();
 });
 
 test('some lines fail: the rest is saved, trying again adds nothing twice', async ({ page }) => {
@@ -356,13 +356,13 @@ test('some lines fail: the rest is saved, trying again adds nothing twice', asyn
   });
   await bar(page).getByRole('button', { name: 'Save 3 prices' }).click();
   await expect(bar(page)).toContainText('1 line couldn’t be saved. The others are safe.');
-  await expect(page.getByText('2 lines saved to your Library. The rest is below.')).toBeVisible();
+  await expect(page.getByText('2 lines saved to your ingredients. The rest is below.')).toBeVisible();
   await expect(row(page, 'BUTTER UNSLTD')).toContainText('Not saved:');
   await shot(page, 'scan-partly-saved');
   // Oat milk got in, so it isn't asked for again
   await expect(row(page, 'OAT MILK')).toHaveCount(0);
   await bar(page).getByRole('button', { name: /^Save/ }).click();
-  await expect(page.getByText('3 lines saved to your Library.')).toBeVisible();
+  await expect(page.getByText('3 lines saved to your ingredients.')).toBeVisible();
   const data = await db(user);
   expect(data.ingredients.filter((item) => item.name === 'Oat milk')).toHaveLength(1);
   expect(data.ingredients.find((item) => item.id === 'butter').purchase_price).toBe(4.75);
@@ -380,7 +380,7 @@ test('discarding asks first and saves nothing', async ({ page }) => {
   expect((await db(user)).calls.filter((call) => /^(PATCH|POST) ingredients$/.test(call))).toEqual([]);
 });
 
-test('changing a price by hand in the Library shows the same dish panel', async ({ page }) => {
+test('changing a price by hand in the Library shows the same recipe panel', async ({ page }) => {
   await start(page, 'free');
   await page.goto('/dashboard/library');
   await page.getByRole('button', { name: /^Butter/ }).click();
@@ -388,7 +388,7 @@ test('changing a price by hand in the Library shows the same dish panel', async 
   await page.getByRole('button', { name: 'Save changes' }).click();
   const impact = page.getByTestId('price-impact');
   // The cookies have salt without a cost, so their profit isn't known
-  await expect(impact).toContainText('1 dish earns less');
+  await expect(impact).toContainText('1 recipe earns less');
   await expect(impact).toContainText('Another ingredient has no cost yet, so the profit isn’t known.');
   await expect(impact).toContainText('Went up: Butter 50.0%');
   await expect(impact).toContainText('Left after ingredients per whole dish: $32.70 → $30.30');

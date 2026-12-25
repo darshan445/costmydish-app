@@ -33,7 +33,7 @@ const quotes = async () => (await db(user)).web_quotes;
 const saved = (page) => expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible();
 const shot = (page, name) => (process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${name}-${page.viewportSize().width}.png`, fullPage: true }) : null);
 async function pick(page, name) {
-  await page.getByRole('button', { name: '+ Add a dish' }).click();
+  await page.getByRole('button', { name: '+ Add a recipe' }).click();
   await page.getByTestId('dish-picker').getByRole('button', { name: new RegExp(name) }).click();
 }
 async function type(page, name, price) {
@@ -43,7 +43,7 @@ async function type(page, name, price) {
 }
 const row = (n, more = {}) => ({ id: `quote-${n}`, user_id: user, number: n, kind: 'quote', status: 'draft', customer_name: `Customer ${n}`, needed_on: null, total: 80, doc: { v: 1, currency: 'USD', lines: [{ id: 'a', name: 'Cake', qty: '1', price: '80' }] }, created_at: `2026-12-0${n}T00:00:00Z`, updated_at: `2026-12-0${n}T00:00:00Z`, ...more });
 
-test('a quote from saved dishes and a typed line: profit for me, only prices for the customer', async ({ page, context }) => {
+test('a quote from saved recipes and a typed line: profit for me, only prices for the customer', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await start(page, 'free');
   await page.goto('/dashboard/quotes');
@@ -53,7 +53,7 @@ test('a quote from saved dishes and a typed line: profit for me, only prices for
   await pick(page, 'Chocolate chip cookies');
   await expect(lines(page).first().getByLabel('How many')).toHaveValue('24');
   await expect(lines(page).first().getByLabel('Price each')).toHaveValue('1.50');
-  await expect(lines(page).first()).toContainText('Packaging, labor and other costs of the dish are in it');
+  await expect(lines(page).first()).toContainText('Packaging, labor and other costs of the recipe are in it');
   await expect(lines(page).first()).toContainText('Profit');
   await saved(page);
   await expect(page.getByRole('heading', { name: 'Quote 1', level: 1 })).toBeVisible();
@@ -95,7 +95,7 @@ test('a quote from saved dishes and a typed line: profit for me, only prices for
   await page.getByText('See what your customer gets').click();
   const preview = await page.getByTitle('What your customer gets').getAttribute('srcdoc');
   for (const out of [paper, message, preview]) {
-    expect(out).toContain('Ann Baker');
+    expect(out).toContain('Ann');
     expect(out).toContain('$157.74');
     expect(out).not.toContain('31.31');
     expect(out).not.toContain('4.44');
@@ -165,22 +165,22 @@ test('below cost is said on the line and in the total', async ({ page }) => {
   expect(await refusals(user)).toEqual([]);
 });
 
-test('a dish with an ingredient without a cost: named, and no profit', async ({ page }) => {
+test('a recipe with an ingredient without a cost: named, and no profit', async ({ page }) => {
   await start(page, 'business', { recipe_ingredients: BAKERY.recipe_ingredients });
   await page.goto('/dashboard/quotes/edit');
   await pick(page, 'Chocolate chip cookies');
-  await expect(lines(page).first()).toContainText('Salt has no cost in this dish');
+  await expect(lines(page).first()).toContainText('Salt has no cost in this recipe');
   await expect(lines(page).first()).not.toContainText('Profit');
   await saved(page);
 });
 
-test('no dish yet: make one from the quote and come back with it on the quote', async ({ page }) => {
+test('no recipe yet: make one from the quote and come back with it on the quote', async ({ page }) => {
   await signIn(page, user, { profiles: [{ id: user, full_name: 'Test Cook', subscription_tier: 'free' }] });
   await page.goto('/dashboard/quotes/edit');
   await type(page, 'Custom cake', '80');
   await page.getByLabel('Customer name').fill('Bo');
-  await page.getByRole('button', { name: '+ Add a dish' }).click();
-  await page.getByTestId('dish-picker').getByRole('button', { name: '+ New dish' }).click();
+  await page.getByRole('button', { name: '+ Add a recipe' }).click();
+  await page.getByTestId('dish-picker').getByRole('button', { name: '+ New recipe' }).click();
   await expect(page.getByTestId('coming-back')).toContainText('quote');
   await dishBasics(page, 'Brownies', '10', 'piece');
   await addIngredient(page, { name: 'Cocoa', price: '10', size: '1', unit: 'kg', use: '500', useUnit: 'g' });

@@ -7,6 +7,7 @@ import { track } from '@/lib/analytics';
 import { getCurrency, localPriceText } from '@/lib/currency';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
 import { buildUpPrice, priceResult, sellingPrice } from '@/lib/product-pricing';
+import { LOW_STORE_MARGIN, thinStoreMargin } from '@/lib/store-margin';
 import { useCurrencyCode } from '@/lib/use-currency';
 
 function num(text) {
@@ -151,6 +152,7 @@ export function ProductPricingCalculator() {
   }
 
   const money = (value) => formatMoney(value ?? null, symbol);
+  const thin = result ? thinStoreMargin({ wholesale: result.wholesale.price, retail: result.retail.price, cost: result.cost }) : null;
 
   return (
     <section id="calculator" onChangeCapture={markUsed} className="@container/calc scroll-mt-20 rounded-3xl border border-border bg-surface-alt p-4 sm:p-6">
@@ -193,6 +195,11 @@ export function ProductPricingCalculator() {
           <Row label="Profit per item" value={money(result?.wholesale.profit)} />
           <Row label="Profit margin" value={result?.wholesale.margin == null ? '—' : formatPercent(result.wholesale.margin)} />
           <Row label="Retail price" value={money(result?.retail.price)} strong />
+          {thin ? (
+            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900" role="status" data-testid="thin-store-margin">
+              A store keeps only {formatPercent(thin.percent)} of the retail price. Most want at least {LOW_STORE_MARGIN}%: {thin.belowCost ? 'at this retail price that is below your cost, so raise the retail price.' : `sell it to them for ${money(thin.price)} or less, or raise the retail price.`}
+            </p>
+          ) : null}
           <p className="mt-3 text-xs leading-relaxed text-text-secondary">
             Selling direct at the retail price, you keep {money(result?.retail.profit)} per item before stall, card or website fees. If you
             never sell to shops, the wholesale price is your lowest price, not your shop price.

@@ -93,7 +93,7 @@ function LimitReached({ kind, tier, appStoreHref, playStoreHref }) {
         appStoreHref={WEB_BILLING_ENABLED ? null : appStoreHref}
         playStoreHref={WEB_BILLING_ENABLED ? null : playStoreHref}
       />
-      <p className="text-sm text-text-secondary">You can also delete one you don’t need, or add prices to one so it becomes a dish.</p>
+      <p className="text-sm text-text-secondary">You can also delete one you don’t need, or add prices to one to see what it costs.</p>
       <Link href={href} className={secondaryButtonClass}>{text}</Link>
     </div>
   );

@@ -94,10 +94,9 @@ export async function fillCard(card, { name, price, size, unit, use, useUnit, wa
   if (useUnit) await card.getByLabel('Amount unit').selectOption(useUnit);
   if (use != null) await card.getByLabel('Amount in recipe').fill(use);
 }
-/** Where an ingredient's price is typed: in the list under the recipe, or on the card itself on the public calculators. Opens it for a Library price. */
+/** Where an ingredient's price is typed: in the list under the recipe. Opens it for a saved price. */
 export async function priceOf(card) {
   await card.getByLabel('Amount in recipe').waitFor();
-  if (await card.getByLabel('Price paid').count()) return card;
   const change = card.getByRole('button', { name: 'Change price' });
   if (await change.count()) await change.click();
   return card.page().locator(`[data-price="${await card.getAttribute('data-row')}"]`);
@@ -114,7 +113,7 @@ export async function dishBasics(page, name, makes, unit) {
 
 /** The message after a save, and on to the saved dish. */
 export const savedNote = (page) => page.locator('#calculator-result').getByRole('status').filter({ hasText: 'Saved' });
-export const viewSaved = (page) => savedNote(page).getByRole('link', { name: 'View dish' }).click();
+export const viewSaved = (page) => savedNote(page).getByRole('link', { name: 'View recipe' }).click();
 
 /** Packaging and time on the saved dish page. */
 export async function saveExtras(page, { what = 'Bag', cost = '0.10', minutes, rate } = {}) {

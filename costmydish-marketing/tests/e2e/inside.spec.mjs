@@ -51,7 +51,7 @@ test('buttercream goes into a new cake, and its price follows', async ({ page },
   await dishBasics(page, 'Vanilla cake', '1', 'whole');
   await addIngredient(page, { name: 'All-purpose flour' });
   // Typed, not picked: the Library's price comes along when she goes on
-  await expect(cards(page).last()).toContainText('✓ From your Library · $18.99 for 25 lb');
+  await expect(cards(page).last()).toContainText('✓ Saved price · $18.99 for 25 lb');
   await fillCard(cards(page).last(), { use: '3', useUnit: 'cup' });
 
   await page.getByRole('button', { name: '+ Use one of my recipes' }).click();
@@ -76,7 +76,7 @@ test('buttercream goes into a new cake, and its price follows', async ({ page },
   await page.reload();
   await expect(page.getByTestId('recipe-card').getByLabel('Amount in recipe')).toHaveValue('1 1/2');
 
-  await page.getByRole('button', { name: 'Save dish' }).click();
+  await page.getByRole('button', { name: 'Save recipe' }).click();
   await expect(savedNote(page)).toBeVisible();
   let data = await db(user);
   const made = data.ingredients.find((entry) => entry.name === 'Vanilla buttercream');
@@ -94,19 +94,19 @@ test('buttercream goes into a new cake, and its price follows', async ({ page },
 
   // Dearer butter: $19.49 for 4 lb. The buttercream costs 227 / 1814.368 × 4.69 = $0.5868 more, the cake half of that
   await page.goto('/dashboard/library');
-  await expect(page.getByRole('button', { name: /Vanilla buttercream/ }).first()).toContainText('your recipe · in 1 dish');
+  await expect(page.getByRole('button', { name: /Vanilla buttercream/ }).first()).toContainText('your recipe · in 1 recipe');
   await page.getByRole('button', { name: /^Unsalted butter/ }).click();
   await page.getByRole('dialog').getByLabel('Price paid').fill('19.49');
   await page.getByRole('button', { name: 'Save changes' }).click();
   const cake = page.getByTestId('impact-dish').filter({ hasText: 'Vanilla cake' });
   await expect(cake).toContainText('Ingredients $2.27 → $2.56');
-  await expect(page.getByRole('button', { name: /Vanilla buttercream \$/ }).first()).toContainText('$3.91 per 3 cup');
+  await expect(page.getByRole('button', { name: /Vanilla buttercream \$/ }).first()).toContainText('$3.91 for 3 cups');
   data = await db(user);
   expect(data.ingredients.find((entry) => entry.id === made.id).purchase_price).toBe(3.9147);
   await shot(page, 'library', info);
 });
 
-test('typing the name offers the recipe too, and a dish is never inside itself', async ({ page }) => {
+test('typing the name offers the recipe too, and a recipe is never inside itself', async ({ page }) => {
   await signIn(page, user, withCake());
   await page.goto('/dashboard/dishes/edit?id=cake');
   await expect(page.getByTestId('recipe-card').getByLabel('Amount in recipe')).toHaveValue('12.45');
@@ -179,7 +179,7 @@ test('deleting the buttercream keeps the cake’s cost and says what is lost', a
   await expect(page.getByTestId('cost-summary')).toContainText('$3.26');
 });
 
-test('a cake box is saved once, and a new price reaches every dish', async ({ page }, info) => {
+test('a cake box is saved once, and a new price reaches every recipe', async ({ page }, info) => {
   await signIn(page, user, withCake());
   await page.goto('/dashboard/library?tab=packaging');
   await page.getByTestId('packaging').getByRole('button', { name: 'Add packaging' }).click();
@@ -212,17 +212,17 @@ test('a cake box is saved once, and a new price reaches every dish', async ({ pa
   await form.getByLabel('What').fill('Cake box');
   await form.getByLabel('What').press('Escape');
   await form.getByLabel('Cost each').fill('0.70');
-  await expect(form).toContainText('You saved it at $0.48. Only this dish uses your new cost.');
+  await expect(form).toContainText('You saved it at $0.48. Only this recipe uses your new cost.');
   await form.getByRole('button', { name: 'Save these costs' }).click();
   await expect(page.getByTestId('full-cost')).toContainText('$0.70');
 
   await page.goto('/dashboard/library?tab=packaging');
   await expect(page.getByTestId('packaging')).toContainText('Ribbon');
   await page.getByRole('button', { name: /^Cake box/ }).click();
-  await expect(dialog).toContainText('Used in 1 dish.');
+  await expect(dialog).toContainText('Used in 1 recipe.');
   await dialog.getByLabel('Price paid').fill('30');
   await dialog.getByRole('button', { name: 'Save changes' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Cake box costs $0.60 now. 1 dish uses the new cost.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Cake box costs $0.60 now. 1 recipe uses the new cost.' })).toBeVisible();
   await shot(page, 'packaging', info);
   const { recipe_extra_costs: extras } = await db(user);
   expect(extras.find((row) => row.recipe_id === 'cake').packaging.map(({ name, cost }) => [name, cost])).toEqual([['Cake box', 0.6], ['Ribbon', 0.1]]);

@@ -11,10 +11,10 @@ import { EmptyState, ErrorState, ListSkeleton, PageBody, PageHeader, SearchInput
 
 const FILTERS = [
   { key: 'all', label: 'All' },
-  { key: 'loss', label: 'Losing money', none: 'No dish loses money at the price you set.' },
-  { key: 'over', label: 'Over target', none: 'No dish is over its food cost target.' },
-  { key: 'good', label: 'On target', none: 'No dish is on target with every cost counted.' },
-  { key: 'unfinished', label: 'To finish', none: 'Every dish has its price and costs.' },
+  { key: 'loss', label: 'Losing money', none: 'No recipe loses money at the price you set.' },
+  { key: 'over', label: 'Over target', none: 'No recipe is over its food cost target.' },
+  { key: 'good', label: 'On target', none: 'No recipe is on target with every cost counted.' },
+  { key: 'unfinished', label: 'To finish', none: 'Every recipe has its price and costs.' },
 ];
 
 export function DishesClient() {
@@ -55,28 +55,28 @@ export function DishesClient() {
   return (
     <PageBody>
       <PageHeader
-        title="Dishes"
-        subtitle={dishes ? `${dishes.length} dish${dishes.length === 1 ? '' : 'es'} · Your food cost results` : 'Your food cost results'}
-        action={<Link href="/dashboard/calculate" className={primaryButtonClass}>Calculate food cost</Link>}
+        title="Recipes"
+        subtitle={dishes ? `${dishes.length} recipe${dishes.length === 1 ? '' : 's'} · Your food cost results` : 'Your food cost results'}
+        action={<Link href="/dashboard/calculate" className={primaryButtonClass}>New recipe</Link>}
       />
 
       <div className="mt-6">
         {loadError && !dishes ? (
-          <ErrorState message="Couldn’t load your dishes." onRetry={refresh} />
+          <ErrorState message="Couldn’t load your recipes." onRetry={refresh} />
         ) : !dishes ? (
           <ListSkeleton />
         ) : dishes.length === 0 ? (
           <EmptyState
             title="No food costs yet"
-            description="Calculate food cost for your first dish to see cost, food cost % and profit."
-            actionLabel="Calculate food cost"
+            description="Add your first recipe to see its cost, food cost % and profit."
+            actionLabel="New recipe"
             actionHref="/dashboard/calculate"
           />
         ) : (
           <>
             <div className="flex flex-col gap-3">
-              <SearchInput value={search} onChange={setSearch} placeholder="Search dishes…" />
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Filter dishes">
+              <SearchInput value={search} onChange={setSearch} placeholder="Search recipes…" />
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Filter recipes">
                 {FILTERS.map((item) => (
                   <button
                     key={item.key}
@@ -96,10 +96,10 @@ export function DishesClient() {
             {visible.length === 0 ? (
               <div className="mt-4">
                 <EmptyState
-                  title="No dishes match"
+                  title="No recipes match"
                   description={
                     search.trim()
-                      ? `No dishes matching “${search.trim()}”.`
+                      ? `No recipes matching “${search.trim()}”.`
                       : FILTERS.find(({ key }) => key === filter)?.none
                   }
                 />

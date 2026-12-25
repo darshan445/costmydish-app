@@ -106,7 +106,7 @@ function rowState(row, library, used) {
     const twin = library.find((entry) => nameKey(entry.name) === nameKey(row.name));
     if (!row.name.trim()) problems.name = 'Enter a name';
     else if (row.name.trim().length > NAME_MAX_LENGTH) problems.name = `Keep it under ${NAME_MAX_LENGTH} characters`;
-    else if (twin) problems.name = `“${twin.name}” is already in your Library. Pick it above to update its price`;
+    else if (twin) problems.name = `“${twin.name}” is already in your ingredients. Pick it above to update its price`;
   }
   const total = priceError(row.total);
   const packs = positiveNumberError(row.packs, 'number of packs');
@@ -125,7 +125,7 @@ function rowState(row, library, used) {
       const converted = convertQuantity(quantity, unit, item.purchase_unit);
       const oldSize = Number(item.purchase_quantity);
       const oldPrice = Number(item.purchase_price);
-      if (converted == null) checks.push(`Your Library buys this by ${unitFamily(item.purchase_unit)}, the receipt by ${unitFamily(unit)}. Dishes that use it by ${unitFamily(item.purchase_unit)} lose this cost until you change them`);
+      if (converted == null) checks.push(`You saved this by ${unitFamily(item.purchase_unit)}, the receipt by ${unitFamily(unit)}. Recipes that use it by ${unitFamily(item.purchase_unit)} lose this cost until you change them`);
       else {
         // 1000 g and 1 kg are one pack: the Library keeps the way it is written there
         state.samePack = near(converted, oldSize, 0.001);
@@ -136,7 +136,7 @@ function rowState(row, library, used) {
       if (state.samePack && Math.abs(price - oldPrice) < 1e-9) state.status = 'same';
     }
     state.values = { purchase_price: price, purchase_quantity: tidy(quantity), purchase_unit: unit };
-    if (row.sizeFrom === 'library') checks.unshift('No pack size on the receipt. We used the one in your Library');
+    if (row.sizeFrom === 'library') checks.unshift('No pack size on the receipt. We used the one you saved');
     if (line.line_total == null) checks.unshift('We couldn’t read the price');
     else if (line.packs == null) checks.unshift('We couldn’t read how many you bought');
     else if (line.unsure) checks.unshift('We weren’t sure about this line');

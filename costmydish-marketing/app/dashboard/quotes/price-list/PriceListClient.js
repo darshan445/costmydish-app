@@ -62,7 +62,7 @@ function PriceList({ user, data }) {
             </ul>
             {without.length ? (
               <details className="mt-2 text-sm">
-                <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-primary">Add another dish</summary>
+                <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-primary">Add another recipe</summary>
                 <p className="text-xs text-text-secondary">Give it a wholesale price first. Then it shows here.</p>
                 <ul>{without.map((dish) => <li key={dish.id}><Link href={`/dashboard/dishes/view?id=${dish.id}#wholesale`} className="inline-flex min-h-11 items-center font-semibold text-text underline [overflow-wrap:anywhere]">{dish.name}</Link></li>)}</ul>
               </details>
@@ -143,8 +143,8 @@ export function PriceListClient() {
               : !data.items.length ? (
                 <EmptyState
                   title="No wholesale prices yet"
-                  description={data.without.length ? 'Open a dish, scroll to “Wholesale price” and type what a shop pays you. It then shows here.' : 'Add a dish first. Then give it a wholesale price and it shows here.'}
-                  actionLabel={data.without.length ? 'Open my dishes' : '+ New dish'}
+                  description={data.without.length ? 'Open a recipe, scroll to “Wholesale price” and type what a shop pays you. It then shows here.' : 'Add a recipe first. Then give it a wholesale price and it shows here.'}
+                  actionLabel={data.without.length ? 'Open my recipes' : '+ New recipe'}
                   actionHref={data.without.length === 1 ? `/dashboard/dishes/view?id=${data.without[0].id}#wholesale` : data.without.length ? '/dashboard/dishes' : '/dashboard/calculate'}
                 />
               ) : <PriceList user={user} data={data} />}

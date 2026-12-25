@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import { DishesClient } from './DishesClient';
 
 export const metadata = {
-  title: 'Dishes — CostMyDish',
+  title: 'Recipes — CostMyDish',
   robots: { index: false, follow: false },
 };
 

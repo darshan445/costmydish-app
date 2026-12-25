@@ -19,7 +19,7 @@ const save = (page, name) => page.locator('#calculator-result').getByRole('butto
 const fits = async (page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
 for (const tier of ['free', 'hobbyist', 'business']) {
-  test(`${tier}: homepage recipe to a priced dish, batch, label, nutrition, stock and receipt`, async ({ page }) => {
+  test(`${tier}: homepage recipe to a priced recipe, batch, label, nutrition, stock and receipt`, async ({ page }) => {
     test.setTimeout(120_000);
     const paid = tier !== 'free';
     await page.goto('/');
@@ -43,7 +43,7 @@ for (const tier of ['free', 'hobbyist', 'business']) {
     await addIngredient(page, { name: 'Butter', price: '4', size: '250', unit: 'g', use: '200', useUnit: 'g' });
     await addIngredient(page, { name: 'Sugar', price: '1.5', size: '1000', unit: 'g', use: '100', useUnit: 'g' });
     await fits(page);
-    await save(page, 'Save dish').click();
+    await save(page, 'Save recipe').click();
     await viewSaved(page);
     await saveExtras(page);
     await expect(page.getByTestId('full-cost')).toBeVisible();
@@ -51,7 +51,7 @@ for (const tier of ['free', 'hobbyist', 'business']) {
     // 0.75 + 3.20 + 0.15
     await expect(page.getByText('$4.10').first()).toBeVisible();
 
-    await page.getByRole('main').getByRole('link', { name: 'Make a batch' }).click();
+    await page.getByRole('main').getByRole('link', { name: 'Scale this recipe' }).click();
     await page.getByLabel('How many to make').fill('48');
     await expect(page.getByTestId('shopping-list').getByRole('listitem').filter({ hasText: 'Butter' })).toContainText('3 × 250 g');
     await fits(page);

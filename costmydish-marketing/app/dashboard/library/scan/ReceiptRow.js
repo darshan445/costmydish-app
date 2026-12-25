@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Field, SelectField } from '@/components/ToolKit';
+import { usedText } from '@/lib/dish-rows';
 import { NAME_MAX_LENGTH, UNIT_OPTIONS, formatMoney } from '@/lib/food-cost';
 import { editRow, withTarget } from '@/lib/receipt';
 import { unitLabel } from '../../ui';
@@ -16,7 +17,7 @@ const PILLS = {
   skip: ['Skipped', 'bg-surface-alt text-text-secondary'],
 };
 const UNITS = [{ group: 'Unit', units: [['', 'Unit…']] }, ...UNIT_OPTIONS];
-const packText = (price, size, unit, symbol) => `${formatMoney(Number(price), symbol)} per ${Number(Number(size).toFixed(3))} ${unitLabel(unit)}`;
+const packText = (price, size, unit, symbol) => `${formatMoney(Number(price), symbol)} for ${usedText(size, unit)}`;
 const quick = 'min-h-11 rounded-full border border-border bg-surface px-4 text-sm font-bold text-text transition hover:border-primary/30 disabled:opacity-50';
 
 /**
@@ -38,7 +39,7 @@ export function ReceiptRow({ state, short = false, library, symbol, error, disab
   const edit = (field) => (value) => { setOpen(true); onChange(editRow(row, { [field]: value })); };
 
   const percent = values && change != null && Math.abs(change) >= 0.0005 ? <span className={`ml-1.5 text-xs ${change > 0 ? 'text-red-700' : 'text-emerald-700'}`}>{change > 0 ? '+' : '−'}{Math.abs(change * 100).toFixed(1)}%</span> : null;
-  const otherPack = item && values && !state.samePack && status !== 'other' ? <p className="mt-1 text-xs text-text-secondary">Another pack than in your Library, so the size changes with the price.</p> : null;
+  const otherPack = item && values && !state.samePack && status !== 'other' ? <p className="mt-1 text-xs text-text-secondary">Another pack than you saved, so the size changes with the price.</p> : null;
   const fluid = state.fluid && values ? <p className="mt-1 text-xs text-text-secondary">We read OZ as fluid ounces, because this is a liquid.</p> : null;
 
   if (!full && ['ready', 'same'].includes(status) && !error) {
@@ -85,7 +86,7 @@ export function ReceiptRow({ state, short = false, library, symbol, error, disab
             <option value="" disabled>Choose…</option>
             <option value="new">Add as a new ingredient</option>
             <option value="skip">Skip this line</option>
-            {library.length ? <optgroup label="Your Library">{library.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</optgroup> : null}
+            {library.length ? <optgroup label="Your ingredients">{library.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</optgroup> : null}
           </select>
         </label>
         {active ? (
@@ -109,7 +110,7 @@ export function ReceiptRow({ state, short = false, library, symbol, error, disab
           <button type="button" className={quick} disabled={disabled} onClick={() => pick('skip')}>Skip</button>
         </div>
       ) : null}
-      {status === 'choose' && suggestion && row.unit && row.unit !== suggestion.purchase_unit ? <p className="mt-2 text-xs text-text-secondary">Bought by {unitLabel(row.unit)} here, by {unitLabel(suggestion.purchase_unit)} in your Library.</p> : null}
+      {status === 'choose' && suggestion && row.unit && row.unit !== suggestion.purchase_unit ? <p className="mt-2 text-xs text-text-secondary">Bought by {unitLabel(row.unit)} here, by {unitLabel(suggestion.purchase_unit)} as you saved it.</p> : null}
 
       {otherPack}
       {fluid}

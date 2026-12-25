@@ -81,9 +81,9 @@ export default function PrivacyPage() {
           <li><strong>Apple / Google</strong> — payment processing for subscriptions bought in the app</li>
           <li><strong>Dodo Payments</strong> — payment processing, tax, and invoicing for subscriptions bought on our website</li>
           <li>
-            <strong>OpenAI</strong> — reads the receipts and invoices you choose to have read on our website, and suggests
+            <strong>OpenAI</strong> — reads the receipts, invoices and recipes you choose to have read on our website, and suggests
             ingredients when you ask for them in the app or on the website. For a scan it receives the picture or PDF,
-            so cover card numbers and other personal details first. For suggestions
+            so cover card numbers and other personal details first. For a recipe it receives the text you wrote or pasted, which we don&apos;t keep. For suggestions
             it receives the dish name and category, ingredient names from your dish and library, and your country, currency and units. We don&apos;t send your
             name, email or account ID.
           </li>

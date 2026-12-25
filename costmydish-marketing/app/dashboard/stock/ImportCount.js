@@ -8,9 +8,9 @@ import { importCount } from '@/lib/stock-store';
 import { primaryButtonClass, secondaryButtonClass, unitLabel } from '../ui';
 
 const PROBLEM = {
-  incomplete: 'No price or pack size, so it can’t go into your Library',
+  incomplete: 'No price or pack size, so it can’t go into your ingredients',
   twice: 'In the list twice: only the first one is saved',
-  unit: 'Counted in a unit that doesn’t fit the pack in your Library',
+  unit: 'Counted in a unit that doesn’t fit the pack saved for it',
 };
 
 /** The count made on the public page before signing in. Nothing is saved until the person says so. */
@@ -45,7 +45,7 @@ export function ImportCount({ work, library, tier, currencyCode, userId, onSaved
     <section className="mt-6 rounded-2xl border border-primary/25 bg-surface" data-testid="import-count">
       <div className="p-4">
         <h2 className="text-lg font-bold text-text">Your count is ready to save</h2>
-        <p className="mt-1 text-sm text-text-secondary">You made it before signing in. New ingredients go into your Library with their price. Ones you already have keep the price in your Library.</p>
+        <p className="mt-1 text-sm text-text-secondary">You made it before signing in. New ingredients are saved with their price. Ones you already have keep their saved price.</p>
         {work.currency && work.currency !== currencyCode ? <p className="mt-2 text-sm font-semibold text-amber-700">You entered prices in {work.currency}, but your account uses {currencyCode}. Prices aren’t converted.</p> : null}
       </div>
       <ul className="border-t border-border">
@@ -57,7 +57,7 @@ export function ImportCount({ work, library, tier, currencyCode, userId, onSaved
                 <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-primary)]" checked={picked.has(row.id)} disabled={Boolean(problem) || saving} onChange={() => toggle(row.id)} />
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium text-text [overflow-wrap:anywhere]">{row.name}</span>
-                  <span className={`block text-xs ${problem ? 'font-semibold text-amber-700' : 'text-text-secondary'}`}>{problem ?? (row.status === 'match' ? 'Already in your Library' : 'New in your Library')}</span>
+                  <span className={`block text-xs ${problem ? 'font-semibold text-amber-700' : 'text-text-secondary'}`}>{problem ?? (row.status === 'match' ? 'Already in your ingredients' : 'New ingredient')}</span>
                 </span>
                 <span className="shrink-0 font-bold text-text">{row.entry.quantity == null ? 'Not counted' : `${amountValue(row.entry.quantity)} ${unitLabel(row.entry.unit)}`}</span>
               </label>

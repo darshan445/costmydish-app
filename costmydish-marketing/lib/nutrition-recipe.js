@@ -123,7 +123,7 @@ export const nutritionFingerprint = (source, { servings = null, finished = null 
 /** What changed since the label was checked, in words. */
 export function nutritionChanges(before, now) {
   const changes = recipeChanges(object(before).rows, now.rows).map((text) => text.replace(/^What (.+) is made of changed$/, 'The nutrition numbers of $1 changed'));
-  if (object(before).makes && before.makes !== now.makes) changes.push(`The dish now makes ${now.makes} instead of ${before.makes}`);
+  if (object(before).makes && before.makes !== now.makes) changes.push(`The recipe now makes ${now.makes} instead of ${before.makes}`);
   return changes;
 }
 

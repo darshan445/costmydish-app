@@ -100,7 +100,7 @@ test('portions: brisket, kilos, children, a bad number, saved to an account', as
   await page.getByLabel('Password', { exact: true }).fill('test-only-123');
   await page.getByRole('button', { name: 'Create free account' }).click();
   await expect(page.getByLabel('What are you making?')).toHaveValue('Brisket for 30', { timeout: 20_000 });
-  await page.getByRole('button', { name: 'Save dish', exact: true }).click();
+  await page.getByRole('button', { name: 'Save recipe', exact: true }).click();
   await expect(page.locator('#calculator-result').getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
   await expect.poll(async () => (await db(user)).recipes?.[0]?.name).toBe('Brisket for 30');
   expect((await db(user)).ingredients[0].name).toBe('Beef brisket, whole');
@@ -161,18 +161,22 @@ test('start-up costs: totals, a price below cost, quote template', async ({ page
 test('recipe cost: packaging and time stay out of the food cost %', async ({ page }) => {
   await page.goto('/recipe-cost-calculator');
   const calculator = page.locator('#calculator-result');
-  const suggested = await calculator.innerText().then((text) => text.match(/Suggested per piece\s+(\S+)/)[1]);
+  await field(page, 'Your price per piece').fill('2');
+  const foodCost = calculator.getByText('Food cost', { exact: true }).locator('..');
+  await expect(foodCost).toContainText('9.4%');
   const extras = page.getByTestId('public-extra-costs');
   await extras.locator('summary').click();
   await extras.getByLabel('Minutes per batch').fill('30');
   await extras.getByLabel('Pay per hour').fill('20');
   await expect(extras).toContainText('Added per batch');
   await expect(extras).toContainText('$10.00');
-  await expect(calculator).toContainText(suggested);
+  // One cost for everything, and the food cost % still counts ingredients only
+  await expect(calculator.getByText('Full cost per piece').locator('..')).toContainText('$0.60');
+  await expect(foodCost).toContainText('9.4%');
   await shot(page, 'recipe-cost-full-cost');
 });
 
-test('menu pricing: several dishes, rounding, download', async ({ page }) => {
+test('menu pricing: several recipes, rounding, download', async ({ page }) => {
   await page.goto('/menu-pricing-calculator');
   const list = page.locator('#menu-price-list');
   await list.getByText('+ Add a dish').click();
@@ -189,7 +193,7 @@ test('menu pricing: several dishes, rounding, download', async ({ page }) => {
   expect((await download).suggestedFilename()).toBe('menu-prices.csv');
 });
 
-test('sheet import: a file that is not a sheet, then the template opens in the dish form and saves', async ({ page }, info) => {
+test('sheet import: a file that is not a sheet, then the template opens in the recipe form and saves', async ({ page }, info) => {
   await page.goto('/recipe-costing-template');
   const sheet = page.getByTestId('sheet-import');
   const input = sheet.locator('input[type=file]');
@@ -207,7 +211,7 @@ test('sheet import: a file that is not a sheet, then the template opens in the d
   await page.getByLabel('Password', { exact: true }).fill('test-only-123');
   await page.getByRole('button', { name: 'Create free account' }).click();
   await expect(page.getByLabel('What are you making?')).toHaveValue('Chocolate chip cookies', { timeout: 20_000 });
-  await page.getByRole('button', { name: 'Save dish', exact: true }).click();
+  await page.getByRole('button', { name: 'Save recipe', exact: true }).click();
   await expect(page.locator('#calculator-result').getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
   expect((await db(user)).recipe_ingredients).toHaveLength(8);
 });

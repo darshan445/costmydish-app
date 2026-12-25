@@ -67,7 +67,7 @@ function DishCard({ dish, entry, symbol, onChange, onRemove }) {
           {factor && !MULTIPLES.some(([times]) => times === factor) ? <p className="text-xs text-text-secondary">That is {short(factor)} × the recipe.</p> : null}
         </div>
         {amounts?.removed ? (
-          <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{amounts.removed === 1 ? 'One ingredient was' : `${amounts.removed} ingredients were`} deleted from your Library, so {amounts.removed === 1 ? 'it’s' : 'they’re'} not listed.</p>
+          <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{amounts.removed === 1 ? 'One ingredient was' : `${amounts.removed} ingredients were`} deleted from your ingredients, so {amounts.removed === 1 ? 'it’s' : 'they’re'} not listed.</p>
         ) : null}
       </div>
       {amounts?.lines.length ? (
@@ -89,7 +89,7 @@ function DishCard({ dish, entry, symbol, onChange, onRemove }) {
             ))}
           </tbody>
         </table>
-      ) : amounts ? <p className="border-t border-border p-4 text-sm text-text-secondary">This dish has no ingredients yet.</p> : null}
+      ) : amounts ? <p className="border-t border-border p-4 text-sm text-text-secondary">This recipe has no ingredients yet.</p> : null}
       {amounts?.lines.length ? (
         <p className="flex justify-between gap-3 border-t border-border px-3 py-3 text-sm font-bold text-text sm:px-4"><span>Ingredients used</span><span>{formatMoney(amounts.cost, symbol)}</span></p>
       ) : null}
@@ -129,8 +129,8 @@ function ShoppingItem({ item, have, onToggle, symbol }) {
           {detail ? <span className="block text-xs text-text-secondary">{detail}</span> : null}
           {item.low ? <span className="block text-xs text-text-secondary">Low stock</span> : null}
           {item.packaging ? <span className="block text-xs text-text-secondary">Packaging</span> : null}
-          {item.check ? <span className="block text-xs font-semibold text-amber-700">Part of this doesn’t fit the pack size in your Library, so you may need more</span> : null}
-          {item.buy == null ? <span className="block text-xs font-semibold text-amber-700">Check this one: the amount doesn’t fit the pack size in your Library</span> : null}
+          {item.check ? <span className="block text-xs font-semibold text-amber-700">Part of this doesn’t fit its saved pack size, so you may need more</span> : null}
+          {item.buy == null ? <span className="block text-xs font-semibold text-amber-700">Check this one: the amount doesn’t fit its saved pack size</span> : null}
         </span>
         <span className="shrink-0 text-right">
           <span className="block font-bold text-text">{item.buy ?? '—'}</span>
@@ -199,9 +199,9 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
     return (
       <PageBody>
         {back}
-        <h1 className="mt-1 text-2xl font-extrabold text-text sm:text-3xl">Make a batch</h1>
+        <h1 className="mt-1 text-2xl font-extrabold text-text sm:text-3xl">Scale & shopping list</h1>
         <div className="mt-6">
-          {failed ? <ErrorState message="Couldn’t load your dishes." onRetry={refresh} /> : !data ? <ListSkeleton rows={4} /> : <ErrorState message={low.length ? 'Nothing on this list is low any more, or your inventory couldn’t be loaded.' : 'This dish doesn’t exist or was deleted.'} onRetry={low.length ? refresh : undefined} />}
+          {failed ? <ErrorState message="Couldn’t load your recipes." onRetry={refresh} /> : !data ? <ListSkeleton rows={4} /> : <ErrorState message={low.length ? 'Nothing on this list is low any more, or your inventory couldn’t be loaded.' : 'This recipe doesn’t exist or was deleted.'} onRetry={low.length ? refresh : undefined} />}
         </div>
       </PageBody>
     );
@@ -251,8 +251,8 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
   return (
     <PageBody>
       {back}
-      <h1 className="mt-1 text-2xl font-extrabold text-text sm:text-3xl">{entries.length ? 'Make a batch' : 'Shopping list'}</h1>
-      <p className="mt-1 text-sm text-text-secondary">{entries.length ? `See how much of everything you need and what to buy. Your saved ${entries.length === 1 ? 'dish stays as it is' : 'dishes stay as they are'}.` : 'What is low in your inventory. Add the dishes you plan to make and their ingredients join this list.'}</p>
+      <h1 className="mt-1 text-2xl font-extrabold text-text sm:text-3xl">{entries.length ? 'Scale & shopping list' : 'Shopping list'}</h1>
+      <p className="mt-1 text-sm text-text-secondary">{entries.length ? `See how much of everything you need and what to buy. Your saved ${entries.length === 1 ? 'recipe stays as it is' : 'recipes stay as they are'}.` : 'What is low in your inventory. Add the recipes you plan to make and their ingredients join this list.'}</p>
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
         <div className="min-w-0 space-y-4">
@@ -268,13 +268,13 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
           ))}
           {inner.map((batch) => <InnerBatch key={batch.id} batch={batch} />)}
           {others.length === 0 ? null : paid ? (
-            <SelectField label={entries.length ? 'Add another dish to this list' : 'Add a dish to this list'} value={adding} onChange={addDish} options={[['', 'Choose a dish'], ...others.map((dish) => [dish.id, dish.name])]} />
+            <SelectField label={entries.length ? 'Add another recipe to this list' : 'Add a recipe to this list'} value={adding} onChange={addDish} options={[['', 'Choose a recipe'], ...others.map((dish) => [dish.id, dish.name])]} />
           ) : lockedFeature ? null : (
-            <button type="button" onClick={() => openUpgrade('shoppingList')} className={`${secondaryButtonClass} w-full`}>+ Add another dish · Upgrade</button>
+            <button type="button" onClick={() => openUpgrade('shoppingList')} className={`${secondaryButtonClass} w-full`}>+ Add another recipe · Upgrade</button>
           )}
           {lockedFeature ? (
             <UpgradePrompt
-              title={lockedFeature === 'lowStock' ? 'Shop for everything that is low' : 'Shop for several dishes at once'}
+              title={lockedFeature === 'lowStock' ? 'Shop for everything that is low' : 'Shop for several recipes at once'}
               message={PAID_FEATURE_COPY[lockedFeature]}
               upgradeHref={upgradePathFor(lockedFeature)}
               billingEnabled={WEB_BILLING_ENABLED}
@@ -294,7 +294,7 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
         <section className="min-w-0 rounded-2xl border border-border bg-surface lg:sticky lg:top-6 lg:row-span-2" data-testid="shopping-list">
           <div className="p-4">
             <h2 className="text-lg font-bold text-text">Shopping list</h2>
-            <p className="text-xs text-text-secondary">Whole packs, in the sizes saved in your Library. Check off what you already have.{lowItems.length ? ' Low stock is filled up to the level you set.' : ''}</p>
+            <p className="text-xs text-text-secondary">Whole packs, in the sizes you saved. Check off what you already have.{lowItems.length ? ' Low stock is filled up to the level you set.' : ''}</p>
             {counted ? (
               <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold text-text">
                 <input type="checkbox" checked={useStock} onChange={() => setUseStock(!useStock)} className="h-5 w-5 shrink-0 accent-[var(--color-primary)]" />

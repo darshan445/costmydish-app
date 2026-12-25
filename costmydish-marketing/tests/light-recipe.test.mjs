@@ -30,7 +30,7 @@ test('it never has a cost or a price', () => {
   assert.equal(cost.missing, 2);
 });
 
-test('the dish form starts with the name and the amounts, without prices', () => {
+test('the recipe form starts with the name and the amounts, without prices', () => {
   const form = lightToForm(recipe({ nutrition: { record: { servings: 12 } } }), { library: [], currency: { code: 'USD' }, unitSystem: 'metric' });
   assert.deepEqual([form.name, form.yieldQty, form.ingredients.length], ['Shortbread', '12', 2]);
 });
@@ -48,7 +48,7 @@ test('a label moves with the recipe, and is only still checked when nothing chan
   assert.equal(carriedLabel(labelled(), dish([['flour', 'All-purpose flour', 500, 'g'], ['butter', 'Butter', 200, 'g']])).confirmed, false);
 });
 
-test('a label never goes to a dish of other things', () => {
+test('a label never goes to a recipe of other things', () => {
   assert.equal(sharesIngredients(recipe(), same), true);
   assert.equal(sharesIngredients(recipe(), dish([['a', 'Chicken', 1, 'kg'], ['b', 'Rice', 1, 'kg']])), false);
 });

@@ -60,7 +60,7 @@ function LimitNote({ allowance, tier, appStoreHref, playStoreHref }) {
           playStoreHref={WEB_BILLING_ENABLED ? null : playStoreHref}
         />
       )}
-      <p className="px-1 text-sm text-text-secondary">{monthly ? 'New scans start on the 1st. ' : ''}Typing prices yourself stays free: <Link href="/dashboard/library" className="font-semibold text-primary underline">open your Library</Link>.</p>
+      <p className="px-1 text-sm text-text-secondary">{monthly ? 'New scans start on the 1st. ' : ''}Typing prices yourself stays free: <Link href="/dashboard/library" className="font-semibold text-primary underline">open your ingredients</Link>.</p>
     </div>
   );
 }
@@ -113,7 +113,7 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
     return (
       <PageBody>
         <PageHeader title="Scan a receipt" subtitle="Update your prices from a photo or PDF" />
-        <div className="mt-6">{failed ? <ErrorState message="Couldn’t load your Library." onRetry={refresh} /> : <ListSkeleton rows={3} />}</div>
+        <div className="mt-6">{failed ? <ErrorState message="Couldn’t load your ingredients." onRetry={refresh} /> : <ListSkeleton rows={3} />}</div>
       </PageBody>
     );
   }
@@ -171,7 +171,7 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
 
   const header = (
     <>
-      <Link href="/dashboard/library" className="inline-flex min-h-11 items-center text-sm font-semibold text-text-secondary hover:text-primary">← Back to Library</Link>
+      <Link href="/dashboard/library" className="inline-flex min-h-11 items-center text-sm font-semibold text-text-secondary hover:text-primary">← Back to ingredients</Link>
       <div className={review ? 'ph-no-capture' : undefined}><PageHeader title={!review ? 'Scan a receipt' : review.rows.every((row) => row.saved || row.action === 'skip') && review.rows.some((row) => row.saved) ? 'Receipt saved' : 'Check your receipt'} subtitle={review ? [review.receipt.store, review.receipt.date ? dayText(review.receipt.date) : null, plural(review.rows.length, 'line')].filter(Boolean).join(' · ') : 'Update your prices from a photo or PDF'} /></div>
     </>
   );
@@ -289,9 +289,9 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
         {savedCount ? (
           <div ref={result} className="mt-5 scroll-mt-20 space-y-4" data-testid="scan-result">
             <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
-              {plural(savedCount, 'line')} saved to your Library.{waiting.some((state) => state.status !== 'skip') ? ' The rest is below.' : ''}
+              {plural(savedCount, 'line')} saved to your ingredients.{waiting.some((state) => state.status !== 'skip') ? ' The rest is below.' : ''}
             </p>
-            {report.shown?.failed ? <p className="text-sm text-text-secondary">Your prices are saved, but your dishes couldn’t be loaded. <Link href="/dashboard/dishes" className="font-semibold text-primary underline">See your dishes</Link></p> : report.shown ? <PriceImpact key={report.shown.at} report={report.shown.report} dishes={report.shown.dishes} library={items} symbol={currency.symbol} onDismiss={report.close} /> : null}
+            {report.shown?.failed ? <p className="text-sm text-text-secondary">Your prices are saved, but your recipes couldn’t be loaded. <Link href="/dashboard/dishes" className="font-semibold text-primary underline">See your recipes</Link></p> : report.shown ? <PriceImpact key={report.shown.at} report={report.shown.report} dishes={report.shown.dishes} library={items} symbol={currency.symbol} onDismiss={report.close} /> : null}
             {shelf ? (
               <StockChange
                 compute={(stock) => receiptStock(bought, stock)}
@@ -327,7 +327,7 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
             {review.receipt.truncated ? <p className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">This receipt is very long, so only the first {plural(states.length, 'line')} could be read. Scan the rest separately.</p> : null}
             {unknown.length > 1 ? (
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4">
-                <p className="text-sm text-text-secondary">{unknown.length} lines aren’t in your Library.</p>
+                <p className="text-sm text-text-secondary">{unknown.length} lines aren’t in your ingredients.</p>
                 <button type="button" disabled={Boolean(saving)} className={secondaryButtonClass} onClick={() => { const ids = new Set(unknown.map((state) => state.row.id)); keep({ ...review, rows: review.rows.map((row) => (ids.has(row.id) ? withTarget(row, null) : row)) }); }}>Add all {unknown.length} as new</button>
               </div>
             ) : null}
@@ -363,7 +363,7 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
       {leaving ? (
         <ConfirmDialog
           title={savedCount ? 'Leave the rest?' : 'Discard this receipt?'}
-          message={savedCount ? 'What you saved stays in your Library. The other lines are thrown away.' : 'Nothing is saved, and reading it again uses another scan.'}
+          message={savedCount ? 'What you saved stays in your ingredients. The other lines are thrown away.' : 'Nothing is saved, and reading it again uses another scan.'}
           confirmLabel={savedCount ? 'Leave the rest' : 'Discard'}
           onConfirm={finish}
           onClose={() => setLeaving(false)}

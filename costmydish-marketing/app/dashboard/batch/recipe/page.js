@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import { RecipeBatchClient } from './RecipeBatchClient';
 
 export const metadata = {
-  title: 'Make a batch — CostMyDish',
+  title: 'Scale & shopping list — CostMyDish',
   robots: { index: false, follow: false },
 };
 

@@ -47,12 +47,12 @@ export async function saveReceiptRows(userId, states, onProgress) {
     try {
       if (row.action === 'new') {
         const twin = items.find((item) => nameKey(item.name) === nameKey(row.name));
-        if (twin && !alreadySaved(twin, state.values)) throw new DashboardError('duplicate', `“${twin.name}” is already in your Library. Pick it to update its price.`);
+        if (twin && !alreadySaved(twin, state.values)) throw new DashboardError('duplicate', `“${twin.name}” is already in your ingredients. Pick it to update its price.`);
         if (!twin) await addIngredient(userId, newIngredient(state));
         results[row.id] = { id: twin?.id ?? null, name: nameKey(row.name) };
       } else {
         const item = items.find((entry) => entry.id === row.libraryId);
-        if (!item) throw new DashboardError('not_found', 'This ingredient is no longer in your Library.');
+        if (!item) throw new DashboardError('not_found', 'This ingredient is no longer in your ingredients.');
         // The name only goes into the error text
         if (state.status !== 'same') await updateIngredient(row.libraryId, state.values);
         results[row.id] = { id: row.libraryId };

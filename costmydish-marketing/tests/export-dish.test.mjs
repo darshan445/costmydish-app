@@ -91,27 +91,27 @@ test('selling format names read like the app', () => {
   assert.equal(sellingFormatName({ quantity: 3, unitName: 'dozen' }, ''), '3 dozen');
 });
 
-test('dish CSV starts with a BOM and has the app sections and columns', () => {
+test('recipe CSV starts with a BOM and has the app sections and columns', () => {
   const csv = generateDishCsv({ dish, symbol: '$', generatedAt });
   assert.ok(csv.startsWith(BOM));
   const lines = rows(csv);
   assert.equal(lines[0], 'CostMyDish cost sheet');
-  assert.equal(lines[1], 'Dish,"Brownies, ""fudgy"""');
+  assert.equal(lines[1], 'Recipe,"Brownies, ""fudgy"""');
   assert.equal(lines[2], 'Category,Dessert');
   assert.equal(lines[3], 'Target food cost %,30');
   assert.equal(lines[4], 'Yield quantity,12');
-  assert.equal(lines[5], 'Total dish cost,$2.00');
+  assert.equal(lines[5], 'Total recipe cost,$2.00');
   assert.equal(lines[6], 'Downloaded,2026-12-18');
-  assert.equal(lines[8], 'Selling format,Selling price,Cost per unit,Food cost %,Profit per unit,Dish profit,Suggested min price,Margin status');
+  assert.equal(lines[8], 'Selling format,Selling price,Cost per unit,Food cost %,Profit per unit,Recipe profit,Suggested min price,Margin status');
   assert.equal(lines[9], '"12 pieces (Brownies, ""fudgy"")",$1.00,$0.17,16.7%,$0.83,$10.00,$0.56,Labor and packaging not added');
   assert.equal(lines[10], '"1 whole dish (Brownies, ""fudgy"")",,$2.00,,,,$6.67,');
-  assert.equal(lines[12], 'Ingredient,Used qty,Used unit,Cost in dish,% of dish cost,Buy price,Buy qty,Buy unit,Waste %');
+  assert.equal(lines[12], 'Ingredient,Used qty,Used unit,Cost in recipe,% of recipe cost,Buy price,Buy qty,Buy unit,Waste %');
   assert.equal(lines[13], 'Butter,200,g,$1.00,50%,$5.00,1,kg,0');
   assert.equal(lines[14], 'Sugar,0.5,kg,$1.00,50%,$2.00,1,kg,10');
   assert.equal(lines.at(-1), 'TOTAL,,,$2.00,100%,,,,');
 });
 
-test('dish CSV totals: uncosted lines stay blank and the total uses the dish total', () => {
+test('recipe CSV totals: uncosted lines stay blank and the total uses the recipe total', () => {
   const withMissing = {
     ...dish,
     cost: {
@@ -124,16 +124,16 @@ test('dish CSV totals: uncosted lines stay blank and the total uses the dish tot
   assert.equal(lines.at(-1), 'TOTAL,,,€2.00,100%,,,,');
 });
 
-test('dish CSV with no ways to sell shows the cost-only row', () => {
+test('recipe CSV with no ways to sell shows the cost-only row', () => {
   const plain = { ...dish, cost: { ...dish.cost, formats: [] } };
   const lines = rows(generateDishCsv({ dish: plain, symbol: '$', generatedAt }));
   assert.equal(lines[9], 'Price per piece,,$0.17,,,,$0.56,');
 });
 
-test('empty dish CSV leaves money blank instead of $0.00', () => {
+test('empty recipe CSV leaves money blank instead of $0.00', () => {
   const empty = { name: 'Empty', recipe_ingredients: [], cost: { totalCost: 0, target: 30, lines: [], main: { quantity: 1, unitName: null }, formats: [] } };
   const lines = rows(generateDishCsv({ dish: empty, symbol: '$', generatedAt }));
-  assert.equal(lines[5], 'Total dish cost,');
+  assert.equal(lines[4], 'Total recipe cost,');
   assert.equal(lines.at(-1), 'TOTAL,,,,,,,,');
 });
 
@@ -147,7 +147,7 @@ test('library CSV: BOM, header, sorted by name, notes escaped', () => {
   assert.ok(csv.startsWith(BOM));
   const lines = rows(csv);
   assert.deepEqual(lines.slice(0, 5), [
-    'CostMyDish ingredient library',
+    'CostMyDish ingredients',
     'Downloaded,2026-12-18',
     'Items,3',
     '',
@@ -158,7 +158,7 @@ test('library CSV: BOM, header, sorted by name, notes escaped', () => {
   assert.equal(lines[7], 'sugar,£2.00,1,kg,0,,2026-12-01');
 });
 
-test('printable sheet escapes the dish name and sets the PDF title', () => {
+test('printable sheet escapes the recipe name and sets the PDF title', () => {
   const html = generateDishSheetHtml({ dish: { ...dish, name: '<b>Cake</b>' }, symbol: '$', generatedAt });
   assert.ok(html.startsWith('<!DOCTYPE html>'));
   assert.ok(html.includes('<title>b-cake-b-cost-sheet</title>'));
@@ -201,18 +201,18 @@ test('price changes compare the same amount, not the price of the pack', () => {
   assert.deepEqual([change(5, 1, 'lb', 4, 6, 'piece').why, change(5, 1, 'lb', 4, 6, 'piece').percent], ['units', null]);
 });
 
-test('the sheets show cups as typed, and one cost when the dish has packaging', () => {
+test('the sheets show cups as typed, and one cost when the recipe has packaging', () => {
   const typed = { ...dish, cost: { ...dish.cost, lines: [{ ...dish.cost.lines[0], quantity: 113.4, unit: 'g', typed: { text: '1/2', quantity: 0.5, unit: 'cup' } }, dish.cost.lines[1]] } };
   assert.ok(rows(generateDishCsv({ dish: typed, generatedAt })).some((row) => row.startsWith('Butter,0.5,cup,')));
   assert.match(generateDishSheetHtml({ dish: typed, generatedAt }), /½ cup<div class="muted">113.4 g</);
   const main = { ...dish.cost.formats[0], fullCostPerUnit: 0.78, realProfit: 0.22 };
   const extras = { packaging: [], labourMinutes: '37', labourRate: '12', overheadType: 'amount', overheadValue: '' };
   const csv = rows(generateDishCsv({ dish: { ...dish, extras, cost: { ...dish.cost, main, formats: [main] } }, generatedAt }));
-  assert.ok(csv.includes('Total dish cost,$9.40') && csv.includes('Ingredients only,$2.00'), csv.slice(0, 9).join(' | '));
+  assert.ok(csv.includes('Total recipe cost,$9.40') && csv.includes('Ingredients only,$2.00'), csv.slice(0, 9).join(' | '));
   assert.ok(csv.some((row) => row.includes('$1.00,$0.78,') && row.includes(',$0.22,$2.64,')));
 });
 
-test('full cost is on the sheets only when the dish has extra costs', () => {
+test('full cost is on the sheets only when the recipe has extra costs', () => {
   assert.doesNotMatch(generateDishCsv({ dish, generatedAt }), /Full cost/);
   assert.doesNotMatch(generateDishSheetHtml({ dish, generatedAt }), /Full cost/);
   const extras = { packaging: [{ name: '<Box>', cost: '0.10', quantity: '1', per: 'item' }], labourMinutes: '30', labourRate: '12', overheadType: 'percent', overheadValue: '10' };
