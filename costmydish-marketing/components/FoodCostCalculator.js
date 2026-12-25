@@ -526,6 +526,9 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
   const [extrasOpen, setExtrasOpen] = useState(fullCost === 'open' || hasExtras(extras));
   const losesMoney = ingredientSummary.profit != null && added > 0 && ingredientSummary.profit - added / ingredientSummary.qty < -0.000001;
   const summary = { ...ingredientSummary, suggestedPrice, status: losesMoney ? 'loss' : ingredientSummary.status };
+  // One cost, as on the dish page: with packaging, labor and overhead once they are filled in
+  const costEach = ingredientSummary.costPerUnit + added / ingredientSummary.qty;
+  const costEachLabel = added > 0 ? `Full cost per ${word}` : `Cost per ${word}`;
   const keptExtras = withExtras && hasExtras(extras) ? { extras } : {};
 
   const filledRows = rows.filter(isFilledRow);
@@ -780,8 +783,8 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
               </span>
               {yieldSet ? (
                 <span className="text-right">
-                  <span className="block text-[11px] text-white/75">Cost per {word}</span>
-                  <span className="block text-lg font-extrabold">{formatMoney(summary.costPerUnit, currency)}</span>
+                  <span className="block text-[11px] text-white/75">{costEachLabel}</span>
+                  <span className="block text-lg font-extrabold">{formatMoney(costEach, currency)}</span>
                 </span>
               ) : (
                 <span className="max-w-[10rem] text-right text-[11px] leading-snug text-white/75">Add a yield to see the cost per {word}</span>
@@ -794,8 +797,8 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
             className="sticky bottom-3 z-10 mt-4 flex items-center justify-between gap-3 rounded-2xl bg-primary-dark px-5 py-3 text-white shadow-lg @4xl/calc:hidden"
           >
             <span>
-              <span className="block text-[11px] text-white/75">Cost per {word}</span>
-              <span className="block text-lg font-extrabold">{formatMoney(totalCost > 0 ? summary.costPerUnit : null, currency)}</span>
+              <span className="block text-[11px] text-white/75">{costEachLabel}</span>
+              <span className="block text-lg font-extrabold">{formatMoney(totalCost > 0 ? costEach : null, currency)}</span>
             </span>
             {pricing === 'cake' ? (
               <span className="text-right">
@@ -824,7 +827,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
           ) : null}
           <ResultRow label={draftMode ? 'Cost so far' : 'Total ingredient cost'} value={formatMoney(totalCost, currency)} strong={draftMode && !yieldSet} />
           {draftMode && !yieldSet ? null : (
-            <ResultRow label={costLabel && word !== 'serving' ? `${costLabel} (${word})` : `Cost per ${word}`} value={formatMoney(totalCost > 0 ? summary.costPerUnit : null, currency)} strong />
+            <ResultRow label={added > 0 ? `Ingredients per ${word}` : costLabel && word !== 'serving' ? `${costLabel} (${word})` : `Cost per ${word}`} value={formatMoney(totalCost > 0 ? summary.costPerUnit : null, currency)} strong />
           )}
           {pricing === 'cake' ? (
             <CakePricingPanel currency={currency} code={code} totalCost={totalCost} makes={validMakes} word={word} />

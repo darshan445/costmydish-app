@@ -88,6 +88,9 @@ test('fractions are typed or tapped, saved in grams, and come back as cups', asy
   const [flour, butter] = [cards(page).nth(0), cards(page).nth(1)];
   await expect(flour.getByLabel('Used quantity')).toHaveValue('3');
   await expect(flour.getByLabel('Used unit')).toHaveValue('cup');
+  // The form shows the same cost as the dish page
+  await expect(page.locator('a[href="#calculator-result"]')).toContainText('Full cost per piece$1.64');
+  await expect(page.locator('#calculator-result')).toContainText('Ingredients per piece$0.12');
   await flour.getByLabel('Used quantity').fill('1 1/2');
   await expect(flour.getByTestId('converted')).toHaveText('1½ cups, about 180 g. The phone app shows the weight.');
   await expect(flour).not.toContainText('Enter a valid quantity');
