@@ -4,7 +4,7 @@
  * A row is a line plus what the person decides about it; its number fields are strings, as typed.
  */
 import { isLiquid, sureLibraryMatch } from './dish-rows.js';
-import { NAME_MAX_LENGTH, convertQuantity, ingredientLineCost, parseDecimal, positiveNumberError, priceError, unitFamily } from './food-cost.js';
+import { NAME_MAX_LENGTH, convertQuantity, parseDecimal, positiveNumberError, priceError, unitFamily } from './food-cost.js';
 import { findLibraryMatch, nameKey, normalizeName } from './library-match.js';
 import { stockRow, tidy } from './stock.js';
 
@@ -15,6 +15,25 @@ const near = (a, b, share) => Math.abs(a - b) <= Math.abs(b) * share;
 export function packPrice(total, packs) {
   const price = total / packs;
   return Number(price.toFixed(price < 1 ? 4 : 2));
+}
+
+// Kinds the reader sometimes drops from a name. "SUGAR POWDERED 10X" read as "sugar" would change the price of the wrong ingredient
+const KINDS = [
+  [/^sugar$/, [[/\b(powdered|pow?dr?|pwdr?|10x|confectioners?|icing)\b/, 'powdered sugar'], [/\b(brown|brn)\b/, 'brown sugar'], [/\b(gran|granulated)\b/, 'granulated sugar']]],
+  [/^flour$/, [[/\b(bread|brd)\b/, 'bread flour'], [/\bcake\b/, 'cake flour'], [/\b(whole wheat|whl wht|ww)\b/, 'whole wheat flour'], [/\balmond\b/, 'almond flour'], [/\b(ap|all[- ]?purpose)\b/, 'all-purpose flour']]],
+  [/^brown sugar$/, [[/\b(light|lt)\b/, 'light brown sugar'], [/\b(dark|dk|drk)\b/, 'dark brown sugar']]],
+  [/^butter$/, [[/\b(unsalted|unslt?d?|unsltd)\b/, 'unsalted butter'], [/\b(salted|sltd)\b/, 'salted butter'], [/\b(peanut|pnut)\b/, 'peanut butter']]],
+];
+
+/** The reader's line with two of its known slips put right, both plain to see in the printed text: a lost kind, and "8OZ" printed so that it reads as 80Z. */
+export function mendLine(line) {
+  const raw = String(line.raw_text ?? '').toLowerCase();
+  let name = normalizeName(line.name);
+  for (const [short, kinds] of KINDS) {
+    if (short.test(name.toLowerCase())) name = kinds.find(([pattern]) => pattern.test(raw))?.[1] ?? name;
+  }
+  const size = Number(raw.match(/\b(\d+(?:\.\d+)?)0z\b/)?.[1]);
+  return { ...line, name, ...(size > 0 && Number(line.pack_size) === size * 10 ? { pack_size: size, pack_unit: 'oz' } : {}) };
 }
 
 /**
@@ -42,7 +61,8 @@ export function withTarget(row, item) {
  */
 export function startRows(items, library, room = Infinity) {
   let left = room;
-  return items.map((line, index) => {
+  return items.map((read, index) => {
+    const line = mendLine(read);
     const row = {
       id: `line-${index}`, line, action: 'choose', libraryId: null, suggestionId: null, checked: false,
       name: normalizeName(line.name).slice(0, NAME_MAX_LENGTH), total: text(line.line_total), packs: text(line.packs ?? 1),
@@ -111,7 +131,7 @@ function rowState(row, library, used) {
         state.samePack = near(converted, oldSize, 0.001);
         state.change = price / converted / (oldPrice / oldSize) - 1;
         if (state.samePack) ({ purchase_quantity: quantity, purchase_unit: unit } = { ...item, purchase_quantity: oldSize });
-        if (state.change > 0.5 || state.change < -0.5) checks.push(`The price for the same amount ${state.change > 0 ? 'goes up' : 'goes down'} by ${Math.round(Math.abs(state.change) * 100)}%`);
+        if (state.change > 0.5 || state.change < -0.5) checks.push(`The price for the same amount ${state.change > 0 ? 'goes up' : 'goes down'} by ${Math.round(Math.abs(state.change) * 100)}%${state.change > 0 && parseDecimal(row.packs) === 1 ? '. If you bought more than one, change “Packs bought”' : ''}`);
       }
       if (state.samePack && Math.abs(price - oldPrice) < 1e-9) state.status = 'same';
     }
@@ -152,52 +172,6 @@ export const newIngredient = (state) => ({ name: normalizeName(state.row.name), 
 /** True when this Library item already is what the save would write: an earlier try went through after all. */
 export function alreadySaved(item, values) {
   return Number(item.purchase_price) === values.purchase_price && Number(item.purchase_quantity) === values.purchase_quantity && item.purchase_unit === values.purchase_unit;
-}
-
-// ---- Dishes after a price change ----
-
-const lineCost = (row, item) => ingredientLineCost({
-  buyPrice: String(item.purchase_price ?? ''), buyQty: String(item.purchase_quantity ?? ''), buyUnit: item.purchase_unit,
-  useQty: String(row.quantity ?? ''), useUnit: row.unit, wastePercent: String(item.waste_percent ?? 0),
-}).cost;
-const percentOf = (total, format) => Math.round((total / format.quantity / format.price) * 10000) / 100;
-
-/**
- * Dishes whose ingredient cost changed, the ones over target first. dishes: from loadDishes, after the change.
- * before: Map of ingredient id → the Library item as it was. broken: an ingredient's new unit doesn't fit the recipe.
- */
-export function dishImpact(dishes, before) {
-  const out = [];
-  for (const dish of dishes) {
-    let old = 0;
-    let now = 0;
-    let broken = false;
-    for (const row of dish.recipe_ingredients ?? []) {
-      if (!row.ingredient) continue;
-      const cost = lineCost(row, row.ingredient);
-      const oldCost = before.has(row.ingredient.id) ? lineCost(row, before.get(row.ingredient.id)) : cost;
-      if (cost == null && oldCost != null) broken = true;
-      old += oldCost ?? 0;
-      now += cost ?? 0;
-    }
-    if (!broken && Math.abs(now - old) < 1e-6) continue;
-    const { main, formats } = dish.cost;
-    const priced = formats.filter((format) => format.price != null);
-    const over = priced.filter((format) => percentOf(now, format) > format.target);
-    const shown = over.length ? over.reduce((worst, format) => (percentOf(now, format) > percentOf(now, worst) ? format : worst)) : main.price != null ? main : null;
-    // Half a cent on a cookie reads as nothing, so then it is the whole batch
-    const each = main.quantity !== 1 && now / main.quantity >= 0.1 && Math.abs(Math.round((now / main.quantity) * 100) - Math.round((old / main.quantity) * 100)) >= 1;
-    const share = each ? main.quantity : 1;
-    out.push({
-      id: dish.id, name: dish.name, broken, each: each || main.quantity === 1, unitName: main.unitName, unitLabel: main.unitLabel,
-      // To be back on target: only from a complete cost, and only when the dish has a price of its own
-      raise: over.length > 0 && !broken && !dish.cost.missing && shown.suggestedPrice > shown.price ? { formatId: shown.id, from: shown.price, to: shown.suggestedPrice, ...(dish.cost.pricedInFull ? { full: true } : {}) } : null,
-      before: old / share, after: now / share, percent: old > 0 ? (now / old - 1) * 100 : null,
-      over: over.length > 0, newlyOver: over.some((format) => percentOf(old, format) <= format.target),
-      foodCost: shown && !broken ? percentOf(now, shown) : null, target: shown?.target ?? null,
-    });
-  }
-  return out.sort((a, b) => Number(b.broken) - Number(a.broken) || Number(b.over) - Number(a.over) || Math.abs(b.after - b.before) - Math.abs(a.after - a.before) || a.name.localeCompare(b.name));
 }
 
 // ---- Bought amounts on the stock count ----

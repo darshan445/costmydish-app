@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { track } from '@/lib/analytics';
-import { loadAccountCurrency, loadDishes, loadLibrary, loadTier } from '@/lib/dashboard-data';
+import { loadAccountCurrency, loadLibrary, loadTier } from '@/lib/dashboard-data';
 import { PAID_FEATURE_COPY, UPGRADE_HINT, WEB_BILLING_ENABLED, planLimits, upgradePathFor } from '@/lib/plans';
-import { boughtRows, dishImpact, receiptStock, reviewRows, startRows, withTarget } from '@/lib/receipt';
+import { boughtRows, receiptStock, reviewRows, startRows, withTarget } from '@/lib/receipt';
 import { loadAllowance, readReview, saveReceiptRows, scanReceipt, writeReview } from '@/lib/receipt-store';
 import { dayText } from '@/lib/stock';
 import { flushPending, loadStock } from '@/lib/stock-store';
@@ -13,6 +13,7 @@ import { useDashboardUser } from '../../DashboardGate';
 import { StockChange } from '../../stock/StockChange';
 import { ConfirmDialog, ErrorState, ListSkeleton, PageBody, PageHeader, UpgradePrompt, primaryButtonClass, secondaryButtonClass } from '../../ui';
 import { PriceImpact } from '../PriceImpact';
+import { usePriceReport } from '../use-price-report';
 import { ReceiptPicker } from './ReceiptPicker';
 import { ReceiptRow } from './ReceiptRow';
 
@@ -72,11 +73,11 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
   // { code, message } of the last scan
   const [scanError, setScanError] = useState(null);
   const [notice, setNotice] = useState('');
-  // { receipt: { store, date, currency, truncated }, rows, picked, currencyOk, before, stocked, lastStocked }
+  // { receipt: { store, date, currency, truncated }, rows, picked, currencyOk, reported, stocked, lastStocked }
   const [review, setReview] = useState(null);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(null);
-  const [impact, setImpact] = useState(null);
+  const report = usePriceReport(user.id);
   const [shelf, setShelf] = useState(null);
   const [leaving, setLeaving] = useState(false);
   const abort = useRef(null);
@@ -154,14 +155,12 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
     files.forEach((file) => file.preview && URL.revokeObjectURL(file.preview));
     setFiles([]);
     setErrors({});
-    setImpact(null);
-    keep({ receipt: { store, date, currency: printed, truncated: Boolean(truncated) }, rows, asked: needsYou(rows, items), picked: {}, currencyOk: false, before: {}, stocked: [], lastStocked: [] });
+    keep({ receipt: { store, date, currency: printed, truncated: Boolean(truncated) }, rows, asked: needsYou(rows, items), picked: {}, currencyOk: false, reported: false, stocked: [], lastStocked: [] });
     window.scrollTo({ top: 0 });
   }
 
   function finish() {
     keep(null);
-    setImpact(null);
     setErrors({});
     setLeaving(false);
     setShelf(null);
@@ -247,7 +246,7 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
     setSaving({ done: 0, total: list.length });
     try {
       const { library, results } = await saveReceiptRows(user.id, list, (done) => setSaving({ done, total: list.length }));
-      const before = { ...review.before };
+      const changed = [];
       const problems = {};
       const ids = new Map();
       for (const state of list) {
@@ -255,7 +254,7 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
         if (saved.error) problems[state.row.id] = saved.error;
         else {
           ids.set(state.key, saved.id);
-          if (state.item && state.status === 'ready') before[state.item.id] ??= state.item;
+          if (state.item && state.status === 'ready') changed.push(state.item);
         }
       }
       // The other lines of a saved ingredient are done too
@@ -263,11 +262,10 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
       const rows = review.rows.map((row) => (!row.saved && ids.has(keys.get(row.id)) ? { ...row, action: 'update', libraryId: ids.get(keys.get(row.id)), saved: true } : row));
       setErrors(problems);
       if (library) setData((current) => ({ ...current, items: library.items }));
-      keep({ ...review, rows, before });
+      keep({ ...review, rows, reported: true });
       track('receipt_prices_saved', { updated_count: ready.filter((state) => state.item && !problems[state.row.id]).length, new_count: ready.filter((state) => !state.item && !problems[state.row.id]).length, failed_count: Object.keys(problems).length, open_count: needs.length });
       if (ids.size) {
-        const [dishes, stock] = await Promise.all([loadDishes().catch(() => null), loadShelf(user.id)]);
-        setImpact(dishes ? dishImpact(dishes, new Map(Object.entries(before))) : 'failed');
+        const [stock] = await Promise.all([loadShelf(user.id), report.add(changed, { fresh: !review.reported })]);
         setShelf(stock);
         requestAnimationFrame(() => result.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
       }
@@ -291,7 +289,7 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
             <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
               {plural(savedCount, 'line')} saved to your Library.{waiting.some((state) => state.status !== 'skip') ? ' The rest is below.' : ''}
             </p>
-            {impact === 'failed' ? <p className="text-sm text-text-secondary">Your prices are saved, but your dishes couldn’t be loaded. <Link href="/dashboard/dishes" className="font-semibold text-primary underline">See your dishes</Link></p> : impact ? <PriceImpact impact={impact} symbol={currency.symbol} /> : null}
+            {report.shown?.failed ? <p className="text-sm text-text-secondary">Your prices are saved, but your dishes couldn’t be loaded. <Link href="/dashboard/dishes" className="font-semibold text-primary underline">See your dishes</Link></p> : report.shown ? <PriceImpact key={report.shown.at} report={report.shown.report} dishes={report.shown.dishes} library={items} symbol={currency.symbol} onDismiss={report.close} /> : null}
             {shelf ? (
               <StockChange
                 compute={(stock) => receiptStock(bought, stock)}

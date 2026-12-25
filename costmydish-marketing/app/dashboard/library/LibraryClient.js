@@ -7,7 +7,6 @@ import {
   addIngredient,
   deleteIngredient,
   loadAccountCurrency,
-  loadDishes,
   loadLibrary,
   updateIngredient,
 } from '@/lib/dashboard-data';
@@ -16,7 +15,7 @@ import { downloadTextFile } from '@/lib/download';
 import { generateLibraryCsv, libraryFilename } from '@/lib/export-dish';
 import { formatMoney } from '@/lib/food-cost';
 import { PAID_FEATURE_COPY, UPGRADE_HINT, UPGRADE_PATH, WEB_BILLING_ENABLED, planLimits, upgradePathFor } from '@/lib/plans';
-import { alreadySaved, dishImpact } from '@/lib/receipt';
+import { alreadySaved } from '@/lib/receipt';
 import { dropIngredient, readIngredient } from '@/lib/pending-ingredient';
 import { useDashboardUser } from '../DashboardGate';
 import {
@@ -38,6 +37,7 @@ import { startUnits } from '@/lib/unit-system';
 import { IngredientDialog } from './IngredientDialog';
 import { PriceHistoryDialog } from './PriceHistoryDialog';
 import { PriceImpact } from './PriceImpact';
+import { usePriceReport } from './use-price-report';
 
 const SCAN_PATH = '/dashboard/library/scan';
 
@@ -65,8 +65,8 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
   const [lockedFeature, setLockedFeature] = useState(null);
   const [historyFor, setHistoryFor] = useState(null);
   const [downloadError, setDownloadError] = useState('');
-  // Dishes that cost more or less after the last edit
-  const [impact, setImpact] = useState(null);
+  // What the last price changes did to the dishes
+  const report = usePriceReport(user.id);
 
   const refresh = useCallback(async () => {
     setLoadError(false);
@@ -140,7 +140,6 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
 
   async function handleSave(values) {
     const before = editing === 'new' ? null : editing;
-    setImpact(null);
     try {
       if (editing === 'new') await addIngredient(user.id, values);
       else await updateIngredient(editing.id, values);
@@ -159,9 +158,7 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
     }
     await refresh();
     if (before?.dishCount > 0 && !(alreadySaved(before, values) && Number(before.waste_percent) === values.waste_percent)) {
-      // The price is saved either way: without this panel the dishes are still right
-      const dishes = await loadDishes().catch(() => null);
-      if (dishes) setImpact(dishImpact(dishes, new Map([[before.id, before]])));
+      await report.add([before]);
     }
   }
 
@@ -254,7 +251,7 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
         </div>
       ) : null}
 
-      {impact ? <div className="mt-6"><PriceImpact impact={impact} symbol={symbol} onDismiss={() => setImpact(null)} /></div> : null}
+      {library && report.shown?.dishes ? <div className="mt-6"><PriceImpact key={report.shown.at} report={report.shown.report} dishes={report.shown.dishes} library={items} symbol={symbol} onDismiss={report.close} /></div> : null}
 
       <div className="mt-6">
         {loadError && !library ? (

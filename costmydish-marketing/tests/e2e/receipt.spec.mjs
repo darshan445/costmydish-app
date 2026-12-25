@@ -112,20 +112,22 @@ test('free: from the Library to new prices, dishes that change, and the stock co
   // The unchanged salt wasn't written
   expect(data.calls.filter((call) => call === 'PATCH ingredients')).toHaveLength(4);
 
-  // Cookies: 280 g flour, 220 g butter, 2 eggs, 340 g chips. $10.49 → $12.37 for 24
+  // Cookies: 280 g flour, 220 g butter, 2 eggs, 340 g chips, and a $0.10 bag each. $10.49 → $12.37 for 24
   const impact = page.getByTestId('price-impact');
   await expect(impact.getByRole('link').first()).toContainText('Chocolate chip cookies');
-  await expect(impact).toContainText('$0.44 → $0.52 / piece');
-  await expect(impact).toContainText('34.4% food cost, target 30.0% · now over');
-  await expect(impact).toContainText('1 is over the food cost target');
+  await expect(impact).toContainText('Real profit per piece: $0.96 → $0.88');
+  await expect(impact).toContainText('Full cost $0.54 → $0.62');
+  await expect(impact).toContainText('34.4% food cost, target 30.0%');
   // The new price is only an offer, and can be taken back
   const price = async () => (await db(user)).recipe_selling_formats.find((item) => item.id === 'f1').selling_price;
   expect(await price()).toBe(1.5);
-  await impact.getByRole('button', { name: /^Change price to/ }).click();
-  await expect(impact).toContainText('Price changed from $1.50 to');
-  expect(await price()).toBeGreaterThan(1.5);
-  await impact.getByRole('button', { name: 'Undo' }).click();
-  await expect(impact.getByRole('button', { name: /^Change price to/ })).toBeVisible();
+  await expect(impact.getByRole('button', { name: 'Change prices' })).toBeDisabled();
+  await impact.getByLabel('Change the price of Chocolate chip cookies').check();
+  await impact.getByRole('button', { name: 'Change 1 price' }).click();
+  await expect(impact).toContainText('Price per piece changed from $1.50 to $1.58');
+  expect(await price()).toBe(1.58);
+  await impact.getByRole('button', { name: /^Undo/ }).click();
+  await expect(impact.getByLabel('Change the price of Chocolate chip cookies')).not.toBeChecked();
   expect(await price()).toBe(1.5);
 
   const stock = page.getByTestId('receipt-stock');
@@ -385,8 +387,11 @@ test('changing a price by hand in the Library shows the same dish panel', async 
   await page.getByLabel('Price paid').fill('6');
   await page.getByRole('button', { name: 'Save changes' }).click();
   const impact = page.getByTestId('price-impact');
-  await expect(impact).toContainText('2 dishes change');
-  await expect(impact).toContainText('$7.30 → $9.70 / whole dish');
+  // The cookies have salt without a cost, so their profit isn't known
+  await expect(impact).toContainText('1 dish earns less');
+  await expect(impact).toContainText('Another ingredient has no cost yet, so the profit isn’t known.');
+  await expect(impact).toContainText('Went up: Butter 50.0%');
+  await expect(impact).toContainText('Left after ingredients per whole dish: $32.70 → $30.30');
   await shot(page, 'library-price-impact');
   await impact.getByRole('button', { name: 'Close' }).click();
   await expect(impact).toHaveCount(0);

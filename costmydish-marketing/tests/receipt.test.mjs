@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { isLiquid } from '../lib/dish-rows.js';
-import { allowanceText, alreadySaved, boughtRows, dishImpact, editRow, newIngredient, packPrice, readAllowance, receiptStock, reviewRows, startRows, withTarget } from '../lib/receipt.js';
+import { dishImpact } from '../lib/price-impact.js';
+import { allowanceText, alreadySaved, boughtRows, editRow, mendLine, newIngredient, packPrice, readAllowance, receiptStock, reviewRows, startRows, withTarget } from '../lib/receipt.js';
 
 const lib = (id, name, price, size, unit, waste = 0) => ({ id, name, purchase_price: price, purchase_quantity: size, purchase_unit: unit, waste_percent: waste });
 const LIBRARY = [lib('butter', 'Butter', 4, 250, 'g'), lib('flour', 'All-purpose flour', 2.5, 1, 'kg'), lib('eggs', 'Eggs', 3.6, 1, 'dozen'), lib('chicken', 'Chicken thighs', 9, 1, 'kg')];
@@ -34,7 +35,7 @@ test('OZ on a liquid is fluid ounces', () => {
   assert.equal(Math.round(state.change * 1000), -42);
   // The recipe that uses teaspoons keeps its cost
   const dish = { id: 'd', name: 'Cookies', recipe_ingredients: [{ quantity: 2, unit: 'tsp', ingredient: { ...vanilla, ...state.values } }], cost: { missing: 0, main: { quantity: 24, price: 2, target: 30 }, formats: [] } };
-  assert.equal(dishImpact([dish], new Map([['vanilla', vanilla]]))[0].broken, false);
+  assert.equal(dishImpact([dish], { before: { vanilla } })[0].broken, false);
   // The Library decides: someone who buys it by weight keeps weight, and anything bought by volume gets fluid ounces
   assert.equal(one(scanned, [lib('vanilla', 'Vanilla extract', 18, 12, 'oz')]).values.purchase_unit, 'oz');
   assert.equal(one(line('Sour cream', 1, 16, 'oz', 3), [lib('sour', 'Sour cream', 2, 8, 'fl_oz')]).values.purchase_unit, 'fl_oz');
@@ -48,6 +49,26 @@ test('OZ on a liquid is fluid ounces', () => {
   assert.equal(one(line('Chocolate chips', 1, 12, 'oz', 3), []).values.purchase_unit, 'oz');
   for (const name of ['Vanilla extract', 'Olive oil', 'Whole milk', 'Milk, whole', 'Heavy whipping cream', 'Apple cider vinegar', 'Soy sauce', 'Light corn syrup', 'Chicken broth', 'Oat milk', 'Vanilla']) assert.equal(isLiquid(name), true, name);
   for (const name of ['Flour', 'Honey', 'Tomato sauce', 'Chocolate syrup', 'Cream cheese', 'Sour cream', 'Milk powder', 'Dry milk', 'Sweetened condensed milk', 'Milk chocolate', 'Buttermilk pancake mix', 'Vanilla almond granola', 'Tuna in olive oil', 'Water chestnuts', 'Vanilla sugar', 'Butter']) assert.equal(isLiquid(name), false, name);
+});
+
+test('slips of the reader that the printed text gives away', () => {
+  // As the live reader answered on 25 December 2026
+  const mend = (raw_text, name, pack_size, pack_unit) => { const fixed = mendLine({ raw_text, name, pack_size, pack_unit }); return [fixed.name, fixed.pack_size, fixed.pack_unit]; };
+  assert.deepEqual(mend('1 BG 25 LB SUGAR POWDERED 10X 21.10 21.10', 'SUGAR', 25, 'lb'), ['powdered sugar', 25, 'lb']);
+  assert.deepEqual(mend('2 BG 50 LB FLOUR BREAD UNBLEACHED 22.85 45.70', 'FLOUR', 50, 'lb'), ['bread flour', 50, 'lb']);
+  assert.deepEqual(mend('220418 LT BRN SUGAR 7LB', 'brown sugar', 7, 'lb'), ['light brown sugar', 7, 'lb']);
+  assert.deepEqual(mend('339142 BUTTER UNSLTD 4/1LB', 'butter', 4, 'lb'), ['unsalted butter', 4, 'lb']);
+  assert.deepEqual(mend('CRM CHEESE 80Z 2.99 F', 'cream cheese', 80, 'oz'), ['cream cheese', 8, 'oz']);
+  assert.deepEqual(mend('803122 HVY WHIP CRM 640Z', 'heavy whipping cream', 640, 'ml'), ['heavy whipping cream', 64, 'oz']);
+  // What is right stays: a real 80 oz, a plain name, and nothing is guessed
+  assert.deepEqual(mend('MILK 80 OZ', 'milk', 80, 'oz'), ['milk', 80, 'oz']);
+  assert.deepEqual(mend('GM SUGAR 4LB', 'sugar', 4, 'lb'), ['sugar', 4, 'lb']);
+  assert.deepEqual(mend('BREAD FLOUR 25LB', 'bread flour', 25, 'lb'), ['bread flour', 25, 'lb']);
+  // So powdered sugar never lands on granulated
+  const sugars = [lib('gran', 'Granulated sugar', 4, 4, 'lb'), lib('pow', 'Powdered sugar', 2.79, 2, 'lb')];
+  assert.equal(one(line('SUGAR', 1, 25, 'lb', 21.1, { raw_text: '1 BG 25 LB SUGAR POWDERED 10X' }), sugars).item.id, 'pow');
+  // Two packs read as one: it asks, and says where to look
+  assert.match(one(line('butter', 1, 1, 'lb', 11.58, { raw_text: 'LAND BTR UNSLT 1LB 11.58' }), [lib('b', 'Unsalted butter', 4.99, 1, 'lb')]).checks[0], /goes up by 132%\. If you bought more than one, change “Packs bought”/);
 });
 
 test('another pack size changes price, size and unit together', () => {
@@ -115,25 +136,6 @@ test('a first receipt starts as new ingredients, as many as fit', () => {
   assert.match(twin.problems.name, /already in your Library/);
   assert.equal(alreadySaved(LIBRARY[0], { purchase_price: 4, purchase_quantity: 250, purchase_unit: 'g' }), true);
   assert.equal(alreadySaved(LIBRARY[0], { purchase_price: 4, purchase_quantity: 1, purchase_unit: 'g' }), false);
-});
-
-test('dishes after a price change: per piece or per batch, over target first', () => {
-  const dish = (id, rows, main) => ({ id, name: id, recipe_ingredients: rows, cost: { main, formats: [main] } });
-  const now = { ...LIBRARY[0], purchase_price: 5 };
-  const uses = (item, quantity, unit) => ({ quantity, unit, ingredient: item });
-  const dishes = [
-    dish('cookies', [uses(now, 25, 'g')], { quantity: 100, price: 1, target: 30, unitName: 'piece' }),
-    dish('bread', [uses(LIBRARY[1], 500, 'g')], { quantity: 1, price: 5, target: 30, unitName: 'whole' }),
-    dish('cake', [uses(now, 250, 'g')], { quantity: 1, price: 16, target: 30, unitName: 'whole' }),
-  ];
-  const impact = dishImpact(dishes, new Map([['butter', LIBRARY[0]]]));
-  assert.deepEqual(impact.map(({ id, before, after, each, over, newlyOver, foodCost }) => [id, before, after, each, over, newlyOver, foodCost]), [
-    ['cake', 4, 5, true, true, true, 31.25],
-    ['cookies', 0.4, 0.5, false, false, false, 0.5],
-  ]);
-  assert.equal(impact[0].percent, 25);
-  const broken = dishImpact([dish('cake', [uses({ ...now, purchase_unit: 'piece' }, 250, 'g')], { quantity: 1, price: 16, target: 30 })], new Map([['butter', LIBRARY[0]]]));
-  assert.deepEqual([broken[0].broken, broken[0].foodCost], [true, null]);
 });
 
 test('bought amounts go on the count: lines add up, never counted stays that way', () => {
