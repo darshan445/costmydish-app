@@ -42,6 +42,9 @@ function lineLabel(row, factor) {
   return typed ? `${quantityLabel(typed.quantity * factor, typed.unit)} (${saved})` : saved;
 }
 
+/** Vanilla buttercream is not a seasoning: a recipe of her own is used in full. */
+const rowNote = (row, factor) => (row.ingredient.made ? null : scalingNote(row.ingredient.name, factor));
+
 /** The dish's ingredients at this factor. Ingredients deleted from the Library are only counted (`removed`). */
 export function batchAmounts(dish, factor) {
   const rows = dish.recipe_ingredients ?? [];
@@ -53,7 +56,7 @@ export function batchAmounts(dish, factor) {
       recipe: lineLabel(row, 1),
       batch: lineLabel(row, factor),
       cost: saved?.cost == null ? null : saved.cost * factor,
-      note: scalingNote(row.ingredient.name, factor),
+      note: rowNote(row, factor),
     };
   });
   return { lines, removed: rows.length - lines.length, cost: dish.cost.totalCost * factor };
@@ -69,7 +72,7 @@ export function innerBatches(plan) {
   return innerRecipes(plan).map(({ id, name, item, factor, usedFor, rows }) => ({
     id, name, times: factor, usedFor,
     makes: amountOf(Number(item.purchase_quantity) * factor, item.purchase_unit),
-    lines: rows.filter((row) => row.ingredient).map((row) => ({ id: row.id, name: row.ingredient.name, batch: lineLabel(row, factor), note: scalingNote(row.ingredient.name, factor) })),
+    lines: rows.filter((row) => row.ingredient).map((row) => ({ id: row.id, name: row.ingredient.name, batch: lineLabel(row, factor), note: rowNote(row, factor) })),
   }));
 }
 

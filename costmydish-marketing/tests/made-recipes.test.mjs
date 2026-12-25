@@ -1,7 +1,7 @@
 // Recipes inside recipes. Expected numbers were worked out by hand, outside the app.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { innerBatches, shoppingList } from '../lib/batch-plan.js';
+import { batchAmounts, innerBatches, shoppingList } from '../lib/batch-plan.js';
 import { labelIngredients, recipeFingerprint } from '../lib/dish-label.js';
 import { batchOf, changeSizeUnit, flatRows, freeName, outOfStep, recipeChoices, recipeRow, resolveRecipes, usesRecipe } from '../lib/made-recipes.js';
 import { linesFromDish } from '../lib/nutrition-recipe.js';
@@ -144,6 +144,7 @@ test('names, the phone’s copy and what to make first', () => {
   assert.deepEqual(outOfStep([{ ...buttercreamItem, purchase_price: 3.3279, purchase_quantity: 707 }], live), []);
   const [first] = innerBatches([{ dish: cake, factor: 2 }]);
   assert.equal(first.makes, '707 g');
+  assert.ok(batchAmounts(dish(cake), 3).lines.find(({ name }) => name === 'Vanilla buttercream').note == null);
   assert.deepEqual(first.usedFor, ['Vanilla cake']);
   assert.deepEqual(first.lines.map(({ name, batch }) => [name, batch]), [['Unsalted butter', '227 g'], ['Powdered sugar', '480 g']]);
   assert.equal(flatRows([row('1', flour, 1, 'g')]).length, 1);
