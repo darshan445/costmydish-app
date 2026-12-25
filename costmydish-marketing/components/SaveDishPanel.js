@@ -31,6 +31,8 @@ function limitMessage(code, tier) {
  * unfinishedCount: started ingredients that are left out of this save (new dish saved early).
  * savedExtras: packaging, labor and overhead this dish has already (null when none) · startRate: the hourly pay the form opened with.
  * usedIn: [{ id, name }] dishes that have this one as an ingredient; their cost follows.
+ * startGoal: the profit the form opened with (profitGoal), so only a changed one is remembered for new dishes.
+ * saveSignal: goes up when Save is tapped somewhere else on the page (the bar on a phone) · onStep(step): what the panel is showing.
  * onSaved(id, dish): called once everything is saved.
  * cantSaveHint: replaces the default "fill in everything" hint while saving isn't possible yet.
  */
@@ -49,6 +51,9 @@ export function SaveDishPanel({
   cantSaveHint,
   savedExtras = null,
   startRate = '',
+  startGoal,
+  saveSignal = 0,
+  onStep,
   usedIn = [],
   appStoreHref,
   playStoreHref,
@@ -92,7 +97,7 @@ export function SaveDishPanel({
       const saved = await saveDish(current, { updateLibrary: ids, recipeId, extraFormats });
       if (current.extras) {
         // The dish itself is safe by now; its extra costs can be added again on its page
-        await saveExtraCosts({ userId: saved.userId, recipeId: saved.recipeId, extras: current.extras, saved: savedExtras, startRate })
+        await saveExtraCosts({ userId: saved.userId, recipeId: saved.recipeId, extras: current.extras, saved: savedExtras, startRate, startGoal })
           .then(() => setExtrasFailed(false), () => setExtrasFailed(true));
       }
       setSavedId(saved.recipeId ?? null);
@@ -147,6 +152,18 @@ export function SaveDishPanel({
     handleSave();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, with the dish as it was when saving was requested
   }, []);
+
+  const answered = useRef(saveSignal);
+  useEffect(() => {
+    if (saveSignal === answered.current) return;
+    answered.current = saveSignal;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- answers a tap on the Save button of the bar
+    if (canSave && (step === 'idle' || step === 'error')) handleSave();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new tap starts a save
+  }, [saveSignal]);
+  useEffect(() => {
+    onStep?.(step);
+  }, [step, onStep]);
 
   function toggleUpdate(id) {
     setUpdateIds((ids) => (ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]));
@@ -272,19 +289,17 @@ export function SaveDishPanel({
   return (
     <div className="mt-5 rounded-xl bg-primary/5 p-4">
       {canSave && priceless(dish) ? (
-        <div className="mb-3"><CheckField label={`Save ${suggested(dish)} as my price`} checked={takeSuggested} onChange={setTakeSuggested} hint="That is our suggestion. Leave this off to save without a price." /></div>
+        <div className="mb-3"><CheckField label={`Save ${suggested(dish)} as my price`} checked={takeSuggested} onChange={setTakeSuggested} hint="Leave this off to save without a price." /></div>
       ) : null}
       <button type="button" onClick={handleSave} disabled={!canSave || busy} className={buttonClass}>
         {step === 'checking' ? 'Checking…' : step === 'saving' ? 'Saving…' : editing ? 'Save changes' : 'Save dish'}
       </button>
       {step === 'error' && message ? (
         <p className="mt-3 text-xs font-semibold text-red-600" role="alert">{message}</p>
-      ) : (
+      ) : canSave && !editing ? null : (
         <p className="mt-3 text-xs leading-relaxed text-text-secondary">
           {canSave
-            ? editing
-              ? 'Updates this dish on the web and in the CostMyDish app.'
-              : 'Saves to your account — it shows up in the CostMyDish app too.'
+            ? 'Updates this dish on the web and in the CostMyDish app.'
             : cantSaveHint ?? 'Fill in the yield and every ingredient’s name, price, quantities and units to save.'}
         </p>
       )}

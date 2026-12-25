@@ -267,6 +267,54 @@ export function dishRow({ name, qty, unit }, { unitSystem = 'metric' } = {}) {
   return { name, buyPrice: '', ...(convertUse(name, used.useQty, unit, buyUnit) ? { buyQty, buyUnit } : { buyQty: '', buyUnit: unit }), ...used, wastePercent: '' };
 }
 
+// Counted in a recipe and bought by the piece; other fruit and vegetables are weighed in the shop
+const COUNTED = /^(eggs?|egg (white|yolk)s?|lemons?|limes?|oranges?|avocados?|bananas?)$/i;
+const BY_THE_SPOON = /\b(salt|baking (soda|powder)|cream of tartar|yeast|corn ?starch|gelatine?|xanthan gum|espresso powder|zest)\b/i;
+const SMALL_LIQUID = /\b(extract|vanilla|essence|food colou?r(ing)?)$/i;
+const SPOONED_LIQUID = /\b(vinegar|sauce|rum|brandy|bourbon|whiske?y|vodka|liqueur|(lemon|lime) juice)$/i;
+
+// Sold by the ounce in the US, though a recipe uses cups of them
+const OUNCE_PACK = /\b((cream|goat) cheese|sour cream|yogh?urt|chips?|cocoa( powder)?|honey|molasses|nutella|peanut butter|jam|coconut|nuts?|walnuts?|pecans?|almonds?|cashews?|pistachios?|hazelnuts?|raisins?|sprinkles)$/i;
+const NUTS = /\b(nuts?|walnuts?|pecans?|almonds?|cashews?|pistachios?|hazelnuts?|raisins?|chips?)$/i;
+
+/** The unit a recipe usually gives this in: salt by the teaspoon, eggs by the piece, milk by the cup. */
+function usualUse(name, imperial) {
+  const plain = plainName(name);
+  if (COUNTED.test(plain)) return 'each';
+  if (BY_THE_SPOON.test(plain) || SMALL_LIQUID.test(plain) || SPICE_TSP_GRAMS[plain] || SPICE_TSP_GRAMS[plain.replace(/^ground /, '')]) return 'tsp';
+  if (isLiquid(name)) return SPOONED_LIQUID.test(plain) ? 'tbsp' : imperial ? 'cup' : 'ml';
+  if (imperial && /\bcheese$/i.test(plain)) return 'oz';
+  return imperial ? (gramsPerCup(name) || (NUTS.test(plain) && anyGramsPerCup(name)) ? 'cup' : 'oz') : 'g';
+}
+
+/** A size nobody can guess is asked for: flour comes in 2, 5 and 25 lb. A pound of butter or a gallon of milk is filled in. */
+const openSize = (name, buyQty, buyUnit) => {
+  const plain = plainName(name);
+  return (buyUnit === 'lb' && !/^((un)?salted )?butter$/.test(plain)) || buyUnit === 'kg' || (buyUnit === 'l' && !/\bmilk$/.test(plain)) ? '' : buyQty;
+};
+
+/** The units a new ingredient starts in, once it has a name: { buyQty, buyUnit, useUnit }. */
+export function unitsFor(name, unitSystem) {
+  const imperial = unitSystem === 'imperial';
+  if (!normalizeName(name)) return { buyQty: '', buyUnit: imperial ? 'lb' : 'kg', useUnit: imperial ? 'oz' : 'g' };
+  const useUnit = usualUse(name, imperial);
+  const plain = plainName(name);
+  if (SMALL_LIQUID.test(plain)) return { buyQty: '', buyUnit: imperial ? 'fl_oz' : 'ml', useUnit };
+  if (imperial && OUNCE_PACK.test(plain)) return { buyQty: '', buyUnit: 'oz', useUnit };
+  const [buyQty, buyUnit] = usualPack(name, '', useUnit, unitSystem);
+  return { buyQty: openSize(name, buyQty, buyUnit), buyUnit, useUnit };
+}
+
+/** The unit to start with for something the Library has: the usual one when the Library's pack can be costed in it. */
+export function usualUnitIn(name, buyUnit, unitSystem) {
+  const usual = usualUse(name, unitSystem === 'imperial');
+  const known = unitFamily(usual) === unitFamily(buyUnit) || (isWeightAndVolume(unitFamily(usual), unitFamily(buyUnit)) && anyGramsPerCup(name) != null);
+  return known ? usual : null;
+}
+
+/** A row from a recipe, with its pack size left open when it is only a guess. */
+export const withOpenSize = (row) => ({ ...row, buyQty: openSize(row.name, row.buyQty, row.buyUnit) });
+
 const UNIT_WORDS = { litre: 'l', liter: 'l', gram: 'g', kilogram: 'kg', ounce: 'oz', pound: 'lb', pc: 'piece', pcs: 'piece', ea: 'each', unit: 'each', 'fl oz': 'fl_oz' };
 function readUnitWord(text) {
   const word = String(text ?? '').trim().toLowerCase().replace(/\.$/, '');

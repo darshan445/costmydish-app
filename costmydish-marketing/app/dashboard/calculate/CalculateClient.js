@@ -9,8 +9,8 @@ import { track } from '@/lib/analytics';
 import { isCurrencyCode } from '@/lib/currency';
 import { loadDishes, loadLibrary } from '@/lib/dashboard-data';
 import { clearDishDraft, readDishDraft } from '@/lib/dish-draft';
-import { loadHourlyRate } from '@/lib/extra-costs';
-import { EMPTY_EXTRAS } from '@/lib/full-cost';
+import { loadCostDefaults } from '@/lib/extra-costs';
+import { EMPTY_EXTRAS, profitGoal, withoutGoal } from '@/lib/full-cost';
 import { moveToDish } from '@/lib/light-store';
 import { recipeChoices } from '@/lib/made-recipes';
 import { DISH_FEATURES } from '@/lib/make-features';
@@ -147,7 +147,7 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
   const refresh = useCallback(async () => {
     setLoadError(false);
     try {
-      const [loaded, labourRate] = await Promise.all([loadSettings(user.id), loadHourlyRate(user.id), reloadLibrary()]);
+      const [loaded, costDefaults] = await Promise.all([loadSettings(user.id), loadCostDefaults(user.id), reloadLibrary()]);
       // A dish handed over from a public calculator wins; otherwise pick up this user's unsaved dish.
       // The hand-off moves into this user's autosaved draft (so a reload keeps it) and leaves storage;
       // it is never saved to the account until they tap Save dish.
@@ -167,7 +167,7 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
       const handoff = handoffRef.current;
       setDraft(handoff);
       setRestored(handoff ? null : readWizardDraft(user.id));
-      setSettings({ ...loaded, startExtras: { ...EMPTY_EXTRAS, labourRate } });
+      setSettings({ ...loaded, startExtras: { ...EMPTY_EXTRAS, ...costDefaults } });
     } catch {
       setLoadError(true);
     }
@@ -206,7 +206,7 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
       <div className="mx-auto max-w-5xl">
         <h1 className="text-2xl font-extrabold text-text sm:text-3xl">Calculate food cost</h1>
         <p className="mt-1 text-sm text-text-secondary">
-          Add what you paid and how much the dish uses. Save it to your account and it appears in the app too.
+          List what goes in, add what you paid, and see what to charge. It is saved to your account and shows in the app too.
         </p>
 
         <div className="mt-6">
@@ -237,21 +237,26 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
                 draftMode
                 onDraftChange={autosave.schedule}
                 draftStatus={autosave.status}
-                renderSave={({ canSave, dish, unfinishedCount }) => (
+                renderSave={({ canSave, dish, unfinishedCount, saveSignal, onStep }) => (
                   <SaveDishPanel
                     // Every ingredient of the recipe has to come along, or its label would lose one
                     canSave={canSave && !(params.get('recipe') && unfinishedCount)}
                     dish={dish}
                     unfinishedCount={unfinishedCount}
                     startRate={settings.startExtras.labourRate}
-                    cantSaveHint={params.get('recipe') ? 'Add what you pay for each ingredient, so your label and nutrition come along complete.' : 'Add a dish name and one ingredient with its price and quantities to save. You can finish the rest later.'}
-                    onSaved={(id) => {
+                    startGoal={profitGoal(settings.startExtras)}
+                    saveSignal={saveSignal}
+                    onStep={onStep}
+                    cantSaveHint={params.get('recipe') ? 'Add what you pay for each ingredient, so your label and nutrition come along complete.' : 'Add a dish name and one ingredient with its amount and price to save. You can finish the rest later.'}
+                    onSaved={(id, dish) => {
                       clearDishDraft();
                       handoffRef.current = null;
                       autosave.pause();
                       setDraft(null);
                       setRestored(null);
                       reloadLibrary();
+                      // The next dish starts with the pay and the profit of this one
+                      setSettings((before) => ({ ...before, startExtras: { ...withoutGoal(before.startExtras), labourRate: dish.extras?.labourRate || before.startExtras.labourRate, ...(profitGoal(dish.extras) ? { profitType: dish.extras.profitType, profitValue: dish.extras.profitValue } : {}) } }));
                       if (feature && id) {
                         savedId.current = id;
                         goOn();

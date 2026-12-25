@@ -38,11 +38,14 @@ test('new dish: only the form, a Library ingredient, a new one, saved and opened
   await page.getByRole('button', { name: '+ Add ingredient' }).click();
   await cards(page).last().getByLabel('Name', { exact: true }).fill('but');
   await page.getByRole('option', { name: /Butter/ }).click();
-  await expect(cards(page).last().getByLabel('Purchased cost')).toHaveValue('8');
+  await expect(cards(page).last()).toContainText('✓ From your Library · $8.00 for 1 kg');
+  // The Library has the price, so nothing is asked
+  await expect(page.getByTestId('prices')).toHaveCount(0);
   await fillCard(cards(page).last(), { use: '250', useUnit: 'g' });
   await expect(cards(page).last()).toContainText('From your Library');
   await addIngredient(page, SUGAR);
-  await expect(cards(page).last()).toContainText('New ingredient');
+  await expect(cards(page).last()).toContainText('$2.00 for 1 kg');
+  await expect(page.getByTestId('prices')).toContainText('✓ Every price is in');
   // 2.00 + 0.20
   await expect(result(page)).toContainText('$2.20');
   await shot(page, 'new-dish-filled');
@@ -77,7 +80,8 @@ test('suggest ingredients: names to pick from, no prices', async ({ page }) => {
   await dialog.getByRole('button', { name: /^Add/ }).click();
   await expect(cards(page).first()).toBeVisible();
   const vanilla = cards(page).filter({ has: page.getByRole('button', { name: 'Remove Vanilla extract' }) });
-  await expect(vanilla.getByLabel('Purchased cost')).toHaveValue('');
+  await expect(vanilla).toContainText('Add its price below');
+  await expect(page.getByRole('group', { name: 'Price of Vanilla extract' }).getByLabel('Price paid')).toHaveValue('');
 });
 
 test('autosave: the unsaved dish comes back after a reload', async ({ page }) => {

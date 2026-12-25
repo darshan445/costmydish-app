@@ -1,14 +1,14 @@
 /**
  * A recipe pasted as text, as rows for the dish form. The reading is lib/recipe-text.js, with the wording of US recipes put into plain
  * amounts first (sticks, "1 (8 oz) package", a pinch). Nothing is guessed or dropped: a line that can't be read keeps its own words.
- * The AI is only asked when this finds nothing useful, and only to split the text into lines: every amount it returns has to be in the text.
+ * She can write anything. The AI is asked when this can't read all of it, and only to split the text: every amount it returns has to be in
+ * the text, next to its ingredient.
  */
-import { anyGramsPerCup, dishRow, sureLibraryMatch, tidyIngredientName, unitCanStay, usedOfLine, usedQuantity } from './dish-rows.js';
+import { anyGramsPerCup, dishRow, plainName, sureLibraryMatch, tidyIngredientName, unitCanStay, unitsFor, usedOfLine, usedQuantity, withOpenSize } from './dish-rows.js';
 import { convertQuantity } from './food-cost.js';
 import { libraryRowFields, nameKey, normalizeName } from './library-match.js';
 import { decimalQuantity, parseIngredientLine, parseQuantity } from './recipe-scale.js';
 import { UNREAD_REASONS, readRecipe, readYield } from './recipe-text.js';
-import { startUnits } from './unit-system.js';
 
 export const MAX_PASTE = 8000;
 const GLYPH = '½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞';
@@ -23,8 +23,26 @@ const PACK = new RegExp(`^(${NUMBER}|an?|one|two|three|four)?\\s*(?:x\\s*)?\\(?\
 const PINCH = new RegExp(`^(${NUMBER}|an?|one|two|three)?\\s*(?:(?:small|large|big|good|generous)\\s+)?(?:pinch(?:es)?|dash(?:es)?)\\s+(?:of\\s+)?(.+)$`, 'i');
 const HOW_IT_IS_MEASURED = /^(?:(?:firmly|lightly|loosely)\s+)?(?:packed|heaping|heaped|level|scant|sifted|softened|melted|cold|warm|room[- ]temperature|pure)\s+/i;
 
+const MEASURE = '(?=(?:cups?|tea|table|tsps?|tbsps?|pounds?|lbs?|ounces?|oz|pints?|quarts?|gallons?|sticks?|dozen|kilos?|kg|lit)\\b|teaspoons?|tablespoons?)';
+const SHARES = { half: '1/2', quarter: '1/4', third: '1/3', 'three quarters': '3/4', 'two thirds': '2/3' };
+const SHARE = 'three[- ]quarters|two[- ]thirds|half|quarter|third';
+const WHOLE_NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const share = (word) => SHARES[word.toLowerCase().replace('-', ' ')];
+
+/** Amounts as people say them, in digits: "two and a half cups" → "2 1/2 cups", "three quarters of a cup" → "3/4 cup". */
+export function spokenAmounts(text) {
+  return String(text ?? '')
+    .replace(new RegExp(`\\b(${WHOLE_NUMBERS.join('|')}|an?|\\d+)\\s+and\\s+(?:an?\\s+|one\\s+)?(${SHARE})\\s+(?:of\\s+)?(?:an?\\s+)?`, 'gi'), (all, whole, part) => `${/^an?$/i.test(whole) ? 1 : WHOLE_NUMBERS.indexOf(whole.toLowerCase()) + 1 || whole} ${share(part)} `)
+    // "a cup and a half of milk"
+    .replace(new RegExp(`\\b(${WHOLE_NUMBERS.join('|')}|an?|\\d+)\\s+(\\w+)\\s+and\\s+an?\\s+(half|quarter|third)\\b`, 'gi'), (all, whole, unit, part) => `${/^an?$/i.test(whole) ? 1 : WHOLE_NUMBERS.indexOf(whole.toLowerCase()) + 1 || whole} ${share(part)} ${unit}`)
+    .replace(new RegExp(`\\b(?:an?\\s+|one\\s+)?(${SHARE})\\s+(?:of\\s+)?(?:an?\\s+)?${MEASURE}`, 'gi'), (all, part) => `${share(part)} `)
+    .replace(/\ba couple (?:of )?/gi, '2 ')
+    .replace(/^(eleven)\b/i, '11');
+}
+
 /** A line with US kitchen wording as a plain amount: { text, note }. The same text when there is nothing to change. */
-export function plainWording(line) {
+export function plainWording(written) {
+  const line = spokenAmounts(written);
   const text = normalizeName(line.replace(BULLET, ''));
   const noBrackets = normalizeName(text.replace(/\s*\([^)]*\)/g, ' '));
   const sticks = noBrackets.match(STICKS);
@@ -69,6 +87,8 @@ const rangeNote = (line) => (line.qtyMax != null ? 'We took the higher end.' : '
 
 /** One line: { words, name, quantity, unit, note } or { words, name, reason } when its amount can't be read. */
 export function readLine(words) {
+  // The name of a cream, not half of something
+  if (/^\W*half\s*(?:and|&|-)\s*half\b/i.test(words)) return { words, name: 'Half and half', reason: UNREAD_REASONS.no_amount };
   const { text, note } = plainWording(words);
   const line = parseIngredientLine(text);
   const reason = line.status === 'none' || (!line.unit && NO_REAL_AMOUNT.test(line.name ?? '')) ? 'no_amount' : line.status === 'check' ? (line.name ? 'check' : 'no_name') : line.status === 'ok' ? null : 'no_amount';
@@ -114,35 +134,111 @@ export function readPasted(input) {
     const used = usedOfLine(item);
     return [{ words: wordsOf(item.raw), name: cleanName(used.name), quantity: used.quantity, unit: used.unit, note: notes.get(item.raw) ?? rangeNote(item) }];
   });
-  return { name: capital(name), yieldQty: recipe.yieldQty, yieldUnit: recipe.yieldUnit, lines: read, leftOut: recipe.leftOut.length, tooLong: recipe.tooLong || String(input ?? '').length > MAX_PASTE };
+  return { name: capital(name), yieldQty: recipe.yieldQty, yieldUnit: recipe.yieldUnit, lines: read, leftOut: recipe.leftOut.length, prose: recipe.leftOut.filter((entry) => entry.kind === 'other').map((entry) => entry.text), tooLong: recipe.tooLong || String(input ?? '').length > MAX_PASTE };
 }
 
-/** The normal reading isn't enough: nothing was found, or more lines failed than were read. */
-export function needsAi({ lines }) {
-  const read = lines.filter((line) => !line.reason).length;
-  return read === 0 || lines.length - read > read;
+const HAS_AMOUNT = new RegExp(`${NUMBER}|\\b(?:${WHOLE_NUMBERS.join('|')}|an?|${SHARE})\\s+(?:${SHARE}|cups?|teaspoons?|tablespoons?|tsps?|tbsps?|sticks?|pounds?|lbs?|ounces?|oz|dozen|eggs?|cans?)\\b`, 'i');
+/** The same with a kitchen measure, so "Prep time: 15 min" in a line of prose isn't one. */
+const HAS_MEASURE = new RegExp(`(?:${NUMBER}|\\b(?:${WHOLE_NUMBERS.join('|')}|an?|${SHARE}))\\s*(?:(?:and\\s+an?|an?|of|of\\s+an?)\\s+)?(?:(?:${SHARE})\\s+)?(?:cups?|teaspoons?|tablespoons?|tsps?|tbsps?|sticks?|pounds?|lbs?|ounces?|oz|grams?|g|kg|ml|pints?|quarts?|eggs?|cans?)\\b`, 'i');
+const isRead = (line) => !line.reason;
+
+/** Only the name of a dish, like "Chocolate chip cookies": nothing to read yet, but Suggest ingredients can start from it. */
+export function onlyAName(normal, text) {
+  const written = String(text ?? '').split('\n').map((line) => line.trim()).filter(Boolean);
+  return written.length === 1 && normal.lines.length === 0 && normal.name !== '' && !/[,;]/.test(written[0]) && written[0].split(/\s+/).length <= 7 ? normal.name : '';
+}
+
+/**
+ * Is there more in the text than the normal reading found? A line without any amount ("salt to taste") isn't a reason: the AI has no
+ * amount for it either, so she is asked.
+ */
+export function needsAi(normal, text = '') {
+  const read = normal.lines.filter(isRead).length;
+  const open = normal.lines.filter((line) => !isRead(line));
+  if (read === 0 || open.length > read) return true;
+  if (open.some((line) => line.reason !== UNREAD_REASONS.yield && HAS_AMOUNT.test(line.words))) return true;
+  if ((normal.prose ?? []).some((line) => HAS_MEASURE.test(line))) return true;
+  // Two recipes in one text
+  const written = String(text).split('\n').map((line) => line.trim());
+  return written.filter((line) => /^(the )?ingredients?( list)?\s*:?$/i.test(line)).length > 1 || written.filter((line) => readYield(line)).length > 1;
 }
 
 const flat = (text) => normalizeName(String(text ?? '').replace(new RegExp(`(\\d)([${GLYPH}])`, 'g'), '$1 $2')).toLowerCase();
+const nameWords = (name) => flat(name).split(/[^\p{L}]+/u).filter((word) => word.length > 2);
+const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * The AI's answer { name, makes, ingredients: [{ amount, name }] }, read like a pasted recipe. It only splits the text:
- * an amount that isn't in the text is taken off, so the person fills it in, and an ingredient that isn't there is left out.
+ * Does this amount stand with this ingredient? The first ingredient named within a few words after the amount owns it ("3 cups of bread
+ * flour"). An amount with nothing behind it belongs to the one just before it ("flour 3 cups, sugar 1 cup"). others: the words of the
+ * text's other ingredients.
+ */
+function amountIsHers(text, amount, words, others) {
+  const at = new RegExp(`(?<![\\p{L}\\d./])${escaped(amount)}(?![\\p{L}\\d/])`, 'gu');
+  const places = (piece, list) => list.flatMap((word) => [...piece.matchAll(new RegExp(`(?<!\\p{L})${escaped(word)}`, 'gu'))].map((found) => found.index)).sort((a, b) => a - b);
+  for (const match of text.matchAll(at)) {
+    const after = text.slice(match.index + match[0].length).split(/[.;\n]/)[0].split(/\s+/).slice(0, 8).join(' ');
+    const last = /^\s*(?:[,;.)]|and\b|$)/.test(text.slice(match.index + match[0].length));
+    const [mine = Infinity] = places(after, words);
+    const [theirs = Infinity] = places(after, others);
+    if (!last && mine < Infinity && mine <= theirs) return true;
+    const before = text.slice(0, match.index).split(/[.;\n]/).at(-1).split(/\s+/).slice(-6).join(' ');
+    if ((last || theirs === Infinity) && (places(before, words).at(-1) ?? -1) >= 0 && places(before, words).at(-1) >= (places(before, others).at(-1) ?? -1)) return true;
+  }
+  return false;
+}
+
+/**
+ * One recipe of the AI's answer, { name, makes, ingredients: [{ amount, name }] }, read like a pasted recipe. It only splits the text:
+ * an amount that isn't in the text with that ingredient is taken off, so she fills it in, and an ingredient that isn't there is left out.
  */
 export function readAiAnswer(answer, source) {
   const text = ` ${flat(source)} `;
   const isThere = (part) => part !== '' && text.includes(flat(part));
-  const lines = (Array.isArray(answer?.ingredients) ? answer.ingredients : []).flatMap((entry) => {
+  const entries = (Array.isArray(answer?.ingredients) ? answer.ingredients : []).flatMap((entry) => {
     const name = normalizeName(entry?.name).slice(0, 80);
-    const known = flat(name).split(/[^\p{L}]+/u).filter((word) => word.length > 2);
-    if (!known.length || !known.some((word) => text.includes(word))) return [];
-    const amount = normalizeName(entry?.amount).slice(0, 40);
-    return [isThere(amount) && /[\p{L}\d½⅓⅔¼¾⅛]/u.test(amount) ? `${amount} ${name}` : name];
+    const words = nameWords(name);
+    return words.length && words.some((word) => text.includes(word)) ? [{ name, words, amount: normalizeName(entry?.amount).slice(0, 40) }] : [];
+  });
+  const lines = entries.map(({ name, words, amount }) => {
+    const others = entries.flatMap((entry) => entry.words).filter((word) => !words.includes(word));
+    const real = /[\p{L}\d½⅓⅔¼¾⅛]/u.test(amount) && isThere(amount) && amountIsHers(text, flat(amount), words, others);
+    return { ...readLine(real ? `${amount} ${name}` : name), amount: real ? flat(amount) : '', given: words };
   });
   const makes = isThere(normalizeName(answer?.makes)) ? normalizeName(answer.makes) : '';
-  const read = lines.map(readLine);
   const made = makes ? readYield(/^\D*(?:makes|serves|yields?)\b/i.test(makes) ? makes : `Makes ${makes}`) : null;
-  return { name: isThere(normalizeName(answer?.name)) ? normalizeName(answer.name).slice(0, 80) : '', yieldQty: made?.qty ? String(made.qty) : '', yieldUnit: made?.unit ?? null, lines: read, leftOut: 0, tooLong: false };
+  return { name: isThere(normalizeName(answer?.name)) ? capital(normalizeName(answer.name).slice(0, 80)) : '', yieldQty: made?.qty ? String(made.qty) : '', yieldUnit: made?.unit ?? null, lines, leftOut: 0, prose: [], tooLong: false };
+}
+
+/** The whole answer: { kind: 'recipe' | 'dish_name' | 'receipt' | 'other', dish, recipes }. Without a usable ingredient it is not a recipe. */
+export function readAiRecipes(answer, source) {
+  const recipes = (Array.isArray(answer?.recipes) ? answer.recipes : []).map((recipe) => readAiAnswer(recipe, source)).filter((recipe) => recipe.lines.length);
+  if (recipes.length) return { kind: 'recipe', dish: '', recipes };
+  const dish = normalizeName(answer?.dish).slice(0, 80);
+  const known = nameWords(dish);
+  if (answer?.kind === 'dish_name' && known.length && known.every((word) => flat(source).includes(word.slice(0, 4)))) return { kind: 'dish_name', dish: capital(dish), recipes: [] };
+  return { kind: answer?.kind === 'receipt' ? 'receipt' : 'other', dish: '', recipes: [] };
+}
+
+/**
+ * The normal reading with the AI's help. When most of it was read, only the lines that weren't are taken from the AI, so a line she wrote
+ * clearly never changes. When little was read, the AI's reading is used.
+ */
+export function bestReading(normal, ai) {
+  if (!ai?.lines.length) return normal;
+  const read = normal.lines.filter(isRead);
+  const keep = { name: normal.name || ai.name, yieldQty: normal.yieldQty || ai.yieldQty, yieldUnit: normal.yieldUnit ?? ai.yieldUnit };
+  if (read.length === 0 || normal.lines.length - read.length > read.length) return { ...ai, name: ai.name || normal.name, yieldQty: ai.yieldQty || normal.yieldQty, yieldUnit: ai.yieldUnit ?? normal.yieldUnit };
+  const inText = (words, line) => isRead(line) && line.amount !== '' && flat(words).includes(line.amount) && line.given.some((word) => flat(words).includes(word));
+  const used = new Set();
+  const take = (words) => ai.lines.filter((line) => !used.has(line) && inText(words, line)).map((line) => { used.add(line); return { ...line, words }; });
+  const lines = normal.lines.flatMap((line) => {
+    if (isRead(line)) return [line];
+    const found = take(line.words);
+    return found.length ? found : [line];
+  });
+  const names = new Set(lines.map((line) => plainName(line.name)));
+  const more = (normal.prose ?? []).flatMap(take).filter((line) => !names.has(plainName(line.name)));
+  return { ...normal, ...keep, lines: [...lines, ...more] };
 }
 
 /**
@@ -161,8 +257,7 @@ export function pastedRows(lines, library, unitSystem) {
       twin.pasted = `${twin.pasted} + ${line.words}`;
       continue;
     }
-    const [buyUnit, useUnit] = startUnits(unitSystem);
-    const start = line.reason ? { name, buyPrice: '', buyQty: '1', buyUnit, useUnit, wastePercent: '' } : dishRow({ name, qty: line.quantity, unit: line.unit }, { unitSystem });
+    const start = line.reason ? { name, buyPrice: '', ...unitsFor(name, unitSystem), wastePercent: '' } : withOpenSize(dishRow({ name, qty: line.quantity, unit: line.unit }, { unitSystem }));
     const row = {
       ...start, ...(match ? libraryRowFields(match) : {}), quantity: line.quantity ?? null, pasted: line.words,
       useQty: line.reason ? '' : usedQuantity(line.quantity, line.unit),

@@ -4,9 +4,9 @@ import { useId, useState } from 'react';
 
 /**
  * A name box that suggests saved things while typing. Arrow keys and Enter pick, Escape closes; any other name can be typed.
- * groups: [{ title, items: [{ key, label, detail, disabled }] }], already filtered · onPick(item) · footer: shown under the suggestions.
+ * groups: [{ title, items: [{ key, label, detail, disabled }] }], already filtered · onPick(item) · onLeave(): the box lost focus · footer: shown under the suggestions.
  */
-export function NameCombobox({ id, label = 'Name', value, onChange, onPick, groups, footer = null, className, placeholder, maxLength }) {
+export function NameCombobox({ id, label = 'Name', value, onChange, onPick, onLeave, groups, footer = null, className, placeholder, maxLength }) {
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -53,7 +53,7 @@ export function NameCombobox({ id, label = 'Name', value, onChange, onPick, grou
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
+        onBlur={() => { setOpen(false); onLeave?.(); }}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
         maxLength={maxLength}

@@ -79,13 +79,28 @@ export const cards = (page) => page.locator('div.rounded-xl:has(> div > button[a
 
 /** Fills in an ingredient card. row: { name, price, size, unit, use, useUnit, waste }, only what should change. */
 export async function fillCard(card, { name, price, size, unit, use, useUnit, waste }) {
-  if (name != null) { await card.getByLabel('Name', { exact: true }).fill(name); await card.getByLabel('Name', { exact: true }).press('Escape'); }
-  if (unit) await card.getByRole('combobox', { name: 'Purchased unit' }).selectOption(unit);
-  if (price != null) await card.getByLabel('Purchased cost').fill(price);
-  if (size != null) await card.getByLabel('Purchased quantity').fill(size);
-  if (waste != null) await card.getByLabel('Waste %').fill(waste);
-  if (useUnit) await card.getByRole('combobox', { name: 'Used unit' }).selectOption(useUnit);
-  if (use != null) await card.getByLabel('Used quantity').fill(use);
+  if (name != null) { await card.getByLabel('Name', { exact: true }).fill(name); await card.getByLabel('Name', { exact: true }).press('Escape'); await card.getByLabel('Amount in recipe').focus(); }
+  if ([price, size, unit, waste].some((value) => value != null)) {
+    const paid = await priceOf(card);
+    if (unit) await paid.getByLabel('Package unit').selectOption(unit);
+    if (price != null) await paid.getByLabel('Price paid').fill(price);
+    if (size != null) await paid.getByLabel('Package size').fill(size);
+    if (waste != null) {
+      const more = paid.getByRole('button', { name: '+ Waste %' });
+      if (await more.count()) await more.click();
+      await paid.getByLabel('Waste %').fill(waste);
+    }
+  }
+  if (useUnit) await card.getByLabel('Amount unit').selectOption(useUnit);
+  if (use != null) await card.getByLabel('Amount in recipe').fill(use);
+}
+/** Where an ingredient's price is typed: in the list under the recipe, or on the card itself on the public calculators. Opens it for a Library price. */
+export async function priceOf(card) {
+  await card.getByLabel('Amount in recipe').waitFor();
+  if (await card.getByLabel('Price paid').count()) return card;
+  const change = card.getByRole('button', { name: 'Change price' });
+  if (await change.count()) await change.click();
+  return card.page().locator(`[data-price="${await card.getAttribute('data-row')}"]`);
 }
 export async function addIngredient(page, row) {
   await page.getByRole('button', { name: '+ Add ingredient' }).click();

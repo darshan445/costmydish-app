@@ -13,7 +13,7 @@ import { loadDishNutrition, nutritionState } from '@/lib/dish-nutrition-store';
 import { downloadTextFile, printHtml } from '@/lib/download';
 import { dishSheetFilename, generateDishCsv, generateDishSheetHtml } from '@/lib/export-dish';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
-import { EMPTY_EXTRAS, extrasAreValid, fullCost, hasExtras, withFullCost } from '@/lib/full-cost';
+import { EMPTY_EXTRAS, extrasAreValid, fullCost, goalText, hasExtras, profitGoal, withFullCost } from '@/lib/full-cost';
 import { loadPackaging } from '@/lib/packaging-store';
 import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
 import { linesFromDish } from '@/lib/nutrition-recipe';
@@ -235,7 +235,7 @@ function ExtraCostsForm({ dish, symbol, word, onSaved, onClose }) {
     setState('saving');
     try {
       await saveExtraCosts({ userId: user.id, recipeId: dish.id, extras, saved: dish.extras, startRate });
-      onSaved(hasExtras(extras) ? extras : null);
+      onSaved(hasExtras(extras) || profitGoal(extras) ? extras : null);
       onClose();
     } catch {
       setState('failed');
@@ -304,7 +304,7 @@ function CostSummary({ dish, symbol, word }) {
   } else {
     const price = main.price != null
       ? { label: `Price per ${word}`, value: money(main.price), hint: `Suggested ${money(main.suggestedPrice)}` }
-      : { label: 'Suggested price', value: money(main.suggestedPrice), hint: cost.pricedInFull ? `Covers ingredients at ${formatPercent(cost.target)}, plus packaging, labor and overhead` : `Ingredients only, at ${formatPercent(cost.target)} food cost` };
+      : { label: 'Suggested price', value: money(main.suggestedPrice), hint: cost.goal ? `Leaves you ${goalText(cost.goal, symbol, word)}${cost.pricedInFull ? '' : ', before packaging and labor'}` : cost.pricedInFull ? `Covers ingredients at ${formatPercent(cost.target)}, plus packaging, labor and overhead` : `Ingredients only, at ${formatPercent(cost.target)} food cost` };
     const food = { label: 'Food cost', value: formatPercent(main.foodCostPercent), hint: main.price != null ? 'Ingredients as a share of your price' : 'Add a price to see it' };
     stats = full
       ? [
@@ -332,10 +332,10 @@ function NoOtherCosts({ dish, onSaved }) {
   const user = useDashboardUser();
   const [state, setState] = useState('');
   async function save() {
-    const extras = { ...EMPTY_EXTRAS, labourMinutes: '0' };
+    const extras = { ...(dish.extras ?? EMPTY_EXTRAS), labourMinutes: '0' };
     setState('saving');
     try {
-      await saveExtraCosts({ userId: user.id, recipeId: dish.id, extras, saved: null });
+      await saveExtraCosts({ userId: user.id, recipeId: dish.id, extras, saved: dish.extras });
       onSaved(extras);
     } catch {
       setState('failed');
@@ -535,7 +535,7 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
             <DishStatus dish={dish} />
           </div>
           <p className="mt-1 text-sm text-text-secondary">
-            Makes {yieldText(main.quantity, main.unitName, main.unitLabel)} · Target food cost {formatPercent(cost.target)}
+            Makes {yieldText(main.quantity, main.unitName, main.unitLabel)} · {cost.goal ? `You want ${goalText(cost.goal, symbol, word)}` : `Target food cost ${formatPercent(cost.target)}`}
           </p>
         </div>
         <div className="flex gap-2">

@@ -18,9 +18,9 @@ export function matching(items, query) {
 /**
  * Ingredient name box that suggests Library items and the person's own recipes as you type. Picking one fills the row
  * with its saved price; typing a name that isn't listed simply adds a new ingredient.
- * usedKeys: names already on other rows, left out of the suggestions · recipes: from recipeChoices (lib/made-recipes.js), or null while they load.
+ * onLeave: she is done with the name · usedKeys: names already on other rows, left out of the suggestions · recipes: from recipeChoices (lib/made-recipes.js), or null while they load.
  */
-export function IngredientNameInput({ value, onChange, onPick, onPickRecipe, library, recipes, usedKeys, currency, className, maxLength }) {
+export function IngredientNameInput({ value, onChange, onPick, onPickRecipe, onLeave, library, recipes, usedKeys, currency, className, maxLength }) {
   const query = nameKey(value);
   const groups = useMemo(() => {
     const free = (item) => !usedKeys.has(nameKey(item.name)) || nameKey(item.name) === query;
@@ -39,9 +39,10 @@ export function IngredientNameInput({ value, onChange, onPick, onPickRecipe, lib
     <NameCombobox
       value={value}
       onChange={onChange}
+      onLeave={onLeave}
       onPick={(picked) => (picked.recipe ? onPickRecipe(picked.recipe) : onPick(picked.item))}
       groups={groups}
-      footer={value.trim() && !exact ? <>{found.length ? 'Not listed? ' : 'Not in your Library. '}“{value.trim()}” will be added as a new ingredient — enter what you paid below.</> : null}
+      footer={value.trim() && !exact ? <>{found.length ? 'Not listed? ' : 'Not in your Library. '}“{value.trim()}” is new. You add its price below.</> : null}
       className={className}
       placeholder="Type or pick from your Library"
       maxLength={maxLength}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { rowCost } from '../lib/dish-rows.js';
-import { MAX_PASTE, needsAi, pastedRows, readAiAnswer, readLine, readPasted } from '../lib/paste-recipe.js';
+import { MAX_PASTE, bestReading, needsAi, onlyAName, pastedRows, readAiAnswer, readAiRecipes, readLine, readPasted } from '../lib/paste-recipe.js';
 
 const item = (name, price, size, unit) => ({ id: name, name, purchase_price: price, purchase_quantity: size, purchase_unit: unit, waste_percent: 0 });
 const LIBRARY = [item('Bread flour', 18.99, 25, 'lb'), item('Unsalted butter', 14.8, 4, 'lb'), item('Eggs', 7.98, 24, 'piece'), item('Light brown sugar', 2.79, 2, 'lb'), item('Vanilla extract', 22.99, 16, 'fl_oz')];
@@ -51,7 +51,10 @@ test('what can’t be read stays, with its own words and a name to start from', 
 
 test('rows for the form: Library prices, the same ingredient added up, nothing made up', () => {
   const rows = pastedRows(readPasted('3 cups bread flour\n1 stick unsalted butter\n2 large eggs\n1 cup milk\nSalt to taste\n\nButtercream\n3 sticks butter').lines, LIBRARY, 'imperial');
-  assert.deepEqual(rows.map((row) => [row.name, row.buyPrice, row.useQty, row.useUnit]), [['Bread flour', '18.99', '3', 'cup'], ['Unsalted butter', '14.8', '2', 'cup'], ['Eggs', '7.98', '2', 'each'], ['Milk', '', '1', 'cup'], ['Salt', '', '', 'oz']]);
+  assert.deepEqual(rows.map((row) => [row.name, row.buyPrice, row.useQty, row.useUnit]), [['Bread flour', '18.99', '3', 'cup'], ['Unsalted butter', '14.8', '2', 'cup'], ['Eggs', '7.98', '2', 'each'], ['Milk', '', '1', 'cup'], ['Salt', '', '', 'tsp']]);
+  // A pack size nobody can know is asked for, a gallon of milk is filled in
+  assert.deepEqual(rows.slice(3).map((row) => [row.buyQty, row.buyUnit]), [['1', 'gallon'], ['', 'oz']]);
+  assert.equal(pastedRows([readLine('2 cups oats')], [], 'imperial')[0].buyQty, '');
   assert.equal(rows[1].pasted, '1 stick unsalted butter + 3 sticks butter');
   assert.equal(rows[4].pasted, 'Salt to taste');
   assert.ok(!('quantity' in rows[0]));
@@ -64,7 +67,7 @@ const PARAGRAPH = 'My grandma’s cookies: mix 3 cups of flour with 1 cup butter
 test('a paragraph needs the AI, whose answer is checked against the text', () => {
   assert.equal(needsAi(readPasted(PARAGRAPH)), true);
   const recipe = readAiAnswer({ name: 'grandma’s cookies', makes: '24 cookies', ingredients: [{ amount: '3 cups', name: 'flour' }, { amount: '1 cup', name: 'butter' }, { amount: '2', name: 'eggs' }, { amount: 'a splash', name: 'vanilla' }] }, PARAGRAPH);
-  assert.deepEqual([recipe.name, recipe.yieldQty, recipe.yieldUnit], ['grandma’s cookies', '24', 'piece']);
+  assert.deepEqual([recipe.name, recipe.yieldQty, recipe.yieldUnit], ['Grandma’s cookies', '24', 'piece']);
   assert.deepEqual(short(recipe), ['3 cup Flour', '1 cup Butter', '2 each Eggs', '? a splash vanilla']);
   assert.equal(recipe.lines[3].name, 'Vanilla extract');
   assert.deepEqual(short(readPasted('2 eggs\nA splash of milk\na knob of butter\na handful of walnuts')), ['2 each Eggs', '? A splash of milk', '? a knob of butter', '? a handful of walnuts']);
@@ -76,4 +79,48 @@ test('the AI can’t invent: an amount that isn’t in the text is taken off, an
   assert.deepEqual(short(recipe), ['? flour', '? vanilla', '? butter', '2 each Eggs']);
   assert.deepEqual(readAiAnswer(null, PARAGRAPH).lines, []);
   assert.deepEqual(readAiAnswer({ ingredients: 'no' }, PARAGRAPH).lines, []);
+});
+
+test('amounts the way people say them', () => {
+  const read = (text) => { const line = readLine(text); return line.reason ? `? ${line.name}` : `${Number(line.quantity.toFixed(3))} ${line.unit} ${line.name}`; };
+  assert.deepEqual(['two and a half cups of flour', 'half a cup of milk', 'three quarters of a cup of oats', 'a cup and a half of milk', 'a stick and a half of butter', 'a couple of eggs', 'a dozen eggs', 'a quarter teaspoon salt', '1 cup half and half', 'half and half'].map(read),
+    ['2.5 cup Flour', '0.5 cup Milk', '0.75 cup Oats', '1.5 cup Milk', '0.75 cup Butter', '2 each Eggs', '1 dozen Eggs', '0.25 tsp Salt', '1 cup Half and half', '? Half and half']);
+});
+
+test('the AI can’t swap amounts: each has to stand with its own ingredient', () => {
+  const read = (text, ...pairs) => short(readAiAnswer({ ingredients: pairs.map(([amount, name]) => ({ amount, name })) }, text));
+  assert.deepEqual(read(PARAGRAPH, ['1 cup', 'flour'], ['3 cups', 'butter'], ['2', 'eggs']), ['? flour', '? butter', '2 each Eggs']);
+  // Behind the name, with commas or brackets
+  assert.deepEqual(read('flour 3 cups, sugar 1 cup, butter (2 sticks), eggs - 2', ['3 cups', 'flour'], ['1 cup', 'sugar'], ['2 sticks', 'butter'], ['2', 'eggs']), ['3 cup Flour', '1 cup Sugar', '1 cup Butter', '2 each Eggs']);
+  assert.deepEqual(read('I use two cups of flour and a stick and a half of butter', ['two cups', 'flour'], ['a stick and a half', 'butter']), ['2 cup Flour', '0.75 cup Butter']);
+});
+
+test('when the AI is asked: only for something it can help with', () => {
+  const asks = (text) => needsAi(readPasted(text), text);
+  assert.equal(asks('Cookies\n2 cups flour\n1 cup sugar\nSalt to taste'), false);
+  assert.equal(asks('2 cups flour\n1 cup sugar\nServes 4-6'), false);
+  assert.equal(asks('2 cups flour\n3 large eggs plus 1 egg yolk'), true);
+  assert.equal(asks('2 cups flour\n1 cup sugar\n\nBrush the top with one egg and a tablespoon of milk before it goes into the hot oven for half an hour'), true);
+  assert.equal(asks('Cookies\nMakes 12\n2 cups flour\n\nBrownies\nMakes 9\n1 cup cocoa'), true);
+  assert.equal(asks('butter, flour, some sugar'), true);
+  assert.deepEqual(['chocolate chip cookies', 'Banana bread', 'butter, flour, some sugar', '2 eggs', 'Cookies\n2 eggs'].map((text) => onlyAName(readPasted(text), text)), ['Chocolate chip cookies', 'Banana bread', '', '', '']);
+});
+
+test('a clear line never changes: the AI only fills in the ones that were not read', () => {
+  const text = 'Lemon bars\n2 cups flour\n1 cup sugar\n3 large eggs plus 1 egg yolk\nSalt to taste\n\nThen brush the whole top of it with one tablespoon of milk before it goes in the oven';
+  const ai = readAiAnswer({ name: 'Lemon bars', makes: null, ingredients: [{ amount: '2 cups', name: 'cake flour' }, { amount: '3', name: 'large eggs' }, { amount: '1', name: 'egg yolk' }, { amount: null, name: 'salt' }, { amount: 'one tablespoon', name: 'milk' }] }, text);
+  assert.deepEqual(short(bestReading(readPasted(text), ai)), ['2 cup Flour', '1 cup Sugar', '3 each Large eggs', '1 each Egg yolk', '? Salt to taste', '1 tbsp Milk']);
+  assert.deepEqual(short(bestReading(readPasted(text), null)), ['2 cup Flour', '1 cup Sugar', '? 3 large eggs plus 1 egg yolk', '? Salt to taste']);
+});
+
+test('what the text is: a dish name, a receipt, something else, or two recipes', () => {
+  const text = 'can you give me something for banana bread please';
+  assert.deepEqual(readAiRecipes({ kind: 'dish_name', dish: 'banana bread', recipes: [] }, text), { kind: 'dish_name', dish: 'Banana bread', recipes: [] });
+  // A dish that isn't in the text, or a recipe without anything from the text
+  assert.equal(readAiRecipes({ kind: 'dish_name', dish: 'lemon tart', recipes: [] }, text).kind, 'other');
+  assert.equal(readAiRecipes({ kind: 'recipe', dish: null, recipes: [{ name: null, makes: null, ingredients: [{ amount: '2 cups', name: 'flour' }] }] }, text).kind, 'other');
+  assert.equal(readAiRecipes({ kind: 'receipt', dish: null, recipes: [] }, 'BUTTER 5.79').kind, 'receipt');
+  assert.equal(readAiRecipes(null, text).kind, 'other');
+  const two = readAiRecipes({ kind: 'recipe', dish: null, recipes: [{ name: 'Cookies', makes: '12', ingredients: [{ amount: '2 cups', name: 'flour' }] }, { name: 'Brownies', makes: null, ingredients: [{ amount: '1 cup', name: 'cocoa' }] }] }, 'Cookies 2 cups flour. Brownies 1 cup cocoa');
+  assert.deepEqual(two.recipes.map((recipe) => [recipe.name, short(recipe)]), [['Cookies', ['2 cup Flour']], ['Brownies', ['1 cup Cocoa']]]);
 });

@@ -8,7 +8,7 @@ import { SaveDishPanel } from '@/components/SaveDishPanel';
 import { DashboardError, loadAccountCurrency, loadDish, loadDishes, loadLibrary } from '@/lib/dashboard-data';
 import { typedAmount, usedQuantity } from '@/lib/dish-rows';
 import { loadHourlyRate } from '@/lib/extra-costs';
-import { EMPTY_EXTRAS, hasExtras } from '@/lib/full-cost';
+import { EMPTY_EXTRAS, hasExtras, profitGoal } from '@/lib/full-cost';
 import { applyAmounts, readAmountsParam } from '@/lib/try-amounts';
 import { libraryRowFields } from '@/lib/library-match';
 import { recipeChoices } from '@/lib/made-recipes';
@@ -130,7 +130,7 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
               suggest={{ userId: user.id, currency: state.currency.code, unitSystem: state.currency.unitSystem }}
               fullCost={!state.dish.extrasFailed}
               startExtras={state.startExtras}
-              renderSave={({ canSave, dish }) => (
+              renderSave={({ canSave, dish, saveSignal, onStep }) => (
                 <SaveDishPanel
                   key={panelKey}
                   canSave={canSave}
@@ -139,9 +139,12 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
                   extraFormats={state.extraFormats}
                   savedExtras={state.savedExtras}
                   usedIn={state.dish.usedIn}
+                  startGoal={profitGoal(state.savedExtras)}
+                  saveSignal={saveSignal}
+                  onStep={onStep}
                   startRate={state.dish.extras?.labourRate || state.startExtras.labourRate}
                   onSaved={(savedId, dish) => {
-                    setState((before) => ({ ...before, savedExtras: dish.extras && hasExtras(dish.extras) ? dish.extras : null }));
+                    setState((before) => ({ ...before, savedExtras: dish.extras && (hasExtras(dish.extras) || profitGoal(dish.extras)) ? dish.extras : null }));
                     reloadLibrary();
                   }}
                   onReset={() => setPanelKey((key) => key + 1)}

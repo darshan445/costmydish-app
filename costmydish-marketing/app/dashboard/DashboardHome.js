@@ -33,9 +33,9 @@ function StatCard({ label, value, detail, href, tone = 'default' }) {
   );
 }
 
-function AttentionRow({ dish, status }) {
+function AttentionRow({ dish, status, symbol }) {
   const { format } = status;
-  const over = format ? format.foodCostPercent - format.target : 0;
+  const over = format && !format.goal ? format.foodCostPercent - format.target : 0;
   return (
     <li>
       <Link
@@ -45,7 +45,7 @@ function AttentionRow({ dish, status }) {
         <div className="min-w-0 flex-1">
           <p className="truncate font-bold text-text">{dish.name}</p>
           <p className="mt-0.5 text-xs text-text-secondary">
-            {status.key === 'loss' ? 'The price doesn’t cover the cost' : format ? `Food cost ${formatPercent(format.foodCostPercent)}, target ${formatPercent(format.target)}` : 'Add the missing price to see what it really costs'}
+            {status.key === 'loss' ? 'The price doesn’t cover the cost' : format?.goal ? `A price of ${formatMoney(format.suggestedPrice, symbol)} gives you the profit you want` : format ? `Food cost ${formatPercent(format.foodCostPercent)}, target ${formatPercent(format.target)}` : 'Add the missing price to see what it really costs'}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-0.5">
@@ -239,7 +239,7 @@ export function DashboardHome() {
               <h2 className="text-lg font-extrabold text-red-600">Needs attention</h2>
               <p className="mt-0.5 text-sm text-text-secondary">These lose money, cost more than your target, or miss a cost.</p>
               <ul className="mt-3 space-y-3">
-                {attention.map(({ dish, status }) => <AttentionRow key={dish.id} dish={dish} status={status} />)}
+                {attention.map(({ dish, status }) => <AttentionRow key={dish.id} dish={dish} status={status} symbol={home.symbol} />)}
               </ul>
             </section>
           ) : null}

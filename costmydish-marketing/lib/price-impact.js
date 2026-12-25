@@ -101,7 +101,8 @@ export function dishImpact(dishes, { before, start = {} }, prices = {}) {
     // Half a cent on a cookie reads as nothing, so then it is the whole batch
     const each = quantity === 1 || cents(now / quantity) !== cents(old / quantity);
     const times = each ? 1 : quantity;
-    const over = broken ? [] : dish.cost.formats.filter((format) => format.price != null && foodCostOf(food, format.quantity, prices[format.id] ?? format.price) > format.target);
+    // A dish priced by the profit she wants has no food cost target to be over
+    const over = broken || dish.cost.goal ? [] : dish.cost.formats.filter((format) => format.price != null && foodCostOf(food, format.quantity, prices[format.id] ?? format.price) > format.target);
     const worst = over.reduce((top, format) => (top && foodCostOf(food, top.quantity, top.price) >= foodCostOf(food, format.quantity, format.price) ? top : format), null);
     out.push({
       id: dish.id, name: dish.name, broken, missing, full, each,

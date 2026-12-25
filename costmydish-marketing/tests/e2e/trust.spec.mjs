@@ -86,19 +86,26 @@ test('fractions are typed or tapped, saved in grams, and come back as cups', asy
   await start(page);
   await page.goto('/dashboard/dishes/edit?id=cookies');
   const [flour, butter] = [cards(page).nth(0), cards(page).nth(1)];
-  await expect(flour.getByLabel('Used quantity')).toHaveValue('3');
-  await expect(flour.getByLabel('Used unit')).toHaveValue('cup');
+  await expect(flour.getByLabel('Amount in recipe')).toHaveValue('3');
+  await expect(flour.getByLabel('Amount unit')).toHaveValue('cup');
   // The form shows the same cost as the dish page
   await expect(page.locator('a[href="#calculator-result"]')).toContainText('Full cost per piece$1.64');
   await expect(page.locator('#calculator-result')).toContainText('Ingredients per piece$0.12');
-  await flour.getByLabel('Used quantity').fill('1 1/2');
-  await expect(flour.getByTestId('converted')).toHaveText('1½ cups, about 180 g. The phone app shows the weight.');
+  await flour.getByLabel('Amount in recipe').fill('1 1/2');
+  await expect(flour.getByTestId('converted')).toHaveText('about 180 g');
   await expect(flour).not.toContainText('Enter a valid quantity');
-  await butter.getByRole('button', { name: 'Set the fraction to ½' }).click();
-  await expect(butter.getByLabel('Used quantity')).toHaveValue('1½');
-  await butter.getByLabel('Used quantity').fill('');
-  await butter.getByRole('button', { name: 'Set the fraction to ¾' }).click();
-  await expect(butter.getByTestId('converted')).toContainText('¾ cup, about 170.1 g');
+  // Buttons on a touch screen; a keyboard has its own "/"
+  const touch = page.viewportSize().width < 1024;
+  const fraction = async (glyph, typed) => {
+    await butter.getByLabel('Amount in recipe').focus();
+    if (touch) await butter.getByRole('button', { name: `Set the fraction to ${glyph}` }).click();
+    else await butter.getByLabel('Amount in recipe').fill(typed);
+  };
+  await fraction('½', '1½');
+  await expect(butter.getByLabel('Amount in recipe')).toHaveValue('1½');
+  await butter.getByLabel('Amount in recipe').fill('');
+  await fraction('¾', '¾');
+  await expect(butter.getByTestId('converted')).toContainText('about 170.1 g');
   await shot(page, 'edit');
   await page.getByRole('button', { name: /^Save/ }).first().click();
   await expect.poll(async () => (await db(user)).saves.length).toBe(1);
@@ -107,7 +114,7 @@ test('fractions are typed or tapped, saved in grams, and come back as cups', asy
   await page.goto('/dashboard/dishes/view?id=cookies');
   await expect(page.getByRole('row', { name: /Bread flour/ })).toContainText('1½ cups');
   await page.goto('/dashboard/dishes/edit?id=cookies');
-  await expect(cards(page).nth(0).getByLabel('Used quantity')).toHaveValue('1 1/2');
+  await expect(cards(page).nth(0).getByLabel('Amount in recipe')).toHaveValue('1 1/2');
 });
 
 test('VANILLA EXT PURE 16OZ is fluid ounces, and the dish keeps its cost', async ({ page }) => {

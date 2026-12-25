@@ -3,7 +3,7 @@
 // Web only: the app's food_cost_drafts rows point at Library ingredient ids, which a web dish
 // doesn't have until it is saved, so the two formats can't be shared.
 
-import { hasExtras, normalizeExtras } from './full-cost.js';
+import { hasExtras, normalizeExtras, profitGoal } from './full-cost.js';
 
 const KEY_PREFIX = 'cmd-wizard-draft:';
 const VERSION = 1;
@@ -25,7 +25,7 @@ export function normalizeWizardDish(dish) {
   const ingredients = Array.isArray(dish?.ingredients) ? dish.ingredients : [];
   return {
     ...pick(dish, DISH_FIELDS),
-    ...(hasExtras(dish?.extras) ? { extras: normalizeExtras(dish.extras) } : {}),
+    ...(hasExtras(dish?.extras) || profitGoal(dish?.extras) ? { extras: normalizeExtras(dish.extras) } : {}),
     ingredients: ingredients.filter((row) => row && typeof row === 'object').map((row) => ({ ...pick(row, ROW_FIELDS), ...(text(row.pasted) ? { pasted: text(row.pasted).slice(0, 300) } : {}), ...(text(row.recipeId) ? { recipeId: text(row.recipeId).slice(0, 100) } : {}) })),
   };
 }

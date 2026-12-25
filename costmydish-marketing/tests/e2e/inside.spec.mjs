@@ -1,7 +1,7 @@
 // A recipe inside another recipe, and packaging saved once: a US baker's buttercream in her vanilla cake.
 // Expected numbers were worked out outside the app. Screenshots: SHOTS=<folder>.
 import { expect, test } from '@playwright/test';
-import { LIBRARY, addIngredient, cards, db, dishBasics, isolate, refusals, savedNote, signIn, viewSaved } from './helpers.mjs';
+import { LIBRARY, addIngredient, cards, db, dishBasics, fillCard, isolate, refusals, savedNote, signIn, viewSaved } from './helpers.mjs';
 
 let user;
 let net;
@@ -50,11 +50,9 @@ test('buttercream goes into a new cake, and its price follows', async ({ page },
   await page.goto('/dashboard/calculate');
   await dishBasics(page, 'Vanilla cake', '1', 'whole');
   await addIngredient(page, { name: 'All-purpose flour' });
-  await cards(page).last().getByRole('button', { name: 'Use Library price' }).click().catch(() => {});
-  await cards(page).last().getByLabel('Purchased cost').fill('18.99');
-  await cards(page).last().getByLabel('Purchased quantity').fill('25');
-  await cards(page).last().getByLabel('Used quantity').fill('3');
-  await cards(page).last().getByRole('combobox', { name: 'Used unit' }).selectOption('cup');
+  // Typed, not picked: the Library's price comes along when she goes on
+  await expect(cards(page).last()).toContainText('✓ From your Library · $18.99 for 25 lb');
+  await fillCard(cards(page).last(), { use: '3', useUnit: 'cup' });
 
   await page.getByRole('button', { name: '+ Use one of my recipes' }).click();
   const list = page.getByRole('dialog', { name: 'Use one of my recipes' });
@@ -66,17 +64,17 @@ test('buttercream goes into a new cake, and its price follows', async ({ page },
   await card.getByRole('button', { name: 'Use a whole batch' }).click();
   await expect(card).toContainText('$3.33');
   // Cups need to know how many a batch makes
-  await card.getByLabel('Used unit').selectOption('cup');
+  await card.getByLabel('Amount unit').selectOption('cup');
   await expect(card).toContainText('enter how many cups one batch makes');
   await card.getByLabel('Batch unit').selectOption('cup');
   await card.getByLabel('Batch amount').fill('3');
-  await card.getByLabel('Used quantity').fill('1 1/2');
+  await card.getByLabel('Amount in recipe').fill('1 1/2');
   await expect(card).toContainText('$1.66');
   await shot(page, 'recipe-card', info);
   // Kept in the draft
   await expect(page.getByText('✓ Draft saved')).toBeVisible();
   await page.reload();
-  await expect(page.getByTestId('recipe-card').getByLabel('Used quantity')).toHaveValue('1 1/2');
+  await expect(page.getByTestId('recipe-card').getByLabel('Amount in recipe')).toHaveValue('1 1/2');
 
   await page.getByRole('button', { name: 'Save dish' }).click();
   await expect(savedNote(page)).toBeVisible();
@@ -111,8 +109,8 @@ test('buttercream goes into a new cake, and its price follows', async ({ page },
 test('typing the name offers the recipe too, and a dish is never inside itself', async ({ page }) => {
   await signIn(page, user, withCake());
   await page.goto('/dashboard/dishes/edit?id=cake');
-  await expect(page.getByTestId('recipe-card').getByLabel('Used quantity')).toHaveValue('12.45');
-  await page.getByTestId('recipe-card').getByLabel('Used quantity').fill('24.9');
+  await expect(page.getByTestId('recipe-card').getByLabel('Amount in recipe')).toHaveValue('12.45');
+  await page.getByTestId('recipe-card').getByLabel('Amount in recipe').fill('24.9');
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(savedNote(page)).toBeVisible();
   const data = await db(user);
@@ -126,8 +124,8 @@ test('typing the name offers the recipe too, and a dish is never inside itself',
   await expect(page.getByRole('option', { name: /Vanilla cake/ })).toHaveCount(0);
   await cards(page).last().getByRole('button', { name: /^Remove/ }).click();
   // Twice the recipe: a batch gives twice as much, so the cake stays the same
-  await cards(page).nth(0).getByLabel('Used quantity').fill('454');
-  await cards(page).nth(1).getByLabel('Used quantity').fill('960');
+  await cards(page).nth(0).getByLabel('Amount in recipe').fill('454');
+  await cards(page).nth(1).getByLabel('Amount in recipe').fill('960');
   await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByTestId('used-in-note')).toContainText('Also used in Vanilla cake. Its cost is updated too.');
   await page.goto('/dashboard/dishes/view?id=cake');

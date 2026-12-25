@@ -2,11 +2,14 @@
  * Packaging, labour and overhead of a dish (website only). Food cost % stays ingredients only, as in the app;
  * these add up to the full cost and the real profit. Form values are strings, saved values are numbers or null.
  */
-import { parseDecimal, roundPriceUp } from './food-cost.js';
+import { formatMoney, parseDecimal, positiveNumberError, roundPriceUp } from './food-cost.js';
 import { numberError } from './tool-number.js';
 
 export const MAX_PACKAGING_ROWS = 20;
 export const EMPTY_EXTRAS = { packaging: [], labourMinutes: '', labourRate: '', overheadType: 'amount', overheadValue: '' };
+
+// "Profit you want": a share of the price, or money on every one sold. Without it the price comes from the food cost target
+const PROFIT_TYPES = ['percent', 'amount'];
 
 const text = (value) => (value == null ? '' : typeof value === 'number' ? (Number.isFinite(value) ? String(value) : '') : typeof value === 'string' ? value : '');
 const LIMITS = { cost: 1000000, quantity: 100000, minutes: 100000, rate: 100000, amount: 1000000, percent: 1000 };
@@ -27,6 +30,7 @@ export function normalizeExtras(extras) {
     labourRate: text(extras?.labourRate),
     overheadType: extras?.overheadType === 'percent' ? 'percent' : 'amount',
     overheadValue: text(extras?.overheadValue),
+    ...(PROFIT_TYPES.includes(extras?.profitType) ? { profitType: extras.profitType, profitValue: text(extras.profitValue) } : {}),
   };
 }
 
@@ -40,7 +44,8 @@ export function extrasAreValid(extras) {
   const e = normalizeExtras(extras);
   return !e.packaging.some((row) => extraCostError(row.cost, 'cost') || extraCostError(row.quantity, 'quantity'))
     && !extraCostError(e.labourMinutes, 'minutes') && !extraCostError(e.labourRate, 'rate')
-    && !extraCostError(e.overheadValue, e.overheadType);
+    && !extraCostError(e.overheadValue, e.overheadType)
+    && !(e.profitType && e.profitValue.trim() && profitError(e.profitType, e.profitValue));
 }
 
 /**
@@ -77,22 +82,61 @@ export function fullCost(extras, { ingredientCost, makes, price }) {
  */
 export const fullPrice = (costEach, target, addedEach = 0) => (costEach > 0 ? roundPriceUp(costEach / (target / 100) + addedEach) : null);
 
+// ---- The profit she wants ----
+
+/** Error under "Profit you want", or null. */
+export function profitError(type, value) {
+  const base = positiveNumberError(value, type === 'percent' ? '%' : 'amount', 1000000);
+  if (base) return base;
+  return type === 'percent' && parseDecimal(value) > 95 ? 'Enter 95% or less' : null;
+}
+
+/** { type: 'percent' | 'amount', value } when she chose a profit, else null. It sits with the extra costs, on the form and in the database. */
+export function profitGoal(extras) {
+  const { profitType: type, profitValue: value } = extras ?? {};
+  return PROFIT_TYPES.includes(type) && text(value).trim() !== '' && !profitError(type, value) ? { type, value: parseDecimal(value) } : null;
+}
+
+/** "40% profit", "$1.50 profit per cookie" */
+export const goalText = (goal, symbol, word) => (goal.type === 'percent' ? `${goal.value}% profit` : `${formatMoney(goal.value, symbol)} profit per ${word}`);
+
+/** The same extra costs without a profit goal. */
+export const withoutGoal = ({ profitType, profitValue, ...extras }) => extras;
+
+/** The price that leaves this profit after costEach. share: how many single items one of it holds, for a goal in money. */
+export function goalPrice(costEach, goal, share = 1) {
+  if (!(costEach > 0)) return null;
+  return roundPriceUp(goal.type === 'percent' ? costEach / (1 - goal.value / 100) : costEach + goal.value * share);
+}
+
+/** The food cost target that suggests the same price. Saved with the dish, because the phone app only knows that one. */
+export const goalTarget = (ingredientEach, price) => (ingredientEach > 0 && price > 0 ? Math.min(100, Math.max(1, Math.round((ingredientEach / price) * 10000) / 100)) : null);
+
+/** As close to her goal as the food cost statuses are to their target. */
+const goalStatus = (price, wanted) => (price >= wanted - 0.005 ? 'good' : price >= wanted * 0.95 ? 'warning' : 'danger');
+
 /**
  * The cost picture of a dish (lib/dashboard-data.js dishCost) with its extra costs counted in: every suggested price pays for them,
  * and a price that loses money once everything is counted says so. Food cost % stays ingredients only.
+ * With a profit goal the suggested price and the status follow that profit instead of the food cost target.
  */
 export function withFullCost(cost, extras) {
-  if (!extras || !hasExtras(extras) || !(cost.totalCost > 0)) return cost;
-  const added = fullCost(extras, { ingredientCost: cost.totalCost, makes: cost.main.quantity, price: null }).total - cost.totalCost;
-  if (!(added > 0)) return cost;
+  const goal = profitGoal(extras);
+  const counted = Boolean(extras) && hasExtras(extras);
+  if ((!counted && !goal) || !(cost.totalCost > 0)) return cost;
+  const added = counted ? fullCost(extras, { ingredientCost: cost.totalCost, makes: cost.main.quantity, price: null }).total - cost.totalCost : 0;
+  if (!(added > 0) && !goal) return cost;
   const update = (format) => {
     const each = added / format.quantity;
-    const realProfit = format.price == null ? null : format.price - format.costPerUnit - each;
-    return { ...format, fullCostPerUnit: format.costPerUnit + each, suggestedPrice: fullPrice(format.costPerUnit, format.target, each), realProfit, status: realProfit != null && realProfit < -0.000001 ? 'loss' : format.status };
+    const costEach = format.costPerUnit + each;
+    const realProfit = format.price == null ? null : format.price - costEach;
+    const suggestedPrice = goal ? goalPrice(costEach, goal, cost.main.quantity / format.quantity) : fullPrice(format.costPerUnit, format.target, each);
+    const status = realProfit != null && realProfit < -0.000001 ? 'loss' : goal && format.price != null ? goalStatus(format.price, suggestedPrice) : format.status;
+    return { ...format, fullCostPerUnit: costEach, suggestedPrice, realProfit, status, ...(goal ? { goal } : {}) };
   };
   const formats = cost.formats.map(update);
   return {
-    ...cost, formats, main: formats[0] ?? update(cost.main), pricedInFull: true,
+    ...cost, formats, main: formats[0] ?? update(cost.main), pricedInFull: added > 0, ...(goal ? { goal } : {}),
   };
 }
 
@@ -108,6 +152,8 @@ export function extrasToRecord(extras) {
     labour_hourly_rate: number(e.labourMinutes, 'minutes') == null ? null : number(e.labourRate, 'rate'),
     overhead_type: e.overheadType,
     overhead_value: number(e.overheadValue, e.overheadType),
+    profit_type: profitGoal(extras)?.type ?? null,
+    profit_value: profitGoal(extras)?.value ?? null,
   };
 }
 
@@ -119,6 +165,8 @@ export function extrasFromRecord(record) {
     labourRate: text(record.labour_hourly_rate),
     overheadType: record.overhead_type,
     overheadValue: text(record.overhead_value),
+    profitType: record.profit_type,
+    profitValue: text(record.profit_value),
   });
 }
 

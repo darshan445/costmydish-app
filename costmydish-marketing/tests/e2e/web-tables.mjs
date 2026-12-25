@@ -19,14 +19,17 @@ const id = text(100, 1);
 const TIMES = { created_at: time, updated_at: time };
 const parent = (table, column) => ({ parent: [table, column], unique: column });
 
+const goalFits = (row) => (row.profit_type == null) === (row.profit_value == null) && !(row.profit_type === 'percent' && row.profit_value >= 100);
+
 const tierOf = (db) => db.profiles[0]?.subscription_tier ?? 'free';
 
 /** limit: the plan's limit, as the database trigger · columns: check per column · defaults: used when a column is left out · required: no default · unique: the only accepted on_conflict */
 export const WEB_TABLES = {
   recipe_extra_costs: {
     ...parent('recipes', 'recipe_id'), required: ['recipe_id'],
-    defaults: { packaging: [], labour_minutes: null, labour_hourly_rate: null, overhead_type: 'amount', overhead_value: null },
-    columns: { recipe_id: id, user_id: id, packaging: array(16384), labour_minutes: atLeast0, labour_hourly_rate: atLeast0, overhead_type: oneOf('amount', 'percent'), overhead_value: atLeast0, ...TIMES },
+    defaults: { packaging: [], labour_minutes: null, labour_hourly_rate: null, overhead_type: 'amount', overhead_value: null, profit_type: null, profit_value: null },
+    columns: { recipe_id: id, user_id: id, packaging: array(16384), labour_minutes: atLeast0, labour_hourly_rate: atLeast0, overhead_type: oneOf('amount', 'percent'), overhead_value: atLeast0, profit_type: nullable(oneOf('percent', 'amount')), profit_value: above0, ...TIMES },
+    row: goalFits,
   },
   web_made_ingredients: {
     ...parent('ingredients', 'ingredient_id'), required: ['ingredient_id', 'recipe_id', 'makes_quantity', 'makes_unit'], defaults: { base_grams: null, base_makes: null },
@@ -42,7 +45,7 @@ export const WEB_TABLES = {
     },
   },
   web_dish_prices: { ...parent('recipes', 'recipe_id'), required: ['recipe_id', 'wholesale_price'], defaults: {}, columns: { recipe_id: id, user_id: id, wholesale_price: (value) => isNumber(value) && value > 0, ...TIMES } },
-  web_cost_settings: { unique: 'user_id', required: [], defaults: { labour_hourly_rate: null }, columns: { user_id: id, labour_hourly_rate: atLeast0, ...TIMES } },
+  web_cost_settings: { unique: 'user_id', required: [], defaults: { labour_hourly_rate: null, profit_type: null, profit_value: null }, columns: { user_id: id, labour_hourly_rate: atLeast0, profit_type: nullable(oneOf('percent', 'amount')), profit_value: above0, ...TIMES }, row: goalFits },
   recipe_labels: {
     ...parent('recipes', 'recipe_id'), required: ['recipe_id'], defaults: { label: {}, recipe_fingerprint: null, checked_at: null },
     columns: { recipe_id: id, user_id: id, label: object(16384), recipe_fingerprint: nullable(text(200)), checked_at: time, ...TIMES },

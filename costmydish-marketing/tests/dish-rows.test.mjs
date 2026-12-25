@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dishRow, rowCost, sureLibraryMatch, tidyIngredientName } from '../lib/dish-rows.js';
+import { dishRow, rowCost, sureLibraryMatch, tidyIngredientName, unitsFor, usualUnitIn } from '../lib/dish-rows.js';
 import { parseIngredientLine } from '../lib/recipe-scale.js';
 
 const item = (name, price, quantity, unit) => ({ id: name, name, purchase_price: price, purchase_quantity: quantity, purchase_unit: unit, waste_percent: 0 });
@@ -40,4 +40,13 @@ test('a recipe line becomes a dish row that keeps its cups, without a price', ()
     // Whatever the unit, the row can be costed once it has a price and a pack size
     assert.ok(rowCost({ ...made, buyPrice: '1', buyQty: made.buyQty || '1' }).cost > 0, name);
   }
+});
+
+test('a new ingredient starts in the units people buy and use', () => {
+  const start = (name, system = 'imperial') => { const { buyQty, buyUnit, useUnit } = unitsFor(name, system); return `${buyQty || '_'} ${buyUnit} > ${useUnit}`; };
+  assert.deepEqual(['Milk', 'Large eggs', 'Kosher salt', 'Unsalted butter', 'Bread flour', 'Vanilla', 'Chocolate chips', 'Cream cheese', 'Ground beef', 'Lemon', 'Baking powder', 'Eggplant', ''].map((name) => start(name)),
+    ['1 gallon > cup', '1 dozen > each', '_ oz > tsp', '1 lb > cup', '_ lb > cup', '_ fl_oz > tsp', '_ oz > cup', '_ oz > oz', '_ lb > oz', '1 each > each', '_ oz > tsp', '_ lb > oz', '_ lb > oz']);
+  assert.deepEqual(['Milk', 'Eggs', 'Salt', 'Butter', 'Vanilla extract', ''].map((name) => start(name, 'metric')), ['1 l > ml', '1 dozen > each', '_ g > tsp', '_ kg > g', '_ ml > tsp', '_ kg > g']);
+  // From the Library: the usual unit when its pack can be costed in it
+  assert.deepEqual([usualUnitIn('Butter', 'lb', 'imperial'), usualUnitIn('Eggs', 'piece', 'imperial'), usualUnitIn('Eggs', 'lb', 'imperial'), usualUnitIn('Milk', 'gallon', 'imperial')], ['cup', 'each', null, 'cup']);
 });
