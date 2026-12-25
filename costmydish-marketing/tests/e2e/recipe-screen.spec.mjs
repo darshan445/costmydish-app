@@ -117,6 +117,7 @@ test('the profit she wants sets the price, in percent or dollars, and it is reme
   await expect(result(page).getByText('Suggested per piece').locator('..')).toContainText('$2.24');
   await result(page).getByText('Profit $', { exact: true }).click();
   await expect(result(page).getByLabel('Profit per piece')).toHaveValue('1.12');
+  await expect(result(page).getByText('Suggested per piece').locator('..')).toContainText('$2.24');
   await result(page).getByLabel('Profit per piece').fill('1.50');
   await expect(result(page).getByText('Suggested per piece').locator('..')).toContainText('$2.62');
   await result(page).getByLabel('Your price per piece').fill('2');

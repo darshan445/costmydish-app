@@ -423,7 +423,7 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
       return;
     }
     const left = shownPrice > costEach && totalCost > 0 ? shownPrice - costEach : null;
-    const value = left == null ? '' : type === 'percent' ? String(Math.round((left / shownPrice) * 100)) : left.toFixed(2);
+    const value = left == null ? '' : type === 'percent' ? String(Math.round((left / shownPrice) * 100)) : (Math.floor(left * 100 + 1e-6) / 100).toFixed(2); // rounded down: the price is rounded up
     setExtras({ ...extras, profitType: type, profitValue: value });
   }
 

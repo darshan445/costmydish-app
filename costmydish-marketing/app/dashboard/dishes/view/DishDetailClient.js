@@ -304,7 +304,7 @@ function CostSummary({ dish, symbol, word }) {
   } else {
     const price = main.price != null
       ? { label: `Price per ${word}`, value: money(main.price), hint: `Suggested ${money(main.suggestedPrice)}` }
-      : { label: 'Suggested price', value: money(main.suggestedPrice), hint: cost.goal ? `Leaves you ${goalText(cost.goal, symbol, word)}${cost.pricedInFull ? '' : ', before packaging and labor'}` : cost.pricedInFull ? `Covers ingredients at ${formatPercent(cost.target)}, plus packaging, labor and overhead` : `Ingredients only, at ${formatPercent(cost.target)} food cost` };
+      : { label: 'Suggested price', value: money(main.suggestedPrice), hint: cost.goal ? `For the ${goalText(cost.goal, symbol, word)} you want${cost.pricedInFull ? '' : '. No packaging or labor added yet'}` : cost.pricedInFull ? `Covers ingredients at ${formatPercent(cost.target)}, plus packaging, labor and overhead` : `Ingredients only, at ${formatPercent(cost.target)} food cost` };
     const food = { label: 'Food cost', value: formatPercent(main.foodCostPercent), hint: main.price != null ? 'Ingredients as a share of your price' : 'Add a price to see it' };
     stats = full
       ? [
