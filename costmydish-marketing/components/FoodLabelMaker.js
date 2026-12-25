@@ -283,7 +283,7 @@ export function LabelForm({ start, markUsed, event, dish, user }) {
             {mismatch ? (
               <div className="rounded-lg bg-red-50 px-3 py-2 text-red-800" data-testid="weight-mismatch">
                 <p className="font-bold">The weights on this label don’t match</p>
-                <p className="mt-1">Nutrition Facts say {mismatch.servings === 1 ? 'one serving' : `${mismatch.servings} servings`} of {servingGramsText(panel.grams)}, so {servingGramsText(mismatch.grams)} in the pack. Your net weight is {servingGramsText(readNumber(weight, weightRule) * GRAMS[weightUnit])}. Fix the net weight here, or the servings on the nutrition label.</p>
+                <p className="mt-1">Nutrition Facts say {mismatch.servings === 1 ? 'one serving' : `${mismatch.servings} servings`} of {servingGramsText(panel.grams)}, so {servingGramsText(mismatch.grams)} in the pack. Your net weight is {label.netWeight.replace(/^Net (Wt|weight) /, '')}. Fix the net weight here, or the servings on the nutrition label.</p>
                 <button type="button" onClick={() => change({ weight: String(Number(mismatch.grams.toFixed(1))), weightUnit: 'g' })} className="inline-flex min-h-11 items-center font-semibold underline">Change net weight to {servingGramsText(mismatch.grams)}</button>
               </div>
             ) : null}
