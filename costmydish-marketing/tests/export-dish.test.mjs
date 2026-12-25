@@ -103,7 +103,7 @@ test('dish CSV starts with a BOM and has the app sections and columns', () => {
   assert.equal(lines[5], 'Total dish cost,$2.00');
   assert.equal(lines[6], 'Downloaded,2026-12-18');
   assert.equal(lines[8], 'Selling format,Selling price,Cost per unit,Food cost %,Profit per unit,Dish profit,Suggested min price,Margin status');
-  assert.equal(lines[9], '"12 pieces (Brownies, ""fudgy"")",$1.00,$0.17,16.7%,$0.83,$10.00,$0.56,On target');
+  assert.equal(lines[9], '"12 pieces (Brownies, ""fudgy"")",$1.00,$0.17,16.7%,$0.83,$10.00,$0.56,Labor and packaging not added');
   assert.equal(lines[10], '"1 whole dish (Brownies, ""fudgy"")",,$2.00,,,,$6.67,');
   assert.equal(lines[12], 'Ingredient,Used qty,Used unit,Cost in dish,% of dish cost,Buy price,Buy qty,Buy unit,Waste %');
   assert.equal(lines[13], 'Butter,200,g,$1.00,50%,$5.00,1,kg,0');
@@ -165,7 +165,7 @@ test('printable sheet escapes the dish name and sets the PDF title', () => {
   assert.ok(html.includes('&lt;b&gt;Cake&lt;/b&gt;'));
   assert.ok(!html.includes('<b>Cake</b>'));
   assert.ok(html.includes('Ingredients · 2'));
-  assert.ok(html.includes('On target'));
+  assert.ok(html.includes('Labor and packaging not added'));
   assert.ok(html.includes('$2.00'));
 });
 

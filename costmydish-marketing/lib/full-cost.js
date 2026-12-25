@@ -93,7 +93,6 @@ export function withFullCost(cost, extras) {
   const formats = cost.formats.map(update);
   return {
     ...cost, formats, main: formats[0] ?? update(cost.main), pricedInFull: true,
-    listStatus: formats.some((format) => format.status && format.status !== 'good') ? 'over_target' : cost.listStatus,
   };
 }
 

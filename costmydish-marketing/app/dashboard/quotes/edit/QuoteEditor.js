@@ -51,6 +51,7 @@ function Profit({ profit, money }) {
         </>
       )}
       {profit.without.length && profit.profit != null ? <p className="mt-2 text-xs font-semibold text-amber-800 [overflow-wrap:anywhere]">Cost not known, so not counted: {profit.without.join(', ')}.</p> : null}
+      {profit.freeDelivery ? <p className="mt-2 text-xs font-semibold text-amber-800" data-testid="free-delivery">Delivery cost not entered, so all {money(profit.freeDelivery)} counts as profit. Add your gas and time under Extras.</p> : null}
       {profit.profit != null ? <p className="mt-2 text-xs text-text-secondary">Before tax. Your own time counts only where you added it as a cost.</p> : null}
     </section>
   );

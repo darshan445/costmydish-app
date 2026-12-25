@@ -50,7 +50,7 @@ export function lightDish(recipe) {
       return { id: line.id, quantity: line.qty, unit: line.unit, ingredient: first.get(line.key) };
     }),
     extras: null,
-    cost: { lines: [], missing: lines.length, totalCost: 0, formats: [], listStatus: null, main: { quantity: null, unitName: 'serving', unitLabel: null, price: null, suggestedPrice: null } },
+    cost: { lines: [], missing: lines.length, totalCost: 0, formats: [], main: { quantity: null, unitName: 'serving', unitLabel: null, price: null, suggestedPrice: null } },
   };
 }
 

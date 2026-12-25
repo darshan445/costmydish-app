@@ -140,6 +140,7 @@ export const unitCost = (line) => readNumber(line.ownCost, amountRule) ?? line.d
  * Cost and profit of every line, and of the job.
  * lines: Map of line id → { total, cost, profit, margin, below }, null values when the cost isn't known.
  * profit leaves out what is in `without` (names of things charged without a known cost). null when nothing has a known cost.
+ * freeDelivery: what is charged for delivery while its cost isn't entered, so all of it counts as profit.
  * margin only when everything is known. Tax is not income, so it is in neither.
  */
 export function quoteProfit(doc, totals = quoteTotals(doc)) {
@@ -156,7 +157,9 @@ export function quoteProfit(doc, totals = quoteTotals(doc)) {
   const parts = [...used.map((line) => ({ name: line.name.trim() || 'an item', ...lines.get(line.id) }))];
   for (const [name, charged, costText] of [['delivery', totals.delivery, doc.deliveryCost], ['staff', totals.staff, doc.staffCost]]) {
     const cost = readNumber(costText, amountRule);
-    if (charged > 0 || cost > 0) parts.push({ name, total: charged, cost, profit: cost == null ? null : round(charged - cost) });
+    // What the customer pays for delivery is income, also when she hasn't said what the drive costs her. Staff always cost money, so those wait
+    const counted = cost ?? (name === 'delivery' ? 0 : null);
+    if (charged > 0 || cost > 0) parts.push({ name, total: charged, cost: counted, profit: counted == null ? null : round(charged - counted) });
   }
   const known = parts.filter((part) => part.profit != null);
   const without = parts.filter((part) => part.profit == null).map((part) => part.name);
@@ -164,7 +167,7 @@ export function quoteProfit(doc, totals = quoteTotals(doc)) {
   const cost = round(known.reduce((sum, part) => sum + part.cost, 0) + other);
   const income = round(known.reduce((sum, part) => sum + part.total, 0) - totals.discount + totals.service);
   const profit = known.length ? round(income - cost) : null;
-  return { lines, cost: known.length || other ? cost : null, profit, margin: profit != null && !without.length && income > 0 ? (profit / income) * 100 : null, without };
+  return { lines, cost: known.length || other ? cost : null, profit, margin: profit != null && !without.length && income > 0 ? (profit / income) * 100 : null, without, freeDelivery: totals.delivery > 0 && readNumber(doc.deliveryCost, amountRule) == null ? totals.delivery : 0 };
 }
 
 /** Lines whose dish costs or sells for something else now, or is gone. dishes: Map of id → dish with extras. */

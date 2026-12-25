@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useId, useRef } from 'react';
 import { track } from '@/lib/analytics';
+import { dishStatus, NOT_COUNTED } from '@/lib/dish-status';
 import { MARGIN_LABELS, SELLING_UNITS, UNIT_OPTIONS } from '@/lib/food-cost';
 
 export const primaryButtonClass =
@@ -58,15 +59,22 @@ const STATUS_STYLES = {
   warning: 'bg-amber-50 text-amber-700 border-amber-200',
   danger: 'bg-red-50 text-red-700 border-red-200',
   loss: 'bg-red-50 text-red-700 border-red-200',
+  none: 'bg-surface-alt text-text-secondary border-border',
 };
 
-export function StatusPill({ status }) {
+const pillClass = 'inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-bold';
+
+/** One way a dish is sold. counted: labor and packaging are in its cost, so "On target" may be said. */
+export function StatusPill({ status, counted = true }) {
   if (!status) return null;
-  return (
-    <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-bold ${STATUS_STYLES[status]}`}>
-      {MARGIN_LABELS[status]}
-    </span>
-  );
+  const partial = status === 'good' && !counted;
+  return <span className={`${pillClass} ${STATUS_STYLES[partial ? 'none' : status]}`}>{partial ? NOT_COUNTED : MARGIN_LABELS[status]}</span>;
+}
+
+/** The dish as a whole, the same on every screen. */
+export function DishStatus({ dish }) {
+  const { tone, label } = dishStatus(dish);
+  return <span className={`${pillClass} ${STATUS_STYLES[tone]}`} data-testid="dish-status">{label}</span>;
 }
 
 export function SearchInput({ value, onChange, placeholder }) {

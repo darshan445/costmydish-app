@@ -3,6 +3,7 @@
 // (lib/dashboard-data.js loadDish / loadLibrary). Pure functions, so tests can run them in Node.
 
 import { usedText } from './dish-rows.js';
+import { NOT_COUNTED } from './dish-status.js';
 import { fullCost, hasExtras } from './full-cost.js';
 import { MARGIN_LABELS, UNIT_OPTIONS, convertQuantity, formatMoney, formatPercent } from './food-cost.js';
 
@@ -85,6 +86,9 @@ export function sellingFormatName(format, dishName) {
   if (!dish) return base;
   return `${base} (${dish.length > 48 ? `${dish.slice(0, 45).trimEnd()}…` : dish})`;
 }
+
+/** As on the dish page: "On target" only when labor and packaging are counted. */
+const statusText = (format, dish) => (!format.status ? '' : format.status === 'good' && !hasExtras(dish?.extras) ? NOT_COUNTED : MARGIN_LABELS[format.status] ?? format.status);
 
 function categoryText(category) {
   if (!category) return '';
@@ -182,7 +186,7 @@ export function generateDishCsv({ dish, symbol = '$', generatedAt = new Date() }
         money(format.profit, symbol),
         money(format.batchProfit, symbol),
         money(format.suggestedPrice, symbol),
-        format.status ? MARGIN_LABELS[format.status] ?? format.status : '',
+        statusText(format, dish),
       ]));
     }
   } else {
@@ -310,7 +314,7 @@ export function generateDishSheetHtml({ dish, symbol = '$', generatedAt = new Da
 
   const formatCards = formats.map((format) => {
     const unit = sellingUnitWord(format.unitName, format.unitLabel);
-    const status = format.status ? MARGIN_LABELS[format.status] : '';
+    const status = statusText(format, dish);
     const rows = [
       [`Cost per ${unit}`, m(format.costPerUnit)],
       ['Food cost', escapeHtml(format.foodCostPercent != null ? formatPercent(format.foodCostPercent) : '—')],

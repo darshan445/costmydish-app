@@ -73,13 +73,14 @@ test('a quote from saved dishes and a typed line: profit for me, only prices for
   await page.getByLabel('Delivery and setup').fill('10');
   await page.getByLabel('Discount', { exact: true }).fill('10');
   await page.getByLabel('Discount: amount or percent').selectOption('percent');
-  await page.getByLabel('Tax').fill('8');
+  await page.getByRole('textbox', { name: /^Tax/ }).fill('8');
   // 152 − 15.20 + 10 + 10.94
   await expect(totals(page)).toContainText('$157.74');
   await expect(totals(page)).toContainText('$78.87');
-  await expect(profit(page)).toContainText('delivery');
+  await expect(page.getByTestId('free-delivery')).toContainText('all $10.00 counts as profit');
   await page.getByText('What delivery, staff and other things cost you').click();
   await page.getByLabel('Delivery costs you').fill('4.44');
+  await expect(page.getByTestId('free-delivery')).toHaveCount(0);
   await page.getByLabel('Customer name').fill('Ann Baker');
   await page.getByLabel('Date needed').fill('2027-02-14');
   await page.getByLabel('Name and contact details').fill('Bake Co\n555 0100');

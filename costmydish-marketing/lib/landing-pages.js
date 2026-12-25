@@ -602,7 +602,7 @@ export const SEO_LANDING_PAGES = [
     bulletsTitle: 'Keep your whole menu on target with a free account:',
     bullets: [
       'Home screen highlights dishes that are over your target food cost %',
-      'Filter dishes by On target and Over target',
+      'Filter dishes by Losing money, Over target and On target',
       'Update a supplier price once and every dish that uses it recalculates',
       'Count your inventory on the website with the same ingredients, no POS needed',
       `Free to start; unlimited dishes on Business for ${BUSINESS_MONTHLY_PRICE}/month`,

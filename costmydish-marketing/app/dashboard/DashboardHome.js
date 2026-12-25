@@ -4,13 +4,21 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { track } from '@/lib/analytics';
-import { loadHome, worstFormat } from '@/lib/dashboard-data';
+import { loadHome } from '@/lib/dashboard-data';
+import { dishStatus } from '@/lib/dish-status';
 import { readDishDraft } from '@/lib/dish-draft';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
 import { planLimits } from '@/lib/plans';
 import { useDashboardUser } from './DashboardGate';
 import { DishRow } from './DishRow';
-import { ErrorState, ListSkeleton, PageBody, primaryButtonClass, secondaryButtonClass } from './ui';
+import {
+  DishStatus,
+  ErrorState,
+  ListSkeleton,
+  PageBody,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from './ui';
 
 const RECENT_COUNT = 5;
 
@@ -25,9 +33,9 @@ function StatCard({ label, value, detail, href, tone = 'default' }) {
   );
 }
 
-function AttentionRow({ dish, format, symbol }) {
-  const over = format.foodCostPercent - format.target;
-  const multiple = dish.cost.formats.length > 1;
+function AttentionRow({ dish, status }) {
+  const { format } = status;
+  const over = format ? format.foodCostPercent - format.target : 0;
   return (
     <li>
       <Link
@@ -37,15 +45,12 @@ function AttentionRow({ dish, format, symbol }) {
         <div className="min-w-0 flex-1">
           <p className="truncate font-bold text-text">{dish.name}</p>
           <p className="mt-0.5 text-xs text-text-secondary">
-            Target {formatPercent(format.target)}
-            {multiple && format.price != null ? ` · ${formatMoney(format.price, symbol)} format` : ''}
+            {status.key === 'loss' ? 'The price doesn’t cover the cost' : format ? `Food cost ${formatPercent(format.foodCostPercent)}, target ${formatPercent(format.target)}` : 'Add the missing price to see what it really costs'}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-0.5">
-          <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-bold text-red-700">
-            {format.status === 'loss' ? 'Selling at a loss' : `${formatPercent(format.foodCostPercent)} food cost`}
-          </span>
-          {over > 0 ? <span className="text-xs text-red-600">+{formatPercent(over)} over</span> : null}
+          <DishStatus dish={dish} />
+          {status.key === 'over' && over > 0 ? <span className="text-xs text-red-600">+{formatPercent(over)} over</span> : null}
         </div>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-red-500" aria-hidden>
           <path d="m9 6 6 6-6 6" />
@@ -120,7 +125,10 @@ export function DashboardHome() {
 
   const firstName = (user.user_metadata?.full_name ?? '').trim().split(/\s+/)[0];
   const dishes = home?.dishes ?? [];
-  const attention = dishes.map((dish) => ({ dish, format: worstFormat(dish) })).filter((item) => item.format);
+  const states = dishes.map((dish) => ({ dish, status: dishStatus(dish) }));
+  const attention = states.filter(({ status }) => status.urgent);
+  const count = (key) => states.filter(({ status }) => status.key === key).length;
+  const [losing, over] = [count('loss'), count('over')];
   const hasDishes = dishes.length > 0;
 
   return (
@@ -206,17 +214,17 @@ export function DashboardHome() {
               detail={home.isBusiness ? null : `of ${planLimits(home.tier).dishes} on the ${planLimits(home.tier).name} plan`}
             />
             <StatCard
-              label="Over target"
-              href="/dashboard/dishes"
-              value={attention.length}
-              tone={attention.length > 0 ? 'danger' : 'default'}
-              detail={attention.length === 0 ? <span className="font-bold text-emerald-600">All good ✓</span> : 'Need a price check'}
+              label="Losing money"
+              href={losing ? '/dashboard/dishes?show=loss' : '/dashboard/dishes'}
+              value={losing}
+              tone={losing > 0 ? 'danger' : 'default'}
+              detail={losing ? 'The price doesn’t cover the cost' : 'No dish you priced'}
             />
             <StatCard
-              label="Library"
-              href="/dashboard/library"
-              value={home.ingredientCount}
-              detail={home.isBusiness ? 'ingredients' : `of ${planLimits(home.tier).ingredients} ingredients on the ${planLimits(home.tier).name} plan`}
+              label="Over target"
+              href={over ? '/dashboard/dishes?show=over' : '/dashboard/dishes'}
+              value={over}
+              detail={over ? 'Food cost is above your target' : 'No dish you priced'}
             />
             <StatCard
               label="Plan"
@@ -229,11 +237,9 @@ export function DashboardHome() {
           {attention.length > 0 ? (
             <section className="mt-8">
               <h2 className="text-lg font-extrabold text-red-600">Needs attention</h2>
-              <p className="mt-0.5 text-sm text-text-secondary">These dishes cost more than your target or lose money. Raise the price or trim the cost.</p>
+              <p className="mt-0.5 text-sm text-text-secondary">These lose money, cost more than your target, or miss a cost.</p>
               <ul className="mt-3 space-y-3">
-                {attention.map(({ dish, format }) => (
-                  <AttentionRow key={dish.id} dish={dish} format={format} symbol={home.symbol} />
-                ))}
+                {attention.map(({ dish, status }) => <AttentionRow key={dish.id} dish={dish} status={status} />)}
               </ul>
             </section>
           ) : null}

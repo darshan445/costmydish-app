@@ -21,6 +21,7 @@ import { readWork, SAVE_KEY, workForDish } from '@/lib/pending-nutrition';
 import { useDashboardUser } from '../../DashboardGate';
 import {
   ConfirmDialog,
+  DishStatus,
   DownloadIcon,
   ErrorState,
   ListSkeleton,
@@ -326,6 +327,50 @@ function CostSummary({ dish, symbol, word }) {
   );
 }
 
+/** Some dishes have nothing to add. Zero minutes says so, and the dish no longer waits for it. */
+function NoOtherCosts({ dish, onSaved }) {
+  const user = useDashboardUser();
+  const [state, setState] = useState('');
+  async function save() {
+    const extras = { ...EMPTY_EXTRAS, labourMinutes: '0' };
+    setState('saving');
+    try {
+      await saveExtraCosts({ userId: user.id, recipeId: dish.id, extras, saved: null });
+      onSaved(extras);
+    } catch {
+      setState('failed');
+    }
+  }
+  return (
+    <>
+      <button type="button" disabled={state === 'saving'} onClick={save} className="min-h-11 text-xs font-semibold text-text-secondary underline">This dish has no other costs</button>
+      {state === 'failed' ? <span role="alert" className="text-xs font-semibold text-red-600">Not saved. Try again.</span> : null}
+    </>
+  );
+}
+
+/** No price of her own yet: the suggested one becomes hers in one tap, never by itself. */
+function TakeSuggested({ format, word, symbol, onDone }) {
+  const [state, setState] = useState('');
+  async function take() {
+    setState('saving');
+    try {
+      await updateSellingPrice(format.id, format.suggestedPrice);
+      track('suggested_price_taken', { from: 'dish' });
+      onDone();
+    } catch {
+      setState('failed');
+    }
+  }
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-border bg-surface px-4 py-3 text-sm text-text" data-testid="no-price">
+      <p>You haven’t set a price for one {word} yet. We suggest <strong>{formatMoney(format.suggestedPrice, symbol)}</strong>.</p>
+      <button type="button" disabled={state === 'saving'} onClick={take} className={secondaryButtonClass}>{state === 'saving' ? 'Saving…' : `Make ${formatMoney(format.suggestedPrice, symbol)} my price`}</button>
+      {state === 'failed' ? <span role="alert" className="text-xs font-semibold text-red-600">Not saved. Try again.</span> : null}
+    </div>
+  );
+}
+
 function FullCostSection({ dish, symbol, word, onSaved, onPrice }) {
   const { main, totalCost } = dish.cost;
   const [editing, setEditing] = useState(false);
@@ -340,7 +385,10 @@ function FullCostSection({ dish, symbol, word, onSaved, onPrice }) {
           <h2 className="font-bold text-text">What do you really earn?</h2>
           <p className="mt-0.5 text-xs leading-relaxed text-text-secondary">Add packaging, labor and overhead to see your real profit. It’s free and optional.</p>
         </div>
-        <button type="button" onClick={() => setEditing(true)} className={`${secondaryButtonClass} shrink-0`}>Add these costs</button>
+        <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
+          <button type="button" onClick={() => setEditing(true)} className={secondaryButtonClass}>Add these costs</button>
+          <NoOtherCosts dish={dish} onSaved={onSaved} />
+        </div>
       </section>
     );
   }
@@ -484,7 +532,7 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="[overflow-wrap:anywhere] text-2xl font-extrabold text-text sm:text-3xl">{dish.name}</h1>
-            {final ? <StatusPill status={main.status} /> : null}
+            <DishStatus dish={dish} />
           </div>
           <p className="mt-1 text-sm text-text-secondary">
             Makes {yieldText(main.quantity, main.unitName, main.unitLabel)} · Target food cost {formatPercent(cost.target)}
@@ -501,6 +549,7 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
       </div>
 
       <CostSummary dish={dish} symbol={symbol} word={word} />
+      {final && main.id && main.price == null && main.suggestedPrice > 0 && !dish.usedIn.length ? <TakeSuggested format={main} word={word} symbol={symbol} onDone={refresh} /> : null}
 
       {dish.usedIn.length ? (
         <p className="mt-4 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-primary-dark" data-testid="used-in">
@@ -548,7 +597,7 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
                     <td className="px-4 py-3 text-right">{formatMoney(format.fullCostPerUnit ?? format.costPerUnit, symbol)}</td>
                     <td className="px-4 py-3 text-right">{formatMoney(format.price, symbol)}</td>
                     <td className="px-4 py-3 text-right">{formatPercent(format.foodCostPercent)}</td>
-                    <td className="px-4 py-3 text-right"><StatusPill status={format.status} /></td>
+                    <td className="px-4 py-3 text-right"><StatusPill status={format.status} counted={hasExtras(dish.extras)} /></td>
                   </tr>
                 ))}
               </tbody>

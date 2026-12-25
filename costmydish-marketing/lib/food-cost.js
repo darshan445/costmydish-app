@@ -41,9 +41,9 @@ export const UNIT_OPTIONS = [
 
 export const MARGIN_LABELS = {
   good: 'On target',
-  warning: 'Slightly over',
-  danger: 'Over budget',
-  loss: 'Selling at a loss',
+  warning: 'Slightly over target',
+  danger: 'Over target',
+  loss: 'Losing money',
 };
 
 /** Yield units, same list and order as the app's selling_units table. */

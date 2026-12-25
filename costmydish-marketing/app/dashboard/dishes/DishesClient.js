@@ -1,16 +1,20 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { loadAccountCurrency, loadDishes } from '@/lib/dashboard-data';
+import { dishStatus } from '@/lib/dish-status';
 import { useDashboardUser } from '../DashboardGate';
 import { DishRow } from '../DishRow';
 import { EmptyState, ErrorState, ListSkeleton, PageBody, PageHeader, SearchInput, primaryButtonClass } from '../ui';
 
 const FILTERS = [
   { key: 'all', label: 'All' },
-  { key: 'on_target', label: 'On target' },
-  { key: 'over_target', label: 'Over target' },
+  { key: 'loss', label: 'Losing money', none: 'No dish loses money at the price you set.' },
+  { key: 'over', label: 'Over target', none: 'No dish is over its food cost target.' },
+  { key: 'good', label: 'On target', none: 'No dish is on target with every cost counted.' },
+  { key: 'unfinished', label: 'To finish', none: 'Every dish has its price and costs.' },
 ];
 
 export function DishesClient() {
@@ -19,7 +23,10 @@ export function DishesClient() {
   const [symbol, setSymbol] = useState('$');
   const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('all');
+  const [picked, setFilter] = useState(null);
+  // ?show=loss, from the numbers on Home
+  const asked = useSearchParams().get('show');
+  const filter = picked ?? FILTERS.find(({ key }) => key === asked)?.key ?? 'all';
 
   const refresh = useCallback(async () => {
     setLoadError(false);
@@ -41,7 +48,7 @@ export function DishesClient() {
     const query = search.trim().toLowerCase();
     return (dishes ?? []).filter((dish) => {
       if (query && !dish.name.toLowerCase().includes(query)) return false;
-      return filter === 'all' || dish.cost.listStatus === filter;
+      return filter === 'all' || dishStatus(dish).key === filter;
     });
   }, [dishes, search, filter]);
 
@@ -67,20 +74,20 @@ export function DishesClient() {
           />
         ) : (
           <>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-3">
               <SearchInput value={search} onChange={setSearch} placeholder="Search dishes…" />
-              <div className="flex gap-2" role="group" aria-label="Filter dishes">
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Filter dishes">
                 {FILTERS.map((item) => (
                   <button
                     key={item.key}
                     type="button"
                     onClick={() => setFilter(item.key)}
                     aria-pressed={filter === item.key}
-                    className={`min-h-11 flex-1 whitespace-nowrap rounded-xl border px-4 text-sm font-semibold transition sm:flex-none ${
+                    className={`min-h-11 whitespace-nowrap rounded-xl border px-4 text-sm font-semibold transition ${
                       filter === item.key ? 'border-primary bg-primary text-white' : 'border-border bg-surface text-text-secondary hover:text-text'
                     }`}
                   >
-                    {item.label}
+                    {item.label}{item.key === 'all' ? '' : ` ${dishes.filter((dish) => dishStatus(dish).key === item.key).length}`}
                   </button>
                 ))}
               </div>
@@ -93,9 +100,7 @@ export function DishesClient() {
                   description={
                     search.trim()
                       ? `No dishes matching “${search.trim()}”.`
-                      : filter === 'on_target'
-                        ? 'No dishes are on target right now.'
-                        : 'No dishes are over target right now.'
+                      : FILTERS.find(({ key }) => key === filter)?.none
                   }
                 />
               </div>

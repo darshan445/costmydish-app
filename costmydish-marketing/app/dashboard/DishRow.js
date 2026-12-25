@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
-import { StatusPill, unitWord, yieldText } from './ui';
+import { DishStatus, unitWord, yieldText } from './ui';
 
 export function DishRow({ dish, symbol }) {
   const { main } = dish.cost;
@@ -18,7 +18,7 @@ export function DishRow({ dish, symbol }) {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <p className="truncate font-bold text-text">{dish.name}</p>
-            {missing ? <span className="whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900">{missing} without a cost</span> : <StatusPill status={main.status} />}
+            <DishStatus dish={dish} />
           </div>
           <p className="mt-0.5 text-xs text-text-secondary">
             Makes {yieldText(main.quantity, main.unitName, main.unitLabel)} · {dish.cost.lines.length} ingredient

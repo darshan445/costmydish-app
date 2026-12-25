@@ -2,7 +2,10 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { CheckField } from '@/components/ToolKit';
+import { getCurrency } from '@/lib/currency';
 import { saveExtraCosts } from '@/lib/extra-costs';
+import { formatMoney } from '@/lib/food-cost';
 import { UPGRADE_HINT, UPGRADE_PATH, WEB_BILLING_ENABLED, editWithoutNewHint, planLimits } from '@/lib/plans';
 import { DishSaveError, previewDishSave, saveDish } from '@/lib/save-dish';
 
@@ -64,6 +67,10 @@ export function SaveDishPanel({
   const [savedId, setSavedId] = useState(null);
   const [extrasFailed, setExtrasFailed] = useState(false);
   const started = useRef(false);
+  // Without a price of her own: does she want the suggested one?
+  const [takeSuggested, setTakeSuggested] = useState(false);
+  const priceless = (item) => !String(item.sellingPrice ?? '').trim() && Number(item.suggestedPrice) > 0;
+  const suggested = (item) => formatMoney(Number(item.suggestedPrice), getCurrency(currencyCode).symbol);
 
   function handleError(error, fallback) {
     if (error instanceof DishSaveError && error.code === 'not_signed_in' && onSignedOut) {
@@ -108,7 +115,7 @@ export function SaveDishPanel({
   }
 
   async function handleSave() {
-    const current = dish;
+    const current = takeSuggested && priceless(dish) ? { ...dish, sellingPrice: String(dish.suggestedPrice) } : dish;
     setSnapshot(current);
     setMessage('');
     setStep('checking');
@@ -154,6 +161,7 @@ export function SaveDishPanel({
             ? 'The app shows the same changes. New ingredients were added to your Library.'
             : 'It’s in your account now — open the CostMyDish app to see it there too. New ingredients were added to your Library.'}
         </p>
+        {snapshot && priceless(snapshot) ? <p className="mt-2 text-xs text-text" data-testid="saved-priceless">It has no price yet. We suggest <strong>{suggested(snapshot)}</strong>. Open the dish to make it yours or type another.</p> : null}
         {usedIn.length ? <p className="mt-2 text-xs font-semibold text-primary-dark" data-testid="used-in-note">Also used in {usedIn.slice(0, 3).map((dish) => dish.name).join(', ')}{usedIn.length > 3 ? ` and ${usedIn.length - 3} more` : ''}. {usedIn.length === 1 ? 'Its cost is' : 'Their costs are'} updated too.</p> : null}
         {extrasFailed ? <p role="alert" className="mt-2 text-xs font-semibold text-amber-800">Your packaging, labor and overhead weren’t saved. Open the dish and add them there.</p> : null}
         <div className="mt-4 space-y-2">
@@ -263,6 +271,9 @@ export function SaveDishPanel({
   const busy = step === 'checking' || step === 'saving';
   return (
     <div className="mt-5 rounded-xl bg-primary/5 p-4">
+      {canSave && priceless(dish) ? (
+        <div className="mb-3"><CheckField label={`Save ${suggested(dish)} as my price`} checked={takeSuggested} onChange={setTakeSuggested} hint="That is our suggestion. Leave this off to save without a price." /></div>
+      ) : null}
       <button type="button" onClick={handleSave} disabled={!canSave || busy} className={buttonClass}>
         {step === 'checking' ? 'Checking…' : step === 'saving' ? 'Saving…' : editing ? 'Save changes' : 'Save dish'}
       </button>

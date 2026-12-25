@@ -119,11 +119,7 @@ export function dishCost(recipe, formats) {
     ...formatMetrics({ totalCost, unitQuantity: format.unit_quantity, sellingPrice: format.selling_price, targetPercent: target }),
   }));
   const main = formatRows[0] ?? { ...formatMetrics({ totalCost, unitQuantity: 1, sellingPrice: null, targetPercent: target }), unitName: null, unitLabel: null };
-  const priced = formatRows.filter((format) => format.status);
-  const listStatus = priced.length === 0
-    ? null
-    : priced.some((format) => format.status !== 'good') ? 'over_target' : missing ? null : 'on_target';
-  return { lines, missing, totalCost, main, formats: formatRows, listStatus, target: normalizePercent(target ?? 30) || 30 };
+  return { lines, missing, totalCost, main, formats: formatRows, target: normalizePercent(target ?? 30) || 30 };
 }
 
 const DISH_SELECT = `
@@ -175,10 +171,10 @@ function whereUsed(id, { recipes, live, links }) {
 
 /** Dishes newest first, each with its cost picture and its extra costs (null when none, or when they didn't load), and where it is used as an ingredient. */
 export async function loadDishes() {
-  const [loaded, extraCosts] = await Promise.all([loadLinks().then(loadRecipes), loadAllExtraCosts().catch(() => new Map())]);
+  const [loaded, extraCosts] = await Promise.all([loadLinks().then(loadRecipes), loadAllExtraCosts().catch(() => null)]);
   return loaded.recipes.map((recipe) => {
-    const extras = extraCosts.get(recipe.id) ?? null;
-    return { ...recipe, ...whereUsed(recipe.id, loaded), extras, cost: withFullCost(dishCost(recipe, loaded.formats.get(recipe.id)), extras) };
+    const extras = extraCosts?.get(recipe.id) ?? null;
+    return { ...recipe, ...whereUsed(recipe.id, loaded), extras, extrasFailed: !extraCosts, cost: withFullCost(dishCost(recipe, loaded.formats.get(recipe.id)), extras) };
   });
 }
 
@@ -238,13 +234,6 @@ export async function loadHome(userId) {
     isBusiness: tier === 'business',
     symbol: currency.symbol,
   };
-}
-
-/** Same rule as the app's "Needs attention": a format priced over target by more than 5 points, or at a loss. */
-export function worstFormat(dish) {
-  const flagged = dish.cost.formats.filter((format) => format.status === 'danger' || format.status === 'loss');
-  if (flagged.length === 0) return null;
-  return flagged.reduce((worst, format) => (format.foodCostPercent > worst.foodCostPercent ? format : worst));
 }
 
 // ---- Settings ----

@@ -35,6 +35,7 @@ import { PublicSaveDish, SaveLosingDish } from '@/components/PublicSaveDish';
 import { SuggestIngredientsDialog } from '@/components/SuggestIngredientsDialog';
 import { track } from '@/lib/analytics';
 import { rowCost, unitCanStay, usedText, usedUnitOptions, withFraction } from '@/lib/dish-rows';
+import { NOT_COUNTED } from '@/lib/dish-status';
 import { canSaveEarly, isCostedRow, isFilledRow, unfinishedRowCount } from '@/lib/dish-save-rule';
 import { EMPTY_EXTRAS, extrasAreValid, fullCost as countFullCost, fullPrice, hasExtras } from '@/lib/full-cost';
 import { libraryRowFields, nameKey, sameAsLibrary } from '@/lib/library-match';
@@ -120,8 +121,10 @@ function SellingUnitSelect({ value, onChange }) {
   );
 }
 
-function StatusPill({ status }) {
+/** partial: labor and packaging aren't in the cost yet, so "On target" would say too much. */
+function StatusPill({ status, partial = false }) {
   if (!status) return null;
+  if (partial && status === 'good') return <span className="inline-block rounded-full border border-border bg-surface-alt px-3 py-1 text-xs font-bold text-text-secondary">{NOT_COUNTED}</span>;
   const styles = {
     good: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     warning: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -937,7 +940,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
                   placeholder="Optional"
                 />
               </div>
-              <p className="-mt-1 mb-2 text-xs text-text-secondary">Leave the price empty to use the suggested price at your target food cost %. Not sure of a target? Start at 30%.</p>
+              <p className="-mt-1 mb-2 text-xs text-text-secondary">No price yet? Leave it empty and we suggest one at your target food cost %. Not sure of a target? Start at 30%.</p>
               <ResultRow label={`Suggested per ${word}`} value={formatMoney(summary.suggestedPrice, currency)} strong tone="good" />
               {withExtras && totalCost > 0 ? (
                 <p className="mb-2 text-xs text-text-secondary" data-testid="suggested-note">
@@ -957,7 +960,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
                       <p><strong>You lose money at this price.</strong> One {word} costs you {formatMoney(ingredientSummary.costPerUnit + added / ingredientSummary.qty, currency)} and you charge {formatMoney(Number(sellingPrice), currency)}. We suggest {formatMoney(summary.suggestedPrice, currency)}.</p>
                       {renderSave ? null : <div className="mt-3"><SaveLosingDish dish={currentDish} currencyCode={code} /></div>}
                     </div>
-                  ) : <div className="mt-3"><StatusPill status={summary.status} /></div>}
+                  ) : <div className="mt-3"><StatusPill status={summary.status} partial={Boolean(library) && withExtras && !hasExtras(extras)} /></div>}
                 </>
               ) : (
                 <p className="mt-2 text-xs text-text-secondary">Enter your price to see food cost % and profit.</p>

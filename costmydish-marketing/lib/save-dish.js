@@ -192,7 +192,7 @@ function validateDish(dish) {
  *
  * dish: {
  *   name, yieldQty, yieldUnit (selling unit, e.g. 'piece'), targetPercent,
- *   sellingPrice (optional), suggestedPrice (used when no price is entered, as in the app),
+ *   sellingPrice (optional: without one the dish has no price),
  *   ingredients: [{ name, buyPrice, buyQty, buyUnit, wastePercent, useQty, useUnit }]
  *     one of the person's own recipes also has recipeId, batchGrams and batchMakes (see lib/made-recipes.js)
  * }
@@ -288,7 +288,8 @@ export async function saveDish(dish, { updateLibrary = [], recipeId = null, extr
 
     const dishName = normalizeName(dish.name) || DEFAULT_DISH_NAME;
     const yieldQuantity = parsePositive(dish.yieldQty) ?? 1;
-    const price = parsePositive(dish.sellingPrice) ?? (Number(dish.suggestedPrice) > 0 ? Number(dish.suggestedPrice) : null);
+    // A suggestion never becomes her price by itself
+    const price = parsePositive(dish.sellingPrice);
 
     const keptFormats = extraFormats.map((format) => {
       const unitId = units.find((unit) => unit.name === format.unitName)?.id;

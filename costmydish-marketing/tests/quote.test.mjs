@@ -69,7 +69,11 @@ test('profit: known costs only, never a guess', () => {
   assert.equal(quoteProfit(normalizeQuote({ lines: [{ ...cake, ownCost: '30' }] })).profit, 50);
   // A discount comes out of the profit
   assert.equal(quoteProfit({ ...doc, discount: '6' }).profit, 30);
-  assert.deepEqual(quoteProfit({ ...doc, deliveryCost: '' }).without, ['delivery']);
+  // Delivery is income also when its cost isn't entered: all of what is charged counts, and it says so
+  const drive = quoteProfit({ ...doc, deliveryCost: '' });
+  assert.deepEqual([drive.without, drive.freeDelivery], [[], quoteTotals(doc).delivery]);
+  assert.equal(drive.profit, all.profit + Number(doc.deliveryCost));
+  assert.equal(all.freeDelivery, 0);
 });
 
 test('below cost is said, equal to cost is not', () => {
