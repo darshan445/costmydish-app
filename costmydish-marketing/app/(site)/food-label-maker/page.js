@@ -76,14 +76,14 @@ export default function FoodLabelMakerPage() {
           h2: 'Allergen labels for food: the nine to check',
           list: ['Milk', 'Egg', 'Fish, with the type (cod, bass)', 'Crustacean shellfish, with the type (crab, shrimp)', 'Tree nuts, with the type (almonds, pecans)', 'Wheat', 'Peanuts', 'Soybeans', 'Sesame'],
           body: [
-            'An allergen label is only as good as the check behind it. Read the packet of every ingredient, including sprinkles, chocolate and spice mixes. The tool looks for words such as “butter” and “tahini”, but it can’t know what is inside a branded product.',
+            'An allergen label is only as good as the check behind it. Read the package of every ingredient, including sprinkles, chocolate and spice mixes. The tool looks for words such as “butter” and “tahini”, but it can’t know what is inside a branded product.',
           ],
           sources: [{ href: 'https://www.law.cornell.edu/uscode/text/21/321', label: '21 USC 321(qq): the major food allergens' }],
         },
         {
           h2: 'Cottage food label requirements differ by state',
           body: [
-            'If you sell from home, your state’s cottage food law sets extra words, and often the exact sentence and type size. Tick the home-kitchen box in the tool and pick your state. We have the exact words for the fourteen states below, copied from the state’s own law. For another state, type its words yourself.',
+            'If you sell from home, your state’s cottage food law sets extra words, and often the exact sentence and type size. Check the home-kitchen box in the tool and pick your state. We have the exact words for the fourteen states below, copied from the state’s own law. For another state, type its words yourself.',
           ],
           table: {
             caption: 'Cottage food label rules in fourteen states',
@@ -109,7 +109,7 @@ export default function FoodLabelMakerPage() {
           h2: 'Before you print: a quick check',
           list: [
             'Every ingredient has a weight, so the ingredient label generator can sort them',
-            'Sub-ingredients are copied from the packets you use now',
+            'Sub-ingredients are copied from the packages you use now',
             'Allergens are checked by a person, not only by the tool',
             'Net weight is the food on its own, on a scale',
             'Your state’s cottage food wording is exact',

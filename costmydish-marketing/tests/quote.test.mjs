@@ -137,3 +137,20 @@ test('the public forms come over with the same total', () => {
   assert.equal(bakery.doc.notes, 'Flavor: Vanilla\nAllergies: Nuts\nPickup: 3 pm');
   assert.equal(quoteTotals(bakery.doc).total, 219.4);
 });
+
+test('the deposit of a quote is asked about on its invoice, and taken off only when it was paid', async () => {
+  const { openDeposit, paidName } = await import('../lib/quote.js');
+  // Two cakes at $80.57 and half to book: $80.57 of $161.14
+  const doc = normalizeQuote({ date: '2026-12-01', deposit: '50', lines: [{ id: '1', name: 'Cake', qty: '2', price: '80.57' }] });
+  assert.equal(openDeposit(doc), 80.57);
+  const paid = { ...doc, paid: '80.57' };
+  assert.equal(openDeposit(paid), 0);
+  assert.equal(quoteTotals(paid).balance, 80.57);
+  const html = quoteHtml({ kind: 'invoice', number: 1, customer: 'Ann', neededOn: '', doc: paid });
+  assert.match(html, /Deposit paid/);
+  assert.match(quoteText({ kind: 'invoice', number: 1, customer: 'Ann', neededOn: '', doc: paid }), /Deposit paid: −\$80\.57\nBalance due: \$80\.57/);
+  // Another amount is not called the deposit, "no" stops the question, and a document that began as an invoice is never asked
+  assert.equal(paidName({ ...doc, paid: '20' }, quoteTotals({ ...doc, paid: '20' })), 'Paid so far');
+  assert.equal(openDeposit({ ...doc, paid: '0' }), 0);
+  assert.equal(openDeposit({ ...doc, date: '' }), 0);
+});

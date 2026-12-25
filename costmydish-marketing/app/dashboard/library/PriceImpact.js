@@ -179,8 +179,8 @@ export function PriceImpact({ report, dishes, library, symbol, onDismiss }) {
       {offered.length ? (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border px-4 py-3">
           <p className="text-xs text-text-secondary">
-            {chosen.length ? 'Your selling prices change when you tap the button.' : `Tick ${offered.length === 1 ? 'the dish' : 'the dishes'} you want to change. Nothing changes by itself.`}{' '}
-            {offered.length > 1 && chosen.length < offered.length ? <button type="button" disabled={busy} onClick={() => setPicked(Object.fromEntries(offered.map((dish) => [dish.id, true])))} className="min-h-11 font-semibold text-primary underline">Tick all {offered.length}</button> : null}
+            {chosen.length ? 'Your selling prices change when you tap the button.' : `Select ${offered.length === 1 ? 'the dish' : 'the dishes'} you want to change. Nothing changes by itself.`}{' '}
+            {offered.length > 1 && chosen.length < offered.length ? <button type="button" disabled={busy} onClick={() => setPicked(Object.fromEntries(offered.map((dish) => [dish.id, true])))} className="min-h-11 font-semibold text-primary underline">Select all {offered.length}</button> : null}
           </p>
           <button type="button" disabled={busy || wrong || changes.length === 0} onClick={() => write(changes.map(({ dish, format, text }) => ({ dish, format, to: parseDecimal(text) })))} className={primaryButtonClass}>
             {busy ? 'Saving…' : changes.length ? `Change ${plural(changes.length, 'price', 'prices')}` : 'Change prices'}

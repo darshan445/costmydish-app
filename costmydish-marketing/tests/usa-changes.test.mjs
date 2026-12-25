@@ -133,7 +133,7 @@ test('the price list for shops shows prices, never costs', () => {
   assert.deepEqual(list.off, ['x']);
   assert.equal('junk' in list, false);
   const html = priceListHtml({ items: [{ name: 'Cookie', unit: 'piece', price: 1.25, retail: 2.5, profit: 0.4321 }], list, payment: 'Zelle', currency: 'USD' });
-  for (const text of ['$1.25', '$2.50', 'Suggested shop price', 'Jan 2, 2027', '24 pieces', 'Zelle', '&lt;b&gt;']) assert.ok(html.includes(text), text);
+  for (const text of ['$1.25', '$2.50', 'Suggested retail price', 'Jan 2, 2027', '24 pieces', 'Zelle', '&lt;b&gt;']) assert.ok(html.includes(text), text);
   assert.ok(!html.includes('0.43'));
   assert.ok(!priceListHtml({ items: [{ name: 'Cookie', unit: 'piece', price: 1.25, retail: 2.5 }], list: { ...list, shopPrices: false }, currency: 'USD' }).includes('$2.50'));
 });

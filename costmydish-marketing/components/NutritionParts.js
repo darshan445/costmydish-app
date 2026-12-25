@@ -91,14 +91,14 @@ function PacketForm({ line, onSave, onCancel }) {
   const enough = ['calories', 'fat', 'carbs', 'protein'].every((key) => readNumber(values[key], rule) != null);
   return (
     <div>
-      <p className="text-sm font-bold text-text">Numbers on the packet</p>
+      <p className="text-sm font-bold text-text">Numbers on the package label</p>
       <Field className="mt-2 max-w-60" label="These numbers are for" suffix="g" value={grams} onChange={setGrams} error={grams ? numberError(grams, { allowZero: false, max: 10000 }) : null} hint="The serving weight, or 100" />
       <div className="mt-3 grid grid-cols-2 items-end gap-2 @md/calc:grid-cols-3">
         {PACKET_FIELDS.map((key) => (
           <Field key={key} label={`${NUTRIENTS[key].label} (${NUTRIENTS[key].unit})`} value={values[key]} onChange={(value) => setValues({ ...values, [key]: value })} error={numberError(values[key], rule)} />
         ))}
       </div>
-      <p className="mt-2 text-xs text-text-secondary">Calories, fat, carbohydrate and protein are needed. Leave the rest blank when the packet doesn’t show it: a blank is never counted as 0.</p>
+      <p className="mt-2 text-xs text-text-secondary">Calories, fat, carbohydrate and protein are needed. Leave the rest blank when the package doesn’t show it: a blank is never counted as 0.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" disabled={!weight || bad || !enough} className={primaryButton} onClick={() => onSave({ per100: packetPer100(Object.fromEntries(PACKET_FIELDS.map((key) => [key, readNumber(values[key], rule)])), weight), grams: weight })}>Use these numbers</button>
         <button type="button" className={quietButton} onClick={onCancel}>Cancel</button>
@@ -133,7 +133,7 @@ function FoodSearch({ line, onPick }) {
       <label htmlFor={id} className={labelClass}>Search the food list</label>
       <input id={id} type="search" className={inputClass} value={text} maxLength={120} onChange={(event) => setText(event.target.value)} />
       {failed ? <p role="alert" className="mt-2 text-xs font-semibold text-red-600">Search didn’t work. Change a letter to try again.</p> : null}
-      {found?.length === 0 ? <p role="status" className="mt-2 text-xs text-text-secondary">Nothing found. Try a plainer word, or type the numbers from the packet.</p> : null}
+      {found?.length === 0 ? <p role="status" className="mt-2 text-xs text-text-secondary">Nothing found. Try a plainer word, or enter the numbers from the package.</p> : null}
       {found?.length ? (
         <ul className="mt-2 max-h-72 divide-y divide-border overflow-y-auto rounded-lg border border-border bg-surface" aria-label="Foods found">
           {found.map((food) => (
@@ -214,7 +214,7 @@ function IngredientRow({ line, onChoice, onFood }) {
       {!open && state === 'none' ? (
         <div className="flex flex-wrap items-center gap-x-4">
           <button type="button" className={link} onClick={() => setOpen(true)}>Find the food</button>
-          <button type="button" className={link} onClick={() => { setOpen(true); setPacket(true); }}>Type packet numbers</button>
+          <button type="button" className={link} onClick={() => { setOpen(true); setPacket(true); }}>Enter package numbers</button>
           <button type="button" className={link} onClick={() => set({ off: true })}>Leave it out</button>
         </div>
       ) : null}
@@ -244,7 +244,7 @@ export function IngredientCheck({ state, onChoice, children }) {
   return (
     <div>
       <h3 className="text-sm font-bold text-text">Check the foods</h3>
-      <p className="mb-2 mt-1 text-xs text-text-secondary">{need ? <strong className="text-amber-800">{need === 1 ? 'One ingredient needs you, marked in yellow. ' : `${need} ingredients need you, marked in yellow. `}</strong> : null}Tap Change to pick another food, set a weight or type packet numbers.{children}</p>
+      <p className="mb-2 mt-1 text-xs text-text-secondary">{need ? <strong className="text-amber-800">{need === 1 ? 'One ingredient needs you, marked in yellow. ' : `${need} ingredients need you, marked in yellow. `}</strong> : null}Tap Change to pick another food, set a weight or enter the package numbers.{children}</p>
       {failed ? <LookupFailed onRetry={find} /> : null}
       {lines.length ? <NutritionIngredients lines={lines} onChoice={onChoice} onFood={remember} /> : <p className="rounded-xl border border-dashed border-border px-3 py-6 text-center text-sm text-text-secondary">Your ingredients show here.</p>}
     </div>

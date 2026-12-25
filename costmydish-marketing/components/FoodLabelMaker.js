@@ -5,11 +5,11 @@ import { useCallback, useRef, useState } from 'react';
 import { RulesNotice, SellingCountry } from '@/components/SellingCountry';
 import { addButton, CheckField, Field, PrintButton, RemoveButton, SelectField, TextArea, ToolShell, nextId, useToolTracking } from '@/components/ToolKit';
 import {
-  allergenSources, allergensFor, containsLine, getSheet, HOME_KITCHEN_EXAMPLE, ingredientList, labelDate, labelFontSize, labelSheetHtml, labelSheets, netWeightText, panelFits, panelHtml, sortByWeight,
+  allergenSources, allergensFor, containsLine, getSheet, GRAMS, HOME_KITCHEN_EXAMPLE, ingredientList, labelDate, labelFontSize, labelSheetHtml, labelSheets, netWeightText, panelFits, panelHtml, sortByWeight,
 } from '@/lib/food-label';
 import { CHECKED, stateOf, STATES } from '@/lib/cottage-food';
 import { countryRules, outsideUS } from '@/lib/country';
-import { NUTRITION_CSS } from '@/lib/nutrition-label';
+import { NUTRITION_CSS, packMismatch, servingGramsText } from '@/lib/nutrition-label';
 import { numberError, readNumber } from '@/lib/tool-number';
 import { useCountry } from '@/lib/use-country';
 
@@ -180,6 +180,7 @@ export function LabelForm({ start, markUsed, event, dish, user }) {
   const sheet = getSheet(sheetId);
   // The nutrition panel of the dish, when it is wanted, up to date and the sheet has room for it
   const panel = values.nutrition && panelFits(dish?.nutrition?.label, sheet) ? dish.nutrition.label : null;
+  const mismatch = panel ? packMismatch(panel, (readNumber(weight, weightRule) ?? 0) * GRAMS[weightUnit]) : null;
   const { size } = labelFontSize(label, sheet, panel);
   const missing = [
     !label.name && 'product name',
@@ -217,7 +218,7 @@ export function LabelForm({ start, markUsed, event, dish, user }) {
                   </div>
                   {numberError(row.weight, weightRule) ? <p className="mt-1 text-xs font-semibold text-red-600">{numberError(row.weight, weightRule)}</p> : null}
                   {row.used && usedNote(row) ? <p className={`mt-1 text-xs ${row.weight.trim() ? 'text-text-secondary' : 'font-semibold text-amber-700'}`}>{usedNote(row)}</p> : null}
-                  <Field className="mt-2" label="Made of (copy the sub-ingredients from the packet)" type="text" value={row.sub} onChange={update('sub')} maxLength={dish ? 2000 : undefined} hint={row.ingredientId && index === 0 && !dish?.light ? 'Saved with the ingredient and used on every label.' : undefined} />
+                  <Field className="mt-2" label="Made of (copy the sub-ingredients from the package)" type="text" value={row.sub} onChange={update('sub')} maxLength={dish ? 2000 : undefined} hint={row.ingredientId && index === 0 && !dish?.light ? 'Saved with the ingredient and used on every label.' : undefined} />
                 </div>
               );
             })}
@@ -238,7 +239,7 @@ export function LabelForm({ start, markUsed, event, dish, user }) {
 
           <fieldset>
             <legend className="text-sm font-bold text-text">Allergens</legend>
-            <p className="mt-1 text-xs text-text-secondary">{suggested.length ? 'We found these in your ingredients.' : 'None of the allergens we look for are in your ingredient names. That doesn’t mean there are none.'} Check every packet.</p>
+            <p className="mt-1 text-xs text-text-secondary">{suggested.length ? 'We found these in your ingredients.' : 'None of the allergens we look for are in your ingredient names. That doesn’t mean there are none.'} Check every package.</p>
             <p className="mt-1 text-xs text-text-secondary" data-testid="allergens-checked">
               {outside ? 'We look for the 9 US allergens, plus celery, mustard, sulphites, barley, rye, oats, lupin and molluscs. Your country may ask for others.' : 'We look for the 9 US allergens: milk, egg, fish, shellfish, tree nuts, wheat, peanut, soy and sesame. Others, like mustard or sulfites, aren’t checked.'}
             </p>
@@ -268,7 +269,7 @@ export function LabelForm({ start, markUsed, event, dish, user }) {
           {/* On small screens the label stays in sight while the form is filled in */}
           <button type="button" onClick={() => preview.current.scrollIntoView({ behavior: 'smooth' })} className={`sticky ${dish ? 'bottom-[calc(4.5rem+env(safe-area-inset-bottom))] lg:bottom-4' : 'bottom-2'} z-10 flex w-full items-center gap-3 rounded-2xl border border-border bg-surface p-2 text-left shadow-lg @3xl/calc:hidden`} data-testid="label-mini">
             <span className="block w-20 shrink-0" aria-hidden="true"><LabelPreview label={label} sheet={sheet} size={size} panel={panel} onOverflow={ignore} /></span>
-            <span className="min-w-0 text-sm"><span className="block font-bold text-primary">See your label</span><span className="block text-xs text-text-secondary">{overflow ? 'The text doesn’t fit yet' : missing.length ? `Still missing: ${missing.join(', ')}` : confirmed ? 'Ready to print' : 'Check the allergens, then print'}</span></span>
+            <span className="min-w-0 text-sm"><span className="block font-bold text-primary">See your label</span><span className="block text-xs text-text-secondary">{overflow ? 'The text doesn’t fit yet' : missing.length ? `Still missing: ${missing.join(', ')}` : mismatch ? 'Net weight and servings don’t match' : confirmed ? 'Ready to print' : 'Check the allergens, then print'}</span></span>
           </button>
         </div>
 
@@ -279,6 +280,13 @@ export function LabelForm({ start, markUsed, event, dish, user }) {
           <div className="mt-3 space-y-2 text-xs" aria-live="polite">
             {overflow ? <p className="rounded-lg bg-red-50 px-3 py-2 font-semibold text-red-700">This text doesn’t fit, so part of the label would be cut off. Pick a bigger label or shorten the text.</p> : null}
             {missing.length ? <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-800">Still missing: {missing.join(', ')}.</p> : null}
+            {mismatch ? (
+              <div className="rounded-lg bg-red-50 px-3 py-2 text-red-800" data-testid="weight-mismatch">
+                <p className="font-bold">The weights on this label don’t match</p>
+                <p className="mt-1">Nutrition Facts say {mismatch.servings === 1 ? 'one serving' : `${mismatch.servings} servings`} of {servingGramsText(panel.grams)}, so {servingGramsText(mismatch.grams)} in the pack. Your net weight is {servingGramsText(readNumber(weight, weightRule) * GRAMS[weightUnit])}. Fix the net weight here, or the servings on the nutrition label.</p>
+                <button type="button" onClick={() => change({ weight: String(Number(mismatch.grams.toFixed(1))), weightUnit: 'g' })} className="inline-flex min-h-11 items-center font-semibold underline">Change net weight to {servingGramsText(mismatch.grams)}</button>
+              </div>
+            ) : null}
           </div>
           <div className="mt-4 grid grid-cols-[minmax(0,1fr)_5.5rem] gap-3">
             <SelectField label="Label sheet" value={sheetId} onChange={(id) => { change({ sheetId: id }); setCopies(null); }} options={sheets.map((item) => [item.id, item.label])} />
@@ -307,7 +315,7 @@ export function LabelForm({ start, markUsed, event, dish, user }) {
           </div>
           {dish?.status}
           <p className="mt-3 text-xs leading-relaxed text-text-secondary">
-            {confirmed ? 'In the print window set scale to 100% and margins to none. Try plain paper first and hold it against your label sheet.' : 'Tick “I checked the allergens” to print.'} {dish ? (outside ? '' : 'Rules differ by state, so check yours before you sell.') : 'Everything you type stays in your browser.'}
+            {confirmed ? 'In the print window set scale to 100% and margins to none. Try plain paper first and hold it against your label sheet.' : 'Check the “I checked the allergens” box to print.'} {dish ? (outside ? '' : 'Rules differ by state, so check yours before you sell.') : 'Everything you type stays in your browser.'}
           </p>
         </div>
       </div>

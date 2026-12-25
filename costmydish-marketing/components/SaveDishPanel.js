@@ -26,7 +26,7 @@ function limitMessage(code, tier) {
  * autoStart: start saving on mount (the visitor already tapped Save before signing in).
  * onSignedOut: called instead of showing an error when the saved session turns out to be gone.
  * unfinishedCount: started ingredients that are left out of this save (new dish saved early).
- * savedExtras: packaging, time and overheads this dish has already (null when none) · startRate: the hourly pay the form opened with.
+ * savedExtras: packaging, labor and overhead this dish has already (null when none) · startRate: the hourly pay the form opened with.
  * usedIn: [{ id, name }] dishes that have this one as an ingredient; their cost follows.
  * onSaved(id, dish): called once everything is saved.
  * cantSaveHint: replaces the default "fill in everything" hint while saving isn't possible yet.
@@ -155,7 +155,7 @@ export function SaveDishPanel({
             : 'It’s in your account now — open the CostMyDish app to see it there too. New ingredients were added to your Library.'}
         </p>
         {usedIn.length ? <p className="mt-2 text-xs font-semibold text-primary-dark" data-testid="used-in-note">Also used in {usedIn.slice(0, 3).map((dish) => dish.name).join(', ')}{usedIn.length > 3 ? ` and ${usedIn.length - 3} more` : ''}. {usedIn.length === 1 ? 'Its cost is' : 'Their costs are'} updated too.</p> : null}
-        {extrasFailed ? <p role="alert" className="mt-2 text-xs font-semibold text-amber-800">Your packaging, time and overheads weren’t saved. Open the dish and add them there.</p> : null}
+        {extrasFailed ? <p role="alert" className="mt-2 text-xs font-semibold text-amber-800">Your packaging, labor and overhead weren’t saved. Open the dish and add them there.</p> : null}
         <div className="mt-4 space-y-2">
           {onReset ? (
             <button type="button" onClick={onReset} className={buttonClass}>

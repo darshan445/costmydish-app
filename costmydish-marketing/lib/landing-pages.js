@@ -261,7 +261,7 @@ export const SEO_LANDING_PAGES = [
           'Cost per serving (plate cost): all the ingredients one guest gets',
           'Food cost %: the share of the menu price that goes on ingredients',
           'Suggested menu price: the price that hits your target food cost %',
-          'Profit per plate: menu price minus plate cost, before labor and overheads',
+          'Profit per plate: menu price minus plate cost, before labor and overhead',
         ],
       },
     ],
@@ -367,7 +367,7 @@ export const SEO_LANDING_PAGES = [
           return [
             `Divide what you paid by the pack size to get a price per gram, ml or piece, then multiply by the amount used. Butter at ${c.m(butter.price)} for 1 kg is ${c.m(butter.price)} ÷ 1,000 per gram, so 150 g costs ${c.m(butter.cost)}.`,
             'You can use this page as an ingredient cost calculator on its own: clear the example, add one ingredient and read the cost next to its name. Add a waste % for anything you peel, trim or bone, because you pay for the part you throw away.',
-            'Recipe in cups, flour bought by the kilo? Turn the cups into grams first.',
+            'Recipe in cups, flour bought by the pound? Turn the cups into grams first.',
           ];
         },
         links: [
@@ -465,10 +465,10 @@ export const SEO_LANDING_PAGES = [
           'Cost the recipe: every ingredient from what you paid, including frosting, fillings and toppings',
           'Divide by what the batch makes to get the cost per slice, cookie, cupcake or loaf',
           'Add packaging (boxes, liners, bags, labels) per item',
-          'Set the price: either cost per item ÷ 25–35% target, or ingredients + packaging + your time + 10–20% overheads, plus profit',
+          'Set the price: either cost per item ÷ 25–35% target, or ingredients + packaging + your time + 10–20% overhead, plus profit',
         ],
         body: [
-          'Home bakers selling custom orders should use the second method — time is usually the biggest cost. Shops selling at volume often start from the food cost % method. Open “Packaging, time and overheads” in the calculator to see the full cost and what is really left per item, or use the cake pricing calculator to build the price up from your hours.',
+          'Home bakers selling custom orders should use the second method — time is usually the biggest cost. Shops selling at volume often start from the food cost % method. Open “Packaging, labor and overhead” in the calculator to see the full cost and what is really left per item, or use the cake pricing calculator to build the price up from your hours.',
         ],
         links: [
           { href: '/how-to-start-a-home-bakery', label: 'Not selling yet? How to start a home bakery →' },
@@ -491,7 +491,7 @@ export const SEO_LANDING_PAGES = [
     bulletsTitle: 'What bakers do with a free account:',
     bullets: [
       'Price the same cake by the slice and as a whole cake, with profit for each',
-      'Save packaging, minutes and overheads with each bake and see the real profit',
+      'Save packaging, minutes and overhead with each bake and see the real profit',
       'Update the price of butter or eggs once — every bake recalculates',
       'See which bakes are over your target food cost %',
       'Start free — upgrade only when your menu grows',
@@ -970,26 +970,26 @@ export const SEO_LANDING_PAGES = [
     navLabel: 'Cake pricing calculator',
     h1: 'Cake pricing and cake cost calculator: what to charge for a cake',
     subtitle:
-      'Add your ingredients, packaging and hours. The calculator adds overheads and profit and gives you a price for the whole cake and per slice — free, no sign-up.',
+      'Add your ingredients, packaging and hours. The calculator adds overhead and profit and gives you a price for the whole cake and per slice — free, no sign-up.',
     metaTitle: 'Cake Pricing & Cost Calculator (Free): What to Charge',
     metaDescription:
-      'Free cake pricing and cake cost calculator: add ingredients, packaging, your hours and overheads to get the price to charge for a cake, whole and per slice.',
+      'Free cake pricing and cake cost calculator: add ingredients, packaging, your hours and overhead to get the price to charge for a cake, whole and per slice.',
     quickAnswer: {
       q: 'How much does a cake cost to make?',
       a: (c) => {
         const cake = cakeExample(c);
-        return `Our example 12-slice layer cake costs ${c.m(cake.ingredients)} in ingredients, about ${c.m(cake.perSlice)} a slice. With a box, ${cake.hours} hours of your time, overheads and profit, a fair price is about ${c.m(cake.price)}. Put your own numbers in the calculator above.`;
+        return `Our example 12-slice layer cake costs ${c.m(cake.ingredients)} in ingredients, about ${c.m(cake.perSlice)} a slice. With a box, ${cake.hours} hours of your time, overhead and profit, a fair price is about ${c.m(cake.price)}. Put your own numbers in the calculator above.`;
       },
     },
     calculator: { mode: 'recipe', preset: 'cake', pricing: 'cake', title: 'Cake cost and pricing calculator' },
     sections: [
       {
         h2: 'How the cake pricing calculator works',
-        formula: 'Cake price = (ingredients + packaging + hours × hourly rate) × (1 + overheads %) × (1 + profit %)',
+        formula: 'Cake price = (ingredients + packaging + hours × hourly rate) × (1 + overhead %) × (1 + profit %)',
         body: (c) => {
           const cake = cakeExample(c);
           return [
-            `The example is a 12-slice vanilla layer cake with cream cheese frosting: ${c.m(cake.ingredients)} ingredients + ${c.m(cake.packaging)} box and board + ${cake.hours} hours at ${c.w(cake.hourlyRate)} = ${c.m(cake.direct)}. Add ${CAKE_EXTRAS.overheadPercent}% overheads → ${c.m(cake.totalCost)}. Add ${CAKE_EXTRAS.profitPercent}% profit → ${c.m(cake.price)}, or ${c.m(cake.pricePerPortion)} a slice.`,
+            `The example is a 12-slice vanilla layer cake with cream cheese frosting: ${c.m(cake.ingredients)} ingredients + ${c.m(cake.packaging)} box and board + ${cake.hours} hours at ${c.w(cake.hourlyRate)} = ${c.m(cake.direct)}. Add ${CAKE_EXTRAS.overheadPercent}% overhead → ${c.m(cake.totalCost)}. Add ${CAKE_EXTRAS.profitPercent}% profit → ${c.m(cake.price)}, or ${c.m(cake.pricePerPortion)} a slice.`,
             `Ingredients end up around ${Math.round(cake.ingredientShare)}% of a fair custom-cake price. If your price is close to your ingredient cost, you are working for free.`,
           ];
         },
@@ -1001,7 +1001,7 @@ export const SEO_LANDING_PAGES = [
           'Packaging: cake box, board, dowels, toppers, ribbon',
           'Hours: baking, cooling, filling, decorating, clean-up and messaging the customer — not just oven time',
           `Hourly rate: what you would accept for any other job; ${c.$w(15)}–${c.$w(25)} is common for home bakers`,
-          'Overheads: electricity, gas, equipment wear, card and marketplace fees, delivery — usually 10–20%',
+          'Overhead: electricity, gas, equipment wear, card and marketplace fees, delivery — usually 10–20%',
           'Profit: on top of paying yourself, so the business can grow — usually 15–30%',
         ],
       },
@@ -1021,7 +1021,7 @@ export const SEO_LANDING_PAGES = [
     bullets: [
       'Save ingredient prices once and re-cost every cake in seconds',
       'Price the same cake by the slice and whole',
-      'Save the box, your hours and overheads with each cake',
+      'Save the box, your hours and overhead with each cake',
       'See every cake update when butter or eggs go up',
     ],
     faqs: [
@@ -1037,7 +1037,7 @@ export const SEO_LANDING_PAGES = [
         q: 'How much should I charge for a cake?',
         a: (c) => {
           const cake = cakeExample(c);
-          return `Add ingredients, packaging and your hours at a fair rate, then add 10–20% for overheads and 15–30% profit. A 12-slice layer cake that costs ${c.m(cake.ingredients)} in ingredients and takes ${cake.hours} hours comes to about ${c.w(Math.round(cake.price))} at ${c.w(cake.hourlyRate)} an hour.`;
+          return `Add ingredients, packaging and your hours at a fair rate, then add 10–20% for overhead and 15–30% profit. A 12-slice layer cake that costs ${c.m(cake.ingredients)} in ingredients and takes ${cake.hours} hours comes to about ${c.w(Math.round(cake.price))} at ${c.w(cake.hourlyRate)} an hour.`;
         },
       },
       {
@@ -1201,16 +1201,16 @@ export const SEO_LANDING_PAGES = [
     navLabel: 'How to price cakes',
     h1: 'How to price cakes: a simple cake pricing formula (with your time)',
     subtitle:
-      'A simple cake pricing formula for home bakers and bakeries: ingredients, packaging, your time, overheads and profit — with a free cake cost calculator.',
+      'A simple cake pricing formula for home bakers and bakeries: ingredients, packaging, your time, overhead and profit — with a free cake cost calculator.',
     metaTitle: 'How to Price Cakes: Free Cake Pricing Formula & Calculator',
     metaDescription:
-      'How much to charge for a cake: cost ingredients, add packaging, pay yourself per hour, cover overheads, add profit. Free cake cost calculator for home bakers.',
+      'How much to charge for a cake: cost ingredients, add packaging, pay yourself per hour, cover overhead, add profit. Free cake cost calculator for home bakers.',
     calculator: { mode: 'recipe', preset: 'cake', title: 'Step 1: what your cake costs in ingredients' },
     calculatorAfterSection: 1,
     sections: [
       {
         h2: 'The cake pricing formula',
-        formula: 'Cake price = (ingredients + packaging + your time + overheads) × (1 + profit %)',
+        formula: 'Cake price = (ingredients + packaging + your time + overhead) × (1 + profit %)',
         body: [
           'Most home bakers undercharge because they only count ingredients. Ingredients are usually the smallest part of a custom cake’s price — your hours are the biggest.',
         ],
@@ -1240,12 +1240,12 @@ export const SEO_LANDING_PAGES = [
         },
       },
       {
-        h2: 'Step 4: cover overheads and add profit',
+        h2: 'Step 4: cover overhead and add profit',
         body: (c) => {
           const cake = cakeExample(c);
           return [
-          'Overheads are electricity, gas, equipment wear, card fees, delivery fuel and marketplace fees. Many home bakers add 10–20% for these. Then add profit on top so the business can grow — 15–30% is common.',
-            `Example: ${c.m(cake.ingredients)} ingredients + ${c.m(cake.packaging)} packaging + ${c.w(cake.labour)} time = ${c.m(cake.direct)}. Add ${CAKE_EXTRAS.overheadPercent}% overheads → ${c.m(cake.totalCost)}. Add ${CAKE_EXTRAS.profitPercent}% profit → about ${c.w(Math.round(cake.price))}. Ingredients are then roughly ${Math.round(cake.ingredientShare)}% of the price.`,
+          'Overhead is electricity, gas, equipment wear, card fees, delivery fuel and marketplace fees. Many home bakers add 10–20% for these. Then add profit on top so the business can grow — 15–30% is common.',
+            `Example: ${c.m(cake.ingredients)} ingredients + ${c.m(cake.packaging)} packaging + ${c.w(cake.labour)} time = ${c.m(cake.direct)}. Add ${CAKE_EXTRAS.overheadPercent}% overhead → ${c.m(cake.totalCost)}. Add ${CAKE_EXTRAS.profitPercent}% profit → about ${c.w(Math.round(cake.price))}. Ingredients are then roughly ${Math.round(cake.ingredientShare)}% of the price.`,
           ];
         },
         links: [
@@ -1269,7 +1269,7 @@ export const SEO_LANDING_PAGES = [
           const cake = weddingCakeExample(c);
           return [
             'In the US, Zola’s Wedding Cost Index puts the average spend on cake and desserts at $917, with most couples paying $700 to $1,100. NPR quotes Zola at about $5.50 a slice. Those are the prices couples pay. Your own price has to start from your costs.',
-            `Worked example: a three-tier buttercream cake for 100 guests. By Wilton’s wedding portions, 6, 9 and 12-inch round tiers give 12 + 32 + 56 = 100 servings. Say it takes ${c.w(cake.ingredients)} of ingredients, ${c.w(cake.packaging)} of boards, dowels and boxes, and 14 hours at ${c.w(cake.hourlyRate)}: ${c.w(cake.direct)} in total. Add ${CAKE_EXTRAS.overheadPercent}% overheads → ${c.m(cake.totalCost)}. Add ${CAKE_EXTRAS.profitPercent}% profit → ${c.m(cake.price)}, or ${c.m(cake.pricePerPortion)} a serving. With ${c.w(cake.delivery)} for delivery and setup, the quote is about ${c.w(Math.round(cake.quote))}.`,
+            `Worked example: a three-tier buttercream cake for 100 guests. By Wilton’s wedding portions, 6, 9 and 12-inch round tiers give 12 + 32 + 56 = 100 servings. Say it takes ${c.w(cake.ingredients)} of ingredients, ${c.w(cake.packaging)} of boards, dowels and boxes, and 14 hours at ${c.w(cake.hourlyRate)}: ${c.w(cake.direct)} in total. Add ${CAKE_EXTRAS.overheadPercent}% overhead → ${c.m(cake.totalCost)}. Add ${CAKE_EXTRAS.profitPercent}% profit → ${c.m(cake.price)}, or ${c.m(cake.pricePerPortion)} a serving. With ${c.w(cake.delivery)} for delivery and setup, the quote is about ${c.w(Math.round(cake.quote))}.`,
             'Quote delivery and setup on their own line. Fondant, sugar flowers and extra tiers add hours more than ingredients, so change the hours first when a design gets harder.',
           ];
         },
@@ -1302,7 +1302,7 @@ export const SEO_LANDING_PAGES = [
     faqs: [
       {
         q: 'How much should I charge for a homemade cake?',
-        a: 'Add ingredients, packaging, your hours at a fair hourly rate and 10–20% for overheads, then add 15–30% profit. Ingredients alone are rarely more than a quarter of a fair custom-cake price.',
+        a: 'Add ingredients, packaging, your hours at a fair hourly rate and 10–20% for overhead, then add 15–30% profit. Ingredients alone are rarely more than a quarter of a fair custom-cake price.',
       },
       {
         q: 'How do I calculate the cost of a cake?',
@@ -1462,11 +1462,11 @@ export const SEO_LANDING_PAGES = [
       },
       {
         q: 'How do I calculate catering cost per person?',
-        a: 'Cost the full menu for the event, including disposables, then divide by the number of guests. That is your cost. The price per person is higher, because it also covers staff, delivery, overheads and profit.',
+        a: 'Cost the full menu for the event, including disposables, then divide by the number of guests. That is your cost. The price per person is higher, because it also covers staff, delivery, overhead and profit.',
       },
       {
         q: 'What food cost percentage should caterers use?',
-        a: 'The calculator starts at 30% as an example. Use a lower target when your price has to cover more kitchen labor and overheads, and check the profit left after staff, delivery and rentals before you send the quote.',
+        a: 'The calculator starts at 30% as an example. Use a lower target when your price has to cover more kitchen labor and overhead, and check the profit left after staff, delivery and rentals before you send the quote.',
       },
       {
         q: 'Should I charge a minimum for small catering orders?',

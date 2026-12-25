@@ -38,15 +38,15 @@ const FAQS = [
   },
   {
     q: 'Where do the nutrition numbers come from?',
-    a: 'From USDA FoodData Central: the SR Legacy and Foundation Foods lists, which are free to use. For a branded product, type the numbers from its packet instead.',
+    a: 'From USDA FoodData Central: the SR Legacy and Foundation Foods lists, which are free to use. For a branded product, enter the numbers from its package instead.',
   },
   {
     q: 'How accurate is the result?',
-    a: 'It is an estimate. Your butter, flour and eggs differ a little from USDA’s averages, and a cup can hold more or less than ours. Weighing in grams and typing packet numbers for branded products brings it closer. Only a lab test measures your own food.',
+    a: 'It is an estimate. Your butter, flour and eggs differ a little from USDA’s averages, and a cup can hold more or less than ours. Weighing in grams and entering the package numbers for branded products brings it closer. Only a lab test measures your own food.',
   },
   {
     q: 'What happens to an ingredient you can’t find?',
-    a: 'It is listed as not counted, and the result says it isn’t complete. You can search for another food, type the packet numbers or leave it out on purpose.',
+    a: 'It is listed as not counted, and the result says it isn’t complete. You can search for another food, enter the package numbers or leave it out on purpose.',
   },
 ];
 
@@ -109,7 +109,7 @@ export default function RecipeNutritionCalculatorPage() {
           list: [
             'How much fat drained away or how much marinade stayed in the bowl',
             'Vitamins lost in cooking',
-            'What is inside a branded product, until you type its packet numbers',
+            'What is inside a branded product, until you enter its package numbers',
             'Whether a diet or a food is right for you. Ask a doctor or dietitian about that',
           ],
           sources: [

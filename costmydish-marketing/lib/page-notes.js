@@ -24,7 +24,7 @@ export const PAGE_NOTES = {
   'recipe-cost-calculator': {
     published: '2026-10-28',
     h2: 'How the recipe cost is worked out',
-    note: ['Weights convert to weights and volumes to volumes, with the usual kitchen factors. A line that mixes the two, such as flour bought by the pound and used by the cup, needs a weight first. The recipe cost covers the ingredients you list. Packaging, your time and overheads are only counted when you open that part of the tool, and they stay out of the food cost %.'],
+    note: ['Weights convert to weights and volumes to volumes, with the usual kitchen factors. A line that mixes the two, such as flour bought by the pound and used by the cup, needs a weight first. The recipe cost covers the ingredients you list. Packaging, your time and overhead are only counted when you open that part of the tool, and they stay out of the food cost %.'],
     links: [{ href: '/cups-to-grams', label: 'Look up what a cup of an ingredient weighs' }],
   },
   'catering-pricing-calculator': {
@@ -41,7 +41,7 @@ export const PAGE_NOTES = {
   'product-pricing-calculator': {
     published: '2026-12-20',
     h2: 'What this price does and doesn’t tell you',
-    note: ['The result is the lowest price that covers the costs you typed and leaves the margin you chose. It knows nothing about demand or what others charge. The overheads and profit it starts with are example settings.'],
+    note: ['The result is the lowest price that covers the costs you typed and leaves the margin you chose. It knows nothing about demand or what others charge. The overhead and profit it starts with are example settings.'],
   },
   'menu-pricing-calculator': {
     published: '2026-11-03',
@@ -77,7 +77,7 @@ export const PAGE_NOTES = {
   'food-label-maker': {
     published: '2026-12-22',
     h2: 'What this label maker checks, and what it doesn’t',
-    note: ['The layout follows the federal labelling rules linked above. The allergen prompts only look for words in your ingredient names. They can miss an allergen inside a ready-made ingredient, so read every packet. It doesn’t make a Nutrition Facts panel and it isn’t legal advice.'],
+    note: ['The layout follows the federal labelling rules linked above. The allergen prompts only look for words in your ingredient names. They can miss an allergen inside a ready-made ingredient, so read every package. It doesn’t make a Nutrition Facts panel and it isn’t legal advice.'],
   },
   'food-inventory-software': {
     published: '2026-12-22',
@@ -109,7 +109,7 @@ export const PAGE_NOTES = {
   'catering-invoice-template': {
     published: '2026-12-22',
     h2: 'How the invoice totals are worked out',
-    note: ['The menu price is multiplied by the guest count, then the service charge, delivery and tax are added. Whether tax applies to a service charge depends on where you work, so there is a tick box for it. Ask your tax office which is right. The percentages filled in are examples.'],
+    note: ['The menu price is multiplied by the guest count, then the service charge, delivery and tax are added. Whether tax applies to a service charge depends on where you work, so there is a checkbox for it. Ask your tax office which is right. The percentages filled in are examples.'],
   },
   'unit-price-calculator': {
     published: '2026-12-22',

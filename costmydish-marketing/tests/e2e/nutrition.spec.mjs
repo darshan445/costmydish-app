@@ -90,7 +90,7 @@ test('calculator: example, own recipe, weak match, unknown food, packet numbers,
   await expect.poll(async () => Number((await page.getByTestId('calories').textContent()).replace(',', ''))).toBeGreaterThan(before + 700);
 
   const odd = row(page, 'Zorblax');
-  await odd.getByRole('button', { name: 'Type packet numbers' }).click();
+  await odd.getByRole('button', { name: 'Enter package numbers' }).click();
   await odd.getByLabel('These numbers are for').fill('50');
   for (const [label, value] of [['Calories (kcal)', '100'], ['Total fat (g)', '2'], ['Total carbohydrate (g)', '10']]) await odd.getByLabel(label, { exact: true }).fill(value);
   await expect(odd.getByRole('button', { name: 'Use these numbers' })).toBeDisabled();
@@ -142,7 +142,7 @@ test('label page: recipe from the calculator, checks before printing, every layo
   await expect(print(page)).toBeDisabled();
   await row(page, 'Zorblax').getByRole('button', { name: 'Leave it out' }).click();
   await expect(page.getByText('Counted in full: Honey.')).toBeVisible();
-  await page.getByLabel('Serving size in kitchen words').fill('1 bar');
+  await page.getByLabel('Serving size, such as 1 cookie').fill('1 bar');
   await page.getByLabel('Servings in one pack').fill('5');
   await page.getByLabel('Finished weight (optional)').fill('380');
   await expect(page.getByTestId('nutrition-label')).toContainText('1 bar (38g)');
@@ -176,7 +176,7 @@ test('label page: recipe from the calculator, checks before printing, every layo
 test('label page: numbers typed by hand, missing one blocks, blank template', async ({ page, context }) => {
   await page.goto('/nutrition-label-maker');
   await page.getByText('Numbers I have', { exact: true }).click();
-  await page.getByLabel('Serving size in kitchen words').fill('1 cup <b>x</b> 1pt');
+  await page.getByLabel('Serving size, such as 1 cookie').fill('1 cup <b>x</b> 1pt');
   await page.getByLabel('Weight of one serving').fill('227');
   await page.getByLabel('Servings in one pack').fill('8');
   const values = { Calories: 280, 'Total fat': 9, 'Saturated fat': 4.5, 'Trans fat': 0, Cholesterol: 35, Sodium: 850, 'Total carbohydrate': 34, 'Dietary fiber': 4, 'Total sugars': 6, 'Added sugars': 0, Protein: 15, 'Vitamin D': 0, Calcium: 320, Iron: 1.6 };
@@ -237,7 +237,7 @@ test('saved dish: numbers, label, reopen, changed recipe, panel on the 4 × 6 fo
   await expect(row(page, 'Butter')).toContainText('Matched with');
   await expect(print(page)).toHaveCount(0);
   await openLabel(page);
-  await page.getByLabel('Serving size in kitchen words').fill('1 cookie');
+  await page.getByLabel('Serving size, such as 1 cookie').fill('1 cookie');
   await page.getByLabel('Servings in one pack').fill('6');
   await tick(page);
   await shot(page, 'dish-nutrition');
@@ -250,7 +250,7 @@ test('saved dish: numbers, label, reopen, changed recipe, panel on the 4 × 6 fo
   expect(saved.dish[0].recipe_fingerprint).toMatch(/^n1:/);
 
   await page.reload();
-  await expect(page.getByLabel('Serving size in kitchen words')).toHaveValue('1 cookie');
+  await expect(page.getByLabel('Serving size, such as 1 cookie')).toHaveValue('1 cookie');
   await expect(page.getByLabel('I checked the added sugars')).toBeChecked();
   await expect(print(page)).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Save nutrition' })).toBeDisabled();

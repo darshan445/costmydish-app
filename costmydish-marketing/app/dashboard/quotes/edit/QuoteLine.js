@@ -40,7 +40,7 @@ export function QuoteLine({ line, index, result, money, symbol, guests, wholesal
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2 @xl/calc:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
         <Field className="col-span-3 @xl/calc:col-span-1" label="Item" type="text" value={line.name} onChange={(name) => onChange({ name })} placeholder="e.g. Custom cake" maxLength={200} />
         <Field label={unit ? `How many (${unit})` : 'How many'} value={line.qty} onChange={(qty) => onChange({ qty })} />
-        <Field label="Price for one" prefix={symbol} value={line.price} onChange={(next) => onChange({ price: next })} />
+        <Field label="Price each" prefix={symbol} value={line.price} onChange={(next) => onChange({ price: next })} />
         <RemoveButton label={`Remove ${line.name || `item ${index + 1}`}`} onClick={onRemove} />
       </div>
       {numberError(line.qty, countRule) || numberError(line.price, amountRule) ? <p className="mt-1 text-xs font-semibold text-red-600">{numberError(line.qty, countRule) ?? numberError(line.price, amountRule)}</p> : null}

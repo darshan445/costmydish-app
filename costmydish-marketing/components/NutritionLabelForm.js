@@ -75,7 +75,7 @@ export function NutritionLabelForm({ values, onChange, totals, parts, finished =
     without.length && `type ${without.map((key) => NUTRIENTS[key].label.toLowerCase()).join(', ')}`,
     wrong && 'fix the numbers marked in red',
     !values.addedConfirmed && 'check the added sugars',
-    !values.confirmed && 'tick that you checked the label',
+    !values.confirmed && 'check the box that says you checked the label',
   ].filter(Boolean);
   const ready = label && values.confirmed && values.addedConfirmed && count;
 
@@ -85,7 +85,7 @@ export function NutritionLabelForm({ values, onChange, totals, parts, finished =
         <SellingCountry country={country} onChoose={choose} failed={failed} ask={Boolean(user)} />
         <fieldset className="space-y-3">
           <legend className="text-sm font-bold text-text">Serving</legend>
-          <Field className="mt-2" label="Serving size in kitchen words" type="text" maxLength={40} value={values.size} onChange={(size) => set({ size })} placeholder="1 cookie" hint={manual ? undefined : weight ? `The weight goes behind it: ${servingGramsText(weight)}.` : undefined} />
+          <Field className="mt-2" label="Serving size, such as 1 cookie" type="text" maxLength={40} value={values.size} onChange={(size) => set({ size })} placeholder="1 cookie" hint={manual ? undefined : weight ? `The weight goes behind it: ${servingGramsText(weight)}.` : undefined} />
           {manual ? <Field label="Weight of one serving" suffix="g" value={values.servingGrams} onChange={(servingGrams) => set({ servingGrams })} error={values.servingGrams ? numberError(values.servingGrams, gramRule) : null} /> : null}
           <Field label="Servings in one pack" value={values.container} onChange={(next) => set({ container: next })} error={numberError(values.container, { ...gramRule, optional: true })} hint="Leave empty only for a single-serving pack." />
           <p className="text-xs leading-relaxed text-text-secondary">US serving sizes come from FDA’s table of usual amounts, not from what you would like to serve. <a href="https://www.ecfr.gov/current/title-21/section-101.12" target="_blank" rel="noopener" className="font-semibold text-primary underline">See the table, 21 CFR 101.12</a>. A pack that holds two to three servings needs a second column, which this tool doesn’t make.</p>
@@ -102,7 +102,7 @@ export function NutritionLabelForm({ values, onChange, totals, parts, finished =
         {missing.length ? (
           <fieldset className="rounded-xl border border-amber-300 bg-amber-50/60 p-3" data-testid="missing-values">
             <legend className="px-1 text-sm font-bold text-amber-900">Numbers we don’t have</legend>
-            <p className="text-xs text-amber-900">USDA has no figure for these. Look on the packets and type the amount for one serving. We never print a missing number as 0.</p>
+            <p className="text-xs text-amber-900">USDA has no figure for these. Look on the packages and type the amount for one serving. We never print a missing number as 0.</p>
             <div className="mt-3 grid gap-3">
               {missing.map((key) => {
                 const { value, extra, missing: from } = perServing[key];
@@ -118,7 +118,7 @@ export function NutritionLabelForm({ values, onChange, totals, parts, finished =
             <>
               <p className="mt-1 text-xs leading-relaxed text-text-secondary">
                 {addedNames ? `Counted in full: ${addedNames}. ` : ''}
-                {addedCheck ? `Only partly added sugar, or we can’t tell: ${addedCheck}. We counted all of their sugar, so look at the packet and type a lower number if it is less. ` : ''}
+                {addedCheck ? `Only partly added sugar, or we can’t tell: ${addedCheck}. We counted all of their sugar, so look at the package and type a lower number if it is less. ` : ''}
                 {!addedNames && !addedCheck ? 'We found no sugar, honey or syrup in this recipe. ' : ''}
                 Sugar that is naturally in milk and whole fruit doesn’t count.
               </p>
@@ -151,7 +151,7 @@ export function NutritionLabelForm({ values, onChange, totals, parts, finished =
           {problems.map((text) => <p key={text} className="rounded-lg bg-amber-50 px-3 py-2 font-semibold text-amber-900">{text}</p>)}
           {label && !manual && !finished ? <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">{servingGramsText(weight)} is the weight before cooking. If you bake or cook this, type the finished weight above so the label shows what is in the pack.</p> : null}
           {label && !container ? <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">No servings per container on the label. That is only right for a single-serving pack.</p> : null}
-          {label && !values.size.trim() ? <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">Add the serving size in kitchen words, such as “1 cookie” or “2/3 cup”.</p> : null}
+          {label && !values.size.trim() ? <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">Add the serving size, such as “1 cookie” or “2/3 cup”.</p> : null}
           {Object.keys(typed).length && !manual ? <p className="rounded-lg bg-surface px-3 py-2 text-text-secondary">Typed by you: {Object.keys(typed).map((key) => NUTRIENTS[key].label.toLowerCase()).join(', ')}.</p> : null}
           {off.length ? <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900 [overflow-wrap:anywhere]">Left out of these numbers: {joined(off)}.</p> : null}
         </div>

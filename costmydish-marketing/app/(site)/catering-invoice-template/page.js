@@ -24,7 +24,7 @@ const FAQS = [
   },
   {
     q: 'Do I add sales tax to catering?',
-    a: 'Often yes, but states differ on whether delivery and service charges are taxed. Enter your rate and use the tick box to include or leave out those charges. Your state’s tax office has the rule.',
+    a: 'Often yes, but states differ on whether delivery and service charges are taxed. Enter your rate and use the checkbox to include or leave out those charges. Your state’s tax office has the rule.',
   },
   {
     q: 'Can I edit the template in Excel?',

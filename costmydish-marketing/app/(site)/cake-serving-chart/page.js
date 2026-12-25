@@ -93,7 +93,7 @@ export default function CakeServingChartPage() {
         },
         {
           h2: 'Wedding cake serving chart for tiers',
-          body: ['To count wedding cake servings, add up the tiers. If the couple keeps the top tier, leave it out of the count: that is what the tick box in the calculator does.'],
+          body: ['To count wedding cake servings, add up the tiers. If the couple keeps the top tier, leave it out of the count: that is what the checkbox in the calculator does.'],
           table: {
             caption: 'Tiered cake serving chart, round tiers',
             head: ['Tiers', 'Party servings', 'Wedding servings', 'Wedding servings without the top'],

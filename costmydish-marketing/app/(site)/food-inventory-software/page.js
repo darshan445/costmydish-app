@@ -27,7 +27,7 @@ const FAQS = [
     a: `Yes. The count on this page is free without an account. A free account keeps your count for up to ${FREE_INGREDIENT_LIMIT} ingredients. Business is ${BUSINESS_MONTHLY_PRICE} a month and adds past counts and a shopping list of everything that is low.`,
   },
   {
-    q: 'Does it connect to my till or my suppliers?',
+    q: 'Does it connect to my register or my suppliers?',
     a: 'No. It is a count you do yourself. Sales don’t change it, and it doesn’t send orders or read invoices. If you need that, look at one of the bigger systems in the table above.',
   },
   {
@@ -61,7 +61,7 @@ export default function FoodInventorySoftwarePage() {
       campaign="food-inventory-software"
       quickAnswer={{
         q: 'What does food inventory software do?',
-        a: 'It keeps a list of what you have, what it is worth and what is running low. Simple tools are a count you do yourself, like the one on this page. Bigger systems also connect to your till and suppliers, and cost from tens to hundreds of dollars a month.',
+        a: 'It keeps a list of what you have, what it is worth and what is running low. Simple tools are a count you do yourself, like the one on this page. Bigger systems also connect to your register and suppliers, and cost from tens to hundreds of dollars a month.',
       }}
       tool={<StockCountTool />}
       sections={[
@@ -85,7 +85,7 @@ export default function FoodInventorySoftwarePage() {
               ['Take a cooked batch off the count', 'Yes, when you say so, with undo'],
               ['Shopping list of low items', 'Paid plans'],
               ['Past counts and how the value changed', 'Paid plans'],
-              ['Sales from your till taking stock off', 'No'],
+              ['Sales from your register taking stock off', 'No'],
               ['New prices from a photo of a receipt or invoice', 'Yes, a few scans free each month'],
               ['Orders to suppliers', 'No'],
               ['Barcodes, several sites, staff roles', 'No'],
@@ -100,7 +100,7 @@ export default function FoodInventorySoftwarePage() {
           ],
           list: [
             'You have more than one site, or stock moves between kitchens',
-            'You want sales from the till to show what should have been used',
+            'You want sales from the register to show what should have been used',
             'You place many orders a week and check them against invoices',
             'You need batch or lot numbers to trace a product',
             'Someone has time to set it up and keep it right',
@@ -112,7 +112,7 @@ export default function FoodInventorySoftwarePage() {
             caption: `Prices and features on the companies’ own pages, ${CHECKED}`,
             head: ['Product', 'Listed price', 'What stands out'],
             rows: [
-              ['MarketMan', '$249 or $299 a month, Enterprise from $449', 'Counts, transfers, waste, invoice scans, till and accounting links on every plan'],
+              ['MarketMan', '$249 or $299 a month, Enterprise from $449', 'Counts, transfers, waste, invoice scans, register and accounting links on every plan'],
               ['meez', 'Pro $89 a month, Premium $179, billed yearly', 'Recipes and staff training first; inventory from Pro, invoices from Premium'],
               ['Sortly', 'Free for 100 items; paid from $24 a month in the first year, billed yearly', 'For any kind of stock; barcode and QR code scanning in the app'],
               ['Stocksmith (was Craftybase)', 'Studio $41 a month, Indie $83, billed yearly', 'For makers who sell products; batch and lot tracking from Indie'],
@@ -132,7 +132,7 @@ export default function FoodInventorySoftwarePage() {
           list: [
             'Count one shelf with it, on the phone you would really use',
             'Change one price and see whether the stock value follows',
-            'Ask which till and which of your suppliers it connects to, by name',
+            'Ask which register and which of your suppliers it connects to, by name',
             'Add up the full price: setup, extra sites, extra users, and what a yearly contract means',
             'Check that you can take your data out again',
           ],

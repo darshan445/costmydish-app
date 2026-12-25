@@ -54,7 +54,7 @@ export const STARTUPS = {
       { id: 'equipment', name: 'Extra kitchen equipment', low: 10000, high: 50000, start: 0, note: '0 if the truck comes fitted out', source: ZEN_TRUCK },
       { id: 'permits', name: 'Permits and licenses', low: 1864, high: 28276, start: 3000, note: 'The widest range of all: call your county first', source: SQUARE },
       { id: 'wrap', name: 'Paint or wrap', low: 2500, high: 8000, start: 2500, source: ZEN_TRUCK },
-      { id: 'pos', name: 'Card reader and till', low: 500, high: 2500, start: 500, source: ZEN_TRUCK },
+      { id: 'pos', name: 'Card reader and register', low: 500, high: 2500, start: 500, source: ZEN_TRUCK },
       { id: 'food', name: 'First food order', low: 1000, high: 3000, start: 2000, source: ZEN_TRUCK },
       { id: 'serveware', name: 'Trays, cups and napkins', start: 300, note: '$300 in Square’s list', source: SQUARE },
       { id: 'company', name: 'Registering the business', low: 100, high: 500, start: 200, source: ZEN_TRUCK },

@@ -76,7 +76,7 @@ export function pricingItemFaqs(item, code = BASE_CURRENCY) {
     },
     {
       q: `What food cost % should I use for ${item.name}?`,
-      a: `For ${example.targetLabel} most businesses aim for ${example.range}. At ${example.target}%, the example works out to at least ${money.m(example.suggestedPrice)} per ${unit} before labor and overheads.`,
+      a: `For ${example.targetLabel} most businesses aim for ${example.range}. At ${example.target}%, the example works out to at least ${money.m(example.suggestedPrice)} per ${unit} before labor and overhead.`,
     },
     ...item.faqs.map((faq) => ({ q: faq.q, a: fill(faq.a) })),
   ];

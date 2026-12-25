@@ -29,7 +29,7 @@ function RecipeChanged({ changes }) {
     <div role="alert" className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="recipe-changed">
       <p className="font-bold">Your recipe changed. Check this label again.</p>
       {changes.length ? <ul className="mt-1 list-disc pl-5">{changes.map((change) => <li key={change}>{change}</li>)}</ul> : null}
-      <p className="mt-1">Look over the ingredients, weights and allergens, then tick that you checked them.</p>
+      <p className="mt-1">Look over the ingredients, weights and allergens, then check the box that you did.</p>
     </div>
   );
 }

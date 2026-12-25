@@ -5,7 +5,7 @@ const TONES = {
 };
 export const STATUS_OPTIONS = {
   quote: [['draft', 'Draft'], ['sent', 'Sent'], ['accepted', 'Accepted'], ['declined', 'Declined']],
-  invoice: [['draft', 'Draft'], ['sent', 'Sent'], ['accepted', 'Not paid yet'], ['paid', 'Paid']],
+  invoice: [['draft', 'Draft'], ['sent', 'Sent'], ['accepted', 'Unpaid'], ['paid', 'Paid']],
 };
 export const statusText = (kind, status) => (STATUS_OPTIONS[kind].find(([value]) => value === status) ?? [status, status])[1];
 export const statusTone = (kind, status) => TONES[kind === 'invoice' && status === 'accepted' ? 'unpaid' : status];

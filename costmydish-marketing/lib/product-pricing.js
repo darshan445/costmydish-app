@@ -6,7 +6,7 @@ export function priceResult(cost, price) {
   return { price, profit, margin: price > 0 ? (profit / price) * 100 : null, markup: cost > 0 ? (profit / cost) * 100 : null };
 }
 
-/** Build up from materials and time: (materials + packaging + labour) + overheads + profit = wholesale; × multiplier = retail. */
+/** Build up from materials and time: (materials + packaging + labour) + overhead + profit = wholesale; × multiplier = retail. */
 export function buildUpPrice({ materials, packaging, minutes, hourlyRate, overheadPercent, profitPercent, retailMultiplier }) {
   const labour = (minutes / 60) * hourlyRate;
   const cost = (materials + packaging + labour) * (1 + overheadPercent / 100);

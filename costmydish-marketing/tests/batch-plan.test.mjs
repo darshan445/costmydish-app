@@ -87,7 +87,7 @@ test('text and print leave out what is at home, and escape names', () => {
   assert.doesNotMatch(text.split('COOKIES')[0], /Eggs/);
   assert.match(text, /- 2 Eggs/);
   assert.match(batchHtml(data), /&lt;b&gt;Cookies/);
-  assert.match(batchHtml(data), /Total to spend: \$6\.50/);
+  assert.match(batchHtml(data), /Estimated total: \$6\.50/);
 });
 
 test('the address keeps the batch', () => {

@@ -160,10 +160,10 @@ export function HomePeople() {
         <div className="mt-8 rounded-2xl border border-primary/20 bg-surface p-6 sm:p-8">
           <h3 className="text-xl font-bold text-primary-dark">What to look for in the best food costing app</h3>
           <ul className="mt-4 grid gap-x-8 gap-y-3 text-sm leading-relaxed text-text md:grid-cols-2">
-            <li><strong>Unit conversion.</strong> You buy flour by the kilo and use it by the cup. The app should convert, not you.</li>
+            <li><strong>Unit conversion.</strong> You buy flour by the pound and use it by the cup. The app should convert, not you.</li>
             <li><strong>One price, every dish.</strong> A new butter price should reach every recipe at once. Spreadsheets often miss one.</li>
             <li><strong>More than one way to sell.</strong> A slice and a whole cake need their own price and food cost %.</li>
-            <li><strong>A size that fits.</strong> Groups with several sites, ordering and tills need a bigger system. We are not that.</li>
+            <li><strong>A size that fits.</strong> Groups with several sites, ordering and registers need a bigger system. We are not that.</li>
           </ul>
           <p className="mt-4 text-sm"><Link href="/recipe-costing-software" className={linkClass}>See eight tools compared, with prices</Link> or <Link href="/compare" className={linkClass}>find which one fits you</Link>.</p>
         </div>

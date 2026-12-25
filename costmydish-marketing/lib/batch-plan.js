@@ -162,7 +162,7 @@ export function shoppingTotal(items, have = new Set()) {
   return { count: wanted.length, total: wanted.reduce((sum, item) => sum + (item.cost ?? 0), 0), unpriced: wanted.filter((item) => item.cost == null).length };
 }
 
-const totalLine = ({ total, unpriced }, symbol) => `Total to spend: ${formatMoney(total, symbol)}${unpriced ? ` (${plural(unpriced, 'item', 'items')} without a price not included)` : ''}`;
+const totalLine = ({ total, unpriced }, symbol) => `Estimated total: ${formatMoney(total, symbol)}${unpriced ? ` (${plural(unpriced, 'item', 'items')} without a price not included)` : ''}`;
 
 /** sections: [{ title, yields, lines, removed }]. Plain text to paste into a note or message. */
 export function batchText({ sections, items, have, symbol }) {
@@ -182,7 +182,7 @@ export function batchHtml({ sections, items, have, symbol }) {
 <table><thead><tr><th class="box"></th><th>Ingredient</th><th>Amount</th></tr></thead><tbody>${lines.map((line) => `<tr><td>☐</td><td>${esc(line.name)}${line.note ? `<br><span class="muted">${esc(line.note)}</span>` : ''}</td><td>${esc(line.batch)}</td></tr>`).join('')}</tbody></table></section>`).join('');
   return printDocument({
     title: 'Batch and shopping list',
-    body: `${shopping}${prep}${sections.length ? '<p class="muted">Baking time, pan size, raising agents and seasoning may need adjusting.</p>' : ''}`,
+    body: `${shopping}${prep}${sections.length ? '<p class="muted">Baking time, pan size, baking powder, yeast and seasoning may need adjusting.</p>' : ''}`,
     css: 'section{margin-top:8mm}h1{break-after:avoid}.box{width:9mm}',
   });
 }

@@ -183,7 +183,7 @@ test('several dishes at once, both ways a dish is sold, and a save that fails', 
   await saveAll(page);
   await expect(page.getByTestId('impact-offer')).toHaveCount(4);
   await expect(dish(page, 'rolls').getByTestId('impact-offer')).toHaveCount(2);
-  await report(page).getByRole('button', { name: 'Tick all 3' }).click();
+  await report(page).getByRole('button', { name: 'Select all 3' }).click();
   await db(user, { fails: [{ name: 'recipe_selling_formats', method: 'PATCH', times: 1 }] });
   await report(page).getByRole('button', { name: 'Change 4 prices' }).click();
   await expect(report(page).getByRole('alert')).toHaveText('Couldn’t change the price. Try again.');

@@ -294,7 +294,7 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
         <section className="min-w-0 rounded-2xl border border-border bg-surface lg:sticky lg:top-6 lg:row-span-2" data-testid="shopping-list">
           <div className="p-4">
             <h2 className="text-lg font-bold text-text">Shopping list</h2>
-            <p className="text-xs text-text-secondary">Whole packs, in the sizes saved in your Library. Tick what you don’t need to buy.{lowItems.length ? ' Low stock is filled up to the level you set.' : ''}</p>
+            <p className="text-xs text-text-secondary">Whole packs, in the sizes saved in your Library. Check off what you already have.{lowItems.length ? ' Low stock is filled up to the level you set.' : ''}</p>
             {counted ? (
               <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold text-text">
                 <input type="checkbox" checked={useStock} onChange={() => setUseStock(!useStock)} className="h-5 w-5 shrink-0 accent-[var(--color-primary)]" />
@@ -326,7 +326,7 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
                 </details>
               ) : null}
               <div className="border-t border-border p-4" aria-live="polite">
-                <p className="flex items-baseline justify-between gap-3"><span className="font-bold text-text">To spend</span><span className="text-xl font-extrabold text-text" data-testid="to-spend">{formatMoney(total.total, symbol)}</span></p>
+                <p className="flex items-baseline justify-between gap-3"><span className="font-bold text-text">Estimated total</span><span className="text-xl font-extrabold text-text" data-testid="to-spend">{formatMoney(total.total, symbol)}</span></p>
                 {ready.length ? <p className="mt-1 flex items-baseline justify-between gap-3 text-sm text-text-secondary"><span>Ingredients used in the batch</span><span data-testid="used-cost">{formatMoney(used, symbol)}</span></p> : null}
                 {ready.length && total.total > used ? <p className="mt-2 text-xs leading-relaxed text-text-secondary">You spend more than you use because shops sell whole packs. The rest is left for next time.</p> : null}
                 {total.unpriced ? <p className="mt-2 text-xs font-semibold text-amber-700">{total.unpriced === 1 ? '1 item has' : `${total.unpriced} items have`} no price here, so you will spend more.</p> : null}

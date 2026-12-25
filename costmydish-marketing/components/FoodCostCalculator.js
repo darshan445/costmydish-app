@@ -330,11 +330,11 @@ function CakePricingPanel({ currency, code, totalCost, makes, word }) {
         <Field label="Packaging" prefix={currency} value={packaging} onChange={setPackaging} error={typedError((v) => positiveNumberError(v, 'amount', 1000000), packaging)} placeholder="0" />
         <Field label="Hours of work" value={hours} onChange={setHours} error={typedError((v) => positiveNumberError(v, 'number', 10000), hours)} placeholder="0" />
         <Field label="Your hourly rate" prefix={currency} value={hourlyRate} onChange={setHourlyRate} error={typedError((v) => positiveNumberError(v, 'rate', 1000000), hourlyRate)} placeholder="0" />
-        <Field label="Overheads" suffix="%" value={overheadPercent} onChange={setOverheadPercent} error={typedError((v) => positiveNumberError(v, '%', 1000), overheadPercent)} placeholder="0" />
+        <Field label="Overhead" suffix="%" value={overheadPercent} onChange={setOverheadPercent} error={typedError((v) => positiveNumberError(v, '%', 1000), overheadPercent)} placeholder="0" />
         <Field label="Profit" suffix="%" value={profitPercent} onChange={setProfitPercent} error={typedError((v) => positiveNumberError(v, '%', 1000), profitPercent)} placeholder="0" className="col-span-2" />
       </div>
       <ResultRow label="Your time" value={formatMoney(result.labour, currency)} />
-      <ResultRow label="Overheads" value={formatMoney(result.overhead, currency)} />
+      <ResultRow label="Overhead" value={formatMoney(result.overhead, currency)} />
       <ResultRow label="Total cost" value={formatMoney(result.totalCost, currency)} />
       <ResultRow label="Profit" value={formatMoney(result.price != null ? result.profit : null, currency)} tone="good" />
       <ResultRow label="Price to charge" value={formatMoney(result.price, currency)} strong tone="good" />
@@ -576,7 +576,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
     sellingPrice: sellingPriceError ? '' : sellingPrice,
   });
   const word = sellingUnitWord(yieldUnit);
-  // Packaging, time and overheads are paid from the price too, so the suggested price covers them
+  // Packaging, labor and overhead are paid from the price too, so the suggested price covers them
   const [extras, setExtras] = useState(() => initial?.extras ?? startExtras ?? EMPTY_EXTRAS);
   const withExtras = pricing !== 'cake' && fullCost;
   const added = withExtras ? countFullCost(extras, { ingredientCost: totalCost, makes: ingredientSummary.qty, price: null }).total - totalCost : 0;
@@ -941,7 +941,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
               <ResultRow label={`Suggested per ${word}`} value={formatMoney(summary.suggestedPrice, currency)} strong tone="good" />
               {withExtras && totalCost > 0 ? (
                 <p className="mb-2 text-xs text-text-secondary" data-testid="suggested-note">
-                  {added > 0 ? `Covers ingredients at ${formatPercent(summary.target)}, plus your packaging, time and overheads.` : <>Counts ingredients only. <button type="button" onClick={() => setExtrasOpen(true)} className="inline-flex min-h-11 items-center font-semibold text-primary underline">Add packaging and your time</button></>}
+                  {added > 0 ? `Covers ingredients at ${formatPercent(summary.target)}, plus your packaging, labor and overhead.` : <>Counts ingredients only. <button type="button" onClick={() => setExtrasOpen(true)} className="inline-flex min-h-11 items-center font-semibold text-primary underline">Add packaging and your time</button></>}
                 </p>
               ) : null}
               {summary.foodCostPercent != null ? (
@@ -987,9 +987,9 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
  * @param {string} [props.recipeCurrency] currency code the recipe rows are priced in (default USD)
  * @param {number} [props.defaultTarget]
  * @param {string} [props.title]
- * @param {'food-cost'|'cake'} [props.pricing] 'cake' prices with packaging, time, overheads and profit
- * @param {boolean|'open'} [props.fullCost] optional packaging, time and overheads under the result, counted in the suggested price
- * @param {object} [props.startExtras] packaging, time and overheads to start from when `initial` has none (the saved hourly pay)
+ * @param {'food-cost'|'cake'} [props.pricing] 'cake' prices with packaging, time, overhead and profit
+ * @param {boolean|'open'} [props.fullCost] optional packaging, labor and overhead under the result, counted in the suggested price
+ * @param {object} [props.startExtras] packaging, labor and overhead to start from when `initial` has none (the saved hourly pay)
  * @param {boolean} [props.blank] start with an empty dish instead of an example (dashboard)
  * @param {string} [props.currencyCode] fixed currency (the signed-in user's), hides the currency picker
  * @param {(state: { canSave: boolean, dish: object }) => import('react').ReactNode} [props.renderSave]

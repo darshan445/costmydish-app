@@ -61,7 +61,7 @@ export default function PricingHubPage() {
                     className="rounded-2xl border border-border bg-surface p-5 transition hover:border-primary/30 hover:shadow-md"
                   >
                     <p className="font-bold text-text">How to price cakes</p>
-                    <p className="mt-2 text-sm text-text-secondary">Including your time, packaging and overheads</p>
+                    <p className="mt-2 text-sm text-text-secondary">Including your time, packaging and overhead</p>
                   </Link>
                 ) : null}
               </div>

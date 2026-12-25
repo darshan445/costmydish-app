@@ -285,7 +285,7 @@ export function StockClient({ appStoreHref, playStoreHref }) {
           <LowStock rows={sortRows(rows.filter((row) => row.low))} paid={paid} onUpgrade={() => openUpgrade('lowStock')} />
           <PastCounts counts={counts} paid={paid} symbol={symbol} onRetry={refreshCounts} onUpgrade={() => openUpgrade('stockHistory')} />
           <p className="px-1 text-xs leading-relaxed text-text-secondary">
-            This is a count you make yourself. It doesn’t connect to tills or suppliers, and sales don’t change it. After cooking you can take a batch off it: open a dish and choose “Make a batch”.
+            This is a count you make yourself. It doesn’t connect to your register or suppliers, and sales don’t change it. After cooking you can take a batch off it: open a dish and choose “Make a batch”.
           </p>
         </div>
       </div>

@@ -14,7 +14,7 @@ export const metadata = buildPageMetadata({ title: TITLE, description: DESCRIPTI
 const FAQS = [
   {
     q: 'What is the best food costing software?',
-    a: 'There is no single best one, and we make one of the tools here, so read the table rather than our word. One kitchen, café, bakery, caterer or food truck usually needs costs and prices: CostMyDish or a spreadsheet. A chef-led team that shares recipes: meez. Vendor orders in a small kitchen: Fillet. Packaged food labels: ReciPal. Several sites with tills and invoices: MarketMan, Apicbase or Galley.',
+    a: 'There is no single best one, and we make one of the tools here, so read the table rather than our word. One kitchen, café, bakery, caterer or food truck usually needs costs and prices: CostMyDish or a spreadsheet. A chef-led team that shares recipes: meez. Vendor orders in a small kitchen: Fillet. Packaged food labels: ReciPal. Several sites with registers and invoices: MarketMan, Apicbase or Galley.',
   },
   {
     q: 'How much does food costing software cost?',
@@ -30,7 +30,7 @@ const FAQS = [
   },
   {
     q: 'Does CostMyDish do inventory or nutrition labels?',
-    a: 'Yes, on the website: an inventory count with values and low levels, a receipt scan that updates prices, and US Nutrition Facts labels worked out from USDA food data. It does not send orders to suppliers, connect to a till, run several locations or make Canadian labels.',
+    a: 'Yes, on the website: an inventory count with values and low levels, a receipt scan that updates prices, and US Nutrition Facts labels worked out from USDA food data. It does not send orders to suppliers, connect to a register, run several locations or make Canadian labels.',
   },
 ];
 
@@ -44,7 +44,7 @@ export default function RecipeCostingSoftwarePage() {
       updated={CHECKED_ON}
       description={DESCRIPTION}
       campaign="recipe-costing-software"
-      shortAnswer={`Pick by size and by what you need besides costs. For one kitchen, café, bakery, caterer or food truck: CostMyDish (free to start, ${BUSINESS_MONTHLY_PRICE}/month for unlimited dishes) or a spreadsheet. For a team that shares recipes: meez. For vendor orders in a small kitchen: Fillet. For packaged food labels: ReciPal. For several sites with tills, orders and invoices: MarketMan, Apicbase or Galley. We make CostMyDish, so it is listed first but not ranked.`}
+      shortAnswer={`Pick by size and by what you need besides costs. For one kitchen, café, bakery, caterer or food truck: CostMyDish (free to start, ${BUSINESS_MONTHLY_PRICE}/month for unlimited dishes) or a spreadsheet. For a team that shares recipes: meez. For vendor orders in a small kitchen: Fillet. For packaged food labels: ReciPal. For several sites with registers, orders and invoices: MarketMan, Apicbase or Galley. We make CostMyDish, so it is listed first but not ranked.`}
       rows={[COSTMYDISH, ...COMPETITORS]}
       sections={[
         {
@@ -82,7 +82,7 @@ export default function RecipeCostingSoftwarePage() {
           h2: 'Menu pricing software: from plate cost to menu price',
           body: [
             'Menu pricing software takes the cost of a dish and tells you what to charge. The first price is the easy part. The useful part is the warning later, when an ingredient goes up and a dish that was fine in March loses money in June.',
-            'In CostMyDish you set a target food cost % and get a suggested price for every dish, or type your own price and see the profit. Packaging, time and overheads can be added on the website for the full cost. It does not read sales from your till.',
+            'In CostMyDish you set a target food cost % and get a suggested price for every dish, or type your own price and see the profit. Packaging, labor and overhead can be added on the website for the full cost. It does not read sales from your register.',
           ],
           links: [
             { href: '/menu-pricing-calculator', label: 'Price several dishes at once, free' },
@@ -101,7 +101,7 @@ export default function RecipeCostingSoftwarePage() {
           h2: 'Food cost management software: when you need more than costing',
           body: [
             'Food cost management software covers the operational side as well: stock counts, purchase orders, invoice scanning and POS sales. With those it can compare what you should have used with what you did use, which is how you find over-portioning, waste and theft.',
-            'CostMyDish covers a small part of this on the website: an inventory count you do by hand and a receipt scan that updates prices. It has no ordering, till link or accounting link. Look at MarketMan, Apicbase, Galley or the higher meez plans if several of these are true:',
+            'CostMyDish covers a small part of this on the website: an inventory count you do by hand and a receipt scan that updates prices. It has no ordering, register link or accounting link. Look at MarketMan, Apicbase, Galley or the higher meez plans if several of these are true:',
           ],
           list: [
             'You run more than one site, or buy from many suppliers every week',

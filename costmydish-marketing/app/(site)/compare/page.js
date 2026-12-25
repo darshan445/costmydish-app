@@ -38,7 +38,7 @@ const OPTIONS = [
       'More than a single kitchen, café or home baker needs if the goal is just costing and pricing',
     ],
     vsCostMyDish:
-      'CostMyDish focuses on the core job, costing recipes and setting prices, with a free plan and no setup. On the website it also has quotes, an inventory count, a receipt scan and nutrition labels. For supplier orders, a till link or several sites, an enterprise platform is the better fit.',
+      'CostMyDish focuses on the core job, costing recipes and setting prices, with a free plan and no setup. On the website it also has quotes, an inventory count, a receipt scan and nutrition labels. For supplier orders, a register (POS) link or several sites, an enterprise platform is the better fit.',
   },
   {
     name: 'Bakery and maker tools (for example Stocksmith, formerly Craftybase)',
@@ -83,7 +83,7 @@ const FAQS = [
   },
   {
     q: 'Does CostMyDish do inventory or ordering?',
-    a: 'It has an inventory count and a receipt scan that updates your prices, both on the website. It does not send orders to suppliers, connect to a till or handle several locations. For those, look at an enterprise kitchen platform.',
+    a: 'It has an inventory count and a receipt scan that updates your prices, both on the website. It does not send orders to suppliers, connect to a register or handle several locations. For those, look at an enterprise kitchen platform.',
   },
 ];
 

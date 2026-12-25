@@ -8,7 +8,7 @@ import { extraCostError, fullCost, MAX_PACKAGING_ROWS } from '@/lib/full-cost';
 const EMPTY_ROW = { name: '', cost: '', quantity: '1', per: 'item' };
 
 /**
- * "Packaging, time and overheads (optional)" under a recipe calculator's result, with the same maths as a saved dish.
+ * "Packaging, labor and overhead (optional)" under a recipe calculator's result, with the same maths as a saved dish.
  * extras: see lib/full-cost.js · price: what one item sells for, or null. The food cost % above stays ingredients only.
  * saved: the person's packaging (web_packaging), to pick from.
  */
@@ -23,7 +23,7 @@ export function PublicExtraCosts({ extras, onChange, currency, ingredientCost, m
   return (
     <details open={open} onToggle={(event) => onOpen(event.currentTarget.open)} className="group mt-3 rounded-xl border border-border px-4" data-testid="public-extra-costs">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-bold text-text [&::-webkit-details-marker]:hidden">
-        <span>Packaging, time and overheads <span className="font-normal text-text-secondary">(optional)</span></span>
+        <span>Packaging, labor and overhead <span className="font-normal text-text-secondary">(optional)</span></span>
         <span className="text-primary transition group-open:rotate-45" aria-hidden="true">+</span>
       </summary>
       <div className="space-y-3 pb-4">
@@ -42,7 +42,7 @@ export function PublicExtraCosts({ extras, onChange, currency, ingredientCost, m
         <div className="grid grid-cols-2 items-end gap-2">
           <Field label="Minutes per batch" value={extras.labourMinutes} onChange={(labourMinutes) => update({ labourMinutes })} error={extraCostError(extras.labourMinutes, 'minutes')} placeholder="0" />
           <Field label="Pay per hour" prefix={currency} value={extras.labourRate} onChange={(labourRate) => update({ labourRate })} error={extraCostError(extras.labourRate, 'rate')} placeholder="0.00" />
-          <Field className="col-span-2" label={percent ? 'Overheads, % of ingredients' : 'Overheads per batch'} prefix={percent ? undefined : currency} suffix={percent ? '%' : undefined} value={extras.overheadValue} onChange={(overheadValue) => update({ overheadValue })} error={extraCostError(extras.overheadValue, extras.overheadType)} placeholder="0.00" hint="A share of rent, energy and fees" />
+          <Field className="col-span-2" label={percent ? 'Overhead, % of ingredients' : 'Overhead per batch'} prefix={percent ? undefined : currency} suffix={percent ? '%' : undefined} value={extras.overheadValue} onChange={(overheadValue) => update({ overheadValue })} error={extraCostError(extras.overheadValue, extras.overheadType)} placeholder="0.00" hint="A share of rent, energy and fees" />
         </div>
         {added > 0 ? (
           <div aria-live="polite">

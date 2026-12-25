@@ -144,12 +144,12 @@ export function PricingItemPage({ item }) {
           </section>
 
           <section className="mt-12 rounded-2xl border border-primary/20 bg-primary/5 p-6">
-            <h2 className="text-xl font-bold text-primary-dark">Don’t forget your time and overheads</h2>
+            <h2 className="text-xl font-bold text-primary-dark">Don’t forget your time and overhead</h2>
             <p className="mt-3 leading-relaxed text-text-secondary">{category.timeNote}</p>
             {item.category === 'bakery' ? (
               <p className="mt-3 text-sm">
                 <Link href="/how-to-price-cakes" className="font-semibold text-primary underline">
-                  See how to add labor and overheads to a bakery price →
+                  See how to add labor and overhead to a bakery price →
                 </Link>
               </p>
             ) : null}

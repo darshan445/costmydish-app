@@ -257,7 +257,7 @@ function scaledText({ qty, qtyMax, unit }, factor) {
 }
 
 const SENSITIVE = [
-  [/\b(yeast|baking powder|baking soda|bicarbonate|gelatine?|corn ?starch|cornflour|arrowroot)\b/i, 'Raising agents and thickeners don’t scale straight. Start with about 75% of this and test.'],
+  [/\b(yeast|baking powder|baking soda|bicarbonate|gelatine?|corn ?starch|cornflour|arrowroot)\b/i, 'Baking powder, yeast and thickeners don’t always scale evenly. Start with about 75% of this and test.'],
   [/\b(salt|pepper|chill?i|cayenne|cinnamon|clove|cloves|nutmeg|ginger|cumin|paprika|oregano|thyme|vanilla|extract|spices?|seasoning)\b/i, 'Seasoning can taste stronger in a big batch. Start with about two-thirds of this and taste.'],
 ];
 

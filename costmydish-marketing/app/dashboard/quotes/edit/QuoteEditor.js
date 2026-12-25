@@ -12,7 +12,7 @@ import { formatPercent } from '@/lib/food-cost';
 import { newDishHref } from '@/lib/make-features';
 import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, planLimits, upgradePathFor } from '@/lib/plans';
 import {
-  amountRule, changedLines, countRule, dishLine, documentName, MAX_LINES, percentRule, quoteHtml, quoteMoney, quotePlan, quoteProfit, quoteText, quoteTotals, refreshLines, typedLine, usedLines, whatsappUrl,
+  amountRule, changedLines, countRule, dishLine, documentName, MAX_LINES, openDeposit, paidName, percentRule, priceText, quoteHtml, quoteMoney, quotePlan, quoteProfit, quoteText, quoteTotals, refreshLines, typedLine, usedLines, whatsappUrl,
 } from '@/lib/quote';
 import { STATUS_OPTIONS } from '@/lib/quote-status';
 import { deleteQuote } from '@/lib/quote-store';
@@ -111,6 +111,10 @@ export function QuoteEditor({ user, start, dishes, wholesale, tier, accountCurre
     setQuote((before) => ({ ...before, kind: 'invoice', doc: { ...before.doc, invoiceDate: before.doc.invoiceDate || day } }));
     track('quote_turned_into_invoice');
   }
+  function answerDeposit(paid) {
+    changeDoc({ paid: paid ? priceText(totals.deposit, doc.currency) : '0' });
+    track('invoice_deposit_answered', { paid });
+  }
   async function remove() {
     setDeleting('busy');
     try {
@@ -145,6 +149,17 @@ export function QuoteEditor({ user, start, dishes, wholesale, tier, accountCurre
           </div>
         ) : null}
 
+        {invoice && ready && openDeposit(doc, totals) > 0 ? (
+          <div className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="deposit-question">
+            <p className="font-bold">Did they pay the {money(totals.deposit)} deposit?</p>
+            <p className="mt-1">Your quote asked for it. Until you answer, this invoice asks for the full {money(totals.total)}.</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" className={secondaryButtonClass} onClick={() => answerDeposit(true)}>Yes, take it off</button>
+              <button type="button" className={secondaryButtonClass} onClick={() => answerDeposit(false)}>No, not paid</button>
+            </div>
+          </div>
+        ) : null}
+
         <ToolShell title={invoice ? 'Invoice' : 'Quote'} onUse={markUsed}>
           <div className="grid gap-6 @4xl/calc:grid-cols-[minmax(0,1fr)_320px]">
             <div className="min-w-0 space-y-7">
@@ -165,7 +180,7 @@ export function QuoteEditor({ user, start, dishes, wholesale, tier, accountCurre
                 ) : doc.lines.length < MAX_LINES ? (
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className={addButton} onClick={() => setPicking(true)}>+ Add a dish</button>
-                    <button type="button" className={addButton} onClick={() => changeDoc({ lines: [...doc.lines, typedLine()] })}>+ Type a line</button>
+                    <button type="button" className={addButton} onClick={() => changeDoc({ lines: [...doc.lines, typedLine()] })}>+ Add a custom item</button>
                   </div>
                 ) : null}
                 {ready ? (
@@ -242,8 +257,8 @@ export function QuoteEditor({ user, start, dishes, wholesale, tier, accountCurre
                 {totals.tax ? <Row label={taxName} value={money(totals.tax)} /> : null}
                 <Row label="Total" value={money(totals.total)} strong />
                 {guests > 0 ? <Row label="For each guest" value={money(totals.total / guests)} /> : null}
-                {invoice && totals.paid ? <Row label="Paid so far" value={`−${money(totals.paid)}`} /> : null}
-                {invoice ? <Row label={totals.balance < 0 ? 'Overpaid' : 'Still to pay'} value={money(Math.abs(totals.balance))} strong tone={totals.balance < 0 ? 'bad' : 'good'} />
+                {invoice && totals.paid ? <Row label={paidName(doc, totals)} value={`−${money(totals.paid)}`} /> : null}
+                {invoice ? <Row label={totals.balance < 0 ? 'Overpaid' : 'Balance due'} value={money(Math.abs(totals.balance))} strong tone={totals.balance < 0 ? 'bad' : 'good'} />
                   : totals.deposit ? <><Row label="Deposit" value={money(totals.deposit)} /><Row label="Balance after deposit" value={money(totals.afterDeposit)} /></> : null}
               </div>
               <Profit profit={profit} money={money} />

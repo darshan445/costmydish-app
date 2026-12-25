@@ -12,7 +12,7 @@ export const COSTMYDISH = {
   price: `Free plan (${FREE_PLAN_LIMITS}). Hobbyist ${HOBBYIST_MONTHLY_PRICE}/mo. Business ${BUSINESS_MONTHLY_PRICE}/mo or ${BUSINESS_ANNUAL_PRICE}/yr, unlimited dishes`,
   platforms: 'Web, iPhone and Android apps',
   bestFor: 'Single kitchens, cafés, bakers, caterers and food trucks that want recipe costing and pricing',
-  inventory: 'On the website: inventory count and receipt scan. No supplier orders, no till (POS) link, one location',
+  inventory: 'On the website: inventory count and receipt scan. No supplier orders, no register (POS) link, one location',
   labels: 'On the website: US Nutrition Facts labels from USDA food data (1 label saved free, every dish on Business). No Canadian format, no lab tests',
 };
 

@@ -85,7 +85,7 @@ export default function WeddingAlcoholPage() {
               ['Sparkling wine for a toast', 'a small glass, about 3 oz', '8'],
             ],
           },
-          body: ['The sizes of wine, beer and spirits are the US standard drink. Cocktail recipes often use 2 oz of spirits, and then a bottle makes 12: raise the spirits share if your bar pours large. America’s Test Kitchen adds one spare drink per guest, which is the second tick box.'],
+          body: ['The sizes of wine, beer and spirits are the US standard drink. Cocktail recipes often use 2 oz of spirits, and then a bottle makes 12: raise the spirits share if your bar pours large. America’s Test Kitchen adds one spare drink per guest, which is the second checkbox.'],
           sources: [NIAAA, ATK, ZOLA],
         },
         {

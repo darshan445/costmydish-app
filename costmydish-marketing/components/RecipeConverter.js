@@ -82,7 +82,7 @@ export function RecipeConverter() {
     body: `<h1>${esc(title)}</h1><p class="muted">${esc([servingsText, factorText && `original recipe ${factorText}`].filter(Boolean).join(' · '))}</p>
 <ul>${lines.map((line) => (line.status === 'heading' ? `</ul><h2>${esc(line.name)}</h2><ul>` : `<li>${esc(line.text)}${line.note ? `<br><span class="muted">${esc(line.note)}</span>` : ''}</li>`)).join('')}</ul>
 ${priced ? `<p><strong>Ingredient cost: ${esc(formatMoney(total, symbol))}</strong>${servings ? ` · ${esc(formatMoney(total / servings, symbol))} per serving` : ''}${priced < costable.length ? ` (${priced} of ${costable.length} ingredients priced)` : ''}</p>` : ''}
-<p class="muted">Baking time, pan size, raising agents and seasoning may need adjusting.</p>`,
+<p class="muted">Baking time, pan size, baking powder, yeast and seasoning may need adjusting.</p>`,
     css: 'ul{padding-left:6mm}li{margin:1.5mm 0}',
   });
 

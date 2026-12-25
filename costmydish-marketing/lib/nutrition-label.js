@@ -98,6 +98,19 @@ export function servingsText(count) {
   return `${about}${value.toLocaleString('en-US')} serving${value === 1 ? '' : 's'} per container`;
 }
 
+/**
+ * Does the net weight fit the panel? null when it does, else { grams, servings }: what the panel says is in the pack.
+ * label: printed data { servings: 'about 8 servings per container' or '' for one, grams of a serving }. "about" may be rounded by a half
+ * serving (a quarter from 2 to 5), and 10% on top is left for weighing.
+ */
+export function packMismatch(label, netGrams) {
+  const servings = label?.servings ? Number(String(label.servings).replace(/,/g, '').match(/[\d.]+/)?.[0]) : 1;
+  const grams = servings * Number(label?.grams);
+  if (!(grams > 0) || !(netGrams > 0)) return null;
+  const rounded = /^about/.test(label.servings) ? (servings >= 2 && servings <= 5 ? 0.25 : 0.5) * label.grams : 0;
+  return netGrams >= (grams - rounded) * 0.9 && netGrams <= (grams + rounded) * 1.1 ? null : { grams, servings };
+}
+
 // ---- Layouts ----
 
 /** width and height in inches; heights leave room for a serving size on two lines. */

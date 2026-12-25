@@ -123,7 +123,7 @@ export default function NutritionLabelMakerPage() {
         {
           h2: 'Using an FDA nutrition label generator the right way',
           list: [
-            'Weigh your ingredients in grams, and type packet numbers for branded ones',
+            'Weigh your ingredients in grams, and enter the package numbers for branded ones',
             'Use the serving size from the FDA table for your kind of food',
             'Check the added sugars yourself: chocolate and jam are only partly added sugar',
             'Weigh the finished batch, so the grams behind the serving size are right',

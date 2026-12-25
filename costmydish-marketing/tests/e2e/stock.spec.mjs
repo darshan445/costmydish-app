@@ -122,7 +122,7 @@ test('weekly count: last amounts, same as last time, units, taking back a slip, 
   await expect(bar(page)).toContainText('All saved');
   expect(await saved('butter')).toMatchObject({ quantity: 500, unit: 'g' });
   // Low level, then clearing
-  await row(page, 'Butter').getByRole('button', { name: 'Set when to buy more' }).click();
+  await row(page, 'Butter').getByRole('button', { name: 'Set low-stock alert' }).click();
   // Exactly at the level is still enough
   await page.getByLabel('Tell me to buy when I have less than (g)').fill('500');
   await expect(row(page, 'Butter')).not.toHaveAttribute('data-low', 'true');

@@ -122,7 +122,7 @@ export function PricingWorkedExample({ item }) {
         That is <strong className="text-text">{money(example.costPerUnit)} per {unit}</strong>. At a {example.target}% food cost the
         price should be at least <strong className="text-text">{money(example.suggestedPrice)}</strong>. Across the usual {example.range} range
         for {example.targetLabel}, that is {money(example.priceAtHighFoodCost)} (at {example.highPercent}%) to{' '}
-        {money(example.priceAtLowFoodCost)} (at {example.lowPercent}%) per {unit} — before your time and overheads.
+        {money(example.priceAtLowFoodCost)} (at {example.lowPercent}%) per {unit} — before your time and overhead.
       </p>
     </section>
   );

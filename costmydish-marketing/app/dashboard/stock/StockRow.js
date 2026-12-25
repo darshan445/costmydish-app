@@ -111,9 +111,9 @@ export const StockRow = memo(function StockRow({ item, entry, symbol, onChange }
         </div>
         <div className="flex flex-wrap items-center gap-x-5">
           {row.state === 'counted' && !row.current ? <button type="button" className={textButton} onClick={() => count(row.quantity)}>Still {last}</button> : null}
-          {!(row.current && row.out) ? <button type="button" className={textButton} aria-label={`${item.name} is out of stock`} onClick={() => { edited.current = true; setTyped(null); count(0); }}>Out of stock</button> : null}
+          {!(row.current && row.out) ? <button type="button" className={textButton} aria-label={`${item.name} is out of stock`} onClick={() => { edited.current = true; setTyped(null); count(0); }}>Mark as out</button> : null}
           <button type="button" className={textButton} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-            {base.low_level == null ? 'Set when to buy more' : `Buy more below ${amountValue(base.low_level)} ${unit}`}
+            {base.low_level == null ? 'Set low-stock alert' : `Buy more below ${amountValue(base.low_level)} ${unit}`}
           </button>
         </div>
       </div>

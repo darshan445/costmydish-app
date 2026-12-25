@@ -187,5 +187,5 @@ export function packetPer100(typed, grams) {
 /** The food of a Library ingredient whose numbers were typed from the packet. */
 export function packetFood(name, per100) {
   const number = (value) => (Number.isFinite(value) && value >= 0 ? value : null);
-  return { id: null, packet: true, name: `${name} (your packet numbers)`, per100: Object.fromEntries(NUTRIENT_KEYS.map((key) => [key, number(per100?.[key])])) };
+  return { id: null, packet: true, name: `${name} (your package numbers)`, per100: Object.fromEntries(NUTRIENT_KEYS.map((key) => [key, number(per100?.[key])])) };
 }

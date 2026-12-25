@@ -80,7 +80,7 @@ const METHODS = [
 ];
 
 /**
- * Product pricing for makers and home bakers, two ways: build the cost from materials, time and overheads,
+ * Product pricing for makers and home bakers, two ways: build the cost from materials, time and overhead,
  * or start from a known cost and a margin. Both end in a wholesale and a retail price. All in the browser.
  */
 export function ProductPricingCalculator() {
@@ -167,7 +167,7 @@ export function ProductPricingCalculator() {
               <Field label="Packaging per item (optional)" prefix={symbol} value={packagingText} onChange={setPackaging} error={errors.packaging} hint="Box, bag, label, sticker" />
               <Field label="Your time per item (optional)" suffix="min" value={minutes} onChange={setMinutes} error={errors.minutes} />
               <Field label="Your hourly rate" prefix={symbol} value={rateText} onChange={setRate} error={errors.rate} hint="What you want to earn per hour" />
-              <Field label="Overheads (optional)" suffix="%" value={overhead} onChange={setOverhead} error={errors.overhead} hint="Power, equipment, fees" />
+              <Field label="Overhead (optional)" suffix="%" value={overhead} onChange={setOverhead} error={errors.overhead} hint="Power, equipment, fees" />
               <Field label="Profit on top" suffix="%" value={profit} onChange={setProfit} error={errors.profit} hint="Added to your cost" />
               <Field label="Retail = wholesale ×" value={retailMultiplier} onChange={setRetailMultiplier} error={errors.retail} hint="2 = double the wholesale price" />
             </div>
@@ -188,7 +188,7 @@ export function ProductPricingCalculator() {
         </div>
         <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm" aria-live="polite">
           {mode === 'build' && !(result && result.labour === 0) ? <Row label="Labor per item" value={money(result?.labour)} /> : null}
-          <Row label={mode === 'build' && num(overhead) > 0 ? 'Cost per item (with overheads)' : 'Cost per item'} value={money(result?.cost)} />
+          <Row label={mode === 'build' && num(overhead) > 0 ? 'Cost per item (with overhead)' : 'Cost per item'} value={money(result?.cost)} />
           <Row label={mode === 'build' ? 'Wholesale price' : 'Selling price (wholesale)'} value={money(result?.wholesale.price)} strong />
           <Row label="Profit per item" value={money(result?.wholesale.profit)} />
           <Row label="Profit margin" value={result?.wholesale.margin == null ? '—' : formatPercent(result.wholesale.margin)} />

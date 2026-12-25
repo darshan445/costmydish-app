@@ -37,9 +37,9 @@ async function pick(page, name) {
   await page.getByTestId('dish-picker').getByRole('button', { name: new RegExp(name) }).click();
 }
 async function type(page, name, price) {
-  await page.getByRole('button', { name: '+ Type a line' }).click();
+  await page.getByRole('button', { name: '+ Add a custom item' }).click();
   await lines(page).last().getByLabel('Item', { exact: true }).fill(name);
-  await lines(page).last().getByLabel('Price for one').fill(price);
+  await lines(page).last().getByLabel('Price each').fill(price);
 }
 const row = (n, more = {}) => ({ id: `quote-${n}`, user_id: user, number: n, kind: 'quote', status: 'draft', customer_name: `Customer ${n}`, needed_on: null, total: 80, doc: { v: 1, currency: 'USD', lines: [{ id: 'a', name: 'Cake', qty: '1', price: '80' }] }, created_at: `2026-12-0${n}T00:00:00Z`, updated_at: `2026-12-0${n}T00:00:00Z`, ...more });
 
@@ -52,7 +52,7 @@ test('a quote from saved dishes and a typed line: profit for me, only prices for
   await page.getByRole('link', { name: '+ New quote' }).click();
   await pick(page, 'Chocolate chip cookies');
   await expect(lines(page).first().getByLabel('How many')).toHaveValue('24');
-  await expect(lines(page).first().getByLabel('Price for one')).toHaveValue('1.50');
+  await expect(lines(page).first().getByLabel('Price each')).toHaveValue('1.50');
   await expect(lines(page).first()).toContainText('Packaging, labor and other costs of the dish are in it');
   await expect(lines(page).first()).toContainText('Profit');
   await saved(page);
@@ -152,14 +152,14 @@ test('below cost is said on the line and in the total', async ({ page }) => {
   await page.goto('/dashboard/quotes/edit');
   await pick(page, 'Butter cake');
   await expect(lines(page).first()).toContainText('Ingredients only');
-  await lines(page).first().getByLabel('Price for one').fill('2');
+  await lines(page).first().getByLabel('Price each').fill('2');
   await expect(lines(page).first()).toContainText('Below cost');
   await expect(profit(page)).toContainText('You lose money at this price');
   await lines(page).first().getByRole('button', { name: /Use your usual price/ }).click();
   await expect(lines(page).first()).not.toContainText('Below cost');
-  await lines(page).first().getByLabel('Price for one').fill('4,5');
+  await lines(page).first().getByLabel('Price each').fill('4,5');
   await expect(lines(page).first()).toContainText('comma');
-  await lines(page).first().getByLabel('Price for one').fill('40');
+  await lines(page).first().getByLabel('Price each').fill('40');
   await saved(page);
   expect(await refusals(user)).toEqual([]);
 });
@@ -234,6 +234,19 @@ test('accepted: invoice, paid, shopping list, copy and delete', async ({ page })
   await page.getByLabel('Status').selectOption('accepted');
   await page.getByRole('button', { name: 'Turn into invoice' }).click();
   await expect(page.getByRole('heading', { name: 'Invoice 1', level: 1 })).toBeVisible();
+  // Half of $36.00 to book: the invoice asks before it takes anything off
+  const question = page.getByTestId('deposit-question');
+  await expect(question).toContainText('Did they pay the $18.00 deposit?');
+  await expect(totals(page)).toContainText('Balance due$36.00');
+  await shot(page, 'invoice-deposit');
+  await question.getByRole('button', { name: 'Yes, take it off' }).click();
+  await expect(question).toHaveCount(0);
+  await expect(totals(page)).toContainText('Deposit paid−$18.00');
+  await expect(totals(page)).toContainText('Balance due$18.00');
+  await page.getByLabel('Paid so far').fill('');
+  await question.getByRole('button', { name: 'No, not paid' }).click();
+  await expect(question).toHaveCount(0);
+  await expect(totals(page)).toContainText('Balance due$36.00');
   await page.getByLabel('Paid so far').fill('10');
   await expect(totals(page)).toContainText('$26.00');
   await saved(page);

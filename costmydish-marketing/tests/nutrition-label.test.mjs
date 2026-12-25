@@ -102,3 +102,19 @@ test('sheets: copies fill pages, each layout has paper, blank ones have no numbe
   const blank = nutritionSheetHtml(null, { layout: 'vertical' });
   assert.ok(!/\d(?:g|mg|mcg|%)</.test(blank.split('<body>')[1]));
 });
+
+test('the net weight has to fit the servings on the panel', async () => {
+  const { packMismatch } = await import('../lib/nutrition-label.js');
+  // The label from the report: one serving of 29 g, net weight 2.5 oz (70 g)
+  assert.deepEqual(packMismatch({ servings: '', grams: 29 }, 70.87), { grams: 29, servings: 1 });
+  assert.equal(packMismatch({ servings: '', grams: 29 }, 28.35), null);
+  assert.equal(packMismatch({ servings: '12 servings per container', grams: 30 }, 360), null);
+  assert.equal(packMismatch({ servings: '12 servings per container', grams: 30 }, 340.2), null);
+  assert.deepEqual(packMismatch({ servings: '12 servings per container', grams: 30 }, 700), { grams: 360, servings: 12 });
+  // 2.2 servings are printed as "about 2", 1.4 as "about 1": rounding is not a mistake
+  assert.equal(packMismatch({ servings: 'about 2 servings per container', grams: 100 }, 220), null);
+  assert.equal(packMismatch({ servings: 'about 1 serving per container', grams: 100 }, 140), null);
+  assert.equal(packMismatch({ servings: '1,200 servings per container', grams: 1 }, 1200), null);
+  assert.equal(packMismatch(null, 100), null);
+  assert.equal(packMismatch({ servings: '', grams: 29 }, 0), null);
+});

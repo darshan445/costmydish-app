@@ -27,12 +27,12 @@ export function priceListHtml({ items, list, payment = '', currency, country = '
   const { dates } = countryRules(country);
   const retail = list.shopPrices && items.some((item) => item.retail > item.price);
   const [name, ...contact] = list.business.trim().split('\n');
-  const facts = [['Prices from', labelDate(list.from, dates)], ['Minimum order', list.minimum.trim()], ['Order ahead', list.lead.trim()], ['How to pay', payment.trim()]].filter(([, value]) => value);
+  const facts = [['Effective date', labelDate(list.from, dates)], ['Minimum order', list.minimum.trim()], ['Lead time', list.lead.trim()], ['How to pay', payment.trim()]].filter(([, value]) => value);
   return printDocument({
     title: `${name || 'Wholesale'} price list`,
     body: `<h1>Wholesale price list</h1>
 <div class="who"><b>${esc(name)}</b>${contact.length ? `<br>${escLines(contact.join('\n'))}` : ''}</div>
-<table><thead><tr><th>Product</th><th>Sold per</th><th class="num">Wholesale price</th>${retail ? '<th class="num">Suggested shop price</th>' : ''}</tr></thead><tbody>
+<table><thead><tr><th>Product</th><th>Sold per</th><th class="num">Wholesale price</th>${retail ? '<th class="num">Suggested retail price</th>' : ''}</tr></thead><tbody>
 ${items.map((item) => `<tr><td>${esc(item.name)}</td><td>${esc(item.unit)}</td><td class="num"><b>${esc(money(item.price))}</b></td>${retail ? `<td class="num">${item.retail > item.price ? esc(money(item.retail)) : ''}</td>` : ''}</tr>`).join('\n')}
 </tbody></table>
 ${facts.length ? `<div class="facts">${facts.map(([label, value]) => `<div><b>${esc(label)}:</b> ${esc(value)}</div>`).join('')}</div>` : ''}

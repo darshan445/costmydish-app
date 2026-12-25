@@ -47,7 +47,7 @@ export const MARKETING_FAQ = [
   },
   {
     q: 'How is CostMyDish different from meez or xtraCHEF?',
-    a: 'meez and xtraCHEF add team, multi-site, till and invoice features for larger kitchens; meez’s pricing page lists plans from $24 a month up to Enterprise. CostMyDish is for one owner or kitchen: free to start, in your browser, and focused on what a dish costs and what to charge, with quotes, labels, scaling and an inventory count on the website.',
+    a: 'meez and xtraCHEF add team, multi-site, register and invoice features for larger kitchens; meez’s pricing page lists plans from $24 a month up to Enterprise. CostMyDish is for one owner or kitchen: free to start, in your browser, and focused on what a dish costs and what to charge, with quotes, labels, scaling and an inventory count on the website.',
   },
   {
     q: 'Is there a food cost calculator app, or do I use the website?',

@@ -78,7 +78,7 @@ ${doc.sign ? '<div class="sign"><div>Customer signature</div><div>Date</div></di
 }
 
 /** Total rows for a document. Zero rows are left out, except in blank documents. stage: 'before' (deposit due) or 'invoice' (paid so far). */
-export function sumRows(totals, symbol, { stage, servicePercent, taxPercent, all = false, taxName = 'Tax', money = (value) => formatMoney(value, symbol) }) {
+export function sumRows(totals, symbol, { stage, servicePercent, taxPercent, all = false, taxName = 'Tax', paidLabel = 'Paid so far', money = (value) => formatMoney(value, symbol) }) {
   const percent = (value) => (value ? ` (${value}%)` : '');
   return [
     ['Items', money(totals.items)],
@@ -89,7 +89,7 @@ export function sumRows(totals, symbol, { stage, servicePercent, taxPercent, all
     (all || totals.tax) && [`${taxName}${percent(taxPercent)}`, money(totals.tax)],
     ['Total', money(totals.total), true],
     ...(stage === 'invoice'
-      ? [(all || totals.paid) && ['Paid so far', `−${money(totals.paid)}`], ['Balance due', money(totals.balance), true]]
+      ? [(all || totals.paid) && [paidLabel, `−${money(totals.paid)}`], ['Balance due', money(totals.balance), true]]
       : [(all || totals.deposit) && ['Deposit to confirm', money(totals.deposit)], (all || totals.deposit) && ['Balance after deposit', money(totals.afterDeposit)]]),
   ].filter(Boolean);
 }

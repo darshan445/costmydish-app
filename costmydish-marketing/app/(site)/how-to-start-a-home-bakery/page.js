@@ -107,7 +107,7 @@ export default function HomeBakeryGuidePage() {
         },
         {
           h2: 'Your first price: a dozen cookies',
-          formula: 'Price = (ingredients + packaging + time + overheads) + profit',
+          formula: 'Price = (ingredients + packaging + time + overhead) + profit',
           table: {
             caption: 'One dozen decorated cookies (example prices)',
             head: ['Cost', 'How', 'Amount'],
@@ -115,13 +115,13 @@ export default function HomeBakeryGuidePage() {
               ['Ingredients', 'From the recipe', '$4.80'],
               ['Box and label', 'One of each', '$1.20'],
               ['Your time', '45 minutes at $18 an hour', '$13.50'],
-              ['Overheads', 'A share of power, insurance and fees', '$1.00'],
+              ['Overhead', 'A share of power, insurance and fees', '$1.00'],
               ['Full cost', '', '$20.50'],
               ['Price with 20% profit on top', '$20.50 × 1.20 = $24.60', '$25'],
             ],
           },
           body: [
-            'Ingredients are only 19% of that price. People who multiply ingredients by three would charge $14.40 and earn about $11 an hour before overheads. For small, slow bakes the time is the price.',
+            'Ingredients are only 19% of that price. People who multiply ingredients by three would charge $14.40 and earn about $11 an hour before overhead. For small, slow bakes the time is the price.',
             'With $99 a month of running costs, a $25 price and $19.50 of ingredients, box and pay per dozen, 18 dozens a month cover the running costs. Your own pay is already inside the $19.50.',
           ],
           links: [

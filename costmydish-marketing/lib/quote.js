@@ -38,7 +38,7 @@ export function quoteMoney(code) {
   return (value) => (currencyDecimals(code) === 0 ? formatMoney(value, symbol).replace(/\.\d\d$/, '') : formatMoney(value, symbol));
 }
 /** A price as typed text: "1.50", "40". */
-const priceText = (value, code) => (value > 0 ? Number(value).toFixed(currencyDecimals(code)).replace(/\.00$/, '') : '');
+export const priceText = (value, code) => (value > 0 ? Number(value).toFixed(currencyDecimals(code)).replace(/\.00$/, '') : '');
 
 // ---- Lines ----
 
@@ -122,6 +122,15 @@ export function quoteTotals(doc) {
   });
 }
 
+/**
+ * The deposit this invoice's quote asked for, while the invoice doesn't say yet whether it was paid; 0 when there is nothing to ask.
+ * Never taken off without asking: a deposit counted by mistake is money lost. A document that started as an invoice had no quote.
+ */
+export const openDeposit = (doc, totals = quoteTotals(doc)) => (doc.date && !doc.paid.trim() ? totals.deposit : 0);
+/** What was paid is exactly the quote's deposit, so the invoice can call it that. */
+const paidDeposit = (doc, totals) => Boolean(doc.date) && totals.paid > 0 && totals.paid === totals.deposit;
+export const paidName = (doc, totals) => (paidDeposit(doc, totals) ? 'Deposit paid' : 'Paid so far');
+
 // ---- Only for the cook ----
 
 /** Cost of one, or null when it isn't known. A line typed by hand can have one too. */
@@ -204,7 +213,7 @@ export function quoteHtml({ kind, number, customer, neededOn, doc }, country = '
   const money = quoteMoney(doc.currency);
   const totals = quoteTotals(doc);
   const guests = readNumber(doc.guests, countRule);
-  const sums = sumRows(totals, '', { stage: invoice ? 'invoice' : 'before', servicePercent: readNumber(doc.service, percentRule) ?? 0, taxPercent: readNumber(doc.tax, percentRule), taxName, money });
+  const sums = sumRows(totals, '', { stage: invoice ? 'invoice' : 'before', servicePercent: readNumber(doc.service, percentRule) ?? 0, taxPercent: readNumber(doc.tax, percentRule), taxName, money, paidLabel: paidName(doc, totals) });
   if (guests > 0) sums.splice(sums.findIndex(([label]) => label === 'Total') + 1, 0, ['Total per guest', money(totals.total / guests)]);
   return orderDocumentHtml({
     heading: invoice ? 'Invoice' : 'Quote',
@@ -231,7 +240,7 @@ export function quoteText({ kind, number, customer, neededOn, doc }, country = '
   const totals = quoteTotals(doc);
   const guests = readNumber(doc.guests, countRule);
   const [from, ...contact] = doc.business.trim().split('\n');
-  const sums = sumRows(totals, '', { stage: invoice ? 'invoice' : 'before', servicePercent: readNumber(doc.service, percentRule) ?? 0, taxPercent: readNumber(doc.tax, percentRule), taxName, money }).filter(([label]) => label !== 'Items' || totals.items !== totals.total);
+  const sums = sumRows(totals, '', { stage: invoice ? 'invoice' : 'before', servicePercent: readNumber(doc.service, percentRule) ?? 0, taxPercent: readNumber(doc.tax, percentRule), taxName, money, paidLabel: paidName(doc, totals) }).filter(([label]) => label !== 'Items' || totals.items !== totals.total);
   return [
     customer.trim() ? `Hi ${customer.trim()},` : 'Hi,',
     `Here is your ${invoice ? 'invoice' : 'quote'}${number ? ` (no. ${number})` : ''}${from ? ` from ${from}` : ''}${day(neededOn) ? ` for ${day(neededOn)}` : ''}.`,

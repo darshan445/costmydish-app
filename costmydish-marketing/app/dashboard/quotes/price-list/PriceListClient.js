@@ -71,14 +71,14 @@ function PriceList({ user, data }) {
           </fieldset>
           <TextArea label="Business name and contact details" rows={3} maxLength={600} value={list.business} onChange={set('business')} placeholder={'Business name\nPhone, email, address'} />
           <div className="grid grid-cols-1 items-end gap-3 @sm/calc:grid-cols-2">
-            <Field label="Prices from (optional)" type="date" value={list.from} onChange={set('from')} />
+            <Field label="Effective date (optional)" type="date" value={list.from} onChange={set('from')} />
             <Field label="Minimum order (optional)" type="text" value={list.minimum} onChange={set('minimum')} placeholder="e.g. 24 pieces" maxLength={100} />
-            <Field className="@sm/calc:col-span-2" label="How early to order (optional)" type="text" value={list.lead} onChange={set('lead')} placeholder="e.g. 3 days before delivery" maxLength={100} />
+            <Field className="@sm/calc:col-span-2" label="Lead time (optional)" type="text" value={list.lead} onChange={set('lead')} placeholder="e.g. 3 days before delivery" maxLength={100} />
           </div>
           <TextArea label="Notes for the shop (optional)" rows={3} maxLength={1000} value={list.notes} onChange={set('notes')} placeholder="Delivery days, shelf life, returns" />
         </div>
         <div className="min-w-0 self-start rounded-2xl border border-border bg-surface p-4 shadow-sm @3xl/calc:sticky @3xl/calc:top-20">
-          <h3 className="mb-3 text-lg font-bold text-text">What the shop gets</h3>
+          <h3 className="mb-3 text-lg font-bold text-text">What the store gets</h3>
           <iframe title="Price list preview" sandbox="" srcDoc={build().replace('<body>', '<body style="padding:16px;zoom:.7">')} className="h-96 w-full rounded-lg border border-border bg-white" data-testid="price-list-preview" />
           <div className="mt-4">
             {canPrint ? (
