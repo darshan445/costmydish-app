@@ -3,7 +3,7 @@
  * Anything it can't read stays in the result with a status, so no line is ever dropped.
  */
 import { CHART_ONLY, INGREDIENTS } from './baking-conversions.js';
-import { compatibleUnitOptions, ingredientLineCost, unitFamily } from './food-cost.js';
+import { compatibleUnitOptions, ingredientLineCost, parseDecimal, positiveNumberError, unitFamily } from './food-cost.js';
 import { SPOON_ITEMS } from './kitchen-chart.js';
 
 const GLYPHS = { '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4', '⅕': '1/5', '⅖': '2/5', '⅗': '3/5', '⅘': '4/5', '⅙': '1/6', '⅚': '5/6', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8' };
@@ -41,10 +41,25 @@ function numberOf(text) {
   return Number(text);
 }
 
+const plainFractions = (text) => text.replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, (glyph) => ` ${GLYPHS[glyph]}`).replace(/⁄/g, '/');
+
+/** An amount as cooks type it: "1/2", "1 1/2", "½", "1½" or "1.5". NaN for anything else, commas included. */
+export function parseQuantity(value) {
+  const text = plainFractions(String(value ?? '')).replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ').trim();
+  return /^(?:\d+[ -])?\d+\/\d+$/.test(text) ? numberOf(text) ?? NaN : parseDecimal(text);
+}
+
+/** The same as decimal text for the maths and the database: "1 1/2" → "1.5". Text that isn't an amount comes back as it was. */
+export function decimalQuantity(value) {
+  const number = parseQuantity(value);
+  return Number.isNaN(number) ? String(value ?? '') : String(Number(number.toFixed(6)));
+}
+
+/** positiveNumberError for fields that take fractions. */
+export const quantityError = (value, label = 'quantity') => positiveNumberError(decimalQuantity(value), label);
+
 function normalize(line) {
-  return line
-    .replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, (glyph) => ` ${GLYPHS[glyph]}`)
-    .replace(/⁄/g, '/')
+  return plainFractions(line)
     .replace(/[–—−]/g, '-')
     .replace(/(\d),(\d{3})(?!\d)/g, '$1$2')
     .replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2')

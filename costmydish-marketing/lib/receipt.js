@@ -3,7 +3,7 @@
  * { raw_text, name, kind, packs, pack_size, pack_unit, line_total, unsure }. library: Library items.
  * A row is a line plus what the person decides about it; its number fields are strings, as typed.
  */
-import { sureLibraryMatch } from './dish-rows.js';
+import { isLiquid, sureLibraryMatch } from './dish-rows.js';
 import { NAME_MAX_LENGTH, convertQuantity, ingredientLineCost, parseDecimal, positiveNumberError, priceError, unitFamily } from './food-cost.js';
 import { findLibraryMatch, nameKey, normalizeName } from './library-match.js';
 import { stockRow, tidy } from './stock.js';
@@ -17,10 +17,20 @@ export function packPrice(total, packs) {
   return Number(price.toFixed(price < 1 ? 4 : 2));
 }
 
+/**
+ * Shops print OZ for fluid ounces too: "VANILLA EXT 16OZ". Read as a weight, it wouldn't fit a recipe that uses teaspoons.
+ * The way the Library buys it decides; a new ingredient goes by its name.
+ */
+export function receiptUnit(name, unit, item = null) {
+  if (unit !== 'oz') return unit;
+  return (item ? unitFamily(item.purchase_unit) === 'volume' : isLiquid(name)) ? 'fl_oz' : unit;
+}
+
 /** The row for this Library item, or for a new one (null). A pack size that isn't printed is taken from the Library, to be checked. */
 export function withTarget(row, item) {
   const next = { ...row, action: item ? 'update' : 'new', libraryId: item?.id ?? null, checked: false };
-  if (row.sizeFrom === 'receipt' || row.sizeFrom === 'typed') return next;
+  if (row.sizeFrom === 'typed') return next;
+  if (row.sizeFrom === 'receipt') return { ...next, unit: receiptUnit(row.name, row.line.pack_unit, item) };
   return item
     ? { ...next, size: text(item.purchase_quantity), unit: item.purchase_unit, sizeFrom: 'library' }
     : { ...next, size: '', unit: '', sizeFrom: 'none' };
@@ -39,6 +49,7 @@ export function startRows(items, library, room = Infinity) {
       size: text(line.pack_size), unit: line.pack_unit ?? '', sizeFrom: line.pack_size == null ? 'none' : 'receipt',
     };
     const sure = sureLibraryMatch(row.name, library);
+    row.unit = receiptUnit(row.name, row.unit, sure);
     const fits = sure && (!row.unit || unitFamily(row.unit) === unitFamily(sure.purchase_unit));
     row.suggestionId = (sure ?? findLibraryMatch(row.name, library))?.id ?? null;
     if (line.kind === 'other') return { ...row, action: 'skip' };
@@ -65,7 +76,7 @@ const targetKey = (row) => (row.action === 'update' ? `lib:${row.libraryId}` : r
  */
 function rowState(row, library, used) {
   const item = row.action === 'update' ? library.find((entry) => entry.id === row.libraryId) ?? null : null;
-  const state = { row, item, status: row.saved ? 'saved' : row.action, problems: {}, checks: [], values: null, change: null, samePack: false };
+  const state = { row, item, status: row.saved ? 'saved' : row.action, problems: {}, checks: [], values: null, change: null, samePack: false, fluid: row.sizeFrom === 'receipt' && row.line.pack_unit === 'oz' && row.unit === 'fl_oz' };
   if (row.saved || row.action === 'skip' || row.action === 'choose') return state;
   if (row.action === 'update' && !item) return { ...state, status: 'choose' };
 

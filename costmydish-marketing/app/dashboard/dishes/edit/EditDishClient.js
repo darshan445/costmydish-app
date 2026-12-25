@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { FoodCostCalculator } from '@/components/FoodCostCalculator';
 import { SaveDishPanel } from '@/components/SaveDishPanel';
 import { DashboardError, loadAccountCurrency, loadDish, loadLibrary } from '@/lib/dashboard-data';
+import { typedAmount, usedQuantity } from '@/lib/dish-rows';
 import { loadHourlyRate } from '@/lib/extra-costs';
 import { EMPTY_EXTRAS, hasExtras } from '@/lib/full-cost';
 import { applyAmounts, readAmountsParam } from '@/lib/try-amounts';
@@ -16,7 +17,7 @@ import { ErrorState, ListSkeleton, PageBody } from '../../ui';
 /** A saved dish in the calculator's start shape, plus the extra selling formats to keep. */
 function toEditorDish(dish, amounts = []) {
   const [main, ...others] = dish.cost.formats;
-  const rows = applyAmounts((dish.recipe_ingredients ?? []).filter((row) => row.ingredient), amounts, (row) => ({ id: row.ingredient.id, unit: row.unit, qty: Number(row.quantity) }), (row, quantity) => ({ ...row, quantity }));
+  const rows = applyAmounts((dish.recipe_ingredients ?? []).filter((row) => row.ingredient), amounts, (row) => ({ id: row.ingredient.id, unit: row.unit, qty: Number(row.quantity) }), (row, quantity) => ({ ...row, quantity, notes: null }));
   return {
     initial: {
       name: dish.name,
@@ -25,11 +26,15 @@ function toEditorDish(dish, amounts = []) {
       targetPercent: String(dish.cost.target),
       sellingPrice: main?.price != null ? String(main.price) : '',
       ...(dish.extras ? { extras: dish.extras } : {}),
-      ingredients: rows.map((row) => ({
-        ...libraryRowFields(row.ingredient),
-        useQty: String(Number(row.quantity)),
-        useUnit: row.unit,
-      })),
+      ingredients: rows.map((row) => {
+        // As it was typed: 3 cups, not the 360 g it is saved as
+        const typed = typedAmount({ ...row, name: row.ingredient.name });
+        return {
+          ...libraryRowFields(row.ingredient),
+          useQty: typed?.text ?? usedQuantity(row.quantity, row.unit),
+          useUnit: typed?.unit ?? row.unit,
+        };
+      }),
     },
     extraFormats: others.map((format) => ({ unitName: format.unitName, unitQuantity: format.quantity, sellingPrice: format.price })),
     droppedCount: (dish.recipe_ingredients ?? []).filter((row) => !row.ingredient).length,

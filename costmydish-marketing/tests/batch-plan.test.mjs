@@ -33,6 +33,16 @@ test('scaling: amounts and cost follow how many are made', () => {
   assert.equal(batchFactor(cookies, null), null);
 });
 
+test('a recipe typed in cups is scaled in cups, with the weight beside it', () => {
+  const base = dish('Cookies', 24, [[FLOUR, 360, 'g'], [BUTTER, 200, 'g']]);
+  base.recipe_ingredients[0].notes = '3 cup';
+  const [flour, butter] = batchAmounts(base, 2.5).lines;
+  assert.deepEqual([flour.recipe, flour.batch, butter.batch], ['3 cups (360 g)', '7½ cups (900 g)', '500 g']);
+  // The phone app changed the amount: the old cups are no longer true
+  base.recipe_ingredients[0].quantity = 400;
+  assert.equal(batchAmounts(base, 1).lines[0].recipe, '400 g');
+});
+
 test('packs are rounded up, exact packs are not', () => {
   const list = shoppingList([{ dish: cookies, makes: 60 }]);
   assert.deepEqual([buy(list, 'Flour').buy, buy(list, 'Flour').left, buy(list, 'Flour').cost], ['1 × 1 kg', '250 g', 2.5]);

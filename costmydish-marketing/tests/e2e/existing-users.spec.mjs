@@ -38,16 +38,17 @@ const PAYLOADS = {
   'old-dish': {"p_recipe_id":"old-dish","p_recipe":{"name":"House burger","target_food_cost_percent":30},"p_ingredients":[{"ingredient_id":"ing-beef","quantity":300,"unit":"g"},{"ingredient_id":"ing-bun","quantity":1,"unit":"piece"}],"p_formats":[{"name":"1 plate (House burger)","selling_unit_id":"unit-plate","unit_quantity":1,"selling_price":14,"is_default":true}]},
   'full-dish': {"p_recipe_id":"full-dish","p_recipe":{"name":"Chicken pie","target_food_cost_percent":28},"p_ingredients":[{"ingredient_id":"i-flour","quantity":10.5,"unit":"oz"},{"ingredient_id":"i-chicken","quantity":650,"unit":"g"},{"ingredient_id":"i-oil","quantity":2,"unit":"tbsp"}],"p_formats":[{"name":"8 slices (Chicken pie)","selling_unit_id":"unit-slice","unit_quantity":8,"selling_price":4.5,"is_default":true},{"name":"1 whole dish (Chicken pie)","selling_unit_id":"unit-whole","unit_quantity":1,"selling_price":32,"is_default":false}]},
 };
-// Every amount and percentage the old version's dish page showed, in order
+// Every amount and percentage on the dish page, in order: the four at the top, the wholesale floor, then the tables
 const NUMBERS = {
-  'old-dish': ["30.0%","$4.20","$4.20","$14.00","$14.00","30.0%","$9.80","$3.60","85.8%","$0.60","14.3%","$4.20"],
-  'full-dish': ["28.0%","$6.36","$0.79","$4.50","$2.84","17.7%","$3.71","$0.79","$4.50","17.7%","$6.36","$32.00","19.9%","$0.46","7.3%","$5.55","87.3%","$0.35","5.6%","$6.36"],
+  'old-dish': ["30.0%","$4.20","$14.00","$14.00","$9.80","30.0%","$4.20","$3.60","85.8%","$0.60","14.3%","$4.20"],
+  'full-dish': ["28.0%","$0.79","$4.50","$2.84","$3.71","17.7%","$0.79","$0.79","$4.50","17.7%","$6.36","$32.00","19.9%","$0.46","7.3%","$5.55","87.3%","$0.35","5.6%","$6.36"],
 };
 // The Share column makes room on phones
 const SHARES = ['85.8%', '14.3%', '7.3%', '87.3%', '5.6%'];
 
 const save = (page, name = 'Save changes') => page.getByRole('button', { name, exact: true });
-const numbers = (page) => page.locator('main').innerText().then((text) => text.match(/[$][\d,.]+|\d+(\.\d+)?%/g));
+// The wholesale box loads after the dish
+const numbers = (page) => expect(page.getByText(/^Below .* you lose money/)).toBeVisible().then(() => page.locator('main').innerText()).then((text) => text.match(/[$][\d,.]+|\d+(\.\d+)?%/g));
 
 for (const [id, data] of [['old-dish', OLD_DISH], ['full-dish', FULL_DISH]]) {
   test(`1+2. ${id}: opens with the same numbers, an edit saves the same payload and loses nothing`, async ({ page }, info) => {

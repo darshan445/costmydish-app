@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { isLiquid } from '../lib/dish-rows.js';
 import { allowanceText, alreadySaved, boughtRows, dishImpact, editRow, newIngredient, packPrice, readAllowance, receiptStock, reviewRows, startRows, withTarget } from '../lib/receipt.js';
 
 const lib = (id, name, price, size, unit, waste = 0) => ({ id, name, purchase_price: price, purchase_quantity: size, purchase_unit: unit, waste_percent: waste });
@@ -23,6 +24,30 @@ test('a sure match is ready, and only the price changes when the pack is the sam
   // Written another way, still the same pack
   assert.deepEqual(one(line('flour', 1, 1000, 'g', 3)).values, { purchase_price: 3, purchase_quantity: 1, purchase_unit: 'kg' });
   assert.equal(one(line('Eggs', 1, 12, 'piece', 3.6)).status, 'same');
+});
+
+test('OZ on a liquid is fluid ounces', () => {
+  const vanilla = lib('vanilla', 'Vanilla extract', 18, 12, 'fl_oz');
+  const scanned = line('Vanilla extract', 1, 16, 'oz', 22.99, { raw_text: 'VANILLA EXT PURE 16OZ' });
+  const state = one(scanned, [vanilla]);
+  assert.deepEqual([state.status, state.fluid, state.values], ['ready', true, { purchase_price: 22.99, purchase_quantity: 16, purchase_unit: 'fl_oz' }]);
+  assert.equal(Math.round(state.change * 1000), -42);
+  // The recipe that uses teaspoons keeps its cost
+  const dish = { id: 'd', name: 'Cookies', recipe_ingredients: [{ quantity: 2, unit: 'tsp', ingredient: { ...vanilla, ...state.values } }], cost: { missing: 0, main: { quantity: 24, price: 2, target: 30 }, formats: [] } };
+  assert.equal(dishImpact([dish], new Map([['vanilla', vanilla]]))[0].broken, false);
+  // The Library decides: someone who buys it by weight keeps weight, and anything bought by volume gets fluid ounces
+  assert.equal(one(scanned, [lib('vanilla', 'Vanilla extract', 18, 12, 'oz')]).values.purchase_unit, 'oz');
+  assert.equal(one(line('Sour cream', 1, 16, 'oz', 3), [lib('sour', 'Sour cream', 2, 8, 'fl_oz')]).values.purchase_unit, 'fl_oz');
+  // Picking another ingredient by hand decides again, a typed unit stays
+  const flour = lib('flour', 'Flour', 3, 5, 'lb');
+  const [start] = startRows([line('Mystery bottle', 1, 16, 'oz', 5)], [vanilla, flour]);
+  assert.deepEqual([start.unit, withTarget(start, vanilla).unit, withTarget(withTarget(start, vanilla), flour).unit, withTarget(start, null).unit], ['oz', 'fl_oz', 'oz', 'oz']);
+  assert.equal(withTarget(editRow(start, { unit: 'oz' }), vanilla).unit, 'oz');
+  // New ingredients go by name
+  assert.equal(one(scanned, []).values.purchase_unit, 'fl_oz');
+  assert.equal(one(line('Chocolate chips', 1, 12, 'oz', 3), []).values.purchase_unit, 'oz');
+  for (const name of ['Vanilla extract', 'Olive oil', 'Whole milk', 'Milk, whole', 'Heavy whipping cream', 'Apple cider vinegar', 'Soy sauce', 'Light corn syrup', 'Chicken broth', 'Oat milk', 'Vanilla']) assert.equal(isLiquid(name), true, name);
+  for (const name of ['Flour', 'Honey', 'Tomato sauce', 'Chocolate syrup', 'Cream cheese', 'Sour cream', 'Milk powder', 'Dry milk', 'Sweetened condensed milk', 'Milk chocolate', 'Buttermilk pancake mix', 'Vanilla almond granola', 'Tuna in olive oil', 'Water chestnuts', 'Vanilla sugar', 'Butter']) assert.equal(isLiquid(name), false, name);
 });
 
 test('another pack size changes price, size and unit together', () => {

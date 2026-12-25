@@ -2,8 +2,9 @@
 // utils/exportDish.js and utils/pdf.js, built from the data the dashboard already loads
 // (lib/dashboard-data.js loadDish / loadLibrary). Pure functions, so tests can run them in Node.
 
+import { usedText } from './dish-rows.js';
 import { fullCost, hasExtras } from './full-cost.js';
-import { MARGIN_LABELS, UNIT_OPTIONS, formatMoney, formatPercent } from './food-cost.js';
+import { MARGIN_LABELS, UNIT_OPTIONS, convertQuantity, formatMoney, formatPercent } from './food-cost.js';
 
 const UNIT_LABELS = Object.fromEntries(UNIT_OPTIONS.flatMap((group) => group.units));
 const SELLING_UNIT_LABELS = {
@@ -100,8 +101,10 @@ function sheetLines(dish) {
     const costed = line.cost != null && !line.error;
     return {
       name: line.name ?? 'Unknown',
-      quantity: line.quantity,
-      unit: line.unit,
+      // As the baker typed it. weighs: the same in grams, when the cost was worked out from that
+      quantity: line.typed?.quantity ?? line.quantity,
+      unit: line.typed?.unit ?? line.unit,
+      weighs: line.typed ? usedText(line.quantity, line.unit) : '',
       cost: costed ? line.cost : null,
       share: costed && totalCost > 0 ? (line.cost / totalCost) * 100 : null,
       buyPrice: ingredient?.purchase_price ?? null,
@@ -112,9 +115,16 @@ function sheetLines(dish) {
   });
 }
 
+/** With packaging, labor or overhead on the dish, its cost and profit count them, as on the dish page. Food cost % stays ingredients only. */
+function countedInFull(format) {
+  if (format?.fullCostPerUnit == null) return format;
+  const profit = format.realProfit ?? null;
+  return { ...format, costPerUnit: format.fullCostPerUnit, profit, batchProfit: profit == null ? null : profit * format.quantity };
+}
+
 /** Formats to show on the sheet: every saved way to sell, or the cost-only fallback when there are none. */
 function sheetFormats(dish) {
-  return dish?.cost?.formats ?? [];
+  return (dish?.cost?.formats ?? []).map(countedInFull);
 }
 
 /** Packaging, labour and overhead for the sheet's main selling format, or null when the dish has none. */
@@ -139,6 +149,7 @@ export function generateDishCsv({ dish, symbol = '$', generatedAt = new Date() }
   const hasAnyCost = totalCost > 0;
   const main = cost.main ?? {};
   const formats = sheetFormats(dish);
+  const full = sheetFullCost(dish);
   const lines = [];
 
   lines.push(csvRow(['CostMyDish cost sheet']));
@@ -146,7 +157,8 @@ export function generateDishCsv({ dish, symbol = '$', generatedAt = new Date() }
   lines.push(csvRow(['Category', categoryText(dish?.category)]));
   lines.push(csvRow(['Target food cost %', cost.target ?? dish?.target_food_cost_percent ?? '']));
   if (main.quantity != null) lines.push(csvRow(['Yield quantity', formatQuantity(main.quantity)]));
-  lines.push(csvRow(['Total dish cost', hasAnyCost ? money(totalCost, symbol) : '']));
+  lines.push(csvRow(['Total dish cost', hasAnyCost ? money(full?.total ?? totalCost, symbol) : '']));
+  if (full) lines.push(csvRow(['Ingredients only', hasAnyCost ? money(totalCost, symbol) : '']));
   lines.push(csvRow(['Downloaded', generatedAt.toISOString().slice(0, 10)]));
   lines.push('');
 
@@ -213,7 +225,6 @@ export function generateDishCsv({ dish, symbol = '$', generatedAt = new Date() }
   }
   lines.push(csvRow(['TOTAL', '', '', hasAnyCost ? money(totalCost, symbol) : '', hasAnyCost ? '100%' : '', '', '', '', '']));
 
-  const full = sheetFullCost(dish);
   if (full) {
     lines.push('');
     lines.push(csvRow(['Full cost', 'Per batch', `Per ${full.word}`]));
@@ -291,7 +302,7 @@ export function generateDishSheetHtml({ dish, symbol = '$', generatedAt = new Da
     if (Number(line.waste) > 0) buyBits.push(`${escapeHtml(String(Number(line.waste)))}% waste`);
     return `<tr>
         <td>${escapeHtml(line.name)}${buyBits.length ? `<div class="muted">${buyBits.join(' · ')}</div>` : ''}</td>
-        <td>${escapeHtml(`${formatQuantity(line.quantity)} ${unitLabel(line.unit)}`)}</td>
+        <td>${escapeHtml(usedText(line.quantity, line.unit))}${line.weighs ? `<div class="muted">${escapeHtml(line.weighs)}</div>` : ''}</td>
         <td class="num">${line.cost == null ? '—' : m(line.cost)}</td>
         <td class="num">${line.share == null ? '—' : `${line.share.toFixed(0)}%`}</td>
       </tr>`;
@@ -404,7 +415,8 @@ export function generateDishSheetHtml({ dish, symbol = '$', generatedAt = new Da
 
     <h2>Summary</h2>
     <div class="summary">
-      <div class="summary-row total"><span>Total dish cost</span><span>${hasAnyCost ? m(totalCost) : '—'}</span></div>
+      <div class="summary-row total"><span>Total dish cost</span><span>${hasAnyCost ? m(full?.total ?? totalCost) : '—'}</span></div>
+      ${full ? `<div class="summary-row"><span>Ingredients only</span><span>${m(totalCost)}</span></div>` : ''}
       ${profitText ? `<div class="summary-row"><span>${profits.length > 1 ? 'Dish profit range' : 'Dish profit'}</span><span>${escapeHtml(profitText)}</span></div>` : ''}
       ${fcpText ? `<div class="summary-row"><span>Food cost %</span><span>${escapeHtml(fcpText)}</span></div>` : ''}
     </div>
@@ -433,21 +445,31 @@ ${fullBlock}
 </html>`;
 }
 
-/** Price history rows with the change from the old price, newest first (as the app shows them). */
+// Per 100 g or ml, or a gram of flour would cost $0.00
+const PER = { g: 100, ml: 100 };
+const pack = (quantity, unit) => (Number(quantity) > 0 && unit ? { quantity: Number(quantity), unit } : null);
+
+/**
+ * Price history rows, newest first. Prices are compared for the same amount: $14.80 for 4 lb → $4.37 for 1 lb is a rise.
+ * per: { old, new, label } the price of one lb, 100 g or piece, or null with why:
+ * 'unknown' (recorded before pack sizes were) · 'units' (bought by weight, then by count). percent and direction come from per.
+ */
 export function priceChanges(history = []) {
   return [...history]
     .sort((a, b) => String(b.changed_at ?? '').localeCompare(String(a.changed_at ?? '')))
     .map((row) => {
       const oldPrice = Number(row.old_price);
       const newPrice = Number(row.new_price);
-      const diff = newPrice - oldPrice;
-      return {
-        id: row.id,
-        changedAt: row.changed_at,
-        oldPrice,
-        newPrice,
-        direction: diff > 0 ? 'up' : diff < 0 ? 'down' : 'same',
-        percent: oldPrice > 0 ? (diff / oldPrice) * 100 : null,
-      };
+      const oldPack = pack(row.old_quantity, row.old_unit);
+      const newPack = pack(row.new_quantity, row.new_unit);
+      const change = { id: row.id, changedAt: row.changed_at, oldPrice, newPrice, oldPack, newPack, per: null, why: null, direction: 'same', percent: null };
+      if (!oldPack || !newPack) return { ...change, why: 'unknown' };
+      const oldSize = convertQuantity(oldPack.quantity, oldPack.unit, newPack.unit);
+      if (oldSize == null) return { ...change, why: 'units' };
+      const amount = PER[newPack.unit] ?? 1;
+      const per = { old: (oldPrice / oldSize) * amount, new: (newPrice / newPack.quantity) * amount, label: `${amount === 1 ? '' : `${amount} `}${unitLabel(newPack.unit)}` };
+      const percent = oldPrice > 0 ? ((per.new - per.old) / per.old) * 100 : null;
+      const same = percent != null && Math.abs(percent) < 0.05;
+      return { ...change, per, percent: same ? 0 : percent, direction: same ? 'same' : per.new > per.old ? 'up' : 'down' };
     });
 }

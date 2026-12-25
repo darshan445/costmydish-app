@@ -169,11 +169,12 @@ test('printable sheet escapes the dish name and sets the PDF title', () => {
   assert.ok(html.includes('$2.00'));
 });
 
+const KILO = { old_quantity: 1, old_unit: 'kg', new_quantity: 1, new_unit: 'kg' };
 test('price changes are newest first with direction and percent', () => {
   const changes = priceChanges([
-    { id: 'a', old_price: 2, new_price: 2.5, changed_at: '2026-11-01T00:00:00Z' },
-    { id: 'b', old_price: 2.5, new_price: 2, changed_at: '2026-12-01T00:00:00Z' },
-    { id: 'c', old_price: 0, new_price: 1, changed_at: '2026-10-01T00:00:00Z' },
+    { id: 'a', old_price: 2, new_price: 2.5, changed_at: '2026-11-01T00:00:00Z', ...KILO },
+    { id: 'b', old_price: 2.5, new_price: 2, changed_at: '2026-12-01T00:00:00Z', ...KILO },
+    { id: 'c', old_price: 0, new_price: 1, changed_at: '2026-10-01T00:00:00Z', ...KILO },
   ]);
   assert.deepEqual(changes.map((c) => c.id), ['b', 'a', 'c']);
   assert.equal(changes[0].direction, 'down');
@@ -181,6 +182,34 @@ test('price changes are newest first with direction and percent', () => {
   assert.equal(changes[1].direction, 'up');
   assert.equal(changes[1].percent, 25);
   assert.equal(changes[2].percent, null);
+});
+
+test('price changes compare the same amount, not the price of the pack', () => {
+  const change = (old_price, old_quantity, old_unit, new_price, new_quantity, new_unit) => priceChanges([{ id: 'x', old_price, old_quantity, old_unit, new_price, new_quantity, new_unit }])[0];
+  const rounded = ({ direction, percent, per }) => [direction, percent.toFixed(1), per.old.toFixed(3), per.new.toFixed(3), per.label];
+  // From the test receipt: the smaller pack is cheaper to buy and dearer per pound
+  assert.deepEqual(rounded(change(14.8, 4, 'lb', 4.37, 1, 'lb')), ['up', '18.1', '3.700', '4.370', 'lb']);
+  assert.deepEqual(rounded(change(4.5, 1, 'dozen', 7.98, 24, 'piece')), ['down', '-11.3', '0.375', '0.333', 'piece']);
+  assert.deepEqual(rounded(change(18, 12, 'fl_oz', 22.99, 16, 'fl_oz')), ['down', '-4.2', '1.500', '1.437', 'fl oz']);
+  assert.deepEqual(rounded(change(16.5, 25, 'lb', 18.99, 25, 'lb')), ['up', '15.1', '0.660', '0.760', 'lb']);
+  // Flour by the gram reads per 100 g
+  assert.deepEqual(rounded(change(2, 1, 'kg', 1.5, 500, 'g')), ['up', '50.0', '0.200', '0.300', '100 g']);
+  assert.deepEqual([change(4, 1, 'kg', 2, 500, 'g').direction, change(4, 1, 'kg', 2, 500, 'g').percent], ['same', 0]);
+  // Never a guess: no pack sizes, or weight against pieces
+  const old = priceChanges([{ id: 'x', old_price: 14.8, new_price: 4.37 }])[0];
+  assert.deepEqual([old.why, old.direction, old.percent, old.per], ['unknown', 'same', null, null]);
+  assert.deepEqual([change(5, 1, 'lb', 4, 6, 'piece').why, change(5, 1, 'lb', 4, 6, 'piece').percent], ['units', null]);
+});
+
+test('the sheets show cups as typed, and one cost when the dish has packaging', () => {
+  const typed = { ...dish, cost: { ...dish.cost, lines: [{ ...dish.cost.lines[0], quantity: 113.4, unit: 'g', typed: { text: '1/2', quantity: 0.5, unit: 'cup' } }, dish.cost.lines[1]] } };
+  assert.ok(rows(generateDishCsv({ dish: typed, generatedAt })).some((row) => row.startsWith('Butter,0.5,cup,')));
+  assert.match(generateDishSheetHtml({ dish: typed, generatedAt }), /½ cup<div class="muted">113.4 g</);
+  const main = { ...dish.cost.formats[0], fullCostPerUnit: 0.78, realProfit: 0.22 };
+  const extras = { packaging: [], labourMinutes: '37', labourRate: '12', overheadType: 'amount', overheadValue: '' };
+  const csv = rows(generateDishCsv({ dish: { ...dish, extras, cost: { ...dish.cost, main, formats: [main] } }, generatedAt }));
+  assert.ok(csv.includes('Total dish cost,$9.40') && csv.includes('Ingredients only,$2.00'), csv.slice(0, 9).join(' | '));
+  assert.ok(csv.some((row) => row.includes('$1.00,$0.78,') && row.includes(',$0.22,$2.64,')));
 });
 
 test('full cost is on the sheets only when the dish has extra costs', () => {

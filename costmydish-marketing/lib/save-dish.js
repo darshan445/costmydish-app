@@ -5,7 +5,7 @@
 // then the save_recipe RPC writes the dish, its ingredient lines and one default selling format.
 
 import { parseDecimal, parsePositive, SELLING_UNITS } from '@/lib/food-cost';
-import { savedRow } from '@/lib/dish-rows';
+import { savedRow, typedNote } from '@/lib/dish-rows';
 import { nameKey, normalizeName } from '@/lib/library-match';
 import { UPGRADE_HINT, overIngredientLimit, planLimits } from '@/lib/plans';
 import { getSupabase } from '@/lib/supabase';
@@ -63,7 +63,7 @@ function sameLibraryItem(existing, row) {
 }
 
 function toLibraryRow(typed) {
-  // Cups of something bought by weight are saved in grams, so the phone app can cost them too
+  // Cups of something bought by weight are saved in grams, so the phone app can cost them too. The cups stay in the row's notes
   const ingredient = savedRow(typed) ?? { ...typed, useQty: '' };
   return {
     key: nameKey(ingredient.name),
@@ -74,6 +74,7 @@ function toLibraryRow(typed) {
     wastePercent: parseDecimal(ingredient.wastePercent) || 0,
     useQuantity: parsePositive(ingredient.useQty),
     useUnit: ingredient.useUnit,
+    typed: typedNote(typed),
   };
 }
 
@@ -270,6 +271,7 @@ export async function saveDish(dish, { updateLibrary = [], recipeId = null, extr
         ingredient_id: idByKey.get(row.key),
         quantity: row.useQuantity,
         unit: row.useUnit,
+        ...(row.typed ? { notes: row.typed } : {}),
       })),
       p_formats: [
         {

@@ -4,6 +4,7 @@
 // (stores/recipeStore.js, stores/ingredientStore.js, lib/calculations.js).
 
 import { getCurrency, isCurrencyCode } from '@/lib/currency';
+import { typedAmount } from '@/lib/dish-rows';
 import { loadAllExtraCosts, loadExtraCosts } from '@/lib/extra-costs';
 import { ingredientLineCost, roundPriceUp } from '@/lib/food-cost';
 import { withFullCost } from '@/lib/full-cost';
@@ -92,7 +93,7 @@ function lineFor(row) {
     useUnit: row.unit,
     wastePercent: String(ingredient.waste_percent ?? 0),
   });
-  return { id: row.id, ingredientId: ingredient.id, name: ingredient.name, quantity: Number(row.quantity), unit: row.unit, cost, error };
+  return { id: row.id, ingredientId: ingredient.id, name: ingredient.name, quantity: Number(row.quantity), unit: row.unit, typed: typedAmount({ ...row, name: ingredient.name }), cost, error };
 }
 
 /**
@@ -123,7 +124,7 @@ export function dishCost(recipe, formats) {
 
 const DISH_SELECT = `
   id, name, category, target_food_cost_percent, created_at, updated_at,
-  recipe_ingredients ( id, quantity, unit, ingredient:ingredients ( id, name, purchase_price, purchase_quantity, purchase_unit, waste_percent ) )
+  recipe_ingredients ( id, quantity, unit, notes, ingredient:ingredients ( id, name, purchase_price, purchase_quantity, purchase_unit, waste_percent ) )
 `;
 const FORMAT_SELECT = 'id, recipe_id, name, unit_quantity, selling_price, is_default, created_at, selling_unit:selling_units ( name, label )';
 
@@ -304,12 +305,13 @@ export async function loadLibrary(userId) {
   };
 }
 
-/** Buy price changes for one Library item, newest first. The database records one on every price change. */
+/** Buy price changes for one Library item, newest first. The database records one on every price change, since December 2026 with the pack sizes. */
 export async function loadPriceHistory(ingredientId) {
   return ensure(
     await getSupabase()
       .from('ingredient_price_history')
-      .select('id, old_price, new_price, changed_at')
+      // Every column, so this also works on a database without the pack size columns yet
+      .select('*')
       .eq('ingredient_id', ingredientId)
       .order('changed_at', { ascending: false }),
   ) ?? [];

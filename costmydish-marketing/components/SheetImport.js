@@ -5,7 +5,8 @@ import { PublicSaveDish } from '@/components/PublicSaveDish';
 import { Row, SelectField } from '@/components/ToolKit';
 import { track } from '@/lib/analytics';
 import { getCurrency } from '@/lib/currency';
-import { formatMoney, ingredientLineCost, sellingUnitWord } from '@/lib/food-cost';
+import { rowCost, usedText } from '@/lib/dish-rows';
+import { formatMoney, sellingUnitWord } from '@/lib/food-cost';
 import { useCurrencyCode } from '@/lib/use-currency';
 
 const ERRORS = {
@@ -47,7 +48,7 @@ export function SheetImport() {
   }
 
   const recipe = recipes[picked];
-  const costs = recipe?.rows.map((row) => ingredientLineCost(row).cost) ?? [];
+  const costs = recipe?.rows.map((row) => rowCost(row).cost) ?? [];
   const total = costs.reduce((sum, cost) => sum + (cost ?? 0), 0);
   const missing = costs.filter((cost) => cost == null).length;
   const makes = Number(recipe?.yieldQty) > 0 ? Number(recipe.yieldQty) : null;
@@ -75,7 +76,7 @@ export function SheetImport() {
               <ul className="mt-2 divide-y divide-border text-sm">
                 {recipe.rows.map((row, index) => (
                   <li key={index} className="flex justify-between gap-3 py-1.5">
-                    <span className="min-w-0 text-text [overflow-wrap:anywhere]">{row.name}<span className="text-text-secondary"> · {row.useQty} {row.useUnit}</span></span>
+                    <span className="min-w-0 text-text [overflow-wrap:anywhere]">{row.name}<span className="text-text-secondary"> · {usedText(row.useQty, row.useUnit)}</span></span>
                     <span className={costs[index] == null ? 'shrink-0 font-semibold text-amber-800' : 'shrink-0 text-text-secondary'}>{costs[index] == null ? 'Needs a price' : formatMoney(costs[index], symbol)}</span>
                   </li>
                 ))}

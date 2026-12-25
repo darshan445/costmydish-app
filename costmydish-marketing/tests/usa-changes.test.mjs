@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { countryOf, countryRules, outsideUS } from '../lib/country.js';
-import { gramsOfOne, rowCost, savedRow, unitCanStay } from '../lib/dish-rows.js';
+import { gramsOfOne, rowCost, savedRow, typedAmount, typedNote, unitCanStay, usedQuantity, usedText, withFraction } from '../lib/dish-rows.js';
 import { ALLERGENS, allergensFor, allergenSources, containsLine, getSheet, labelDate, labelFontSize, labelSheetHtml, labelSheets, netWeightText } from '../lib/food-label.js';
 import { EMPTY_EXTRAS, fullPrice, withFullCost } from '../lib/full-cost.js';
 import { lightWithAmounts } from '../lib/light-recipe.js';
 import { nutritionSheetHtml, sheetsFor } from '../lib/nutrition-label.js';
 import { normalizeList, priceListHtml } from '../lib/price-list.js';
 import { emptyQuote, quoteHtml, quoteText, typedLine, whatsappUrl } from '../lib/quote.js';
+import { decimalQuantity, parseQuantity, quantityError } from '../lib/recipe-scale.js';
 import { amountsParam, applyAmounts, changedAmounts, readAmountsParam, triedTotals } from '../lib/try-amounts.js';
 
 const row = (patch) => ({ name: 'Bread flour', buyPrice: '16.50', buyQty: '25', buyUnit: 'lb', useQty: '3', useUnit: 'cup', wastePercent: '', ...patch });
@@ -21,6 +22,7 @@ test('the suggested price pays for packaging and labor', () => {
   assert.ok(next.main.suggestedPrice > 0.19 + 0.6 + 15 / 24);
   assert.equal(next.main.status, 'loss');
   assert.equal(next.main.foodCostPercent, 38);
+  assert.ok(Math.abs(next.main.fullCostPerUnit - (0.19 + 0.6 + 15 / 24)) < 1e-9);
   assert.equal(withFullCost(cost, null), cost);
 });
 
@@ -38,6 +40,43 @@ test('cups are costed and saved in the unit of the pack', () => {
   assert.equal(unitCanStay(row(), 'dozen'), false);
   assert.equal(gramsOfOne('Large eggs'), 50);
   assert.equal(gramsOfOne('Medium eggs'), 44);
+});
+
+test('fractions are amounts', () => {
+  for (const [text, number] of [['1/4', 0.25], ['1 1/2', 1.5], ['1-1/2', 1.5], ['½', 0.5], ['1½', 1.5], ['2 ¾', 2.75], ['1 / 2', 0.5], ['1⁄2', 0.5], ['2.5', 2.5], [' 3 ', 3]]) {
+    assert.equal(parseQuantity(text), number, text);
+    assert.equal(quantityError(text), null, text);
+  }
+  assert.equal(decimalQuantity('1/3'), '0.333333');
+  for (const text of ['1/0', '1/', '/2', '1 2', 'a half', '1/2/3', '-1/2']) assert.equal(quantityError(text), 'Enter a valid quantity', text);
+  assert.match(quantityError('2,50'), /Remove the comma/);
+  assert.equal(quantityError('0/4'), 'Quantity must be above 0');
+  assert.equal(quantityError(''), 'Enter a quantity');
+  const half = rowCost(row({ useQty: '1/2' }));
+  assert.equal(half.converted.quantity, '60');
+  assert.ok(Math.abs(half.cost * 3 - rowCost(row({ useQty: '1 1/2' })).cost) < 1e-9);
+  assert.deepEqual([withFraction('1', '½'), withFraction('1¼', '½'), withFraction('', '½'), withFraction('0.25', '⅓'), withFraction('2.5', '¾')], ['1½', '1½', '½', '⅓', '2¾']);
+});
+
+test('cups come back as they were typed, while they are still true', () => {
+  const back = (patch, name = 'Bread flour') => {
+    const saved = savedRow(row(patch));
+    return typedAmount({ name, quantity: Number(saved.useQty), unit: saved.useUnit, notes: typedNote(row(patch)) });
+  };
+  assert.deepEqual(back({}), { text: '3', quantity: 3, unit: 'cup' });
+  assert.deepEqual(back({ useQty: '1 1/2' }), { text: '1 1/2', quantity: 1.5, unit: 'cup' });
+  assert.deepEqual(back({ useQty: '⅓' }), { text: '⅓', quantity: 0.333333, unit: 'cup' });
+  // Nothing was converted, so there is nothing to keep
+  assert.equal(typedNote(row({ useQty: '12', useUnit: 'oz' })), null);
+  assert.equal(typedNote(row({ name: 'Mystery mix' })), null);
+  // Renamed in the Library, changed in the phone app, or a note that isn't ours
+  assert.equal(back({}, 'Mystery mix'), null);
+  assert.equal(typedAmount({ name: 'Bread flour', quantity: 400, unit: 'g', notes: '3 cup' }), null);
+  assert.equal(typedAmount({ name: 'Bread flour', quantity: 360, unit: 'g', notes: 'sifted' }), null);
+  assert.equal(typedAmount({ name: 'Bread flour', quantity: 360, unit: 'g', notes: null }), null);
+  assert.deepEqual([usedText(3, 'cup'), usedText(1.5, 'cup'), usedText(0.25, 'cup'), usedText(1, 'cup'), usedText(2, 'piece'), usedText(226.8, 'g'), usedText(0.333333, 'tsp'), usedText(2, 'fl_oz')], ['3 cups', '1½ cups', '¼ cup', '1 cup', '2 pieces', '226.8 g', '⅓ tsp', '2 fl oz']);
+  // An amount near a fraction isn't changed into it
+  assert.equal(usedQuantity(0.34, 'cup'), '0.34');
 });
 
 test('allergens: local names, and more of them outside the US', () => {

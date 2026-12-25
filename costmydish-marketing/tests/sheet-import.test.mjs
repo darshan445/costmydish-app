@@ -44,7 +44,7 @@ test('files that are not sheets give a clear reason', async () => {
 test('without a price the row asks for one; an amount that does not fit the pack is listed, not guessed', async () => {
   const csv = 'Recipe name,Stew\nBatch makes,4\n\nIngredient,Price paid,Pack size,Pack unit,Amount used,Used unit\nFlour,2,1,kg,2,cup\nChickpeas,3,1,kg,1,cup\nMilk,,,,1,cup\n';
   const [stew] = recipesFromSheets(await readSheetFile(bytes(csv), 'stew.csv'), { unitSystem: 'imperial' });
-  assert.deepEqual(stew.rows.map((row) => [row.name, row.buyPrice, row.buyUnit, row.useQty, row.useUnit]), [['Flour', '2', 'kg', '240', 'g'], ['Milk', '', 'gallon', '1', 'cup']]);
+  assert.deepEqual(stew.rows.map((row) => [row.name, row.buyPrice, row.buyUnit, row.useQty, row.useUnit]), [['Flour', '2', 'kg', '2', 'cup'], ['Milk', '', 'gallon', '1', 'cup']]);
   assert.equal(stew.unread.length, 1);
   assert.match(stew.unread[0].text, /Chickpeas/);
   assert.match(stew.unread[0].why, /doesn’t fit the pack/);

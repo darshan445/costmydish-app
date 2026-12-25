@@ -39,6 +39,7 @@ export function ReceiptRow({ state, short = false, library, symbol, error, disab
 
   const percent = values && change != null && Math.abs(change) >= 0.0005 ? <span className={`ml-1.5 text-xs ${change > 0 ? 'text-red-700' : 'text-emerald-700'}`}>{change > 0 ? '+' : '−'}{Math.abs(change * 100).toFixed(1)}%</span> : null;
   const otherPack = item && values && !state.samePack && status !== 'other' ? <p className="mt-1 text-xs text-text-secondary">Another pack than in your Library, so the size changes with the price.</p> : null;
+  const fluid = state.fluid && values ? <p className="mt-1 text-xs text-text-secondary">We read OZ as fluid ounces, because this is a liquid.</p> : null;
 
   if (!full && ['ready', 'same'].includes(status) && !error) {
     return (
@@ -53,6 +54,7 @@ export function ReceiptRow({ state, short = false, library, symbol, error, disab
             <span>{status === 'same' ? 'No change' : item ? `was ${packText(item.purchase_price, item.purchase_quantity, item.purchase_unit, symbol)}` : 'New ingredient'}</span>
           </p>
           {otherPack}
+          {fluid}
           {state.twins > 1 ? <p className="mt-1 text-xs text-text-secondary">{state.twins} lines are this ingredient. This one sets the price.</p> : null}
         </div>
         <button type="button" disabled={disabled} onClick={() => setFull(true)} aria-label={`Change ${title}`} className="min-h-11 shrink-0 px-2 text-sm font-semibold text-primary underline">Change</button>
@@ -110,6 +112,7 @@ export function ReceiptRow({ state, short = false, library, symbol, error, disab
       {status === 'choose' && suggestion && row.unit && row.unit !== suggestion.purchase_unit ? <p className="mt-2 text-xs text-text-secondary">Bought by {unitLabel(row.unit)} here, by {unitLabel(suggestion.purchase_unit)} in your Library.</p> : null}
 
       {otherPack}
+      {fluid}
       {state.twins > 1 && active ? (
         <p className="mt-2 text-xs text-text-secondary">
           {status === 'other' ? 'Another line of this receipt sets the price of this ingredient. ' : `${state.twins} lines are this ingredient. This one sets the price.`}

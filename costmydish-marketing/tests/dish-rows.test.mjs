@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dishRow, sureLibraryMatch, tidyIngredientName } from '../lib/dish-rows.js';
-import { compatibleUnitOptions } from '../lib/food-cost.js';
+import { dishRow, rowCost, sureLibraryMatch, tidyIngredientName } from '../lib/dish-rows.js';
 import { parseIngredientLine } from '../lib/recipe-scale.js';
 
 const item = (name, price, quantity, unit) => ({ id: name, name, purchase_price: price, purchase_quantity: quantity, purchase_unit: unit, waste_percent: 0 });
@@ -29,15 +28,16 @@ test('amounts written after the name', () => {
   for (const text of ['Bake at 350', 'Protein: 5 g', 'Serves: 4', '9-inch pie crust']) assert.equal(parseIngredientLine(text).status, 'none', text);
 });
 
-test('a recipe line becomes a dish row whose used unit fits the pack, without a price', () => {
+test('a recipe line becomes a dish row that keeps its cups, without a price', () => {
   const row = (name, qty, unit) => { const { buyPrice, buyQty, buyUnit, useQty, useUnit } = dishRow({ name, qty, unit }); return [buyPrice, buyQty, buyUnit, useQty, useUnit]; };
-  assert.deepEqual(row('All-purpose flour', 2.25, 'cup'), ['', '1', 'kg', '270', 'g']);
+  assert.deepEqual(row('All-purpose flour', 2.25, 'cup'), ['', '1', 'kg', '2.25', 'cup']);
   assert.deepEqual(row('Milk', 1, 'cup'), ['', '1', 'l', '1', 'cup']);
   assert.deepEqual(row('Eggs', 2, 'each'), ['', '1', 'dozen', '2', 'each']);
   // No weight known for a cup of it: the pack is asked in cups instead of a guess
   assert.deepEqual(row('Zorblax', 1, 'cup'), ['', '', 'cup', '1', 'cup']);
   for (const [name, unit] of [['Flour', 'cup'], ['Zorblax', 'cup'], ['Olive oil', 'g'], ['Bread', 'loaf'], ['Beef', 'lb']]) {
     const made = dishRow({ name, qty: 1, unit });
-    assert.ok(compatibleUnitOptions(made.buyUnit).some((group) => group.units.some(([value]) => value === made.useUnit)), name);
+    // Whatever the unit, the row can be costed once it has a price and a pack size
+    assert.ok(rowCost({ ...made, buyPrice: '1', buyQty: made.buyQty || '1' }).cost > 0, name);
   }
 });

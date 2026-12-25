@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { track } from '@/lib/analytics';
 import { DashboardError, deleteDish, isPaidTier, loadAccountCurrency, loadDish, loadTier, updateSellingPrice } from '@/lib/dashboard-data';
 import { recipeFingerprint } from '@/lib/dish-label';
+import { usedText } from '@/lib/dish-rows';
 import { loadDishLabel } from '@/lib/dish-label-store';
 import { loadHourlyRate, saveExtraCosts } from '@/lib/extra-costs';
 import { loadDishNutrition, nutritionState } from '@/lib/dish-nutrition-store';
@@ -273,6 +274,50 @@ function RaiseToSuggested({ formatId, from, to, symbol, onDone }) {
   );
 }
 
+/**
+ * The four numbers at the top. One cost: with packaging, labor and overhead when the dish has them, and it says so when it hasn't.
+ * A cost that misses an ingredient is never shown as the dish's cost, price or margin.
+ */
+function CostSummary({ dish, symbol, word }) {
+  const { cost } = dish;
+  const { main } = cost;
+  const money = (amount) => formatMoney(amount, symbol);
+  const count = cost.lines.length;
+  const full = cost.missing === 0 && hasExtras(dish.extras) ? fullCost(dish.extras, { ingredientCost: cost.totalCost, makes: main.quantity, price: main.price ?? main.suggestedPrice }) : null;
+  let stats;
+  if (cost.missing) {
+    stats = [
+      { label: 'Cost so far', value: money(cost.totalCost), hint: `${count - cost.missing} of ${count} ingredients priced` },
+      { label: `Cost per ${word}`, value: '—', hint: 'Shows when every ingredient has a price' },
+      { label: main.price != null ? `Price per ${word}` : 'Suggested price', value: money(main.price), hint: main.price != null ? 'Your price' : 'Needs every price first' },
+      { label: 'Food cost', value: '—', hint: 'Needs every price first' },
+    ];
+  } else {
+    const price = main.price != null
+      ? { label: `Price per ${word}`, value: money(main.price), hint: `Suggested ${money(main.suggestedPrice)}` }
+      : { label: 'Suggested price', value: money(main.suggestedPrice), hint: cost.pricedInFull ? `Covers ingredients at ${formatPercent(cost.target)}, plus packaging, labor and overhead` : `Ingredients only, at ${formatPercent(cost.target)} food cost` };
+    const food = { label: 'Food cost', value: formatPercent(main.foodCostPercent), hint: main.price != null ? 'Ingredients as a share of your price' : 'Add a price to see it' };
+    stats = full
+      ? [
+        { label: `Full cost per ${word}`, value: money(full.perItem), hint: `Ingredients ${money(main.costPerUnit)}, everything else ${money(full.perItem - main.costPerUnit)}` },
+        price,
+        { label: `Real profit per ${word}`, value: money(full.realProfit), tone: full.realProfit < 0 ? 'bad' : 'good', hint: main.price != null ? 'After every cost' : 'At the suggested price, after every cost' },
+        food,
+      ]
+      : [
+        { label: `Ingredients per ${word}`, value: money(main.costPerUnit), hint: dish.extrasFailed ? 'Couldn’t load packaging, labor and overhead' : 'Packaging, labor and overhead not added yet' },
+        price,
+        { label: 'Left after ingredients', value: money(main.profit), tone: main.profit == null ? undefined : main.profit < 0 ? 'bad' : 'good', hint: main.profit != null ? `Per ${word}. Packaging and labor come off this` : 'Add a price to see it' },
+        food,
+      ];
+  }
+  return (
+    <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="cost-summary">
+      {stats.map((stat) => <Stat key={stat.label} {...stat} />)}
+    </div>
+  );
+}
+
 function FullCostSection({ dish, symbol, word, onSaved, onPrice }) {
   const { main, totalCost } = dish.cost;
   const [editing, setEditing] = useState(false);
@@ -305,10 +350,7 @@ function FullCostSection({ dish, symbol, word, onSaved, onPrice }) {
   return (
     <section className="mt-8" data-testid="full-cost">
       <h2 className="text-lg font-bold text-text">Full cost and real profit</h2>
-      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Stat label={`Full cost per ${word}`} value={formatMoney(full.perItem, symbol)} hint={`A price of ${formatMoney(full.breakEvenPrice, symbol)} covers everything. Charge more to earn.`} />
-        <Stat label={`Real profit per ${word}`} value={formatMoney(full.realProfit, symbol)} tone={full.realProfit < 0 ? 'bad' : 'good'} hint={`At ${main.price != null ? 'your price' : 'the suggested price'} of ${formatMoney(price, symbol)}`} />
-      </div>
+      <p className="mt-1 text-sm text-text-secondary">A price of {formatMoney(full.breakEvenPrice, symbol)} covers everything. Charge more to earn.</p>
       {full.realProfit < 0 && main.suggestedPrice > main.price ? <RaiseToSuggested formatId={main.id} from={main.price} to={main.suggestedPrice} symbol={symbol} onDone={onPrice} /> : null}
       <div className="mt-3 overflow-hidden rounded-2xl border border-border bg-surface">
         <table className="w-full text-sm">
@@ -333,6 +375,11 @@ function FullCostSection({ dish, symbol, word, onSaved, onPrice }) {
               <td className="px-3 py-3 text-text sm:px-4">Full cost</td>
               <td className={cell}>{formatMoney(full.total, symbol)}</td>
               {single ? null : <td className={cell}>{formatMoney(full.perItem, symbol)}</td>}
+            </tr>
+            <tr className={`border-t border-border font-bold ${full.realProfit < 0 ? 'text-red-600' : 'text-emerald-700'}`}>
+              <td className="px-3 py-3 sm:px-4">Real profit at {main.price != null ? 'your price' : 'the suggested price'} of {formatMoney(price, symbol)}</td>
+              <td className={cell}>{formatMoney(full.realProfit * main.quantity, symbol)}</td>
+              {single ? null : <td className={cell}>{formatMoney(full.realProfit, symbol)}</td>}
             </tr>
           </tfoot>
         </table>
@@ -420,9 +467,6 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
   const { cost } = dish;
   const { main } = cost;
   const word = unitWord(main.unitName, main.unitLabel);
-  // A cost that misses an ingredient is never shown as the dish's cost, price or margin
-  const ingredientCount = cost.lines.length;
-  const pricedCount = ingredientCount - cost.missing;
   const final = cost.missing === 0;
 
   return (
@@ -448,21 +492,7 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label={final ? 'Total cost' : 'Cost so far'} value={formatMoney(cost.totalCost, symbol)} hint={final ? 'All ingredients' : `${pricedCount} of ${ingredientCount} ingredients priced`} />
-        <Stat label={`Cost per ${word}`} value={formatMoney(final ? main.costPerUnit : null, symbol)} hint={final ? undefined : 'Shows when every ingredient has a price'} />
-        <Stat
-          label={main.price != null ? `Price per ${word}` : 'Suggested price'}
-          value={formatMoney(main.price ?? (final ? main.suggestedPrice : null), symbol)}
-          hint={!final ? (main.price != null ? 'Your price' : 'Needs every price first') : main.price != null ? `Suggested ${formatMoney(main.suggestedPrice, symbol)}` : cost.pricedInFull ? `Covers ingredients at ${formatPercent(cost.target)}, plus packaging, labor and overhead` : `Ingredients only, at ${formatPercent(cost.target)} food cost`}
-        />
-        <Stat
-          label="Food cost"
-          value={formatPercent(final ? main.foodCostPercent : null)}
-          tone={final && main.profit != null ? (main.profit < 0 ? 'bad' : 'good') : undefined}
-          hint={!final ? 'Needs every price first' : main.profit != null ? `${formatMoney(main.profit, symbol)} left per ${word} after ingredients` : 'Add a price to see profit'}
-        />
-      </div>
+      <CostSummary dish={dish} symbol={symbol} word={word} />
 
       <UseDishSection dish={dish} />
 
@@ -499,7 +529,7 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
                       {yieldText(format.quantity, format.unitName, format.unitLabel)}
                       {format.isDefault ? <span className="ml-2 text-xs text-text-secondary">(main)</span> : null}
                     </td>
-                    <td className="px-4 py-3 text-right">{formatMoney(format.costPerUnit, symbol)}</td>
+                    <td className="px-4 py-3 text-right">{formatMoney(format.fullCostPerUnit ?? format.costPerUnit, symbol)}</td>
                     <td className="px-4 py-3 text-right">{formatMoney(format.price, symbol)}</td>
                     <td className="px-4 py-3 text-right">{formatPercent(format.foodCostPercent)}</td>
                     <td className="px-4 py-3 text-right"><StatusPill status={format.status} /></td>
@@ -530,7 +560,9 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
                     {line.name}
                     {line.error ? <span className="mt-0.5 block text-xs font-normal text-red-600">{line.error}</span> : null}
                   </td>
-                  <td className="px-3 py-3 sm:px-4 whitespace-nowrap text-right text-text-secondary">{quantityText(line.quantity)} {unitLabel(line.unit)}</td>
+                  <td className="px-3 py-3 sm:px-4 whitespace-nowrap text-right text-text-secondary">
+                    {line.typed ? <>{usedText(line.typed.quantity, line.typed.unit)}<span className="block text-xs">{usedText(line.quantity, line.unit)}</span></> : usedText(line.quantity, line.unit)}
+                  </td>
                   <td className="px-3 py-3 sm:px-4 text-right font-semibold">{formatMoney(line.cost, symbol)}</td>
                   <td className="hidden px-4 py-3 text-right text-text-secondary sm:table-cell">
                     {line.cost != null && cost.totalCost > 0 ? formatPercent((line.cost / cost.totalCost) * 100) : '—'}

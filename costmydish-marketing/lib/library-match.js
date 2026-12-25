@@ -2,6 +2,7 @@
 // No Supabase here, so it can load on any page.
 
 import { parseDecimal, parsePositive } from './food-cost.js';
+import { decimalQuantity } from './recipe-scale.js';
 
 export const normalizeName = (name) => String(name ?? '').replace(/\s+/g, ' ').trim();
 export const nameKey = (name) => normalizeName(name).toLowerCase();
@@ -22,7 +23,7 @@ export function libraryRowFields(item) {
 export function sameAsLibrary(item, row) {
   return (
     Number(item.purchase_price) === parsePositive(row.buyPrice)
-    && Number(item.purchase_quantity) === parsePositive(row.buyQty)
+    && Number(item.purchase_quantity) === parsePositive(decimalQuantity(row.buyQty))
     && item.purchase_unit === row.buyUnit
     && Number(item.waste_percent ?? 0) === (parseDecimal(row.wastePercent) || 0)
   );

@@ -5,10 +5,10 @@ import {
   NAME_MAX_LENGTH,
   UNIT_OPTIONS,
   parseDecimal,
-  positiveNumberError,
   priceError,
   wastePercentError,
 } from '@/lib/food-cost';
+import { decimalQuantity, quantityError } from '@/lib/recipe-scale';
 import { Dialog, LockIcon, primaryButtonClass, secondaryButtonClass, unitLabel } from '../ui';
 
 const NOTES_MAX_LENGTH = 200;
@@ -53,7 +53,7 @@ export function IngredientDialog({ ingredient, start = null, defaultUnit = 'kg',
     const next = {
       name: nameError(name),
       price: priceError(price),
-      quantity: positiveNumberError(quantity, 'quantity'),
+      quantity: quantityError(quantity),
       waste: wastePercentError(waste),
     };
     setErrors(next);
@@ -65,7 +65,7 @@ export function IngredientDialog({ ingredient, start = null, defaultUnit = 'kg',
       await onSave({
         name: name.trim().replace(/\s+/g, ' '),
         purchase_price: parseDecimal(price),
-        purchase_quantity: parseDecimal(quantity),
+        purchase_quantity: parseDecimal(decimalQuantity(quantity)),
         purchase_unit: unit,
         waste_percent: waste.trim() ? parseDecimal(waste) : 0,
         notes: notes.trim() || null,
@@ -76,7 +76,7 @@ export function IngredientDialog({ ingredient, start = null, defaultUnit = 'kg',
     }
   }
 
-  const priceHint = parseDecimal(price) > 0 && parseDecimal(quantity) > 0
+  const priceHint = parseDecimal(price) > 0 && parseDecimal(decimalQuantity(quantity)) > 0
     ? `Bought ${quantity} ${unitLabel(unit)} for ${symbol}${price}`
     : `e.g. bought 1 ${unitLabel(unit)} for ${symbol}2.50`;
 

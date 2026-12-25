@@ -2,6 +2,7 @@
  * Making a batch of saved dishes: the scaled amounts, and one shopping list in the pack sizes of the Library.
  * dish: from lib/dashboard-data.js. plan: [{ dish, makes }], makes being how many of the dish's main unit to make.
  */
+import { typedAmount } from './dish-rows.js';
 import { formatMoney, ingredientLineCost, unitFamily } from './food-cost.js';
 import { fullCost } from './full-cost.js';
 import { packsOf } from './stock.js';
@@ -33,6 +34,13 @@ export function batchFactor(dish, makes) {
   return makes > 0 ? makes / dish.cost.main.quantity : null;
 }
 
+/** "7½ cups (900 g)" when the recipe was typed in cups, else "900 g". */
+function lineLabel(row, factor) {
+  const saved = quantityLabel(Number(row.quantity) * factor, row.unit);
+  const typed = typedAmount({ ...row, name: row.ingredient.name });
+  return typed ? `${quantityLabel(typed.quantity * factor, typed.unit)} (${saved})` : saved;
+}
+
 /** The dish's ingredients at this factor. Ingredients deleted from the Library are only counted (`removed`). */
 export function batchAmounts(dish, factor) {
   const rows = dish.recipe_ingredients ?? [];
@@ -41,8 +49,8 @@ export function batchAmounts(dish, factor) {
     return {
       id: row.id,
       name: row.ingredient.name,
-      recipe: quantityLabel(Number(row.quantity), row.unit),
-      batch: quantityLabel(Number(row.quantity) * factor, row.unit),
+      recipe: lineLabel(row, 1),
+      batch: lineLabel(row, factor),
       cost: saved?.cost == null ? null : saved.cost * factor,
       note: scalingNote(row.ingredient.name, factor),
     };

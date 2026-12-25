@@ -31,13 +31,14 @@ import { PublicExtraCosts } from '@/components/PublicExtraCosts';
 import { PublicSaveDish, SaveLosingDish } from '@/components/PublicSaveDish';
 import { SuggestIngredientsDialog } from '@/components/SuggestIngredientsDialog';
 import { track } from '@/lib/analytics';
-import { rowCost, unitCanStay, usedUnitOptions } from '@/lib/dish-rows';
+import { rowCost, unitCanStay, usedText, usedUnitOptions, withFraction } from '@/lib/dish-rows';
 import { canSaveEarly, isCostedRow, isFilledRow, unfinishedRowCount } from '@/lib/dish-save-rule';
 import { EMPTY_EXTRAS, extrasAreValid, fullCost as countFullCost, fullPrice, hasExtras } from '@/lib/full-cost';
 import { libraryRowFields, nameKey, sameAsLibrary } from '@/lib/library-match';
 import { findLibraryMatch, hasMoreStoredSuggestions, namesLooselyMatch, resolveSuggestedIngredientNames } from '@/lib/suggest-ingredients';
 import { BASE_CURRENCY, getCurrency, localPriceText, localizeRows } from '@/lib/currency';
 import { CAKE_EXTRAS, PRESETS } from '@/lib/presets';
+import { decimalQuantity, quantityError } from '@/lib/recipe-scale';
 import { startUnits, unitSystemFor } from '@/lib/unit-system';
 import { useCurrencyCode } from '@/lib/use-currency';
 
@@ -128,7 +129,19 @@ function StatusPill({ status }) {
   );
 }
 
-const USED_UNIT_WORDS = { cup: 'cups', fl_oz: 'fl oz', l: 'L' };
+const SPOON_UNITS = ['cup', 'tbsp', 'tsp'];
+/** A phone's number pad has no "/", so the usual fractions are buttons. */
+function FractionButtons({ value, onChange, name }) {
+  return (
+    <div className="mt-2 grid grid-cols-5 gap-1.5" role="group" aria-label={`Fractions for ${name || 'this ingredient'}`}>
+      {['¼', '⅓', '½', '⅔', '¾'].map((glyph) => (
+        <button key={glyph} type="button" onClick={() => onChange(withFraction(value, glyph))} aria-label={`Set the fraction to ${glyph}`} className="min-h-11 rounded-lg border border-border bg-surface text-base font-semibold text-text transition hover:border-primary/40 @2xl:min-h-9">
+          {glyph}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** Autosave state of the new-dish draft (dashboard). */
 function DraftStatus({ status }) {
@@ -340,8 +353,8 @@ function dishIsSaveable({ rows, lines, makes, target, sellingPrice }) {
   return filled.every((row) => (
     row.name.trim()
     && !priceError(row.buyPrice)
-    && !positiveNumberError(row.buyQty, 'quantity')
-    && !positiveNumberError(row.useQty, 'quantity')
+    && !quantityError(row.buyQty)
+    && !quantityError(row.useQty)
     && !wastePercentError(row.wastePercent)
     && lines[row.id]?.cost != null
   ));
@@ -698,7 +711,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
                         label="Purchased quantity"
                         value={row.buyQty}
                         onChange={(v) => updateRow(row.id, 'buyQty', v)}
-                        error={typedError((v) => positiveNumberError(v, 'quantity'), row.buyQty)}
+                        error={typedError(quantityError, row.buyQty)}
                         placeholder="0"
                       />
                       <label className="block">
@@ -722,7 +735,7 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
                         label="Used quantity"
                         value={row.useQty}
                         onChange={(v) => updateRow(row.id, 'useQty', v)}
-                        error={typedError((v) => positiveNumberError(v, 'quantity'), row.useQty)}
+                        error={typedError(quantityError, row.useQty)}
                         placeholder="0"
                       />
                       <label className="block">
@@ -735,9 +748,10 @@ function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BAS
                         />
                       </label>
                     </div>
+                    {SPOON_UNITS.includes(row.useUnit) ? <FractionButtons value={row.useQty} onChange={(v) => updateRow(row.id, 'useQty', v)} name={row.name} /> : null}
                   </div>
                 </div>
-                {line?.converted ? <p className="mt-2 text-xs text-text-secondary" data-testid="converted">{row.useQty} {USED_UNIT_WORDS[row.useUnit] ?? row.useUnit} = {line.converted.quantity} {line.converted.unit}. It’s saved that way, so the phone app can cost it too.</p> : null}
+                {line?.converted ? <p className="mt-2 text-xs text-text-secondary" data-testid="converted">{usedText(decimalQuantity(row.useQty), row.useUnit)}, about {usedText(line.converted.quantity, line.converted.unit)}. The phone app shows the weight.</p> : null}
                 {line?.error ? <p className="mt-2 text-xs font-semibold text-red-600">{line.error}</p> : null}
               </div>
             );

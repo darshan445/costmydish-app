@@ -4,12 +4,20 @@ import { useCallback, useEffect, useState } from 'react';
 import { loadPriceHistory } from '@/lib/dashboard-data';
 import { priceChanges } from '@/lib/export-dish';
 import { formatMoney } from '@/lib/food-cost';
+import { unitPriceText } from '@/lib/unit-price';
 import { Dialog, secondaryButtonClass, unitLabel } from '../ui';
 
 function quantityText(value) {
   const n = Number(value);
   return Number.isInteger(n) ? String(n) : String(Number(n.toFixed(3)));
 }
+
+const packText = (price, pack, symbol) => `${formatMoney(price, symbol)}${pack ? ` for ${quantityText(pack.quantity)} ${unitLabel(pack.unit)}` : ''}`;
+
+const WHY = {
+  unknown: 'The pack size wasn’t recorded back then, so we can’t say if it went up or down.',
+  units: 'Bought in another kind of unit, so the prices can’t be compared.',
+};
 
 function dateText(value) {
   if (!value) return '';
@@ -68,7 +76,7 @@ export function PriceHistoryDialog({ ingredient, symbol, onClose }) {
           <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center">
             <p className="font-bold text-text">No price changes yet</p>
             <p className="mx-auto mt-1 max-w-sm text-xs text-text-secondary">
-              Every time you change this ingredient’s buy price, here or in the app, the change is recorded here.
+              Every time you change this ingredient’s buy price, here or in the app, the change is recorded here. Prices are compared for the same amount, whatever the pack size.
             </p>
           </div>
         ) : (
@@ -84,15 +92,18 @@ export function PriceHistoryDialog({ ingredient, symbol, onClose }) {
                     <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${style.dot}`} aria-hidden />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm">
-                        <span className="text-text-secondary line-through">{formatMoney(change.oldPrice, symbol)}</span>
-                        <span className="mx-1.5 text-text-secondary" aria-hidden>{style.arrow}</span>
-                        <span className={`font-bold ${style.text}`}>{formatMoney(change.newPrice, symbol)}</span>
+                        <span className="text-text-secondary">{change.per ? unitPriceText(change.per.old, symbol) : packText(change.oldPrice, change.oldPack, symbol)}</span>
+                        <span className="mx-1.5 text-text-secondary" aria-hidden>→</span>
+                        <span className="sr-only">to</span>
+                        <span className={`font-bold ${style.text}`}>{change.per ? `${unitPriceText(change.per.new, symbol)} per ${change.per.label}` : packText(change.newPrice, change.newPack, symbol)}</span>
                       </p>
+                      {change.per ? <p className="mt-0.5 text-xs text-text-secondary">{packText(change.oldPrice, change.oldPack, symbol)}, then {packText(change.newPrice, change.newPack, symbol)}</p> : null}
+                      {change.why ? <p className="mt-0.5 text-xs text-text-secondary">{WHY[change.why]}</p> : null}
                       <p className="mt-0.5 text-xs text-text-secondary">{dateText(change.changedAt)}</p>
                     </div>
                     {change.percent != null ? (
                       <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${style.badge}`}>
-                        {change.percent > 0 ? '+' : ''}{change.percent.toFixed(1)}%
+                        {change.percent === 0 ? 'Same' : `${style.arrow} ${Math.abs(change.percent).toFixed(1)}%`}
                       </span>
                     ) : null}
                   </li>

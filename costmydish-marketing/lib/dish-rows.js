@@ -1,9 +1,9 @@
 /**
  * Ingredient names and amounts: comparing names, matching them to the Library, and what a cup or spoon weighs.
  */
-import { ingredientLineCost, NAME_MAX_LENGTH, parsePositive, UNIT_OPTIONS, unitFamily } from './food-cost.js';
+import { ingredientLineCost, NAME_MAX_LENGTH, UNIT_OPTIONS, unitFamily } from './food-cost.js';
 import { nameKey, normalizeName } from './library-match.js';
-import { SPOON_NAMES, WEIGHT_NAMES, cupWeight } from './recipe-scale.js';
+import { SPOON_NAMES, WEIGHT_NAMES, cupWeight, decimalQuantity, kitchenFraction, parseQuantity } from './recipe-scale.js';
 import { USUAL_WEIGHTS } from './usual-weights.js';
 
 // ---- Names ----
@@ -136,21 +136,27 @@ export function usedUnitOptions(buyUnit) {
 
 /** Can the used unit stay when the pack is bought in this unit? */
 export const unitCanStay = (row, buyUnit) => unitFamily(row.useUnit) === unitFamily(buyUnit)
-  || (isWeightAndVolume(unitFamily(row.useUnit), unitFamily(buyUnit)) && parsePositive(row.useQty) != null && anyGramsPerCup(row.name) != null);
+  || (isWeightAndVolume(unitFamily(row.useUnit), unitFamily(buyUnit)) && parseQuantity(row.useQty) > 0 && anyGramsPerCup(row.name) != null);
+
+const isFraction = (text) => Number.isNaN(Number(text)) && !Number.isNaN(parseQuantity(text));
+/** The row with "1 1/2" as "1.5", for the maths. The same row when there is no fraction in it. */
+const decimalRow = (row) => (isFraction(row.buyQty) || isFraction(row.useQty) ? { ...row, buyQty: decimalQuantity(row.buyQty), useQty: decimalQuantity(row.useQty) } : row);
 
 /**
  * The row as it is saved: the used amount in the pack's kind of unit, because the mobile app can't compare a cup with a kilo.
  * The same row when there is nothing to convert, null when we don't know what a cup of it weighs.
  */
-export function savedRow(row) {
+export function savedRow(typed) {
+  const row = decimalRow(typed);
   if (!isWeightAndVolume(unitFamily(row.useUnit), unitFamily(row.buyUnit))) return row;
-  if (parsePositive(row.useQty) == null) return row;
+  if (!(parseQuantity(row.useQty) > 0)) return row;
   const use = convertUse(row.name, row.useQty, row.useUnit, row.buyUnit);
   return use && { ...row, ...use };
 }
 
 /** ingredientLineCost for a named row, cups and spoons included. converted: { quantity, unit } when the amount was turned into grams or ml. */
-export function rowCost(row) {
+export function rowCost(typed) {
+  const row = decimalRow(typed);
   const saved = savedRow(row);
   if (saved === row) {
     // Not typed yet: no reason to complain about the units
@@ -163,6 +169,59 @@ export function rowCost(row) {
   }
   const { cost, error } = ingredientLineCost(saved);
   return { cost, error, converted: { quantity: saved.useQty, unit: saved.useUnit } };
+}
+
+// ---- What was typed, next to the converted amount ----
+
+/** "1 1/2 cup" when the amount is saved in another unit than it was typed in, else null. Kept in the notes of the dish's ingredient row. */
+export function typedNote(row) {
+  const saved = savedRow(row);
+  return saved && saved.useUnit !== row.useUnit ? `${String(row.useQty).trim()} ${row.useUnit}` : null;
+}
+
+const TYPED_NOTE = /^(\S.*?) (cup|tbsp|tsp|fl_oz|pint|quart|gallon|ml|l|g|kg|oz|lb)$/;
+/**
+ * The typed amount of a saved row { name, quantity, unit, notes }: { text, quantity, unit }, or null when there is none.
+ * Only while it still is the saved amount: the phone app, or another name in the Library, can change what it means.
+ */
+export function typedAmount({ name, quantity, unit, notes }) {
+  const [, text, typedUnit] = String(notes ?? '').match(TYPED_NOTE) ?? [];
+  if (!text || !(parseQuantity(text) > 0)) return null;
+  const use = convertUse(name, decimalQuantity(text), typedUnit, unit);
+  if (!use || use.useUnit !== unit || Math.abs(Number(use.useQty) - Number(quantity)) > Number(quantity) * 0.005) return null;
+  return { text, quantity: Number(decimalQuantity(text)), unit: typedUnit };
+}
+
+const FRACTION_UNITS = ['cup', 'tbsp', 'tsp', 'fl_oz', 'pint', 'quart', 'gallon', 'oz', 'lb'];
+const PLURAL_UNITS = { cup: 'cups', pint: 'pints', quart: 'quarts', gallon: 'gallons', piece: 'pieces', loaf: 'loaves' };
+const UNIT_NAMES = { fl_oz: 'fl oz', l: 'L' };
+
+/** The number of a used amount as it is measured: "1½", "¼", "226.8". A fraction only when it is that amount. */
+export function usedQuantity(quantity, unit) {
+  const number = Number(quantity);
+  const fraction = FRACTION_UNITS.includes(unit) ? kitchenFraction(number) : null;
+  return fraction && Math.abs(fraction.value - number) < 0.001 ? fraction.text : String(Number(number.toFixed(3)));
+}
+
+/** "3 cups", "1½ cups", "¼ tsp", "360 g", "2 pieces" */
+export const usedText = (quantity, unit) => `${usedQuantity(quantity, unit)} ${(Number(quantity) > 1 && PLURAL_UNITS[unit]) || UNIT_NAMES[unit] || unit}`;
+
+/** Puts a fraction button's glyph behind the whole number that is there: "1" → "1½", "1¼" → "1½", "" → "½". */
+export function withFraction(text, glyph) {
+  const number = parseQuantity(text);
+  const whole = number >= 1 ? Math.floor(number + 1e-9) : '';
+  return `${whole}${glyph}`;
+}
+
+// ---- Liquids ----
+
+// Sold by the fluid ounce. Tomato sauce, honey and chocolate syrup are sold by weight, so "sauce" and "syrup" alone are not enough
+const LIQUID_AT_END = /\b(milk|buttermilk|half (and|&) half|(heavy|whipping|light|coffee|double|single) cream|creamer|oil|water|vinegar|juice|wine|beer|rum|brandy|whiske?y|bourbon|vodka|liqueur|extract|vanilla|essence|broth|stock|(soy|fish|hot|worcestershire) sauce|(maple|corn|simple|pancake) syrup)( (pure|organic|unsweetened|whole|skim|concentrate))*$/i;
+const DRY_OR_CANNED = /\b(powder(ed)?|dry|dried|condensed|in)\b/i;
+/** Is a pack of this sold by the fluid ounce? The last word says what it is: "buttermilk pancake mix" is not a liquid. */
+export function isLiquid(name) {
+  const plain = nameKey(name).replace(/[,(].*$/, '').trim();
+  return LIQUID_AT_END.test(plain) && !DRY_OR_CANNED.test(plain);
 }
 
 // ---- A recipe line as a dish row ----
@@ -201,9 +260,10 @@ export function usedOfLine(line) {
 /** A used ingredient as a row of the dish form: the pack to buy is suggested, the price is left for the user. */
 export function dishRow({ name, qty, unit }, { unitSystem = 'metric' } = {}) {
   const [buyQty, buyUnit] = usualPack(name, qty, unit, unitSystem);
-  const use = convertUse(name, String(Number(qty.toFixed(4))), unit, buyUnit);
+  const used = { useQty: String(Number(qty.toFixed(4))), useUnit: unit };
+  // The recipe's own cups stay: the form costs them, and saves the weight beside them.
   // A cup of something we have no weight for: the pack starts in the unit the recipe uses
-  return { name, buyPrice: '', ...(use ? { buyQty, buyUnit, ...use } : { buyQty: '', buyUnit: unit, useQty: String(Number(qty.toFixed(4))), useUnit: unit }), wastePercent: '' };
+  return { name, buyPrice: '', ...(convertUse(name, used.useQty, unit, buyUnit) ? { buyQty, buyUnit } : { buyQty: '', buyUnit: unit }), ...used, wastePercent: '' };
 }
 
 const UNIT_WORDS = { litre: 'l', liter: 'l', gram: 'g', kilogram: 'kg', ounce: 'oz', pound: 'lb', pc: 'piece', pcs: 'piece', ea: 'each', unit: 'each', 'fl oz': 'fl_oz' };
@@ -220,6 +280,6 @@ export function dishRowFromSheet(line, options) {
   const { name, unit, quantity } = usedOfLine(line);
   const buyUnit = readUnitWord(line.buy?.buyUnit);
   if (!unitFamily(buyUnit)) return dishRow({ name, qty: quantity, unit }, options);
-  const use = convertUse(name, String(Number(quantity.toFixed(4))), unit, buyUnit);
-  return use && { name, buyPrice: line.buy.buyPrice, buyQty: line.buy.buyQty, buyUnit, ...use, wastePercent: line.buy.wastePercent };
+  const used = { useQty: String(Number(quantity.toFixed(4))), useUnit: unit };
+  return convertUse(name, used.useQty, unit, buyUnit) && { name, buyPrice: line.buy.buyPrice, buyQty: line.buy.buyQty, buyUnit, ...used, wastePercent: line.buy.wastePercent };
 }

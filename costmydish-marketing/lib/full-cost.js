@@ -88,7 +88,7 @@ export function withFullCost(cost, extras) {
   const update = (format) => {
     const each = added / format.quantity;
     const realProfit = format.price == null ? null : format.price - format.costPerUnit - each;
-    return { ...format, suggestedPrice: fullPrice(format.costPerUnit, format.target, each), realProfit, status: realProfit != null && realProfit < -0.000001 ? 'loss' : format.status };
+    return { ...format, fullCostPerUnit: format.costPerUnit + each, suggestedPrice: fullPrice(format.costPerUnit, format.target, each), realProfit, status: realProfit != null && realProfit < -0.000001 ? 'loss' : format.status };
   };
   const formats = cost.formats.map(update);
   return {
