@@ -24,17 +24,17 @@ const PINCH = new RegExp(`^(${NUMBER}|an?|one|two|three)?\\s*(?:(?:small|large|b
 const HOW_IT_IS_MEASURED = /^(?:(?:firmly|lightly|loosely)\s+)?(?:packed|heaping|heaped|level|scant|sifted|softened|melted|cold|warm|room[- ]temperature|pure)\s+/i;
 
 const MEASURE = '(?=(?:cups?|tea|table|tsps?|tbsps?|pounds?|lbs?|ounces?|oz|pints?|quarts?|gallons?|sticks?|dozen|kilos?|kg|lit)\\b|teaspoons?|tablespoons?)';
-const SHARES = { half: '1/2', quarter: '1/4', third: '1/3', 'three quarters': '3/4', 'two thirds': '2/3' };
-const SHARE = 'three[- ]quarters|two[- ]thirds|half|quarter|third';
+const SHARES = { half: '1/2', quarter: '1/4', fourth: '1/4', third: '1/3', eighth: '1/8', 'three quarter': '3/4', 'three fourth': '3/4', 'two third': '2/3' };
+const SHARE = 'three[- ](?:quarter|fourth)s?|two[- ]thirds?|half|quarter|fourth|third|eighth';
 const WHOLE_NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
-const share = (word) => SHARES[word.toLowerCase().replace('-', ' ')];
+const share = (word) => SHARES[word.toLowerCase().replace('-', ' ').replace(/s$/, '')];
 
 /** Amounts as people say them, in digits: "two and a half cups" → "2 1/2 cups", "three quarters of a cup" → "3/4 cup". */
 export function spokenAmounts(text) {
   return String(text ?? '')
     .replace(new RegExp(`\\b(${WHOLE_NUMBERS.join('|')}|an?|\\d+)\\s+and\\s+(?:an?\\s+|one\\s+)?(${SHARE})\\s+(?:of\\s+)?(?:an?\\s+)?`, 'gi'), (all, whole, part) => `${/^an?$/i.test(whole) ? 1 : WHOLE_NUMBERS.indexOf(whole.toLowerCase()) + 1 || whole} ${share(part)} `)
-    // "a cup and a half of milk"
-    .replace(new RegExp(`\\b(${WHOLE_NUMBERS.join('|')}|an?|\\d+)\\s+(\\w+)\\s+and\\s+an?\\s+(half|quarter|third)\\b`, 'gi'), (all, whole, unit, part) => `${/^an?$/i.test(whole) ? 1 : WHOLE_NUMBERS.indexOf(whole.toLowerCase()) + 1 || whole} ${share(part)} ${unit}`)
+    // "a cup and a half of milk", "a cup and three quarters", but not "one egg and a half cup of milk"
+    .replace(new RegExp(`\\b(${WHOLE_NUMBERS.join('|')}|an?|\\d+)\\s+(?:(\\w+)\\s+and\\s+an?|(cups?|teaspoons?|tablespoons?|pounds?|sticks?)\\s+and)\\s+(${SHARE})\\b(?!\\s+(?:of\\s+)?(?:an?\\s+)?${MEASURE})`, 'gi'), (all, whole, unit, measure, part) => `${/^an?$/i.test(whole) ? 1 : WHOLE_NUMBERS.indexOf(whole.toLowerCase()) + 1 || whole} ${share(part)} ${unit ?? measure}`)
     .replace(new RegExp(`\\b(?:an?\\s+|one\\s+)?(${SHARE})\\s+(?:of\\s+)?(?:an?\\s+)?${MEASURE}`, 'gi'), (all, part) => `${share(part)} `)
     .replace(/\ba couple (?:of )?/gi, '2 ')
     .replace(/^(eleven)\b/i, '11');
@@ -164,27 +164,80 @@ export function needsAi(normal, text = '') {
 }
 
 const flat = (text) => normalizeName(String(text ?? '').replace(new RegExp(`(\\d)([${GLYPH}])`, 'g'), '$1 $2')).toLowerCase();
+
+const UNIT_WORDS = [
+  ['tsp', 'teaspoons?|tsps?'], ['tbsp', 'tablespoons?|tbsps?|tbs|tblsps?'], ['cup', 'cups?'], ['oz', 'ounces?|oz'], ['lb', 'pounds?|lbs?'], ['kg', 'kilograms?|kilos?|kgs?'], ['g', 'grams?|g'],
+  ['ml', 'millilit(?:er|re)s?|mls?'], ['l', 'lit(?:er|re)s?|l'], ['pint', 'pints?'], ['quart', 'quarts?|qts?'], ['gallon', 'gallons?'], ['stick', 'sticks?'], ['dozen', 'dozens?'], ['pinch', 'pinch(?:es)?'],
+  ['dash', 'dash(?:es)?'], ['can', 'cans?'], ['jar', 'jars?'], ['bag', 'bags?'], ['box', 'box(?:es)?'], ['package', 'packages?|pkgs?|packs?|packets?'], ['clove', 'cloves?'], ['slice', 'slices?'],
+];
+const UNIT = UNIT_WORDS.map(([unit]) => unit).join('|');
+const HOW_FULL = new RegExp(`\\b(?:heaping|heaped|level|scant|generous|good|big|(?:firmly |lightly )?packed)\\s+(?=(?:${UNIT})\\b)`, 'g');
+
+/**
+ * A text with every amount written one way, so "two and a half cups", "2 ½ cups" and "2.5 cup" are the same words. Only the writing
+ * changes, never the amount. This is how an amount of the AI is looked up in her text.
+ */
+function sameWay(text) {
+  let line = flat(spokenAmounts(flat(text)));
+  for (const [unit, words] of UNIT_WORDS) line = line.replace(new RegExp(`(^|[^\\p{L}])(?:${words})(?!\\p{L})\\.?`, 'gu'), `$1 ${unit} `);
+  return ` ${normalizeName(line.replace(HOW_FULL, ''))} `
+    .replace(new RegExp(`(?<![\\p{L}\\d])(${WHOLE_NUMBERS.join('|')})(?![\\p{L}])`, 'gu'), (word) => WHOLE_NUMBERS.indexOf(word) + 1)
+    .replace(new RegExp(`(?<!\\p{L})an? (?=(?:${UNIT}) )`, 'gu'), '1 ')
+    .replace(new RegExp(`(?<![\\d./])(?:${NUMBER})(?![\\d/])`, 'g'), (number) => short(parseQuantity(number)))
+    .replace(/\s+/g, ' ');
+}
 const nameWords = (name) => flat(name).split(/[^\p{L}]+/u).filter((word) => word.length > 2);
+/** The words that tell the ingredient, without "sticks of" or "cups of" in front of it. */
+const ownWords = (name) => {
+  const words = nameWords(sameWay(name));
+  const own = words.filter((word) => !new RegExp(`^(?:${UNIT})$`).test(word));
+  return own.length ? own : words;
+};
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const amountIn = (amount) => new RegExp(`(?<![\\p{L}\\d./])${escaped(amount)}(?!\\.?[\\p{L}\\d/])`, 'gu');
+const SENTENCE_END = /[;\n]|\.(?!\d)/;
 
 /**
  * Does this amount stand with this ingredient? The first ingredient named within a few words after the amount owns it ("3 cups of bread
  * flour"). An amount with nothing behind it belongs to the one just before it ("flour 3 cups, sugar 1 cup"). others: the words of the
- * text's other ingredients.
+ * text's other ingredients. Returns the amount, with the unit from the text when the AI left it off ("2" for "2 cups flour"), or ''.
  */
-function amountIsHers(text, amount, words, others) {
-  const at = new RegExp(`(?<![\\p{L}\\d./])${escaped(amount)}(?![\\p{L}\\d/])`, 'gu');
+function amountOfHers(text, amount, name, words, others) {
   const places = (piece, list) => list.flatMap((word) => [...piece.matchAll(new RegExp(`(?<!\\p{L})${escaped(word)}`, 'gu'))].map((found) => found.index)).sort((a, b) => a - b);
-  for (const match of text.matchAll(at)) {
-    const after = text.slice(match.index + match[0].length).split(/[.;\n]/)[0].split(/\s+/).slice(0, 8).join(' ');
-    const last = /^\s*(?:[,;.)]|and\b|$)/.test(text.slice(match.index + match[0].length));
+  let found = '';
+  for (const match of text.matchAll(amountIn(amount))) {
+    const rest = text.slice(match.index + match[0].length);
+    const after = rest.split(SENTENCE_END)[0].split(/\s+/).slice(0, 8).join(' ');
+    const last = /^\s*(?:[,;.)]|and\b|$)/.test(rest);
     const [mine = Infinity] = places(after, words);
     const [theirs = Infinity] = places(after, others);
-    if (!last && mine < Infinity && mine <= theirs) return true;
-    const before = text.slice(0, match.index).split(/[.;\n]/).at(-1).split(/\s+/).slice(-6).join(' ');
-    if ((last || theirs === Infinity) && (places(before, words).at(-1) ?? -1) >= 0 && places(before, words).at(-1) >= (places(before, others).at(-1) ?? -1)) return true;
+    const [unit = ''] = /\p{L}/u.test(amount) ? [] : after.trim().match(new RegExp(`^(?:${UNIT})(?!\\p{L})`, 'u')) ?? [];
+    if (unit && !sameWay(name).startsWith(` ${unit} `)) {
+      // "2 cups flour" when only "2" was given. In "butter (2 sticks), eggs - 2" the sticks aren't eggs, so a bare 2 goes first.
+      if (mine < theirs && !/[,)]/.test(after.slice(0, mine))) found ||= `${amount} ${unit}`;
+      continue;
+    }
+    if (!last && mine < Infinity && mine <= theirs) return amount;
+    const before = text.slice(0, match.index).split(SENTENCE_END).at(-1).split(/\s+/).slice(-6).join(' ');
+    if ((last || theirs === Infinity) && (places(before, words).at(-1) ?? -1) >= 0 && places(before, words).at(-1) >= (places(before, others).at(-1) ?? -1)) return amount;
   }
-  return false;
+  return found;
+}
+
+const STARTS_AMOUNT = new RegExp(`^(?:[(]?[\\d.${GLYPH}]|(?:${WHOLE_NUMBERS.join('|')}|an?|${SHARE}|three|two)$)`, 'i');
+/** Her own words for an amount with its ingredient: "two and a half cups of flour". '' when they stand some other way. */
+function herWords(source, amount, words) {
+  const pieces = String(source ?? '').split(/\s+/).filter(Boolean);
+  for (let start = 0; start < pieces.length; start += 1) {
+    if (!STARTS_AMOUNT.test(pieces[start])) continue;
+    for (let end = start + 2; end <= Math.min(start + 12, pieces.length); end += 1) {
+      const piece = pieces.slice(start, end).join(' ');
+      const same = sameWay(piece);
+      if (same.startsWith(` ${amount} `) && words.every((word) => same.includes(word))) return piece.replace(/[,;.:)]+$/, '');
+      if (SENTENCE_END.test(pieces[end - 1].slice(-1)) && !/^\p{L}{1,4}\.$/u.test(pieces[end - 1])) break;
+    }
+  }
+  return '';
 }
 
 /**
@@ -193,16 +246,22 @@ function amountIsHers(text, amount, words, others) {
  */
 export function readAiAnswer(answer, source) {
   const text = ` ${flat(source)} `;
+  const amounts = sameWay(source);
   const isThere = (part) => part !== '' && text.includes(flat(part));
   const entries = (Array.isArray(answer?.ingredients) ? answer.ingredients : []).flatMap((entry) => {
     const name = normalizeName(entry?.name).slice(0, 80);
     const words = nameWords(name);
-    return words.length && words.some((word) => text.includes(word)) ? [{ name, words, amount: normalizeName(entry?.amount).slice(0, 40) }] : [];
+    return words.length && words.some((word) => text.includes(word)) ? [{ name, words: ownWords(name), amount: normalizeName(entry?.amount).slice(0, 40) }] : [];
   });
   const lines = entries.map(({ name, words, amount }) => {
     const others = entries.flatMap((entry) => entry.words).filter((word) => !words.includes(word));
-    const real = /[\p{L}\d½⅓⅔¼¾⅛]/u.test(amount) && isThere(amount) && amountIsHers(text, flat(amount), words, others);
-    return { ...readLine(real ? `${amount} ${name}` : name), amount: real ? flat(amount) : '', given: words };
+    const wanted = sameWay(amount).trim();
+    // "an" egg, "a" lemon: only right in front of the ingredient, so "a bit of butter" isn't one butter
+    const article = /^(?:1|an?)$/.test(wanted) && words.some((word) => new RegExp(`(?<!\\p{L})an? ${escaped(word)}`, 'u').test(amounts)) ? '1' : '';
+    const given = /[\p{L}\d]/u.test(wanted) && !/^an?$/.test(wanted) ? amountOfHers(amounts, wanted, name, words, others) : '';
+    const real = given || article;
+    const line = readLine(real ? `${real} ${name}` : name);
+    return { ...line, words: (given && herWords(source, given, words)) || (real ? `${amount} ${name}` : name), amount: real, given: words };
   });
   const makes = isThere(normalizeName(answer?.makes)) ? normalizeName(answer.makes) : '';
   const made = makes ? readYield(/^\D*(?:makes|serves|yields?)\b/i.test(makes) ? makes : `Makes ${makes}`) : null;
@@ -235,7 +294,7 @@ export function bestReading(normal, ai) {
   const read = normal.lines.filter(isRead);
   const keep = { name: normal.name || ai.name, yieldQty: normal.yieldQty || ai.yieldQty, yieldUnit: normal.yieldUnit ?? ai.yieldUnit };
   if (read.length === 0 || normal.lines.length - read.length > read.length) return { ...ai, name: ai.name || normal.name, yieldQty: ai.yieldQty || normal.yieldQty, yieldUnit: ai.yieldUnit ?? normal.yieldUnit };
-  const inText = (words, line) => isRead(line) && line.amount !== '' && flat(words).includes(line.amount) && line.given.some((word) => flat(words).includes(word));
+  const inText = (words, line) => isRead(line) && line.amount !== '' && sameWay(words).search(amountIn(line.amount)) >= 0 && line.given.some((word) => sameWay(words).includes(word));
   const used = new Set();
   const take = (words) => ai.lines.filter((line) => !used.has(line) && inText(words, line)).map((line) => { used.add(line); return { ...line, words }; });
   const lines = normal.lines.flatMap((line) => {

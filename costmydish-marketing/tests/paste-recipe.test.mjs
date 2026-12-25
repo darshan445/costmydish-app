@@ -68,7 +68,7 @@ test('a paragraph needs the AI, whose answer is checked against the text', () =>
   assert.equal(needsAi(readPasted(PARAGRAPH)), true);
   const recipe = readAiAnswer({ name: 'grandma’s cookies', makes: '24 cookies', ingredients: [{ amount: '3 cups', name: 'flour' }, { amount: '1 cup', name: 'butter' }, { amount: '2', name: 'eggs' }, { amount: 'a splash', name: 'vanilla' }] }, PARAGRAPH);
   assert.deepEqual([recipe.name, recipe.yieldQty, recipe.yieldUnit], ['Grandma’s cookies', '24', 'piece']);
-  assert.deepEqual(short(recipe), ['3 cup Flour', '1 cup Butter', '2 each Eggs', '? a splash vanilla']);
+  assert.deepEqual(short(recipe), ['3 cup Flour', '1 cup Butter', '2 each Eggs', '? a splash of vanilla']);
   assert.equal(recipe.lines[3].name, 'Vanilla extract');
   assert.deepEqual(short(readPasted('2 eggs\nA splash of milk\na knob of butter\na handful of walnuts')), ['2 each Eggs', '? A splash of milk', '? a knob of butter', '? a handful of walnuts']);
 });
@@ -93,6 +93,18 @@ test('the AI can’t swap amounts: each has to stand with its own ingredient', (
   // Behind the name, with commas or brackets
   assert.deepEqual(read('flour 3 cups, sugar 1 cup, butter (2 sticks), eggs - 2', ['3 cups', 'flour'], ['1 cup', 'sugar'], ['2 sticks', 'butter'], ['2', 'eggs']), ['3 cup Flour', '1 cup Sugar', '1 cup Butter', '2 each Eggs']);
   assert.deepEqual(read('I use two cups of flour and a stick and a half of butter', ['two cups', 'flour'], ['a stick and a half', 'butter']), ['2 cup Flour', '0.75 cup Butter']);
+});
+
+test('the AI may write an amount in digits: it counts when the text says the same amount, and her own words are shown', () => {
+  const text = 'So for my grandma’s cookies I cream two sticks of butter with a cup and three quarters of packed brown sugar, then beat in one egg and a half cup of milk, an onion, a bit of ginger and a splash of vanilla. Mix in two and a half cups of flour, 250g oats, half a teaspoon of baking powder and a pinch of salt';
+  const read = (...pairs) => readAiAnswer({ ingredients: pairs.map(([amount, name]) => ({ amount, name })) }, text);
+  const right = read(['2', 'sticks of butter'], ['1 ¾ cups', 'packed brown sugar'], ['1', 'egg'], ['1/2 cup', 'milk'], ['1', 'onion'], ['null', 'splash of vanilla'], ['2.5 cups', 'flour'], ['250 g', 'oats'], ['½ tsp', 'baking powder'], ['null', 'pinch of salt']);
+  assert.deepEqual(short(right), ['1 cup Butter', '1.75 cup Brown sugar', '1 each Egg', '0.5 cup Milk', '1 each Onion', '? splash of vanilla', '2.5 cup Flour', '250 g Oats', '0.5 tsp Baking powder', '0.125 tsp Salt']);
+  assert.deepEqual([0, 1, 6, 8].map((at) => right.lines[at].words), ['two sticks of butter', 'a cup and three quarters of packed brown sugar', 'two and a half cups of flour', 'half a teaspoon of baking powder']);
+  // Another amount, another unit, or "a bit" as one
+  assert.deepEqual(short(read(['2 cups', 'butter'], ['1 cup', 'brown sugar'], ['2 cups', 'flour'], ['2', 'flour'], ['1 tsp', 'baking powder'], ['1', 'ginger'], ['1 tsp', 'vanilla'])), ['? butter', '? brown sugar', '? flour', '? flour', '? baking powder', '? ginger', '? vanilla']);
+  // The unit left off: from the text
+  assert.deepEqual(short(readAiAnswer({ ingredients: [{ amount: '2', name: 'flour' }] }, 'mix 2 cups flour with water')), ['2 cup Flour']);
 });
 
 test('when the AI is asked: only for something it can help with', () => {
