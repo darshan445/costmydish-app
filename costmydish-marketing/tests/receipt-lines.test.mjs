@@ -42,6 +42,8 @@ test('the ways a minus is printed', () => {
 test('nothing comes off twice', () => {
   // Card price printed on the item, the regular price and the savings under it
   assert.equal(paid(3.99, 'BUTTER 3.99 S', ['Regular Price 4.99', 'Card Savings 1.00-']).total, 3.99);
+  // The regular price wasn't read: nothing comes off, and the person looks at it
+  assert.deepEqual(totals([item('BUTTER 3.99 S', 3.99)], ['BUTTER 3.99 S', 'Card Savings 1.00-']), [[3.99, 1, true]]);
   // The reader did the sum itself
   assert.equal(paid(10.08, 'BUTTER UNSLTD 11.58', ['2 @ 5.79', 'CPN 1.50-']).total, 10.08);
   assert.equal(paid(10.08, 'BUTTER UNSLTD', ['2 @ 5.79', 'CPN 1.50-']).total, 10.08);

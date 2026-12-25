@@ -43,6 +43,8 @@ export function paid(total: number, itemLine: string, under: string[]): { total:
   const printed = [itemLine, ...under.map((line) => line.replace(MINUS, ' '))];
   const known = [...printed.flatMap(amounts), ...printed.flatMap((line) => [...line.matchAll(TIMES)].map((match) => cents(Number(match[1]) * amount(match[2]))))];
   if (known.some((value) => same(value, before))) return { total, off };
+  // Safeway and its sister shops: the price printed is the card price. Without the regular price to prove it, the person looks at it
+  if (under.some((line) => minuses(line).length && /\bcard savings?\b/i.test(line))) return { total, off, unclear: true };
   if (same(off, total)) return { total: 0, off, free: true };
   if (off > total) return { total, off, unclear: true };
   return { total: cents(total - off), off };
