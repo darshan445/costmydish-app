@@ -189,6 +189,10 @@ test('a box line with two counts: the pack is the bigger one, to be checked', ()
   const two = boxed(line('cookie window box', 1, 6, 'piece', 45, { kind: 'packaging', raw_text: 'WINDOW BOX 6CT COOKIE 50PK' }));
   assert.deepEqual([two.status, two.values], ['check', { name: 'Cookie window box', cost: 0.9, pack_price: 45, pack_quantity: 50 }]);
   assert.match(two.checks[0], /more than one count: 6 and 50. We took 50/);
+  // The reader took "50PK" for 50 packs
+  assert.deepEqual(boxed(line('Window box', 50, 6, 'piece', 45, { kind: 'packaging', raw_text: 'WINDOW BOX 6CT COOKIE 50PK' })).values, { name: 'Window box', cost: 0.9, pack_price: 45, pack_quantity: 50 });
+  assert.equal(boxed(line('cello bags', 100, null, null, 12, { kind: 'packaging', raw_text: 'CELLO BAGS 100CT' })).values.cost, 0.12);
+  assert.equal(boxed(line('cello bags', 2, 100, 'piece', 24, { kind: 'packaging', raw_text: 'CELLO BAGS 100CT 2 @ 12.00' })).values.cost, 0.12);
   assert.equal(boxed(line('cello bags', 1, 100, 'piece', 12, { kind: 'packaging', raw_text: 'CELLO BAGS 100CT' })).status, 'ready');
 });
 

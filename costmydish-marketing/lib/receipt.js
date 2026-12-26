@@ -65,9 +65,12 @@ const piecesIn = (line) => (twoCounts(line) ? text(countsIn(line).at(-1)) : line
 
 /** The row for this packaging, or for new packaging (null). A pack without a count takes the saved one, to be checked. */
 export function withPackaging(row, item) {
-  const next = { ...row, action: 'packaging', packagingId: item?.id ?? null, libraryId: null, checked: false, unit: 'piece' };
+  // "50PK" is one pack of 50, not 50 packs
+  const { line } = row;
+  const packs = line.packs > 1 && row.packs === text(line.packs) && countsIn(line).includes(Number(line.packs)) ? '1' : row.packs;
+  const next = { ...row, packs, action: 'packaging', packagingId: item?.id ?? null, libraryId: null, checked: false, unit: 'piece' };
   if (row.sizeFrom === 'typed') return next;
-  const printed = piecesIn(row.line);
+  const printed = piecesIn(line) || (packs === row.packs ? '' : text(line.packs));
   if (printed) return { ...next, size: printed, sizeFrom: 'receipt' };
   return item?.pack_quantity ? { ...next, size: text(item.pack_quantity), sizeFrom: 'library' } : { ...next, size: '', sizeFrom: 'none' };
 }
