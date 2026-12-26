@@ -294,25 +294,25 @@ test('every error is shown, the photo stays, and trying again works', async ({ p
   await expect.poll(() => events('receipt_scan_failed').map((event) => event.properties.code)).toEqual([...ERRORS.map(([code]) => code), 'connection']);
 });
 
-test('limit: free, Hobbyist and Business each get a calm note', async ({ page }) => {
+test('limit: free, Starter and Business each get a calm note', async ({ page }) => {
   await start(page, 'free', { scan: { status: 402, body: { error: 'You have used all your scans.', code: 'limit', allowance: { limit: 3, used: 3, remaining: 0, period: 'total' } } } });
   await read(page);
   const note = page.getByTestId('scan-limit');
   await expect(note).toContainText('You’ve used your 3 free scans');
-  await expect(note).toContainText('Hobbyist includes 20 receipt scans a month and Business 100');
+  await expect(note).toContainText('Starter includes 10 receipt scans a month and Business 100');
   await expect(note).toContainText('Typing prices yourself stays free');
   await shot(page, 'scan-limit-free');
   await expect.poll(() => events('paywall_triggered').length).toBe(1);
   await note.getByRole('link', { name: 'Choose a plan' }).click();
-  await expect(page.getByRole('dialog')).toContainText('Hobbyist includes 20 receipt scans a month');
-  await expect(page.getByRole('dialog')).toContainText('One shopping list for several dishes');
+  await expect(page.getByRole('dialog')).toContainText('Starter includes 10 receipt scans a month');
+  await expect(page.getByRole('dialog')).toContainText('One shopping list for several recipes');
   await expect(page.getByRole('button', { name: 'Continue with Business' })).toBeInViewport({ ratio: 1 });
   // Nothing shows through below the buttons
   expect(await page.getByRole('dialog').evaluate((box) => Math.round(box.getBoundingClientRect().bottom - box.lastElementChild.getBoundingClientRect().bottom))).toBe(0);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/plan-picker-${test.info().project.name}.png` });
-  await db(user, { profiles: [{ id: user, full_name: 'Test Cook', subscription_tier: 'hobbyist' }], allowance: { limit: 20, used: 20, remaining: 0, period: 'month' } });
+  await db(user, { profiles: [{ id: user, full_name: 'Test Cook', subscription_tier: 'hobbyist', subscription_product_id: 'pdt_mock' }], allowance: { limit: 10, used: 10, remaining: 0, period: 'month' } });
   await page.goto('/dashboard/library/scan');
-  await expect(note).toContainText('You’ve used your 20 scans of this month');
+  await expect(note).toContainText('You’ve used your 10 scans of this month');
   await expect(note).toContainText('New scans start on the 1st');
   await db(user, { profiles: [{ id: user, full_name: 'Test Cook', subscription_tier: 'business' }], allowance: { limit: 100, used: 100, remaining: 0, period: 'month' } });
   await page.goto('/dashboard/library/scan');
@@ -443,7 +443,7 @@ test('plan lists and privacy text', async ({ page }) => {
   await page.goto('/#pricing');
   const pricing = page.locator('#pricing');
   await expect(pricing).toContainText('3 receipt scans to try');
-  await expect(pricing).toContainText('20 receipt scans a month');
+  await expect(pricing).toContainText('10 receipt scans a month');
   await expect(pricing).toContainText('100 receipt scans a month');
   await pricing.scrollIntoViewIfNeeded();
   if (process.env.SHOTS) await pricing.screenshot({ path: `${process.env.SHOTS}/pricing-${test.info().project.name}.png` });

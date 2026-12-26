@@ -14,7 +14,7 @@ export default function TermsPage() {
   return (
     <article className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
       <h1 className="text-3xl font-extrabold text-text">Terms & Conditions</h1>
-      <p className="mt-2 text-sm text-text-secondary">Last updated: November 5, 2026</p>
+      <p className="mt-2 text-sm text-text-secondary">Last updated: December 26, 2026</p>
 
       <div className="prose-legal mt-8 space-y-4 text-sm">
         <p>
@@ -42,13 +42,14 @@ export default function TermsPage() {
 
         <h2>3. Subscriptions & billing</h2>
         <p>
-          CostMyDish offers a free tier and paid Hobbyist and Business subscriptions. Paid plans can be bought in the
-          mobile app or on our website, and one account works on both. Some features are on the website only.
+          CostMyDish offers a free tier and paid subscriptions: Starter and Business on our website, Hobbyist and Business in the
+          mobile app. Paid plans can be bought in the mobile app or on our website, and one account works on both. Some features are on the website only.
         </p>
         <ul>
           <li>Free plan: limited recipes and ingredients as described in the app</li>
-          <li>Hobbyist plan: capped recipes and ingredients, price history, downloadable cost sheets and library, and capped quotes and receipt scans on the website</li>
-          <li>Business plan: unlimited recipes and ingredients, the website&apos;s selling, label and inventory tools, plus everything in Hobbyist</li>
+          <li>Starter plan (website): a set number of recipes, unlimited ingredients on the website, price history, downloads, and a set number of quotes and receipt scans. In the mobile app it works as the Hobbyist plan</li>
+          <li>Hobbyist plan (mobile app): capped recipes and ingredients, price history, downloadable cost sheets and library, and capped quotes and receipt scans on the website</li>
+          <li>Business plan: unlimited recipes and ingredients, the website&apos;s selling, label and inventory tools, plus everything in Starter and Hobbyist</li>
           <li>Subscriptions auto-renew each month or year until cancelled</li>
         </ul>
         <p>

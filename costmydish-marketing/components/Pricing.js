@@ -1,5 +1,5 @@
 import { AppLinks } from '@/components/AppLinks';
-import { APP_NOTE, FREE_DISH_LIMIT, FREE_INGREDIENT_LIMIT, FREE_QUOTES, FREE_RECEIPT_SCANS, PAID_PLANS, UNPRICED_LIMITS } from '@/lib/plans';
+import { APP_NOTE, FREE_DISH_LIMIT, FREE_INGREDIENT_LIMIT, FREE_QUOTES, FREE_RECEIPT_SCANS, PAID_PLANS } from '@/lib/plans';
 
 const paidPlan = ({ name, monthly, annual, annualPerMonth, features }) => ({
   name,
@@ -17,24 +17,24 @@ const PLANS = [
     period: 'forever',
     description: 'Try CostMyDish and cost your first recipes.',
     features: [
-      `Up to ${FREE_DISH_LIMIT} dishes`,
-      `Up to ${FREE_INGREDIENT_LIMIT} ingredients`,
+      `${FREE_DISH_LIMIT} recipes, with or without prices`,
+      `${FREE_INGREDIENT_LIMIT} ingredients`,
       'Full cost calculations',
       'Profit for each way you sell',
       'Margin status badges',
       `${FREE_QUOTES} quotes`,
-      `${UNPRICED_LIMITS.free} recipes without prices, for labels and nutrition`,
       `${FREE_RECEIPT_SCANS} receipt scans to try`,
-      'A nutrition label for 1 dish',
+      'A food label for every recipe',
+      'A Nutrition Facts label for 1 recipe',
     ],
     cta: 'Start free',
     href: '/signup',
     highlighted: false,
   },
   {
-    ...paidPlan(PAID_PLANS.hobbyist),
+    ...paidPlan(PAID_PLANS.starter),
     description: 'For people who want to know what their food costs.',
-    href: '/dashboard/settings?upgrade=hobbyist',
+    href: '/dashboard/settings?upgrade=starter',
     highlighted: false,
   },
   {

@@ -245,7 +245,7 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
       {lockedFeature ? (
         <div className="mt-6">
           <UpgradePrompt
-            title={lockedFeature === 'export' ? 'Downloads come with Hobbyist and Business' : 'Price history comes with Hobbyist and Business'}
+            title={lockedFeature === 'export' ? 'Downloads come with Starter and Business' : 'Price history comes with Starter and Business'}
             message={PAID_FEATURE_COPY[lockedFeature]}
             upgradeHref={upgradePathFor(lockedFeature)}
             billingEnabled={WEB_BILLING_ENABLED}

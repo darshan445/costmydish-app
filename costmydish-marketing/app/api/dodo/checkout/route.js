@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 const fail = (status, error) => NextResponse.json({ error }, { status });
 
 /**
- * Starts a Hobbyist or Business subscription for the signed-in user.
+ * Starts a Starter or Business subscription for the signed-in user.
  * The browser only says which plan and period; the product, customer and metadata are set here.
  * Answers { url } to send the browser to, or { changed: true } when an existing web
  * subscription was moved to the new plan in place.

@@ -318,7 +318,7 @@ test('free plan: one recipe gets a label, the next shows numbers and an upgrade 
   await expect(page.getByText('Saved with this recipe').first()).toBeVisible();
   await page.goto('/dashboard/dishes/nutrition?id=cake');
   await expect(page.getByTestId('calories')).toBeVisible();
-  await expect(page.getByText(/Free and Hobbyist get one recipe\./)).toBeVisible();
+  await expect(page.getByText(/Free and Starter get one recipe\./)).toBeVisible();
   await expect(print(page)).toHaveCount(0);
   await shot(page, 'dish-nutrition-free-second');
   await page.getByRole('button', { name: 'Save nutrition' }).click();

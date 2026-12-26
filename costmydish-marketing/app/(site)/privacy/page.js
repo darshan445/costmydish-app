@@ -26,7 +26,7 @@ export default function PrivacyPage() {
         <ul>
           <li>Email address and password (via Supabase Auth)</li>
           <li>Optional display name</li>
-          <li>Subscription status (free, Hobbyist or Business)</li>
+          <li>Subscription status (free, Starter, Hobbyist or Business)</li>
         </ul>
         <p><strong>App data you provide</strong></p>
         <ul>

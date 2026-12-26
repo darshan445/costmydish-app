@@ -3,7 +3,7 @@ import { buildPageMetadata } from '@/lib/seo';
 
 export const metadata = buildPageMetadata({
   title: 'Refund Policy — CostMyDish',
-  description: 'How refunds work for CostMyDish Hobbyist subscriptions bought on the website, App Store, or Google Play.',
+  description: 'How refunds work for CostMyDish subscriptions bought on the website, App Store, or Google Play.',
   pathname: '/refund-policy',
 });
 
@@ -13,11 +13,11 @@ export default function RefundPolicyPage() {
   return (
     <article className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
       <h1 className="text-3xl font-extrabold text-text">Refund Policy</h1>
-      <p className="mt-2 text-sm text-text-secondary">Last updated: November 5, 2026</p>
+      <p className="mt-2 text-sm text-text-secondary">Last updated: December 26, 2026</p>
 
       <div className="prose-legal mt-8 space-y-4 text-sm">
         <p>
-          This policy explains how refunds work for paid CostMyDish Hobbyist and Business subscriptions. How you
+          This policy explains how refunds work for paid CostMyDish subscriptions (Starter, Hobbyist and Business). How you
           request a refund depends on where you bought your subscription.
         </p>
 

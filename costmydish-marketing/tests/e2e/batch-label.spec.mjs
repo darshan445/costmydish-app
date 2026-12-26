@@ -113,7 +113,7 @@ test('batch, free plan: one recipe works, a second one shows a calm note', async
   await page.getByRole('button', { name: 'Dismiss' }).click();
   await page.getByRole('button', { name: /Add another recipe · Upgrade/ }).click();
   await page.getByRole('link', { name: 'Choose a plan' }).click();
-  await expect(page.getByText('One shopping list for several recipes is available on Hobbyist and Business.')).toBeVisible();
+  await expect(page.getByText('One shopping list for several recipes is available on Starter and Business.')).toBeVisible();
 });
 
 for (const tier of ['hobbyist', 'business']) {

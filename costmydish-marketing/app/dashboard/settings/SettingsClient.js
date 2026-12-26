@@ -17,12 +17,14 @@ import { foodCostPercentError, parseDecimal } from '@/lib/food-cost';
 import {
   APP_NOTE,
   BUSINESS_MONTHLY_PRICE,
-  HOBBYIST_MONTHLY_PRICE,
-  HOBBYIST_SOLVES,
+  HOBBYIST_FEATURES,
   PAID_PLANS,
   WEB_BILLING_ENABLED,
   PAID_FEATURE_COPY,
+  STARTER_MONTHLY_PRICE,
+  STARTER_SOLVES,
   planLimits,
+  recipesUsed,
 } from '@/lib/plans';
 import { saveCountry } from '@/lib/use-country';
 import { passwordError, signOut } from '@/lib/web-auth';
@@ -42,11 +44,7 @@ const UNIT_SYSTEMS = [
   { value: 'metric', label: 'Metric', hint: 'g, kg, ml, L' },
   { value: 'imperial', label: 'Imperial', hint: 'oz, lb, cups, fl oz' },
 ];
-function planLabel(settings) {
-  if (settings?.isBusiness) return 'Business';
-  if (settings?.isHobbyist) return 'Hobbyist';
-  return 'Free';
-}
+const planLabel = (settings) => planLimits(settings?.tier).name;
 const APPLE_SUBSCRIPTIONS = 'https://apps.apple.com/account/subscriptions';
 const GOOGLE_SUBSCRIPTIONS = 'https://play.google.com/store/account/subscriptions';
 const FEEDBACK_MAX_LENGTH = 2000;
@@ -181,6 +179,7 @@ function ManageSubscription({ webBilled, onManage }) {
 
 function SubscriptionCard({ settings, onUpgrade, onManage }) {
   const limits = planLimits(settings.tier);
+  const recipes = <UsageBar label="Recipes" used={recipesUsed(settings.tier, { dishes: settings.dishCount, unpriced: settings.unpricedCount })} limit={limits.dishes} />;
   if (settings.isFree) {
     return (
       <div className="rounded-2xl border border-border bg-surface p-5">
@@ -192,7 +191,7 @@ function SubscriptionCard({ settings, onUpgrade, onManage }) {
           <PlanBadge isFree />
         </div>
         <div className="mt-5 space-y-3">
-          <UsageBar label="Recipes" used={settings.dishCount} limit={limits.dishes} />
+          {recipes}
           <UsageBar label="Ingredients" used={settings.ingredientCount} limit={limits.ingredients} />
         </div>
         <button type="button" onClick={onUpgrade} className={`${primaryButtonClass} mt-5 w-full`}>
@@ -200,16 +199,16 @@ function SubscriptionCard({ settings, onUpgrade, onManage }) {
         </button>
         <p className="mt-2 text-center text-xs text-text-secondary">
           {WEB_BILLING_ENABLED
-            ? `From ${HOBBYIST_MONTHLY_PRICE}/mo. One account for the website and the mobile app.`
-            : `From ${HOBBYIST_MONTHLY_PRICE}/mo (USD). Business is ${BUSINESS_MONTHLY_PRICE}/mo. Upgrades are made in the CostMyDish app through the App Store or Google Play.`}
+            ? `From ${STARTER_MONTHLY_PRICE}/mo. One account for the website and the mobile app.`
+            : `From ${STARTER_MONTHLY_PRICE}/mo (USD). Business is ${BUSINESS_MONTHLY_PRICE}/mo. Upgrades are made in the CostMyDish app through the App Store or Google Play.`}
         </p>
       </div>
     );
   }
   const paidThrough = settings.expiresAt ? formatDate(settings.expiresAt) : null;
-  const features = PAID_PLANS[settings.isHobbyist ? 'hobbyist' : 'business'].features;
-  // Hobbyist users who pay on the web can move to Business here; store subscribers change plan in the app.
-  const canUpgradeHere = settings.isHobbyist && settings.webBilled;
+  const features = PAID_PLANS[settings.tier]?.features ?? HOBBYIST_FEATURES;
+  // Whoever pays on the web can move to Business here; store subscribers change plan in the app.
+  const canUpgradeHere = !settings.isBusiness && settings.webBilled;
   return (
     <div className="rounded-2xl border border-border bg-surface p-5">
       <div className="flex items-start justify-between gap-4">
@@ -218,17 +217,17 @@ function SubscriptionCard({ settings, onUpgrade, onManage }) {
           <p className="mt-0.5 text-sm text-text-secondary">
             {paidThrough
               ? `${settings.webBilled ? 'Renews' : 'Paid through'} ${paidThrough}`
-              : settings.isHobbyist
-                ? 'Capped recipes & ingredients'
-                : 'Unlimited recipes & ingredients'}
+              : settings.isBusiness
+                ? 'Unlimited recipes & ingredients'
+                : `Up to ${limits.dishes} recipes`}
           </p>
         </div>
         <PlanBadge isFree={false} label="Active" />
       </div>
-      {settings.isHobbyist ? (
+      {!settings.isBusiness ? (
         <div className="mt-5 space-y-3">
-          <UsageBar label="Recipes" used={settings.dishCount} limit={limits.dishes} />
-          <UsageBar label="Ingredients" used={settings.ingredientCount} limit={limits.ingredients} />
+          {recipes}
+          {Number.isFinite(limits.ingredients) ? <UsageBar label="Ingredients" used={settings.ingredientCount} limit={limits.ingredients} /> : null}
         </div>
       ) : null}
       <ul className="mt-4 space-y-1.5">
@@ -239,7 +238,7 @@ function SubscriptionCard({ settings, onUpgrade, onManage }) {
           </li>
         ))}
       </ul>
-      {settings.isHobbyist ? (
+      {!settings.isBusiness ? (
         canUpgradeHere ? (
           <button type="button" onClick={onUpgrade} className={`${primaryButtonClass} mt-5 w-full`}>
             Upgrade to Business
@@ -268,7 +267,7 @@ function PlanTab({ selected, children, onSelect }) {
 }
 
 function UpgradeDialog({ currentTier, initialPlan, reason, trigger, onChanged, onClose }) {
-  // Opens on Business, which website buyers choose; "Get Hobbyist" on the pricing cards opens on Hobbyist.
+  // Opens on Business, which website buyers choose; "Get Starter" on the pricing cards opens on Starter.
   const [plan, setPlan] = useState(initialPlan ?? 'business');
   const [period, setPeriod] = useState('monthly');
   const [busy, setBusy] = useState(false);
@@ -277,7 +276,7 @@ function UpgradeDialog({ currentTier, initialPlan, reason, trigger, onChanged, o
   const details = PAID_PLANS[plan];
   const isAnnual = period === 'annual';
   const isCurrent = plan === currentTier;
-  const offerHobbyist = plan === 'business' && currentTier === 'free' && !initialPlan && (!trigger || HOBBYIST_SOLVES.includes(trigger));
+  const offerStarter = plan === 'business' && currentTier === 'free' && !initialPlan && (!trigger || STARTER_SOLVES.includes(trigger));
 
   async function checkout() {
     setBusy(true);
@@ -310,13 +309,13 @@ function UpgradeDialog({ currentTier, initialPlan, reason, trigger, onChanged, o
       {reason ? <p className="mb-4 text-sm text-text-secondary">{reason}</p> : null}
 
       <div role="tablist" aria-label="Plan" className="flex gap-1 rounded-xl bg-surface-alt p-1">
-        <PlanTab selected={plan === 'hobbyist'} onSelect={() => setPlan('hobbyist')}>Hobbyist</PlanTab>
+        <PlanTab selected={plan === 'starter'} onSelect={() => setPlan('starter')}>Starter</PlanTab>
         <PlanTab selected={plan === 'business'} onSelect={() => setPlan('business')}>Business</PlanTab>
       </div>
 
-      {offerHobbyist ? (
+      {offerStarter ? (
         <p className="mt-2 px-1 text-sm text-text-secondary">
-          Only need food costing? <button type="button" onClick={() => setPlan('hobbyist')} className="min-h-11 font-semibold text-primary underline">Hobbyist is {HOBBYIST_MONTHLY_PRICE} a month</button>
+          Only need food costing? <button type="button" onClick={() => setPlan('starter')} className="min-h-11 font-semibold text-primary underline">Starter is {STARTER_MONTHLY_PRICE} a month</button>
         </p>
       ) : null}
 
@@ -769,7 +768,7 @@ export function SettingsClient() {
 
   const tier = settings?.tier;
 
-  // ?upgrade=limit comes from the "Choose a plan" links shown when a dish or library limit is hit, ?upgrade=hobbyist|business from the pricing section;
+  // ?upgrade=limit comes from the "Choose a plan" links shown when a dish or library limit is hit, ?upgrade=starter|business from the pricing section (hobbyist in older links);
   // ?checkout=done is where Dodo sends the browser back after payment.
   useEffect(() => {
     if (tier === undefined) return;
@@ -787,13 +786,13 @@ export function SettingsClient() {
       waitForPlan(user.id).then((active) => handlePaid(active));
       return;
     }
-    if (tier === 'free' || tier === 'hobbyist') {
+    if (tier !== 'business') {
       if (upgrade === 'limit') {
-        setUpgradeReason(`You’ve reached a limit on the ${tier === 'free' ? 'Free' : 'Hobbyist'} plan.`);
+        setUpgradeReason(`You’ve reached a limit on the ${planLimits(tier).name} plan.`);
       }
       // ?upgrade=export|priceHistory comes from a locked download or price history button
       if (Object.hasOwn(PAID_FEATURE_COPY, upgrade)) setUpgradeReason(PAID_FEATURE_COPY[upgrade]);
-      if (upgrade === 'hobbyist' || upgrade === 'business') setUpgradePlan(upgrade);
+      if (upgrade === 'starter' || upgrade === 'hobbyist' || upgrade === 'business') setUpgradePlan(upgrade === 'business' ? 'business' : 'starter');
       setUpgradeTrigger(upgrade);
       openUpgrade();
     }

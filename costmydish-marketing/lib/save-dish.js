@@ -10,7 +10,7 @@ import { saveMadeIngredient } from '@/lib/dashboard-data';
 import { nameKey, normalizeName } from '@/lib/library-match';
 import { freeName } from '@/lib/made-recipes';
 import { sizeFormats } from '@/lib/sizes';
-import { UPGRADE_HINT, overIngredientLimit, planLimits } from '@/lib/plans';
+import { UPGRADE_HINT, overIngredientLimit, planLimits, planOf, recipesFull } from '@/lib/plans';
 import { getSupabase } from '@/lib/supabase';
 
 const DEFAULT_CATEGORY = 'main_course';
@@ -89,21 +89,24 @@ async function requireUserId(supabase) {
   return userId;
 }
 
-async function loadAccountState(supabase, userId) {
-  const [profile, dishes, library, made] = await Promise.all([
-    supabase.from('profiles').select('subscription_tier').eq('id', userId).maybeSingle(),
+/** unpricedId: the recipe without prices that becomes this dish, so it doesn't count twice. */
+async function loadAccountState(supabase, userId, unpricedId = null) {
+  const unpriced = supabase.from('web_light_recipes').select('id', { count: 'exact', head: true }).is('dish_id', null);
+  const [profile, dishes, library, made, others] = await Promise.all([
+    supabase.from('profiles').select('subscription_tier, subscription_product_id').eq('id', userId).maybeSingle(),
     supabase.from('recipes').select('id', { count: 'exact', head: true }).eq('is_archived', false),
     supabase
       .from('ingredients')
       .select('id, name, purchase_price, purchase_quantity, purchase_unit, waste_percent')
       .eq('is_archived', false),
     supabase.from('web_made_ingredients').select('ingredient_id, recipe_id'),
+    unpricedId ? unpriced.neq('id', unpricedId) : unpriced,
   ]);
   const failed = [profile, dishes, library, made].find((result) => result.error);
   if (failed) throw new DishSaveError('failed', 'Could not reach your account. Please try again.');
   return {
-    tier: profile.data?.subscription_tier ?? 'free',
-    dishCount: dishes.count ?? 0,
+    tier: planOf(profile.data),
+    counts: { dishes: dishes.count ?? 0, unpriced: others.count ?? 0 },
     library: library.data ?? [],
     links: made.data ?? [],
   };
@@ -132,11 +135,11 @@ async function assertNoLoop(supabase, recipeId, rows, links) {
  * Returns { currency, matches: [{ name, libraryId, samePrice }], newCount } so the UI can ask
  * whether to keep the Library price or update it when they differ.
  */
-export async function previewDishSave(dish, { recipeId = null } = {}) {
+export async function previewDishSave(dish, { recipeId = null, unpricedId = null } = {}) {
   const supabase = getSupabase();
   const userId = await requireUserId(supabase);
-  const [{ tier, dishCount, library, links }, settings] = await Promise.all([
-    loadAccountState(supabase, userId),
+  const [{ tier, counts, library, links }, settings] = await Promise.all([
+    loadAccountState(supabase, userId, unpricedId),
     supabase.from('user_settings').select('currency').eq('user_id', userId).maybeSingle(),
   ]);
   const recipes = new Set(links.map((link) => link.ingredient_id));
@@ -154,11 +157,10 @@ export async function previewDishSave(dish, { recipeId = null } = {}) {
   return {
     tier,
     currency: settings.data?.currency ?? null,
-    dishCount,
     libraryCount: library.length,
     matches,
     newCount,
-    dishLimitReached: !recipeId && dishCount >= planLimits(tier).dishes,
+    dishLimitReached: !recipeId && recipesFull(tier, counts),
     ingredientLimitReached: overIngredientLimit({ tier, libraryCount: library.length, newCount, editing: Boolean(recipeId) }),
   };
 }
@@ -201,20 +203,21 @@ function validateDish(dish) {
  * updateLibrary: Library ingredient ids whose price should be replaced with the dish's price;
  *   other name matches reuse the Library item as it is.
  * recipeId: update this dish instead of creating one (its category and description stay).
+ * unpricedId: the recipe without prices this one was made from.
  * extraFormats: the dish's other selling formats to keep when updating,
  *   [{ unitName, unitQuantity, sellingPrice }]; they are renamed for the dish name like the app does.
  *
  * Returns { recipeId, userId }. Throws DishSaveError with a user-friendly message.
  */
-export async function saveDish(dish, { updateLibrary = [], recipeId = null, extraFormats = [] } = {}) {
+export async function saveDish(dish, { updateLibrary = [], recipeId = null, extraFormats = [], unpricedId = null } = {}) {
   const rows = validateDish(dish);
   const supabase = getSupabase();
   const userId = await requireUserId(supabase);
-  const { tier, dishCount, library, links } = await loadAccountState(supabase, userId);
+  const { tier, counts, library, links } = await loadAccountState(supabase, userId, unpricedId);
   if (recipeId) await assertNoLoop(supabase, recipeId, rows.map((row) => ({ ...row, itemId: existingItem(row, { library, links })?.id })), links);
   const plan = planLimits(tier);
 
-  if (!recipeId && dishCount >= plan.dishes) {
+  if (!recipeId && recipesFull(tier, counts)) {
     throw new DishSaveError('dish_limit', `The ${plan.name} plan includes ${plan.dishes} recipes. ${UPGRADE_HINT}`);
   }
 

@@ -240,7 +240,7 @@ export function StockClient({ appStoreHref, playStoreHref }) {
       {upgrade ? (
         <div className="mt-6">
           <UpgradePrompt
-            title={upgrade === 'export' ? 'Downloads come with Hobbyist and Business' : upgrade === 'lowStock' ? 'Shop for everything that is low' : 'See how your inventory changes'}
+            title={upgrade === 'export' ? 'Downloads come with Starter and Business' : upgrade === 'lowStock' ? 'Shop for everything that is low' : 'See how your inventory changes'}
             message={PAID_FEATURE_COPY[upgrade]}
             upgradeHref={upgradePathFor(upgrade)}
             billingEnabled={WEB_BILLING_ENABLED}

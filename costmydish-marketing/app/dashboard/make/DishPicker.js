@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { UPGRADE_PATH, WEB_BILLING_ENABLED, planLimits } from '@/lib/plans';
+import { UPGRADE_PATH, WEB_BILLING_ENABLED, planLimits, recipesFull, recipesUsed } from '@/lib/plans';
 import { formatTitle } from '@/lib/sizes';
 import { SearchInput, primaryButtonClass, secondaryButtonClass, yieldText } from '../ui';
 
@@ -44,7 +44,8 @@ export function DishPicker({ dishes, recipes = [], dishHref, recipeHref, onPick,
   const total = dishes.length + recipes.length;
   const newClass = `${total || typed ? secondaryButtonClass : primaryButtonClass} w-full`;
   const plan = planLimits(tier);
-  const full = dishes.length >= plan.dishes;
+  const counts = { dishes: dishes.length, unpriced: recipes.length };
+  const full = recipesFull(tier, counts);
   return (
     <div className="space-y-4">
       {typed ? (
@@ -69,7 +70,7 @@ export function DishPicker({ dishes, recipes = [], dishHref, recipeHref, onPick,
       ) : null}
       {full ? (
         <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="dish-limit">
-          Your {plan.name} plan holds {plan.dishes} recipes, and you have {dishes.length}.{' '}
+          Your {plan.name} plan holds {plan.dishes} recipes, and you have {recipesUsed(tier, counts)}.{' '}
           {WEB_BILLING_ENABLED ? <Link href={UPGRADE_PATH} className="inline-flex min-h-11 items-center font-semibold underline">Choose a plan to add more</Link> : 'Upgrade in the app to add more.'}
         </p>
       ) : onNew ? <button type="button" onClick={onNew} className={newClass}>+ New recipe</button>

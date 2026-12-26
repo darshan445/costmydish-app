@@ -80,7 +80,7 @@ export function DishesClient({ appStoreHref, playStoreHref }) {
       />
       {locked ? (
         <div className="mt-6">
-          <UpgradePrompt title="Downloads come with Hobbyist and Business" message={PAID_FEATURE_COPY.export} upgradeHref={upgradePathFor('export')} billingEnabled={WEB_BILLING_ENABLED} appStoreHref={WEB_BILLING_ENABLED ? null : appStoreHref} playStoreHref={WEB_BILLING_ENABLED ? null : playStoreHref} onDismiss={() => setLocked(false)} />
+          <UpgradePrompt title="Downloads come with Starter and Business" message={PAID_FEATURE_COPY.export} upgradeHref={upgradePathFor('export')} billingEnabled={WEB_BILLING_ENABLED} appStoreHref={WEB_BILLING_ENABLED ? null : appStoreHref} playStoreHref={WEB_BILLING_ENABLED ? null : playStoreHref} onDismiss={() => setLocked(false)} />
         </div>
       ) : null}
 

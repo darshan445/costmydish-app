@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { RecipeInput } from '@/components/NutritionTools';
 import { ToolShell } from '@/components/ToolKit';
 import { track } from '@/lib/analytics';
-import { isBusinessTier, loadAccountCurrency, loadTier } from '@/lib/dashboard-data';
+import { countDishes, isBusinessTier, loadAccountCurrency, loadTier } from '@/lib/dashboard-data';
 import { saveDishDraft } from '@/lib/dish-draft';
 import { loadLabelSettings } from '@/lib/dish-label-store';
 import { hasOtherLabel } from '@/lib/dish-nutrition-store';
@@ -14,7 +14,7 @@ import { emptyLightRow, lightDish, lightProblem, lightToForm, lightWithAmounts, 
 import { deleteLightRecipe, LightLimitError, loadLightRecipe, loadLightRecipes, saveLightLabel, saveLightNutrition, saveLightRecipe } from '@/lib/light-store';
 import { dropLocalDraft, readLocalDraft, writeLocalDraft } from '@/lib/local-draft';
 import { DISH_FEATURES, newDishHref } from '@/lib/make-features';
-import { PAID_FEATURE_COPY, UNPRICED_LIMITS, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
+import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, planLimits, unpricedFull, upgradePathFor } from '@/lib/plans';
 import { startUnits } from '@/lib/unit-system';
 import { useDashboardUser } from '../DashboardGate';
 import { DishLabel } from '../dishes/label/DishLabelClient';
@@ -60,7 +60,7 @@ function RecipeForm({ user, recipe, unit, button, onSaved, onCancel }) {
       onSaved(id);
     } catch (error) {
       setSaving(false);
-      setProblem(error instanceof LightLimitError ? `Your plan’s recipes without prices are used up. ${PAID_FEATURE_COPY.unpriced}` : 'This wasn’t saved. What you typed is still here. Please try again.');
+      setProblem(error instanceof LightLimitError ? `Your plan has no room for another recipe. ${PAID_FEATURE_COPY.unpriced}` : 'This wasn’t saved. What you typed is still here. Please try again.');
     }
   }
   return (
@@ -81,10 +81,11 @@ function RecipeForm({ user, recipe, unit, button, onSaved, onCancel }) {
 /** The plan is full: said before anything is typed. */
 function LimitReached({ kind, tier, appStoreHref, playStoreHref }) {
   const [href, text] = KINDS[kind].free;
+  const plan = planLimits(tier);
   return (
     <div className="mx-auto max-w-2xl space-y-3">
       <UpgradePrompt
-        title={`Your plan keeps ${UNPRICED_LIMITS[tier] ?? UNPRICED_LIMITS.free} recipes without prices`}
+        title={plan.unpriced == null ? `Your ${plan.name} plan holds ${plan.dishes} recipes` : `Your plan keeps ${plan.unpriced} recipes without prices`}
         message={PAID_FEATURE_COPY.unpriced}
         upgradeHref={upgradePathFor('unpriced')}
         reason="unpriced"
@@ -93,7 +94,7 @@ function LimitReached({ kind, tier, appStoreHref, playStoreHref }) {
         appStoreHref={WEB_BILLING_ENABLED ? null : appStoreHref}
         playStoreHref={WEB_BILLING_ENABLED ? null : playStoreHref}
       />
-      <p className="text-sm text-text-secondary">You can also delete one you don’t need, or add prices to one to see what it costs.</p>
+      <p className="text-sm text-text-secondary">{plan.unpriced == null ? 'You can also delete one you don’t need, or make a label for a recipe you saved.' : 'You can also delete one you don’t need, or add prices to one to see what it costs.'}</p>
       <Link href={href} className={secondaryButtonClass}>{text}</Link>
     </div>
   );
@@ -149,9 +150,8 @@ export function LightClient({ kind, appStoreHref, playStoreHref }) {
     setEditing(false);
     try {
       if (!id) {
-        const [recipes, tier, unit] = await Promise.all([loadLightRecipes(), loadTier(user.id), startUnit(user.id)]);
-        const limit = tier in UNPRICED_LIMITS ? UNPRICED_LIMITS[tier] : UNPRICED_LIMITS.free;
-        setState({ fresh: true, tier, unit, full: limit != null && recipes.length >= limit });
+        const [recipes, dishes, tier, unit] = await Promise.all([loadLightRecipes(), countDishes(), loadTier(user.id), startUnit(user.id)]);
+        setState({ fresh: true, tier, unit, full: unpricedFull(tier, { dishes, unpriced: recipes.length }) });
         return;
       }
       const recipe = await loadLightRecipe(id);

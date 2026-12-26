@@ -193,7 +193,7 @@ test('download all is locked on the free plan', async ({ page }) => {
   await start(page, 'free');
   await page.goto('/dashboard/dishes');
   await page.getByRole('button', { name: 'Download · Upgrade' }).click();
-  await expect(page.getByText('Downloads come with Hobbyist and Business')).toBeVisible();
+  await expect(page.getByText('Downloads come with Starter and Business')).toBeVisible();
 });
 
 test('PDF files: a quote, an invoice, a cost sheet, a kitchen sheet and labels', async ({ page }) => {

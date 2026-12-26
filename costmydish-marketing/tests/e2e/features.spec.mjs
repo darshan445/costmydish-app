@@ -142,6 +142,49 @@ test('limit of recipes without prices: said before typing, and the old ones stay
   await expect(page.getByTestId('light-bar')).toBeVisible();
 });
 
+test('one count for recipes with and without prices, and adding prices still works when the plan is full', async ({ page }) => {
+  // Two recipes with prices and one without: that is all of Free
+  await start(page, 'free', { web_light_recipes: [light(1)] });
+  await page.goto('/dashboard/settings');
+  await expect(page.getByText('3 / 3')).toBeVisible();
+  await page.goto('/dashboard/labels/new');
+  await expect(page.getByTestId('dish-limit')).toContainText('Your Free plan holds 3 recipes, and you have 3.');
+  await page.goto('/dashboard/labels/edit?new=1');
+  await expect(page.getByText('Your Free plan holds 3 recipes')).toBeVisible();
+  await shot(page, 'recipe-limit');
+  await page.goto('/dashboard/labels/edit?id=light-1');
+  await page.getByRole('button', { name: 'Add prices to see what it costs' }).click();
+  await page.getByLabel('Yield', { exact: false }).first().fill('12');
+  await expect(cards(page)).toHaveCount(2);
+  await fillCard(cards(page).nth(1), { price: '2', size: '1', unit: 'kg' });
+  await page.getByRole('button', { name: /^Save/ }).first().click();
+  await page.waitForURL(/dishes\/label/);
+  expect((await db(user)).recipes).toHaveLength(3);
+});
+
+test('Starter: 10 recipes in all, no ingredient limit, moves to Business here; Hobbyist from the app keeps what it had', async ({ page }) => {
+  const many = Array.from({ length: 60 }, (_, i) => ({ ...BAKERY.ingredients[0], id: `more-${i}`, name: `Ingredient ${i}` }));
+  const starter = (product) => ({ profiles: [{ id: user, full_name: 'Test Cook', subscription_tier: 'hobbyist', subscription_product_id: product }] });
+  await start(page, 'free', { ...starter('pdt_mock'), ingredients: [...BAKERY.ingredients, ...many], web_light_recipes: Array.from({ length: 8 }, (_, i) => light(i + 1)) });
+  await page.goto('/dashboard/settings');
+  await expect(page.getByText('Starter plan')).toBeVisible();
+  await expect(page.getByText('10 / 10')).toBeVisible();
+  await expect(page.getByText('Unlimited ingredients')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Manage billing' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Upgrade to Business' })).toBeVisible();
+  await shot(page, 'settings-starter');
+  await page.goto('/dashboard/labels/edit?new=1');
+  await expect(page.getByText('Your Starter plan holds 10 recipes')).toBeVisible();
+
+  await db(user, starter('costmydish_hobbyist_capped_monthly'));
+  await page.goto('/dashboard/settings');
+  await expect(page.getByText('Hobbyist plan')).toBeVisible();
+  await expect(page.getByText('2 / 15')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'App Store' })).toBeVisible();
+  await page.goto('/dashboard/labels/edit?new=1');
+  await expect(page.getByLabel('Recipe name')).toBeVisible();
+});
+
 test('a second recipe starts empty, also after a reload of the first', async ({ page }) => {
   await start(page, 'business', { web_light_recipes: [light(1)] });
   await page.goto('/dashboard/labels/edit?id=light-1');

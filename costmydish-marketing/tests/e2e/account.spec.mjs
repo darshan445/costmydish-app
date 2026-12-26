@@ -100,19 +100,19 @@ test('password reset: ask for a link, open it, set a new password, an old link',
 
 const plan = (tier, product = null) => ({ profiles: [{ id: user, full_name: 'Test Cook', subscription_tier: tier, subscription_product_id: product }] });
 
-test('upgrade from the homepage prices, up to the payment page, and back as Hobbyist', async ({ page }) => {
+test('upgrade from the homepage prices, up to the payment page, and back as Starter', async ({ page }) => {
   await signIn(page, user, { ...structuredClone(BAKERY), ...plan('free') });
   let asked = null;
   await page.route('**/api/dodo/checkout', (route) => { asked = route.request().postDataJSON(); return route.fulfill({ json: { url: '/stand-in-payment-page' } }); });
   await page.route('**/stand-in-payment-page', (route) => route.fulfill({ contentType: 'text/html', body: '<h1>Stand-in for the payment page</h1>' }));
   await page.goto('/#pricing');
-  await page.locator('#pricing').getByRole('link', { name: 'Get Hobbyist' }).click();
+  await page.locator('#pricing').getByRole('link', { name: 'Get Starter' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/upgrade-${test.info().project.name}.png` });
-  await dialog.getByRole('button', { name: /Hobbyist/ }).last().click();
+  await dialog.getByRole('button', { name: /Starter/ }).last().click();
   await expect(page.getByRole('heading', { name: 'Stand-in for the payment page' })).toBeVisible();
-  expect(asked.plan).toBe('hobbyist');
+  expect(asked.plan).toBe('starter');
   expect(['monthly', 'annual']).toContain(asked.period);
 
   await db(user, plan('hobbyist', 'pdt_mock'));
@@ -125,8 +125,8 @@ test('upgrade from the homepage prices, up to the payment page, and back as Hobb
 test('checkout that cannot open says so and keeps the plan', async ({ page }) => {
   await signIn(page, user, plan('free'));
   await page.route('**/api/dodo/checkout', (route) => route.fulfill({ status: 502, json: { error: 'We couldn’t open the checkout. Please try again in a minute.' } }));
-  await page.goto('/dashboard/settings?upgrade=hobbyist');
-  await page.getByRole('dialog').getByRole('button', { name: /Hobbyist/ }).last().click();
+  await page.goto('/dashboard/settings?upgrade=starter');
+  await page.getByRole('dialog').getByRole('button', { name: /Starter/ }).last().click();
   await expect(page.getByText('We couldn’t open the checkout')).toBeVisible();
 });
 

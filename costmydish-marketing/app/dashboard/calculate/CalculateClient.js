@@ -243,6 +243,7 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
                     // Every ingredient of the recipe has to come along, or its label would lose one
                     canSave={canSave && !(params.get('recipe') && unfinishedCount)}
                     dish={dish}
+                    unpricedId={params.get('recipe')}
                     unfinishedCount={unfinishedCount}
                     startRate={settings.startExtras.labourRate}
                     startGoal={profitGoal(settings.startExtras)}

@@ -46,6 +46,7 @@ function matches(row, params) {
     if (value === 'is.null' && row[key] != null) return false;
     if (value.startsWith('gte.') && (row[key] == null || text < value.slice(4))) return false;
     if (value.startsWith('eq.') && text !== value.slice(3)) return false;
+    if (value.startsWith('neq.') && text === value.slice(4)) return false;
     if (value.startsWith('in.') && !value.slice(4, -1).split(',').map((v) => v.replace(/^"|"$/g, '')).includes(text)) return false;
   }
   return true;

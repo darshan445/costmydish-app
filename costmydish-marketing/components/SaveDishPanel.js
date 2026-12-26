@@ -36,6 +36,7 @@ function limitMessage(code, tier) {
  * saveSignal: goes up when Save is tapped somewhere else on the page (the bar on a phone) · onStep(step): what the panel is showing.
  * savedSteps: the steps this recipe has already. dish.steps undefined leaves them alone. category: her own category for a new recipe (a copy keeps it).
  * onSaved(id, dish): called once everything is saved.
+ * unpricedId: the recipe without prices this one was made from: it doesn't count for the plan twice.
  * cantSaveHint: replaces the default "fill in everything" hint while saving isn't possible yet.
  */
 export function SaveDishPanel({
@@ -59,6 +60,7 @@ export function SaveDishPanel({
   usedIn = [],
   savedSteps = '',
   category = null,
+  unpricedId = null,
   appStoreHref,
   playStoreHref,
 }) {
@@ -99,7 +101,7 @@ export function SaveDishPanel({
   async function runSave(current, ids) {
     setStep('saving');
     try {
-      const saved = await saveDish(current, { updateLibrary: ids, recipeId, extraFormats });
+      const saved = await saveDish(current, { updateLibrary: ids, recipeId, extraFormats, unpricedId });
       if (current.extras) {
         // The dish itself is safe by now; its extra costs can be added again on its page
         await saveExtraCosts({ userId: saved.userId, recipeId: saved.recipeId, extras: current.extras, saved: savedExtras, startRate, startGoal })
@@ -137,7 +139,7 @@ export function SaveDishPanel({
     setMessage('');
     setStep('checking');
     try {
-      const preview = await previewDishSave(current, { recipeId });
+      const preview = await previewDishSave(current, { recipeId, unpricedId });
       setNewCount(preview.newCount);
       setTier(preview.tier);
       if (preview.dishLimitReached || preview.ingredientLimitReached) {

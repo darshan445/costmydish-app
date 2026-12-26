@@ -4,6 +4,7 @@
 // and the webhook writes profiles.subscription_tier — the same field the mobile app reads — so a
 // plan bought here works in the app too.
 
+import { planOf } from '@/lib/plans';
 import { getSupabase } from '@/lib/supabase';
 
 const TIER_POLL_INTERVAL_MS = 2000;
@@ -31,7 +32,7 @@ async function call(path, body) {
 }
 
 /**
- * Starts checkout for plan 'hobbyist' | 'business' and period 'monthly' | 'annual'.
+ * Starts checkout for plan 'starter' | 'business' and period 'monthly' | 'annual'.
  * Resolves 'redirecting' when the browser is leaving for the Dodo checkout page,
  * or 'changed' when an existing web subscription was switched to the new plan.
  */
@@ -51,15 +52,15 @@ export async function openBillingPortal() {
 }
 
 /**
- * The webhook updates the profile a few seconds after payment. Waits until the tier is `wanted`
- * (or any paid tier when omitted); resolves false if it takes longer than ~30 seconds.
+ * The webhook updates the profile a few seconds after payment. Waits until the plan is `wanted`
+ * (or any paid plan when omitted); resolves false if it takes longer than ~30 seconds.
  */
 export async function waitForPlan(userId, wanted) {
   const supabase = getSupabase();
   for (let attempt = 0; attempt < TIER_POLL_ATTEMPTS; attempt += 1) {
-    const { data } = await supabase.from('profiles').select('subscription_tier').eq('id', userId).maybeSingle();
-    const tier = data?.subscription_tier;
-    if (wanted ? tier === wanted : tier && tier !== 'free') return true;
+    const { data } = await supabase.from('profiles').select('subscription_tier, subscription_product_id').eq('id', userId).maybeSingle();
+    const plan = planOf(data);
+    if (wanted ? plan === wanted : plan !== 'free') return true;
     await new Promise((resolve) => setTimeout(resolve, TIER_POLL_INTERVAL_MS));
   }
   return false;

@@ -2,14 +2,14 @@
 // Everything here was read on the vendors' own pricing pages on CHECKED_ON. Re-check before editing:
 // prices change, and we only state what their pages say.
 
-import { BUSINESS_ANNUAL_PRICE, BUSINESS_MONTHLY_PRICE, FREE_PLAN_LIMITS, HOBBYIST_MONTHLY_PRICE } from '@/lib/plans';
+import { BUSINESS_ANNUAL_PRICE, BUSINESS_MONTHLY_PRICE, FREE_PLAN_LIMITS, STARTER_MONTHLY_PRICE } from '@/lib/plans';
 
 export const CHECKED_ON = '2026-12-23';
 export const CHECKED_ON_TEXT = '23 December 2026';
 
 export const COSTMYDISH = {
   name: 'CostMyDish',
-  price: `Free plan (${FREE_PLAN_LIMITS}). Hobbyist ${HOBBYIST_MONTHLY_PRICE}/mo. Business ${BUSINESS_MONTHLY_PRICE}/mo or ${BUSINESS_ANNUAL_PRICE}/yr, unlimited dishes`,
+  price: `Free plan (${FREE_PLAN_LIMITS}). Starter ${STARTER_MONTHLY_PRICE}/mo. Business ${BUSINESS_MONTHLY_PRICE}/mo or ${BUSINESS_ANNUAL_PRICE}/yr, unlimited dishes`,
   platforms: 'Web, iPhone and Android apps',
   bestFor: 'Single kitchens, cafés, bakers, caterers and food trucks that want recipe costing and pricing',
   inventory: 'On the website: inventory count and receipt scan. No supplier orders, no register (POS) link, one location',

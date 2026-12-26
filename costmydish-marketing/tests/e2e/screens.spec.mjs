@@ -59,7 +59,7 @@ test('recipe page: a label made before the recipe changed asks for another look'
   await expect(page.getByTestId('action-note')).toHaveText('Your recipe changed. Check this label again.');
   await expect(page.getByRole('link', { name: 'Check the label' })).toBeVisible();
   await page.getByRole('button', { name: 'Cost sheet · Upgrade' }).click();
-  await expect(page.getByText('Downloads come with Hobbyist and Business')).toBeVisible();
+  await expect(page.getByText('Downloads come with Starter and Business')).toBeVisible();
 });
 
 test('home: orders of this week with one shopping list, what runs low, and only one New recipe button', async ({ page }) => {
@@ -138,5 +138,5 @@ test('inventory: the sheet is locked on the free plan', async ({ page }) => {
   await start(page, 'free');
   await page.goto('/dashboard/stock');
   await page.getByRole('button', { name: /Download inventory/ }).click();
-  await expect(page.getByText('Downloads come with Hobbyist and Business')).toBeVisible();
+  await expect(page.getByText('Downloads come with Starter and Business')).toBeVisible();
 });

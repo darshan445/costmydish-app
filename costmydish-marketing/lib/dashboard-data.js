@@ -9,7 +9,7 @@ import { loadAllExtraCosts, loadExtraCosts } from '@/lib/extra-costs';
 import { ingredientLineCost, roundPriceUp } from '@/lib/food-cost';
 import { withFullCost } from '@/lib/full-cost';
 import { outOfStep, resolveRecipes } from '@/lib/made-recipes';
-import { UPGRADE_HINT, planLimits } from '@/lib/plans';
+import { UPGRADE_HINT, isWebProduct, planLimits, planOf } from '@/lib/plans';
 import { getSupabase } from '@/lib/supabase';
 
 export class DashboardError extends Error {
@@ -34,18 +34,18 @@ export async function loadAccountCurrency(userId) {
   return { code, symbol: getCurrency(code).symbol, unitSystem: data?.unit_system === 'imperial' ? 'imperial' : 'metric' };
 }
 
-/** 'free' | 'hobbyist' | 'business' — profiles.subscription_tier, the same field the app reads. */
+/** 'free' | 'starter' | 'hobbyist' | 'business', from the same fields the app reads (planOf). */
 export async function loadTier(userId) {
-  const { data } = await getSupabase().from('profiles').select('subscription_tier').eq('id', userId).maybeSingle();
-  return data?.subscription_tier ?? 'free';
+  const { data } = await getSupabase().from('profiles').select('subscription_tier, subscription_product_id').eq('id', userId).maybeSingle();
+  return planOf(data);
 }
 
 /** The selling tools of the website: price list, a nutrition label for every dish, past counts, low-stock list. */
 export const isBusinessTier = (tier) => tier === 'business';
 
-/** Same as the app's useSubscription isPaid: downloads and price history come with Hobbyist and Business. */
+/** Same as the app's useSubscription isPaid: downloads and price history come with every paid plan. */
 export function isPaidTier(tier) {
-  return tier === 'hobbyist' || tier === 'business';
+  return tier === 'starter' || tier === 'hobbyist' || tier === 'business';
 }
 
 // ---- Cost maths (same as the app's calculateSellingFormatMetrics / calculateDishSummary) ----
@@ -224,21 +224,35 @@ export async function deleteDish(id) {
 
 // ---- Home ----
 
+/** Recipes with prices. */
+export async function countDishes() {
+  const result = await getSupabase().from('recipes').select('id', { count: 'exact', head: true }).eq('is_archived', false);
+  ensure(result);
+  return result.count ?? 0;
+}
+
+/** Recipes without prices that count for the plan. Website only; 0 when they can't be loaded, because the database has the last word. */
+export async function countUnpriced() {
+  const { count } = await getSupabase().from('web_light_recipes').select('id', { count: 'exact', head: true }).is('dish_id', null);
+  return count ?? 0;
+}
+
 /** Dishes plus the counts the home screen shows. */
 export async function loadHome(userId) {
-  const [dishes, ingredients, tier, currency] = await Promise.all([
+  const [dishes, ingredients, tier, currency, unpriced] = await Promise.all([
     loadDishes(),
     getSupabase().from('ingredients').select('id', { count: 'exact', head: true }).eq('is_archived', false),
     loadTier(userId),
     loadAccountCurrency(userId),
+    countUnpriced(),
   ]);
   ensure(ingredients);
   return {
     dishes,
     ingredientCount: ingredients.count ?? 0,
     tier,
+    unpricedCount: unpriced,
     isFree: tier === 'free',
-    isHobbyist: tier === 'hobbyist',
     isBusiness: tier === 'business',
     symbol: currency.symbol,
   };
@@ -250,27 +264,27 @@ const SETTINGS_FAILED = 'Couldn’t save your settings. Please try again.';
 
 export async function loadSettings(userId) {
   const supabase = getSupabase();
-  const [profile, settings, dishes, ingredients] = await Promise.all([
+  const [profile, settings, dishes, ingredients, unpricedCount] = await Promise.all([
     supabase.from('profiles').select('full_name, subscription_tier, subscription_expires_at, subscription_product_id').eq('id', userId).maybeSingle(),
     supabase.from('user_settings').select('currency, default_food_cost_percent, unit_system').eq('user_id', userId).maybeSingle(),
     supabase.from('recipes').select('id', { count: 'exact', head: true }).eq('is_archived', false),
     supabase.from('ingredients').select('id', { count: 'exact', head: true }).eq('is_archived', false),
+    countUnpriced(),
   ]);
   [profile, settings, dishes, ingredients].forEach((result) => ensure(result));
-  const tier = profile.data?.subscription_tier ?? 'free';
+  const tier = planOf(profile.data);
   return {
     name: profile.data?.full_name ?? '',
     tier,
     isFree: tier === 'free',
-    isHobbyist: tier === 'hobbyist',
     isBusiness: tier === 'business',
-    // Bought on the web: Dodo product ids start with pdt_ (App Store / Google Play SKUs are costmydish_*).
-    webBilled: Boolean(profile.data?.subscription_product_id?.startsWith('pdt_')),
+    webBilled: isWebProduct(profile.data?.subscription_product_id),
     expiresAt: profile.data?.subscription_expires_at ?? null,
     currency: isCurrencyCode(settings.data?.currency) ? settings.data.currency : 'USD',
     target: Number(settings.data?.default_food_cost_percent) || 30,
     unitSystem: settings.data?.unit_system === 'imperial' ? 'imperial' : 'metric',
     dishCount: dishes.count ?? 0,
+    unpricedCount,
     ingredientCount: ingredients.count ?? 0,
   };
 }

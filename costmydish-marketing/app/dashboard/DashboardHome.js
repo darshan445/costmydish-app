@@ -8,7 +8,7 @@ import { loadHome } from '@/lib/dashboard-data';
 import { dishStatus } from '@/lib/dish-status';
 import { readDishDraft } from '@/lib/dish-draft';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
-import { planLimits } from '@/lib/plans';
+import { planLimits, recipesUsed } from '@/lib/plans';
 import { useDashboardUser } from './DashboardGate';
 import { DishRow } from './DishRow';
 import { ThisWeek } from './ThisWeek';
@@ -135,6 +135,7 @@ export function DashboardHome() {
 
   const firstName = (user.user_metadata?.full_name ?? '').trim().split(/\s+/)[0];
   const dishes = home?.dishes ?? [];
+  const used = home ? recipesUsed(home.tier, { dishes: dishes.length, unpriced: home.unpricedCount }) : 0;
   const states = dishes.map((dish) => ({ dish, status: dishStatus(dish) }));
   const attention = states.filter(({ status }) => status.urgent);
   const count = (key) => states.filter(({ status }) => status.key === key).length;
@@ -221,7 +222,7 @@ export function DashboardHome() {
               label="Recipes"
               href="/dashboard/dishes"
               value={dishes.length}
-              detail={home.isBusiness ? 'See them all' : `of ${planLimits(home.tier).dishes} on the ${planLimits(home.tier).name} plan`}
+              detail={home.isBusiness ? 'See them all' : `${used === dishes.length ? '' : `${used} with the ones without prices, `}of ${planLimits(home.tier).dishes} on the ${planLimits(home.tier).name} plan`}
             />
             <StatCard
               label="Losing money"

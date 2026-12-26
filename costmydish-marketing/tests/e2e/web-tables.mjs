@@ -22,7 +22,8 @@ const parent = (table, column) => ({ parent: [table, column], unique: column });
 
 const goalFits = (row) => (row.profit_type == null) === (row.profit_value == null) && !(row.profit_type === 'percent' && row.profit_value >= 100);
 
-const tierOf = (db) => db.profiles[0]?.subscription_tier ?? 'free';
+/** As the database function web_plan: Starter is a hobbyist with a Dodo product. */
+const planOf = ({ profiles: [profile] }) => (profile?.subscription_tier === 'hobbyist' && profile.subscription_product_id?.startsWith('pdt_') ? 'starter' : profile?.subscription_tier ?? 'free');
 
 /** limit: the plan's limit, as the database trigger · columns: check per column · defaults: used when a column is left out · required: no default · unique: the only accepted on_conflict */
 export const WEB_TABLES = {
@@ -85,7 +86,7 @@ export const WEB_TABLES = {
     unique: 'id', required: ['name'], defaults: { rows: [], label: null, nutrition: null, dish_id: null },
     columns: { id, user_id: id, name: (value) => text(120, 1)(value) && value.trim() !== '', rows: array(32768), label: nullable(object(32768)), nutrition: nullable(object(65536)), dish_id: nullable(id), ...TIMES },
     ownDish: 'dish_id',
-    limit: (db) => ({ free: 3, hobbyist: 15 }[tierOf(db)] <= db.web_light_recipes.filter((row) => row.dish_id == null).length ? 'plan_limit_light_recipes' : null),
+    limit: (db) => ({ free: 3, starter: 10, hobbyist: 15 }[planOf(db)] <= db.web_light_recipes.filter((row) => row.dish_id == null).length + (planOf(db) === 'hobbyist' ? 0 : db.recipes.length) ? 'plan_limit_light_recipes' : null),
   },
   web_quote_settings: {
     unique: 'user_id', required: [], defaults: { business: {}, last_number: 0 }, readOnly: ['last_number', 'created_at', 'updated_at'],
@@ -94,7 +95,7 @@ export const WEB_TABLES = {
   web_quotes: {
     unique: 'id', required: [], defaults: { kind: 'quote', status: 'draft', customer_name: '', needed_on: null, total: 0, doc: {} },
     columns: { id, user_id: id, number: (value) => Number.isInteger(value), kind: oneOf('quote', 'invoice'), status: oneOf('draft', 'sent', 'accepted', 'declined', 'paid'), customer_name: text(200), needed_on: nullable(day), total: (value) => isNumber(value) && value >= 0 && value < 1e12, doc: object(65536), ...TIMES },
-    limit: (db) => ({ free: 2, hobbyist: 10 }[tierOf(db)] <= db.web_quotes.length ? 'plan_limit_quotes' : null),
+    limit: (db) => ({ free: 2, starter: 5, hobbyist: 10 }[planOf(db)] <= db.web_quotes.length ? 'plan_limit_quotes' : null),
     // The number comes from the database, never from the browser, and is never used twice
     insert(row, db, userId) {
       let settings = db.web_quote_settings.find((item) => item.user_id === userId);

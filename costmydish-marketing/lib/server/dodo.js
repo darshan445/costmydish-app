@@ -5,8 +5,9 @@
 
 import { Webhook } from 'standardwebhooks';
 
+// The Starter products were the Hobbyist ones before, so their settings kept that name
 const PLAN_ENV = {
-  hobbyist: { monthly: 'DODO_PAYMENTS_PRODUCT_HOBBYIST_MONTHLY', annual: 'DODO_PAYMENTS_PRODUCT_HOBBYIST_YEARLY' },
+  starter: { monthly: 'DODO_PAYMENTS_PRODUCT_HOBBYIST_MONTHLY', annual: 'DODO_PAYMENTS_PRODUCT_HOBBYIST_YEARLY' },
   business: { monthly: 'DODO_PAYMENTS_PRODUCT_BUSINESS_MONTHLY', annual: 'DODO_PAYMENTS_PRODUCT_BUSINESS_YEARLY' },
 };
 
@@ -40,9 +41,13 @@ export function productIdFor(config, plan, period) {
   });
 }
 
-/** 'hobbyist' | 'business' for a CostMyDish product, null for anything else (other brands). */
+/**
+ * What profiles.subscription_tier gets for a CostMyDish product, null for anything else (other brands).
+ * Starter is stored as hobbyist, the only capped plan the phone app knows (planOf in lib/plans.js tells them apart).
+ */
 export function tierForProduct(config, productId) {
-  return config.products[productId]?.plan ?? null;
+  const plan = config.products[productId]?.plan;
+  return plan === 'starter' ? 'hobbyist' : plan ?? null;
 }
 
 export class DodoError extends Error {

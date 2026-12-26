@@ -95,7 +95,7 @@ export function ActionRow({ dish, symbol, canExport, appStoreHref, playStoreHref
       {showUpgrade ? (
         <div className="mt-3">
           <UpgradePrompt
-            title="Downloads come with Hobbyist and Business"
+            title="Downloads come with Starter and Business"
             message={PAID_FEATURE_COPY.export}
             upgradeHref={upgradePathFor('export')}
             billingEnabled={WEB_BILLING_ENABLED}
