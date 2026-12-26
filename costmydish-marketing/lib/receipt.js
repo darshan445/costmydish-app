@@ -63,12 +63,12 @@ const twoCounts = (line) => countsIn(line).length > 1;
 /** How many are in a pack of boxes. A roll by the foot or a bag by the pound doesn't say. */
 const piecesIn = (line) => (twoCounts(line) ? text(countsIn(line).at(-1)) : line.pack_size == null ? '' : line.pack_unit === 'dozen' ? text(line.pack_size * 12) : ['piece', 'each', null, undefined].includes(line.pack_unit) ? text(line.pack_size) : '');
 
-/** The row for this packaging, or for new packaging (null). A pack without a count takes the saved one, to be checked. */
-export function withPackaging(row, item) {
+/** The row for this packaging, or for new packaging (null). A pack without a count takes the saved one, to be checked. likely: saved packaging with almost this name. */
+export function withPackaging(row, item, likely = null) {
   // "50PK" is one pack of 50, not 50 packs
   const { line } = row;
   const packs = line.packs > 1 && row.packs === text(line.packs) && countsIn(line).includes(Number(line.packs)) ? '1' : row.packs;
-  const next = { ...row, packs, action: 'packaging', packagingId: item?.id ?? null, libraryId: null, checked: false, unit: 'piece' };
+  const next = { ...row, packs, action: 'packaging', packagingId: item?.id ?? null, suggestionId: item ? null : likely?.id ?? null, libraryId: null, checked: false, unit: 'piece' };
   if (row.sizeFrom === 'typed') return next;
   const printed = piecesIn(line) || (packs === row.packs ? '' : text(line.packs));
   if (printed) return { ...next, size: printed, sizeFrom: 'receipt' };
@@ -94,7 +94,7 @@ export function startRows(items, library, room = Infinity, packaging = []) {
     row.suggestionId = (sure ?? findLibraryMatch(row.name, library))?.id ?? null;
     if (line.kind === 'other') return { ...row, action: 'skip' };
     if (fits) return withTarget(row, sure);
-    if (line.kind === 'packaging') return withPackaging({ ...row, name: row.name.charAt(0).toUpperCase() + row.name.slice(1) }, savedPackaging(row.name, packaging));
+    if (line.kind === 'packaging') return withPackaging({ ...row, name: row.name.charAt(0).toUpperCase() + row.name.slice(1) }, savedPackaging(row.name, packaging), findLibraryMatch(row.name, packaging));
     if (library.length === 0 && left > 0) {
       left -= 1;
       return withTarget(row, null);
@@ -153,6 +153,8 @@ function packagingRow(row, packaging, used) {
     if (row.sizeFrom === 'receipt' && twoCounts(row.line)) checks.unshift(`This line has more than one count: ${countsIn(row.line).join(' and ')}. We took ${parseDecimal(row.size)} as the number in the pack`);
     if (row.sizeFrom === 'library') checks.unshift('The receipt doesn’t say how many are in a pack. We used the number you saved');
     checks.unshift(...lineChecks(row));
+    const likely = item ? null : packaging.find((entry) => entry.id === row.suggestionId);
+    if (likely) checks.unshift(`You already have “${likely.name}”. If this is the same one, pick it above`);
   }
   return settle(state, row, used);
 }

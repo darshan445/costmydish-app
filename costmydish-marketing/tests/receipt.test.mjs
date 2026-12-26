@@ -174,6 +174,14 @@ test('a box on the receipt goes to packaging, priced by the piece', () => {
   assert.deepEqual([fresh.status, fresh.values], ['ready', { name: 'Cookie bags', cost: 0.25, pack_price: 6, pack_quantity: 24 }]);
 });
 
+test('almost the name of a saved box: she is asked, so it is not saved twice', () => {
+  const row = boxed(boxLine('Cookie window box', 1, 50, 27));
+  assert.equal(row.status, 'check');
+  assert.match(row.checks[0], /You already have “Window box”/);
+  const picked = reviewRows([withPackaging(row.row, BOXES[0])], LIBRARY, {}, BOXES)[0];
+  assert.deepEqual([picked.status, picked.packagingItem.id, picked.values.cost], ['ready', 'box', 0.54]);
+});
+
 test('packaging without a count: the saved one to be checked, or she fills it in', () => {
   const saved = boxed(boxLine('Window box', 1, null, 26));
   assert.deepEqual([saved.status, saved.values.cost], ['check', 0.52]);
@@ -188,7 +196,7 @@ test('a box line with two counts: the pack is the bigger one, to be checked', ()
   // Read as 6, that would be $7.50 a box
   const two = boxed(line('cookie window box', 1, 6, 'piece', 45, { kind: 'packaging', raw_text: 'WINDOW BOX 6CT COOKIE 50PK' }));
   assert.deepEqual([two.status, two.values], ['check', { name: 'Cookie window box', cost: 0.9, pack_price: 45, pack_quantity: 50 }]);
-  assert.match(two.checks[0], /more than one count: 6 and 50. We took 50/);
+  assert.match(two.checks.at(-1), /more than one count: 6 and 50. We took 50/);
   // The reader took "50PK" for 50 packs
   assert.deepEqual(boxed(line('Window box', 50, 6, 'piece', 45, { kind: 'packaging', raw_text: 'WINDOW BOX 6CT COOKIE 50PK' })).values, { name: 'Window box', cost: 0.9, pack_price: 45, pack_quantity: 50 });
   assert.equal(boxed(line('cello bags', 100, null, null, 12, { kind: 'packaging', raw_text: 'CELLO BAGS 100CT' })).values.cost, 0.12);
