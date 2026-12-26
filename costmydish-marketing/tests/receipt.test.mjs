@@ -184,6 +184,14 @@ test('packaging without a count: the saved one to be checked, or she fills it in
   assert.equal(boxed(line('Cling wrap', 1, 2, 'lb', 9, { kind: 'packaging' })).status, 'fix');
 });
 
+test('a box line with two counts: the pack is the bigger one, to be checked', () => {
+  // Read as 6, that would be $7.50 a box
+  const two = boxed(line('cookie window box', 1, 6, 'piece', 45, { kind: 'packaging', raw_text: 'WINDOW BOX 6CT COOKIE 50PK' }));
+  assert.deepEqual([two.status, two.values], ['check', { name: 'Cookie window box', cost: 0.9, pack_price: 45, pack_quantity: 50 }]);
+  assert.match(two.checks[0], /more than one count: 6 and 50. We took 50/);
+  assert.equal(boxed(line('cello bags', 1, 100, 'piece', 12, { kind: 'packaging', raw_text: 'CELLO BAGS 100CT' })).status, 'ready');
+});
+
 test('packaging she keeps with her ingredients stays there, and a line can move', () => {
   const library = [...LIBRARY, lib('cakebox', 'Cake box', 10, 20, 'piece')];
   assert.equal(boxed(boxLine('Cake box', 1, 20, 11), library).item.id, 'cakebox');

@@ -57,8 +57,11 @@ export function withTarget(row, item) {
     : { ...next, size: '', unit: '', sizeFrom: 'none' };
 }
 
+/** "WINDOW BOX 6CT 50PK": how many fit in one box, and how many boxes there are. The bigger one is the pack. */
+const countsIn = (line) => [...new Set([...String(line.raw_text ?? '').matchAll(/\b(\d{1,5})\s*-?(?:ct|cnt|count|pk|pack|pcs?|pieces?)\b/gi)].map((match) => Number(match[1])))].sort((a, b) => a - b);
+const twoCounts = (line) => countsIn(line).length > 1;
 /** How many are in a pack of boxes. A roll by the foot or a bag by the pound doesn't say. */
-const piecesIn = (line) => (line.pack_size == null ? '' : line.pack_unit === 'dozen' ? text(line.pack_size * 12) : ['piece', 'each', null, undefined].includes(line.pack_unit) ? text(line.pack_size) : '');
+const piecesIn = (line) => (twoCounts(line) ? text(countsIn(line).at(-1)) : line.pack_size == null ? '' : line.pack_unit === 'dozen' ? text(line.pack_size * 12) : ['piece', 'each', null, undefined].includes(line.pack_unit) ? text(line.pack_size) : '');
 
 /** The row for this packaging, or for new packaging (null). A pack without a count takes the saved one, to be checked. */
 export function withPackaging(row, item) {
@@ -88,7 +91,7 @@ export function startRows(items, library, room = Infinity, packaging = []) {
     row.suggestionId = (sure ?? findLibraryMatch(row.name, library))?.id ?? null;
     if (line.kind === 'other') return { ...row, action: 'skip' };
     if (fits) return withTarget(row, sure);
-    if (line.kind === 'packaging') return withPackaging(row, savedPackaging(row.name, packaging));
+    if (line.kind === 'packaging') return withPackaging({ ...row, name: row.name.charAt(0).toUpperCase() + row.name.slice(1) }, savedPackaging(row.name, packaging));
     if (library.length === 0 && left > 0) {
       left -= 1;
       return withTarget(row, null);
@@ -144,6 +147,7 @@ function packagingRow(row, packaging, used) {
       if (Math.abs(cost - Number(item.cost)) < 1e-9 && Number(item.pack_quantity) === state.values.pack_quantity) state.status = 'same';
       else if (state.change > 0.5 || state.change < -0.5) checks.push(`The price of one ${state.change > 0 ? 'goes up' : 'goes down'} by ${Math.round(Math.abs(state.change) * 100)}%`);
     }
+    if (row.sizeFrom === 'receipt' && twoCounts(row.line)) checks.unshift(`This line has more than one count: ${countsIn(row.line).join(' and ')}. We took ${parseDecimal(row.size)} as the number in the pack`);
     if (row.sizeFrom === 'library') checks.unshift('The receipt doesn’t say how many are in a pack. We used the number you saved');
     checks.unshift(...lineChecks(row));
   }

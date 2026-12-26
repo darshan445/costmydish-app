@@ -65,10 +65,11 @@ const STATUS_STYLES = {
 const pillClass = 'inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-bold';
 
 /** One way a dish is sold. counted: labor and packaging are in its cost, so "On target" may be said. */
-export function StatusPill({ status, counted = true }) {
+/** missing: what isn't counted yet, when `counted` is false. */
+export function StatusPill({ status, counted = true, missing = NOT_COUNTED }) {
   if (!status) return null;
   const partial = status === 'good' && !counted;
-  return <span className={`${pillClass} ${STATUS_STYLES[partial ? 'none' : status]}`}>{partial ? NOT_COUNTED : MARGIN_LABELS[status]}</span>;
+  return <span className={`${pillClass} ${STATUS_STYLES[partial ? 'none' : status]}`}>{partial ? missing : MARGIN_LABELS[status]}</span>;
 }
 
 /** The dish as a whole, the same on every screen. */

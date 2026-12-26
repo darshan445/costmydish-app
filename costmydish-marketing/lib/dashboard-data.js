@@ -108,7 +108,8 @@ export function dishCost(recipe, formats) {
   const lines = (recipe.recipe_ingredients ?? []).map(lineFor);
   const missing = lines.filter((line) => line.cost == null).length;
   const totalCost = lines.reduce((sum, line) => sum + (line.cost ?? 0), 0);
-  const ordered = [...formats].sort((a, b) => Number(b.is_default) - Number(a.is_default));
+  // The single one first, then the other sizes from small to big
+  const ordered = [...formats].sort((a, b) => Number(b.is_default) - Number(a.is_default) || Number(b.unit_quantity) - Number(a.unit_quantity));
   const target = recipe.target_food_cost_percent;
   const formatRows = ordered.map((format) => ({
     id: format.id,

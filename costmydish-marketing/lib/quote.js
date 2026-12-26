@@ -7,7 +7,7 @@ import { countryRules } from './country.js';
 import { formatMoney } from './food-cost.js';
 import { labelDate } from './food-label.js';
 import { fullCost, hasExtras } from './full-cost.js';
-import { findFormat, formatSize, formatTitle } from './sizes.js';
+import { findFormat, formatSize, formatTitle, packagingNames } from './sizes.js';
 import { orderDocumentHtml, orderTotals, sumRows } from './order-doc.js';
 import { readNumber } from './tool-number.js';
 
@@ -48,14 +48,14 @@ export const typedLine = (name = '') => ({ id: newId(), dishId: null, name, unit
 /**
  * What a dish costs and sells for now, for one piece or serving. cost is null when an ingredient has no cost.
  * full: packaging, labour or overhead is in the cost. price: the person's own, else worked out from the dish's target.
- * size: { unit, holds } for one of another size. null when the recipe isn't sold in it any more.
+ * size: { unit, holds } for one of another size, boxed when its own box is in the cost. null when the recipe isn't sold in it any more.
  */
 export function dishNumbers(dish, size = null) {
   const { main, missing, totalCost } = dish.cost;
   if (size) {
     const format = findFormat(dish, size);
     if (!format) return null;
-    return { cost: !missing && totalCost > 0 ? format.fullCostPerUnit ?? format.costPerUnit : null, full: Boolean(dish.extras && hasExtras(dish.extras)), price: format.price ?? format.suggestedPrice ?? null, own: format.price != null };
+    return { cost: !missing && totalCost > 0 ? format.fullCostPerUnit ?? format.costPerUnit : null, full: Boolean(dish.extras && hasExtras(dish.extras)), boxed: Boolean(format.size && packagingNames(format.size).length), price: format.price ?? format.suggestedPrice ?? null, own: format.price != null };
   }
   const extra = dish.extras && hasExtras(dish.extras);
   const each = extra ? fullCost(dish.extras, { ingredientCost: totalCost, makes: main.quantity, price: null }).perItem : main.costPerUnit;
@@ -108,7 +108,7 @@ export function normalizeQuote(doc) {
     lines: (Array.isArray(from.lines) ? from.lines : []).filter((line) => line && typeof line === 'object').slice(0, MAX_LINES).map((line) => ({
       id: text(line.id, 40) || newId(), dishId: text(line.dishId, 60) || null, name: text(line.name, 200), unit: text(line.unit, 20), qty: text(line.qty, 20), price: text(line.price, 20), ownCost: text(line.ownCost, 20),
       ...(line.dishId && Number(line.holds) > 0 ? { holds: Number(line.holds) } : {}),
-      dish: line.dish && typeof line.dish === 'object' ? { cost: numberOrNull(line.dish.cost), full: line.dish.full === true, price: numberOrNull(line.dish.price), own: line.dish.own === true } : null,
+      dish: line.dish && typeof line.dish === 'object' ? { cost: numberOrNull(line.dish.cost), full: line.dish.full === true, ...(line.dish.boxed === true ? { boxed: true } : {}), price: numberOrNull(line.dish.price), own: line.dish.own === true } : null,
     })),
   };
 }

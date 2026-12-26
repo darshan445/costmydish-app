@@ -55,7 +55,7 @@ export function SizesTable({ dish, symbol, word }) {
                   <td className={cell}>{money(format.fullCostPerUnit ?? format.costPerUnit)}</td>
                   <td className={`${cell} font-semibold`}>{money(price)}{format.price == null && price != null ? <span className="block text-xs font-normal text-text-secondary">suggested</span> : null}</td>
                   <td className={`${cell} font-semibold ${profit < 0 ? 'text-red-600' : 'text-emerald-700'}`}>{money(profit)}</td>
-                  <td className={`hidden ${cell} sm:table-cell`}><StatusPill status={format.status} counted={counted || Boolean(format.size)} /></td>
+                  <td className={`hidden ${cell} sm:table-cell`}><StatusPill status={format.status} counted={counted} missing={names.length ? 'Labor not added' : undefined} /></td>
                 </tr>
               );
             })}
