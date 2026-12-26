@@ -13,7 +13,7 @@ export default function PrivacyPage() {
   return (
     <article className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
       <h1 className="text-3xl font-extrabold text-text">Privacy Policy</h1>
-      <p className="mt-2 text-sm text-text-secondary">Last updated: December 23, 2026</p>
+      <p className="mt-2 text-sm text-text-secondary">Last updated: December 26, 2026</p>
 
       <div className="prose-legal mt-8 space-y-4 text-sm">
         <p>
@@ -68,6 +68,10 @@ export default function PrivacyPage() {
           <li>Calculate costs and display margins within the app</li>
           <li>Improve reliability and fix bugs</li>
           <li>Respond to support requests</li>
+          <li>
+            Send you emails: account emails such as password resets, and tips, reminders and offers about CostMyDish. You can
+            stop the second kind any time with the Unsubscribe link in them.
+          </li>
         </ul>
         <p>We do not sell your personal information to third parties.</p>
 
@@ -76,6 +80,7 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Supabase</strong> — authentication, database, and file storage (data encrypted in transit)</li>
           <li><strong>PostHog</strong> — website usage statistics, so we can see what works and fix what doesn&apos;t</li>
+          <li><strong>Resend</strong> — sends our emails and receives the ones you send us, with your name, email address and what the email is about</li>
           <li><strong>Vercel</strong> — hosts our website and keeps its server logs</li>
           <li><strong>RevenueCat</strong> — subscription management for purchases made in the app</li>
           <li><strong>Apple / Google</strong> — payment processing for subscriptions bought in the app</li>

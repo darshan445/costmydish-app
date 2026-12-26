@@ -45,3 +45,11 @@ verify_jwt = true
 # Checks who is asking itself: signed-in people and visitors of the public calculators (the public key is no JWT)
 [functions.read-recipe]
 verify_jwt = false
+
+# Called by the database's email job, which proves itself with a secret from the vault
+[functions.lifecycle-emails]
+verify_jwt = false
+
+# Called by Resend, checked with its webhook signature
+[functions.resend-webhook]
+verify_jwt = false
