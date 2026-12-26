@@ -101,16 +101,18 @@ export function dishImpact(dishes, { before, start = {} }, prices = {}) {
     }));
     const shown = formats.find((format) => format.id === main.id) ?? formats[0] ?? null;
     const quantity = shown?.quantity ?? main.quantity;
+    // What one costs, with its own box when it is another size
+    const [was, is] = shown ? [shown.from - shown.earned, shown.price - shown.earns] : [old / quantity, now / quantity];
     // Half a cent on a cookie reads as nothing, so then it is the whole batch
-    const each = quantity === 1 || cents(now / quantity) !== cents(old / quantity);
+    const each = quantity === 1 || cents(is) !== cents(was);
     const times = each ? 1 : quantity;
     // A dish priced by the profit she wants has no food cost target to be over
     const over = broken || dish.cost.goal ? [] : dish.cost.formats.filter((format) => format.price != null && foodCostOf(food, format.quantity, prices[format.id] ?? format.price) > format.target);
     const worst = over.reduce((top, format) => (top && foodCostOf(food, top.quantity, top.price) >= foodCostOf(food, format.quantity, format.price) ? top : format), null);
     out.push({
       id: dish.id, name: dish.name, broken, missing, full, each,
-      unitName: shown?.unitName ?? main.unitName, unitLabel: shown?.unitLabel ?? main.unitLabel,
-      cost: { before: (old / quantity) * times, after: (now / quantity) * times },
+      unitName: shown?.unitName ?? main.unitName, unitLabel: shown?.unitLabel ?? main.unitLabel, title: shown?.title ?? null,
+      cost: { before: was * times, after: is * times },
       profit: shown && !broken && !missing ? { before: shown.earned * times, after: shown.earns * times } : null,
       formats,
       over: worst ? { foodCost: foodCostOf(food, worst.quantity, prices[worst.id] ?? worst.price), target: worst.target } : null,

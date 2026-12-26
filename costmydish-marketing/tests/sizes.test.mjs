@@ -93,6 +93,12 @@ test('a dearer ingredient: the box is measured with its own box in it', () => {
   // Before: 12 − (6 × (0.20 + 0.75) + 0.80) = 5.50. Now 4.90
   near(six.earned, 5.5);
   near(six.earns, 4.9);
+  // Sold in boxes only: the report is about the box, its own box included
+  dish.cost.formats[0].price = null;
+  const [boxes] = dishImpact([dish], { before: { flour: { ...flour, purchase_price: 4.8 } } });
+  assert.equal(boxes.title, 'box of 6');
+  near(boxes.cost.before, 6.5);
+  near(boxes.cost.after, 7.1);
   near(formatCost(dish.cost.formats[1], dish.cost.main, dish.extras, 7.2), 7.1);
 });
 
