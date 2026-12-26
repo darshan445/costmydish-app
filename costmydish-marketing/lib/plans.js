@@ -19,8 +19,8 @@ export const UNPRICED_LIMITS = { free: 3, hobbyist: 15, business: null };
 export const HOBBYIST_MONTHLY_USD = 4.99;
 export const HOBBYIST_ANNUAL_USD = 39.99;
 // Must match the prices of the Business products in Dodo Payments. Subscriptions from before keep the price they started with.
-export const BUSINESS_MONTHLY_USD = 14.99;
-export const BUSINESS_ANNUAL_USD = 119.99;
+export const BUSINESS_MONTHLY_USD = 19.99;
+export const BUSINESS_ANNUAL_USD = 179.99;
 
 const LIMITS = {
   free: { name: 'Free', dishes: FREE_DISH_LIMIT, ingredients: FREE_INGREDIENT_LIMIT, quotes: FREE_QUOTES },
