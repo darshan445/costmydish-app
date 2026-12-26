@@ -2,7 +2,7 @@
 import { chosenState } from './cottage-food.js';
 import { DEFAULT_TERMS } from './quote.js';
 
-const TEXTS = { name: 120, address: 300, phone: 60, email: 120, website: 120, registration: 100, state: 3, statement: 1000, payment: 300, terms: 3000, tax: 20, deposit: 20 };
+const TEXTS = { name: 120, address: 300, phone: 60, email: 120, website: 120, registration: 100, state: 3, statement: 1000, payment: 300, terms: 3000, tax: 20, deposit: 20, cardFee: 20 };
 export const LABEL_BUSINESS_MAX = 500;
 const text = (value, max) => (typeof value === 'string' ? value : typeof value === 'number' && Number.isFinite(value) ? String(value) : '').slice(0, max);
 
@@ -27,7 +27,7 @@ export const labelBusiness = (business) => lines(business.name, business.address
 /** The top of a quote, invoice or price list. */
 export const quoteDetails = (business) => lines(business.name, business.address, business.phone, business.email, business.website).slice(0, 600);
 /** The same as lib/quote-store.js loadQuoteBusiness gives. */
-export const quoteBusiness = (business) => ({ details: quoteDetails(business), payment: business.payment.trim(), terms: business.terms, tax: business.tax.trim(), taxFees: business.taxFees, deposit: business.deposit.trim(), depositType: business.depositType });
+export const quoteBusiness = (business) => ({ details: quoteDetails(business), payment: business.payment.trim(), terms: business.terms, tax: business.tax.trim(), taxFees: business.taxFees, deposit: business.deposit.trim(), depositType: business.depositType, cardFee: business.cardFee.trim() });
 
 const EMAIL = /[^\s,;<>()]+@[^\s,;<>()]+\.[a-z]{2,}/i;
 const PHONE = /^(?:(?:phone|tel|call|cell|mobile)\b[.:]?\s*)?(\+?[\d(][\d\s().-]{6,20}\d)$/i;
@@ -60,7 +60,7 @@ export function businessFromBefore({ label, quote }) {
   const merged = Object.fromEntries(Object.keys(onQuote).map((key) => [key, onLabel[key] || onQuote[key]]));
   return normalizeBusiness({
     ...merged,
-    ...(quote ? { payment: quote.payment, terms: quote.terms, tax: quote.tax, taxFees: quote.taxFees, deposit: quote.deposit, depositType: quote.depositType } : {}),
+    ...(quote ? { payment: quote.payment, terms: quote.terms, tax: quote.tax, taxFees: quote.taxFees, deposit: quote.deposit, depositType: quote.depositType, cardFee: quote.cardFee } : {}),
     homeKitchen: Boolean(label?.home_kitchen), statement: label?.statement ?? '', state: chosenState(label?.state, label?.statement)?.id ?? '',
     phoneOnLabel: Boolean(onLabel.phone),
   });

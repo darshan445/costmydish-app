@@ -78,7 +78,7 @@ export function KitchenCard({ dish, user }) {
         <PrintButton
           title={`${dish.name}: kitchen sheet`} disabled={!amount || method === null || !dish.cost.lines.length}
           build={() => kitchenSheetHtml({ dish, makes: amount, yields: yieldText(amount, main.unitName, main.unitLabel), steps, photo: method?.photo })}
-          event={() => track('kitchen_sheet_printed', { step_count: steps.length, has_photo: Boolean(method?.photo), scaled: amount !== Number(main.quantity) })}
+          event={(name) => track('kitchen_sheet_printed', { method: name === 'tool_pdf_saved' ? 'pdf' : 'print', step_count: steps.length, has_photo: Boolean(method?.photo), scaled: amount !== Number(main.quantity) })}
         >
           Print kitchen sheet
         </PrintButton>

@@ -134,7 +134,7 @@ test('label sheets: Avery numbers, a round front sticker, and a sheet that is pa
   await page.getByRole('button', { name: 'Start at label 4', exact: true }).click();
   await expect(page.getByLabel('Labels', { exact: true })).toHaveValue('7');
   await shot(page, 'label-start');
-  await page.getByRole('button', { name: 'Print or save as PDF' }).click();
+  await page.getByRole('button', { name: 'Print', exact: true }).click();
   await expect.poll(() => printed(page)).toContain('class="sheet"><div></div><div></div><div></div><div class="label">');
   expect((await printed(page)).split('class="label"').length - 1).toBe(7);
 
@@ -144,7 +144,7 @@ test('label sheets: Avery numbers, a round front sticker, and a sheet that is pa
   await page.getByLabel(/^Front sticker/).check();
   await expect(page.getByText('Put a second label with the ingredients')).toBeVisible();
   await shot(page, 'label-round-front');
-  await page.getByRole('button', { name: 'Print or save as PDF' }).click();
+  await page.getByRole('button', { name: 'Print', exact: true }).click();
   await expect.poll(() => printed(page)).toContain('border-radius:50%');
   expect(await printed(page)).not.toContain('Ingredients:');
   if (process.env.SHOTS) await writeFile(`${process.env.SHOTS}/round-print.html`, await printed(page));

@@ -48,6 +48,7 @@ import { PriceImpact } from './PriceImpact';
 import { usePriceReport } from './use-price-report';
 
 const SCAN_PATH = '/dashboard/library/scan';
+const IMPORT_PATH = '/dashboard/library/import';
 
 export function LibraryClient({ appStoreHref, playStoreHref }) {
   const user = useDashboardUser();
@@ -227,6 +228,7 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
               </button>
             ) : null}
             {items.length > 0 ? <Link href={SCAN_PATH} onClick={() => track('receipt_scan_opened', { source: 'library' })} className={secondaryButtonClass}>Scan receipt</Link> : null}
+            {items.length > 0 ? <Link href={IMPORT_PATH} className={secondaryButtonClass}>Import<span className="hidden sm:inline"> a list</span></Link> : null}
             <button type="button" onClick={startAdd} className={primaryButtonClass}>Add ingredient</button>
           </div>
         ) : null}
@@ -300,8 +302,11 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
             actionLabel="Add ingredient"
             onAction={startAdd}
           >
-            <p className="mt-5 text-sm text-text-secondary">Have a shop receipt or invoice? Start with all your prices at once.</p>
-            <Link href={SCAN_PATH} onClick={() => track('receipt_scan_opened', { source: 'library_empty' })} className={`${secondaryButtonClass} mt-3`}>Scan a receipt</Link>
+            <p className="mt-5 text-sm text-text-secondary">Have a price list or a receipt? Start with all your prices at once.</p>
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              <Link href={IMPORT_PATH} className={secondaryButtonClass}>Import a spreadsheet</Link>
+              <Link href={SCAN_PATH} onClick={() => track('receipt_scan_opened', { source: 'library_empty' })} className={secondaryButtonClass}>Scan a receipt</Link>
+            </div>
           </EmptyState>
         ) : (
           <>

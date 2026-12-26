@@ -376,7 +376,7 @@ export function LabelForm({ start, markUsed, event, dish, user }) {
           </div>
           {dish?.status}
           <p className="mt-3 text-xs leading-relaxed text-text-secondary">
-            {confirmed || front ? 'In the print window set scale to 100% and margins to none. Try plain paper first and hold it against your label sheet.' : 'Check the “I checked the allergens” box to print.'} {dish ? (outside ? '' : 'Rules differ by state, so check yours before you sell.') : 'Everything you type stays in your browser.'}
+            {confirmed || front ? 'Easiest: download the PDF and print it at 100% or “Actual size”. Try plain paper first and hold it against your label sheet.' : 'Check the “I checked the allergens” box to print.'} {dish ? (outside ? '' : 'Rules differ by state, so check yours before you sell.') : 'Everything you type stays in your browser.'}
           </p>
         </div>
       </div>

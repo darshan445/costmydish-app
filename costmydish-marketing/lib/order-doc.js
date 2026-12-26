@@ -39,12 +39,14 @@ export function orderTotals({ lines = [], servicePercent = 0, delivery = 0, staf
   };
 }
 
+// Tight enough that a usual quote, with its terms and signature, is one page
 const DOC_CSS = `
-.top{display:flex;justify-content:space-between;gap:10mm;margin-bottom:6mm}.top>div{max-width:60%}.right{text-align:right}
-.box{border:1px solid #bbb;border-radius:2mm;padding:3mm;margin-bottom:5mm}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 8mm}.field{display:flex;gap:2mm;padding:1.6mm 0;border-bottom:1px solid #ddd;min-height:8mm}.field b{white-space:nowrap}.field span{flex:1}
-.wide{grid-column:1/-1}.sum{margin:4mm 0 5mm auto;width:75mm}.sum td{border:0;border-bottom:1px solid #ddd}.sum .strong td{font-weight:700;font-size:12pt}
-.sign{display:grid;grid-template-columns:2fr 1fr;gap:8mm;margin-top:14mm}.sign div{border-top:1px solid #111;padding-top:1mm;font-size:9.5pt}
+body{font-size:11pt}h2{margin:4mm 0 1mm}.doc-logo{max-height:18mm}
+.top{display:flex;justify-content:space-between;gap:10mm;margin-bottom:5mm}.top>div{max-width:60%}.right{text-align:right}
+.box{border:1px solid #bbb;border-radius:2mm;padding:3mm;margin-bottom:4mm}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 8mm}.field{display:flex;gap:2mm;padding:1.2mm 0;border-bottom:1px solid #ddd;min-height:7mm}.field b{white-space:nowrap}.field span{flex:1}
+.wide{grid-column:1/-1}.sum{margin:3mm 0 3mm auto;width:75mm;break-inside:avoid}.sum td{border:0;border-bottom:1px solid #ddd;padding:1.1mm 2mm}.sum .strong td{font-weight:700;font-size:12pt}
+.sign{display:grid;grid-template-columns:2fr 1fr;gap:8mm;margin-top:10mm;break-inside:avoid}.sign div{border-top:1px solid #111;padding-top:1mm;font-size:9.5pt}
 .terms{font-size:9.5pt;white-space:normal}td.tall{height:9mm}`;
 
 // A blank form has every line on it, so it is set tighter to stay on one sheet
@@ -65,6 +67,7 @@ export function orderDocumentHtml(doc, { blank = false } = {}) {
   const fields = shown(doc.fields ?? []);
   return printDocument({
     title: doc.heading,
+    fit: 0.85,
     css: blank ? DOC_CSS + BLANK_CSS : DOC_CSS,
     page: blank ? 'size:auto;margin:11mm' : undefined,
     body: `<div class="top"><div>${blank ? '' : logoHtml(doc.logo)}<h1>${esc(doc.heading)}</h1><div>${blank ? '<br><br>' : escLines(doc.business)}</div></div>

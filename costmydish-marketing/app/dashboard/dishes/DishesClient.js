@@ -3,13 +3,16 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { loadAccountCurrency, loadDishes } from '@/lib/dashboard-data';
+import { track } from '@/lib/analytics';
+import { isPaidTier, loadAccountCurrency, loadDishes, loadTier } from '@/lib/dashboard-data';
 import { dishStatus } from '@/lib/dish-status';
+import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
 import { RECIPE_SORTS, categoryCounts, categoryOf, sortRecipes } from '@/lib/recipe-category';
 import { useKeptChoice } from '@/lib/use-kept-choice';
 import { useDashboardUser } from '../DashboardGate';
 import { DishRow } from '../DishRow';
-import { EmptyState, ErrorState, ListSkeleton, PageBody, PageHeader, SearchInput, SmallSelect, primaryButtonClass } from '../ui';
+import { EmptyState, ErrorState, ListSkeleton, PageBody, PageHeader, SearchInput, SmallSelect, UpgradePrompt, primaryButtonClass } from '../ui';
+import { DownloadMenu } from './DownloadMenu';
 
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -19,10 +22,12 @@ const FILTERS = [
   { key: 'unfinished', label: 'To finish', none: 'Every recipe has its price and costs.' },
 ];
 
-export function DishesClient() {
+export function DishesClient({ appStoreHref, playStoreHref }) {
   const user = useDashboardUser();
   const [dishes, setDishes] = useState(null);
-  const [symbol, setSymbol] = useState('$');
+  const [currency, setCurrency] = useState({ symbol: '$', code: 'USD' });
+  const [tier, setTier] = useState(null);
+  const [locked, setLocked] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
   const [picked, setFilter] = useState(null);
@@ -35,8 +40,9 @@ export function DishesClient() {
   const refresh = useCallback(async () => {
     setLoadError(false);
     try {
-      const [list, currency] = await Promise.all([loadDishes(), loadAccountCurrency(user.id)]);
-      setSymbol(currency.symbol);
+      const [list, money, plan] = await Promise.all([loadDishes(), loadAccountCurrency(user.id), loadTier(user.id)]);
+      setCurrency(money);
+      setTier(plan);
       setDishes(list);
     } catch {
       setLoadError(true);
@@ -48,6 +54,7 @@ export function DishesClient() {
     refresh();
   }, [refresh]);
 
+  const { symbol } = currency;
   const categories = useMemo(() => categoryCounts(dishes ?? []), [dishes]);
   // What the filters count: the recipes of the category that is picked
   const inCategory = useMemo(() => (dishes ?? []).filter((dish) => !category || categoryOf(dish) === category), [dishes, category]);
@@ -64,8 +71,18 @@ export function DishesClient() {
       <PageHeader
         title="Recipes"
         subtitle={dishes ? `${dishes.length} recipe${dishes.length === 1 ? '' : 's'} · Your food cost results` : 'Your food cost results'}
-        action={<Link href="/dashboard/calculate" className={primaryButtonClass}>New recipe</Link>}
+        action={(
+          <div className="flex flex-wrap gap-2">
+            {dishes?.length ? <DownloadMenu canExport={isPaidTier(tier)} onUpgrade={() => { track('paywall_triggered', { reason: 'export', source: 'recipes' }); setLocked(true); }} userId={user.id} dishes={dishes} symbol={symbol} code={currency.code} /> : null}
+            <Link href="/dashboard/calculate" className={primaryButtonClass}>New recipe</Link>
+          </div>
+        )}
       />
+      {locked ? (
+        <div className="mt-6">
+          <UpgradePrompt title="Downloads come with Hobbyist and Business" message={PAID_FEATURE_COPY.export} upgradeHref={upgradePathFor('export')} billingEnabled={WEB_BILLING_ENABLED} appStoreHref={WEB_BILLING_ENABLED ? null : appStoreHref} playStoreHref={WEB_BILLING_ENABLED ? null : playStoreHref} onDismiss={() => setLocked(false)} />
+        </div>
+      ) : null}
 
       <div className="mt-6">
         {loadError && !dishes ? (

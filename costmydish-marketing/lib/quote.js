@@ -6,7 +6,7 @@ import { isCurrencyCode, getCurrency } from './currency.js';
 import { countryRules } from './country.js';
 import { formatMoney } from './food-cost.js';
 import { labelDate } from './food-label.js';
-import { fullCost, hasExtras } from './full-cost.js';
+import { countsWork, fullCost } from './full-cost.js';
 import { findFormat, formatSize, formatTitle, packagingNames } from './sizes.js';
 import { orderDocumentHtml, orderTotals, sumRows } from './order-doc.js';
 import { readNumber } from './tool-number.js';
@@ -46,7 +46,7 @@ export const priceText = (value, code) => (value > 0 ? Number(value).toFixed(cur
 export const typedLine = (name = '') => ({ id: newId(), dishId: null, name, unit: '', qty: '1', price: '', ownCost: '', dish: null });
 
 /**
- * What a dish costs and sells for now, for one piece or serving. cost is null when an ingredient has no cost.
+ * What a dish costs and sells for now, for one piece or serving. Its own selling fees stay out: an order is paid in another way than a cookie at the market. cost is null when an ingredient has no cost.
  * full: packaging, labour or overhead is in the cost. price: the person's own, else worked out from the dish's target.
  * size: { unit, holds } for one of another size, boxed when its own box is in the cost. null when the recipe isn't sold in it any more.
  */
@@ -55,9 +55,9 @@ export function dishNumbers(dish, size = null) {
   if (size) {
     const format = findFormat(dish, size);
     if (!format) return null;
-    return { cost: !missing && totalCost > 0 ? format.fullCostPerUnit ?? format.costPerUnit : null, full: Boolean(dish.extras && hasExtras(dish.extras)), boxed: Boolean(format.size && packagingNames(format.size).length), price: format.price ?? format.suggestedPrice ?? null, own: format.price != null };
+    return { cost: !missing && totalCost > 0 ? format.fullCostPerUnit ?? format.costPerUnit : null, full: Boolean(dish.extras && countsWork(dish.extras)), boxed: Boolean(format.size && packagingNames(format.size).length), price: format.price ?? format.suggestedPrice ?? null, own: format.price != null };
   }
-  const extra = dish.extras && hasExtras(dish.extras);
+  const extra = dish.extras && countsWork(dish.extras);
   const each = extra ? fullCost(dish.extras, { ingredientCost: totalCost, makes: main.quantity, price: null }).perItem : main.costPerUnit;
   const known = !missing && totalCost > 0;
   return { cost: known ? each : null, full: Boolean(extra), price: main.price ?? main.suggestedPrice ?? null, own: main.price != null };
@@ -86,12 +86,12 @@ export const usedLines = (doc) => doc.lines.filter(isUsed);
 // ---- The document ----
 
 export function emptyQuote({ code = 'USD', business = {}, today = '' } = {}) {
-  return normalizeQuote({ currency: code, date: today, business: business.details, payment: business.payment, terms: business.terms ?? DEFAULT_TERMS, tax: business.tax, taxFees: business.taxFees, deposit: business.deposit ?? '50', depositType: business.depositType, lines: [] });
+  return normalizeQuote({ currency: code, date: today, business: business.details, payment: business.payment, terms: business.terms ?? DEFAULT_TERMS, tax: business.tax, taxFees: business.taxFees, deposit: business.deposit ?? '50', depositType: business.depositType, cardFee: business.cardFee, lines: [] });
 }
 
 const FIELDS = {
   guests: 20, discount: 20, service: 20, delivery: 20, staff: 20, tax: 20, deposit: 20, paid: 20,
-  deliveryCost: 20, staffCost: 20, otherCost: 20,
+  deliveryCost: 20, staffCost: 20, otherCost: 20, cardFee: 20,
   date: 10, validUntil: 10, invoiceDate: 10, dueDate: 10, contact: 200, eventName: 200, venue: 300, notes: 3000, terms: 3000, business: 600, payment: 300,
 };
 
@@ -114,7 +114,7 @@ export function normalizeQuote(doc) {
 }
 
 /** What stays the same on the next quote. */
-export const businessOf = (doc) => ({ details: doc.business.trim(), payment: doc.payment.trim(), terms: doc.terms, tax: doc.tax, taxFees: doc.taxFees, deposit: doc.deposit, depositType: doc.depositType });
+export const businessOf = (doc) => ({ details: doc.business.trim(), payment: doc.payment.trim(), terms: doc.terms, tax: doc.tax, taxFees: doc.taxFees, deposit: doc.deposit, depositType: doc.depositType, cardFee: doc.cardFee });
 
 /** Is there something worth keeping? Business details and terms alone are not a quote. */
 export const hasContent = ({ customer, doc }) => Boolean(customer.trim() || doc.contact.trim() || doc.eventName.trim() || usedLines(doc).length);
@@ -156,6 +156,7 @@ export const unitCost = (line) => readNumber(line.ownCost, amountRule) ?? line.d
  * lines: Map of line id → { total, cost, profit, margin, below }, null values when the cost isn't known.
  * profit leaves out what is in `without` (names of things charged without a known cost). null when nothing has a known cost.
  * freeDelivery: what is charged for delivery while its cost isn't entered, so all of it counts as profit.
+ * cardFee: what a card company takes of the whole total, with tax and delivery in it.
  * margin only when everything is known. Tax is not income, so it is in neither.
  */
 export function quoteProfit(doc, totals = quoteTotals(doc)) {
@@ -179,10 +180,11 @@ export function quoteProfit(doc, totals = quoteTotals(doc)) {
   const known = parts.filter((part) => part.profit != null);
   const without = parts.filter((part) => part.profit == null).map((part) => part.name);
   const other = readNumber(doc.otherCost, amountRule) ?? 0;
-  const cost = round(known.reduce((sum, part) => sum + part.cost, 0) + other);
+  const cardFee = round((totals.total * (readNumber(doc.cardFee, percentRule) ?? 0)) / 100);
+  const cost = round(known.reduce((sum, part) => sum + part.cost, 0) + other + cardFee);
   const income = round(known.reduce((sum, part) => sum + part.total, 0) - totals.discount + totals.service);
   const profit = known.length ? round(income - cost) : null;
-  return { lines, cost: known.length || other ? cost : null, profit, margin: profit != null && !without.length && income > 0 ? (profit / income) * 100 : null, without, freeDelivery: totals.delivery > 0 && readNumber(doc.deliveryCost, amountRule) == null ? totals.delivery : 0 };
+  return { lines, cardFee, cost: known.length || other ? cost : null, profit, margin: profit != null && !without.length && income > 0 ? (profit / income) * 100 : null, without, freeDelivery: totals.delivery > 0 && readNumber(doc.deliveryCost, amountRule) == null ? totals.delivery : 0 };
 }
 
 /** Lines whose dish costs or sells for something else now, or is gone. dishes: Map of id → dish with extras. */

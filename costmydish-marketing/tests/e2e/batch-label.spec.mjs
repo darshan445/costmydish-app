@@ -151,7 +151,7 @@ test('label: filled from the recipe, saved, reused, checked again when the recip
   await start(page, 'free');
   await page.goto('/dashboard/dishes/view?id=cookies');
   await page.getByRole('link', { name: 'Make a label' }).click();
-  const print = page.getByRole('button', { name: 'Print or save as PDF' });
+  const print = page.getByRole('button', { name: 'Print', exact: true });
   await expect(page.getByLabel('Product name')).toHaveValue('Chocolate chip cookies');
   // What we could fill in is one line each, eggs too
   await expect(page.getByTestId('label-row-short').filter({ hasText: 'Salt' })).toContainText('usual weight');
@@ -285,7 +285,7 @@ test('label tables unreachable: the recipe opens, and a label can still be made 
   await page.getByRole('button', { name: 'Change Eggs' }).click();
   await weightOf(page, 'Eggs').getByLabel('Weight').fill('240');
   await checked(page).check();
-  await page.getByRole('button', { name: 'Print or save as PDF' }).click();
+  await page.getByRole('button', { name: 'Print', exact: true }).click();
   expect(await lastPrint(page)).toContain('All-purpose flour, Butter, Eggs');
   await db(user, { fails: [] });
   await page.getByRole('button', { name: 'Try again' }).click();
@@ -308,7 +308,7 @@ test('the public label maker works as before', async ({ page }) => {
   await expect(page.getByText('Not on the label')).toHaveCount(0);
   await expect(page.getByLabel('Egg', { exact: true })).not.toBeChecked();
   await checked(page).check();
-  await page.getByRole('button', { name: 'Print or save as PDF' }).click();
+  await page.getByRole('button', { name: 'Print', exact: true }).click();
   expect((await lastPrint(page)).match(/class="label"/g)).toHaveLength(6);
   await page.getByRole('button', { name: 'Print blank labels' }).click();
   await expect(page.getByText('Everything you type stays in your browser.')).toBeVisible();

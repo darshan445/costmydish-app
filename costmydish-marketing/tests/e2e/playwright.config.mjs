@@ -2,6 +2,7 @@
 // Not part of `npm test`. Needs Playwright once: npm i --no-save @playwright/test && npx playwright install chromium
 // Run: npx playwright test -c tests/e2e --trace off
 // On a production build: E2E_BUILD=1 npx playwright test -c tests/e2e --trace off (builds into .next with the mock keys, so build again before a deploy)
+// The production build is the real check: the dev server has no prefetching and its first visit of a page can take over 10 seconds.
 import { defineConfig } from '@playwright/test';
 
 const PORT = 3210;

@@ -5,6 +5,7 @@ import { CheckField, Field, RemoveButton, Row, SelectField, addButton } from '@/
 import { track } from '@/lib/analytics';
 import { SELLING_UNITS, formatMoney, formatPercent, parsePositive } from '@/lib/food-cost';
 import { fullCost, sizeCost, sizePrice } from '@/lib/full-cost';
+import { saleFees } from '@/lib/selling-fees';
 import { EMPTY_BOX, MAX_SIZES, MAX_SIZE_PACKAGING, isPart, newSize, quickSizes, sizeErrors, sizeHolds, sizeName, sizesAreValid } from '@/lib/sizes';
 
 const typed = (value, error) => (value.trim() ? error : null);
@@ -18,7 +19,7 @@ function SizeCard({ size, others, onChange, onRemove, extras, currency, ingredie
   const cost = holds && ingredientCost > 0 ? sizeCost(extras, size, { ingredientCost, makes }) : null;
   const suggested = cost ? sizePrice(extras, cost, target) : null;
   const price = errors.price ? null : parsePositive(size.price);
-  const profit = cost && (price ?? suggested) ? (price ?? suggested) - cost.cost : null;
+  const profit = cost && (price ?? suggested) ? (price ?? suggested) - cost.cost - saleFees(extras, { price: price ?? suggested, holds }).each : null;
   const setRow = (index, patch) => onChange({ packaging: size.packaging.map((row, i) => (i === index ? { ...row, ...patch } : row)) });
   const changeUnit = (next) => onChange({ unit: next, split: isPart(next, unit), ...(next === 'dozen' ? { count: '12' } : isPart(next, unit) !== size.split ? { count: '' } : {}) });
   return (

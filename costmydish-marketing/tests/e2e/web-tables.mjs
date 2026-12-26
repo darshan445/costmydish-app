@@ -1,5 +1,5 @@
 /**
- * The rules of the website-only tables, copied from supabase/migrations/20261222*.sql, 20261223*.sql, 20261225152535*.sql and 20261226020000*.sql, so the stand-in database refuses
+ * The rules of the website-only tables, copied from supabase/migrations/20261222*.sql, 20261223*.sql, 20261225152535*.sql and 20261226*.sql, so the stand-in database refuses
  * what the real one would. Change this together with a migration.
  */
 import { jsonbSize } from '../../lib/jsonb-size.js';
@@ -13,6 +13,7 @@ const oneOf = (...values) => (value) => values.includes(value);
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const object = (max) => (value) => isObject(value) && jsonbSize(value) < max;
 const array = (max) => (value) => Array.isArray(value) && jsonbSize(value) < max;
+const fees = (value) => array(4096)(value) && value.length <= 6;
 const time = nullable((value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value) && !Number.isNaN(Date.parse(value)));
 const day = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 const id = text(100, 1);
@@ -27,8 +28,8 @@ const tierOf = (db) => db.profiles[0]?.subscription_tier ?? 'free';
 export const WEB_TABLES = {
   recipe_extra_costs: {
     ...parent('recipes', 'recipe_id'), required: ['recipe_id'],
-    defaults: { packaging: [], labour_minutes: null, labour_hourly_rate: null, overhead_type: 'amount', overhead_value: null, profit_type: null, profit_value: null, sizes: [] },
-    columns: { recipe_id: id, user_id: id, packaging: array(16384), sizes: array(16384), labour_minutes: atLeast0, labour_hourly_rate: atLeast0, overhead_type: oneOf('amount', 'percent'), overhead_value: atLeast0, profit_type: nullable(oneOf('percent', 'amount')), profit_value: above0, ...TIMES },
+    defaults: { packaging: [], labour_minutes: null, labour_hourly_rate: null, overhead_type: 'amount', overhead_value: null, profit_type: null, profit_value: null, sizes: [], fees: [] },
+    columns: { recipe_id: id, user_id: id, packaging: array(16384), sizes: array(16384), fees, labour_minutes: atLeast0, labour_hourly_rate: atLeast0, overhead_type: oneOf('amount', 'percent'), overhead_value: atLeast0, profit_type: nullable(oneOf('percent', 'amount')), profit_value: above0, ...TIMES },
     row: goalFits,
   },
   web_recipe_method: {
@@ -49,7 +50,7 @@ export const WEB_TABLES = {
     },
   },
   web_dish_prices: { ...parent('recipes', 'recipe_id'), required: ['recipe_id', 'wholesale_price'], defaults: {}, columns: { recipe_id: id, user_id: id, wholesale_price: (value) => isNumber(value) && value > 0, ...TIMES } },
-  web_cost_settings: { unique: 'user_id', required: [], defaults: { labour_hourly_rate: null, profit_type: null, profit_value: null }, columns: { user_id: id, labour_hourly_rate: atLeast0, profit_type: nullable(oneOf('percent', 'amount')), profit_value: above0, ...TIMES }, row: goalFits },
+  web_cost_settings: { unique: 'user_id', required: [], defaults: { labour_hourly_rate: null, profit_type: null, profit_value: null, fees: [] }, columns: { user_id: id, fees, labour_hourly_rate: atLeast0, profit_type: nullable(oneOf('percent', 'amount')), profit_value: above0, ...TIMES }, row: goalFits },
   recipe_labels: {
     ...parent('recipes', 'recipe_id'), required: ['recipe_id'], defaults: { label: {}, recipe_fingerprint: null, checked_at: null },
     columns: { recipe_id: id, user_id: id, label: object(16384), recipe_fingerprint: nullable(text(200)), checked_at: time, ...TIMES },

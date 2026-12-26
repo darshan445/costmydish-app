@@ -167,7 +167,8 @@ const CALCULATOR_NAMES = { quick: 'food-cost-percent', inventory: 'food-cost-inv
  * @param {number} [props.defaultTarget]
  * @param {string} [props.title]
  * @param {'food-cost'|'cake'} [props.pricing] 'cake' prices with packaging, time, overhead and profit
- * @param {boolean|'open'} [props.fullCost] optional packaging, labor and overhead under the result, counted in the suggested price
+ * @param {boolean|'open'} [props.fullCost] optional packaging, labor, overhead and selling fees under the result, counted in the suggested price
+ * @param {object[]} [props.savedFees] the selling fees of an earlier dish, to add in one tap
  * @param {object} [props.startExtras] packaging, labor and overhead to start from when `initial` has none (the saved hourly pay)
  * @param {boolean} [props.blank] start with an empty dish instead of an example (dashboard)
  * @param {string} [props.currencyCode] fixed currency (the signed-in user's), hides the currency picker
@@ -204,6 +205,7 @@ export function FoodCostCalculator({
   library,
   recipes,
   packaging,
+  savedFees,
   renderSave,
   suggest,
   draftMode = false,
@@ -254,6 +256,7 @@ export function FoodCostCalculator({
           library={library}
           recipes={recipes}
           packaging={packaging}
+          savedFees={savedFees}
           renderSave={renderSave}
           suggest={suggest}
           draftMode={draftMode}

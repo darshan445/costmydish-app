@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { Field, Row } from '@/components/ToolKit';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
-import { fullCost, hasExtras } from '@/lib/full-cost';
+import { countsWork, fullCost } from '@/lib/full-cost';
+import { withoutFees } from '@/lib/selling-fees';
 import { LOW_STORE_MARGIN, thinStoreMargin } from '@/lib/store-margin';
 import { numberError, readNumber } from '@/lib/tool-number';
 import { loadWholesale, saveWholesale } from '@/lib/wholesale';
@@ -35,7 +36,7 @@ export function WholesalePrice({ user, dish, symbol, word }) {
   const { main, totalCost } = dish.cost;
   const error = numberError(typed, priceRule);
   const price = error ? null : readNumber(typed, priceRule);
-  const full = fullCost(dish.extras, { ingredientCost: totalCost, makes: main.quantity, price });
+  const full = fullCost(withoutFees(dish.extras), { ingredientCost: totalCost, makes: main.quantity, price });
   const thin = thinStoreMargin({ wholesale: price, retail: main.price, cost: full.perItem });
   const money = (value) => (value < 0 ? `−${formatMoney(-value, symbol)}` : formatMoney(value, symbol));
 
@@ -80,7 +81,7 @@ export function WholesalePrice({ user, dish, symbol, word }) {
               </div>
             ) : null}
             {main.price != null && main.price <= price ? <p className="mt-1 text-xs font-semibold text-amber-800">This isn’t lower than your normal price of {formatMoney(main.price, symbol)}.</p> : null}
-            {hasExtras(dish.extras) ? null : <p className="mt-1 text-xs text-text-secondary">Counts ingredients only. Add packaging and labor above to see what you really keep.</p>}
+            {countsWork(dish.extras) ? null : <p className="mt-1 text-xs text-text-secondary">Counts ingredients only. Add packaging and labor above to see what you really keep.</p>}
           </div>
         )}
       </div>

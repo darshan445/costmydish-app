@@ -147,7 +147,7 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
   const refresh = useCallback(async () => {
     setLoadError(false);
     try {
-      const [loaded, costDefaults] = await Promise.all([loadSettings(user.id), loadCostDefaults(user.id), reloadLibrary()]);
+      const [loaded, { fees: savedFees, ...costDefaults }] = await Promise.all([loadSettings(user.id), loadCostDefaults(user.id), reloadLibrary()]);
       // A dish handed over from a public calculator wins; otherwise pick up this user's unsaved dish.
       // The hand-off moves into this user's autosaved draft (so a reload keeps it) and leaves storage;
       // it is never saved to the account until they tap Save dish.
@@ -167,7 +167,7 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
       const handoff = handoffRef.current;
       setDraft(handoff);
       setRestored(handoff ? null : readWizardDraft(user.id));
-      setSettings({ ...loaded, startExtras: { ...EMPTY_EXTRAS, ...costDefaults } });
+      setSettings({ ...loaded, savedFees, startExtras: { ...EMPTY_EXTRAS, ...costDefaults } });
     } catch {
       setLoadError(true);
     }
@@ -233,6 +233,7 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
                 library={library}
                 recipes={recipes}
                 packaging={packaging}
+                savedFees={settings.savedFees}
                 suggest={{ userId: user.id, currency: settings.currency, unitSystem: settings.unitSystem }}
                 draftMode
                 onDraftChange={autosave.schedule}
@@ -256,7 +257,7 @@ export function CalculateClient({ appStoreHref, playStoreHref }) {
                       setRestored(null);
                       reloadLibrary();
                       // The next dish starts with the pay and the profit of this one
-                      setSettings((before) => ({ ...before, startExtras: { ...withoutGoal(before.startExtras), labourRate: dish.extras?.labourRate || before.startExtras.labourRate, ...(profitGoal(dish.extras) ? { profitType: dish.extras.profitType, profitValue: dish.extras.profitValue } : {}) } }));
+                      setSettings((before) => ({ ...before, savedFees: dish.extras?.fees?.length ? dish.extras.fees : before.savedFees, startExtras: { ...withoutGoal(before.startExtras), labourRate: dish.extras?.labourRate || before.startExtras.labourRate, ...(profitGoal(dish.extras) ? { profitType: dish.extras.profitType, profitValue: dish.extras.profitValue } : {}) } }));
                       if (feature && id) {
                         savedId.current = id;
                         goOn();

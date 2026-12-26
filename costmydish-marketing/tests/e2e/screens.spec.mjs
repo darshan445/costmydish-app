@@ -130,7 +130,7 @@ test('inventory: a table, and a sheet of it on a paid plan', async ({ page }) =>
   await shot(page, 'inventory');
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download inventory as CSV' }).click()]);
   const sheet = await readFile(await download.path(), 'utf8');
-  expect(sheet).toContain('Butter,500,g,$8.00,$4.00,250,g');
+  expect(sheet).toContain('Butter,500,g,8.00,4.00,250,g');
   expect(download.suggestedFilename()).toMatch(/^costmydish-inventory-.*\.csv$/);
 });
 

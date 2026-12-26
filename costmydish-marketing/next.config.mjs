@@ -36,6 +36,8 @@ const nextConfig = {
       },
       { source: '/og/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
       { source: '/manifest.webmanifest', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },
+      // The letters in downloaded PDFs. They never change, so a browser gets them once.
+      { source: '/fonts/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }, { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
     ];
   },
   async redirects() {

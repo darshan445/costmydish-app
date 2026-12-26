@@ -1,13 +1,14 @@
 'use client';
 
-// Packaging, labour, overhead and the profit she wants of a dish: website-only tables, so the mobile app never sees them.
+// Packaging, labour, overhead, selling fees and the profit she wants of a dish: website-only tables, so the mobile app never sees them.
 
 import { track } from '@/lib/analytics';
 import { extrasFromRecord, extrasToRecord, hasExtras, profitGoal } from '@/lib/full-cost';
 import { rememberPackaging } from '@/lib/packaging-store';
+import { feesFromRecord } from '@/lib/selling-fees';
 import { getSupabase } from '@/lib/supabase';
 
-const FIELDS = 'packaging, labour_minutes, labour_hourly_rate, overhead_type, overhead_value, profit_type, profit_value, sizes';
+const FIELDS = 'packaging, labour_minutes, labour_hourly_rate, overhead_type, overhead_value, profit_type, profit_value, sizes, fees';
 
 /** The dish's extra costs in the form shape, or null when it has none. Throws when they can't be loaded. */
 export async function loadExtraCosts(recipeId) {
@@ -23,21 +24,25 @@ export async function loadAllExtraCosts() {
   return new Map((data ?? []).map((record) => [record.recipe_id, extrasFromRecord(record)]));
 }
 
-/** What an earlier dish left for the next one, in the form shape: { labourRate, and profitType with profitValue when she chose a profit }. */
+/** What an earlier dish left for the next one, in the form shape: { labourRate, fees to pick from, and profitType with profitValue when she chose a profit }. */
 export async function loadCostDefaults(userId) {
   try {
-    const { data } = await getSupabase().from('web_cost_settings').select('labour_hourly_rate, profit_type, profit_value').eq('user_id', userId).maybeSingle();
+    const { data } = await getSupabase().from('web_cost_settings').select('labour_hourly_rate, profit_type, profit_value, fees').eq('user_id', userId).maybeSingle();
     return {
       labourRate: data?.labour_hourly_rate == null ? '' : String(Number(data.labour_hourly_rate)),
+      fees: feesFromRecord(data?.fees),
       ...(data?.profit_type ? { profitType: data.profit_type, profitValue: String(Number(data.profit_value)) } : {}),
     };
   } catch {
-    return { labourRate: '' };
+    return { labourRate: '', fees: [] };
   }
 }
 
-/** The hourly rate saved with an earlier dish, or ''. */
-export const loadHourlyRate = async (userId) => (await loadCostDefaults(userId)).labourRate;
+/** Her fees at the market or on Etsy are the same for every recipe, so the next one can take them over in one tap. */
+async function rememberFees(userId, fees) {
+  if (!fees.length) return;
+  await getSupabase().from('web_cost_settings').upsert({ user_id: userId, fees }, { onConflict: 'user_id' }).then(() => {}, () => {});
+}
 
 async function rememberGoal(userId, goal, startGoal) {
   if (startGoal === undefined || (goal?.type === startGoal?.type && goal?.value === startGoal?.value)) return;
@@ -62,6 +67,7 @@ export async function saveExtraCosts({ userId, recipeId, extras, saved = null, s
     ? await supabase.from('recipe_extra_costs').upsert({ recipe_id: recipeId, user_id: userId, ...record }, { onConflict: 'recipe_id' })
     : await supabase.from('recipe_extra_costs').delete().eq('recipe_id', recipeId);
   if (error) throw error;
+  if (JSON.stringify(record.fees) !== JSON.stringify(saved ? extrasToRecord(saved).fees : [])) await rememberFees(userId, record.fees);
   await rememberPackaging(userId, [...record.packaging, ...record.sizes.flatMap((size) => size.packaging)]);
 
   if (record.labour_hourly_rate != null && extras.labourRate !== startRate) {
@@ -76,6 +82,7 @@ export async function saveExtraCosts({ userId, recipeId, extras, saved = null, s
     removed: !filled,
     profit_type: goal?.type ?? null,
     size_count: record.sizes.length,
+    fee_count: record.fees.length,
     editing: saved != null,
   });
 }

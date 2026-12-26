@@ -21,7 +21,8 @@ import {
   NAME_MAX_LENGTH, SELLING_UNITS, cakePrice, defaultUsedUnit, dishSummary, foodCostPercentError, formatMoney, formatPercent, positiveNumberError, priceError,
   sellingUnitWord, toSellingUnit, typedError, wastePercentError, wholeNumberError,
 } from '@/lib/food-cost';
-import { EMPTY_EXTRAS, extrasAreValid, fullCost as countFullCost, fullPrice, goalPrice, goalTarget, hasExtras, keepsExtras, profitError, profitGoal, withoutGoal } from '@/lib/full-cost';
+import { EMPTY_EXTRAS, extrasAreValid, fullCost as countFullCost, countsWork, fullPrice, goalPrice, goalTarget, hasExtras, keepsExtras, profitError, profitGoal, withoutGoal } from '@/lib/full-cost';
+import { hasFees, saleFees } from '@/lib/selling-fees';
 import { libraryRowFields, nameKey, sameAsLibrary } from '@/lib/library-match';
 import { recipeRow } from '@/lib/made-recipes';
 import { CAKE_EXTRAS, PRESETS } from '@/lib/presets';
@@ -183,7 +184,7 @@ const PRICE_HELP = 'No price yet? Leave it empty and we suggest one at your targ
  * The recipe form: ingredients on one line each, the missing prices in one list after them, and what it costs beside it.
  * library: only for a signed-in person's own recipe. Without it (the public calculators) the list asks every price.
  */
-export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BASE_CURRENCY, defaultTarget, pricing, costLabel, fullCost, startExtras, blank = false, initial, library, recipes, packaging, renderSave, suggest, draftMode = false, onDraftChange, draftStatus, openPart }) {
+export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BASE_CURRENCY, defaultTarget, pricing, costLabel, fullCost, startExtras, blank = false, initial, library, recipes, packaging, savedFees, renderSave, suggest, draftMode = false, onDraftChange, draftStatus, openPart }) {
   const own = Boolean(library);
   // How it is made. Left out (undefined) on the public calculators, and when a saved recipe's steps didn't load
   const [steps, setSteps] = useState(own ? initial?.steps ?? (initial && !draftMode ? undefined : '') : undefined);
@@ -426,11 +427,11 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
   // Packaging, labor and overhead are paid from the price too, so the suggested price covers them
   const [extras, setExtras] = useState(() => initial?.extras ?? (initial && startExtras ? withoutGoal(startExtras) : startExtras) ?? EMPTY_EXTRAS);
   const withExtras = pricing !== 'cake' && fullCost;
-  const counted = withExtras && hasExtras(extras);
+  const counted = withExtras && countsWork(extras);
   const added = withExtras ? countFullCost(extras, { ingredientCost: totalCost, makes: ingredientSummary.qty, price: null }).total - totalCost : 0;
-  // One cost, as on the dish page: with packaging, labor and overhead once they are filled in
-  const costEach = ingredientSummary.costPerUnit + added / ingredientSummary.qty;
-  const costEachLabel = added > 0 ? `Full cost per ${word}` : `Cost per ${word}`;
+  // What one costs to make. What selling it takes depends on the price, so that comes further down
+  const makeEach = ingredientSummary.costPerUnit + added / ingredientSummary.qty;
+  const costEachLabel = added > 0 || (withExtras && hasFees(extras)) ? `Full cost per ${word}` : `Cost per ${word}`;
   const [extrasOpen, setExtrasOpen] = useState(fullCost === 'open' || hasExtras(extras));
   const [sizesOpen, setSizesOpen] = useState(openPart === 'sizes' || Boolean(extras.sizes?.length));
 
@@ -438,10 +439,13 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
   const typedPrice = sellingPriceError || !sellingPrice.trim() ? null : Number(sellingPrice);
   const profitType = withExtras ? extras.profitType ?? '' : '';
   const goal = profitType ? profitGoal(extras) : null;
+  const feesAt = (price) => (withExtras ? saleFees(extras, { price }) : saleFees(null));
   let suggestedPrice = ingredientSummary.suggestedPrice;
-  if (profitType) suggestedPrice = goal ? goalPrice(costEach, goal) : null;
-  else if (totalCost > 0 && added > 0) suggestedPrice = fullPrice(ingredientSummary.costPerUnit, ingredientSummary.target, added / ingredientSummary.qty);
+  if (profitType) suggestedPrice = goal ? goalPrice(makeEach, goal, 1, feesAt(null)) : null;
+  else if (totalCost > 0 && (added > 0 || (withExtras && hasFees(extras)))) suggestedPrice = fullPrice(ingredientSummary.costPerUnit, ingredientSummary.target, added / ingredientSummary.qty, feesAt(null));
   const shownPrice = typedPrice ?? suggestedPrice;
+  // One cost, as on the dish page: with packaging, labor, overhead and fees once they are filled in
+  const costEach = makeEach + (totalCost > 0 ? feesAt(shownPrice).each : 0);
   const losesMoney = ingredientSummary.status === 'loss' || (typedPrice != null && totalCost > 0 && typedPrice - costEach < -0.000001);
   let status = ingredientSummary.status;
   if (losesMoney) status = 'loss';
@@ -559,7 +563,7 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
     </div>
   );
   const extraFields = { extras, onChange: setExtras, currency, ingredientCost: totalCost, makes: validMakes, word, saved: packaging };
-  const extraCosts = withExtras ? <PublicExtraCosts {...extraFields} open={extrasOpen} onOpen={setExtrasOpen} /> : null;
+  const extraCosts = withExtras ? <PublicExtraCosts {...extraFields} open={extrasOpen} onOpen={setExtrasOpen} fees={{ price: shownPrice, us: code === 'USD', saved: savedFees }} /> : null;
   const barClass = 'sticky z-10 mt-4 flex items-center justify-between gap-3 rounded-2xl bg-primary-dark px-4 py-3 text-white shadow-lg @4xl/calc:hidden';
 
   return (
@@ -756,11 +760,11 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
             word={word}
             currency={currency}
             totalCost={totalCost}
-            cost={{ each: costEach, ingredients: ingredientSummary.costPerUnit, added: added / ingredientSummary.qty }}
+            cost={{ each: costEach, ingredients: ingredientSummary.costPerUnit, added: added / ingredientSummary.qty, fees: costEach - makeEach }}
             counted={counted}
             price={{
               type: profitType, value: extras.profitValue ?? '', onType: withExtras ? priceBy : null, onValue: (profitValue) => setExtras({ ...extras, profitValue }),
-              error: profitType ? typedError((value) => profitError(profitType, value), extras.profitValue) : null, each: suggestedPrice ? suggestedPrice - costEach : null,
+              error: profitType ? typedError((value) => profitError(profitType, value), extras.profitValue) : null, each: suggestedPrice ? suggestedPrice - makeEach - feesAt(suggestedPrice).each : null,
               target, targetValue: summary.target, onTarget: setTarget, targetError,
             }}
             selling={{ text: sellingPrice, onChange: setSellingPrice, error: sellingPriceError, price: typedPrice }}

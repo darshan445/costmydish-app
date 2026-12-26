@@ -70,7 +70,7 @@ async function typeRecipe(page, rows) {
     await item.getByLabel('Unit').selectOption(unit);
   }
 }
-const print = (page) => page.getByRole('button', { name: 'Print or save as PDF' });
+const print = (page) => page.getByRole('button', { name: 'Print', exact: true });
 const stored = async () => { const data = await db(user); return { foods: data.ingredient_nutrition, dish: data.recipe_nutrition }; };
 
 test('calculator: example, own recipe, weak match, unknown food, packet numbers, left out', async ({ page }) => {

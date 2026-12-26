@@ -210,7 +210,7 @@ test('near midnight the count goes on the person’s own day', async ({ browser 
 });
 
 test('paid: low stock first, a list with changed packs, joined with a recipe', async ({ page }) => {
-  await start(page, 'hobbyist', { ingredient_stock: [have('flour', 0.5, 'kg', 2), have('salt', 100, 'g', 200), have('eggs', 2, 'dozen', 1), have('chips', 1000, 'g')] });
+  await start(page, 'business', { ingredient_stock: [have('flour', 0.5, 'kg', 2), have('salt', 100, 'g', 200), have('eggs', 2, 'dozen', 1), have('chips', 1000, 'g')] });
   await page.goto('/dashboard/stock');
   await expect(page.getByTestId('stock-row').first()).toContainText('All-purpose flour');
   await expect(page.getByTestId('stock-row').nth(1)).toContainText('Salt');

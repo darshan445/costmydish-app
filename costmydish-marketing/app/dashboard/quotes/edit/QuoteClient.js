@@ -35,7 +35,7 @@ async function startQuote(params, userId, { code, business }) {
     return { quote, note: 'We brought over what you typed.' };
   }
   const kept = readLocalDraft('quote', userId);
-  if (kept) return { quote: { ...fresh(null), ...kept, doc: normalizeQuote(kept.doc) }, note: params.has('add') || params.has('import') ? '' : 'We kept the quote you were working on.' };
+  if (kept) return { quote: { ...fresh(null), ...kept, doc: normalizeQuote(kept.doc) }, note: params.has('import') ? 'We brought over what you typed.' : params.has('add') ? '' : 'We kept the quote you were working on.' };
   return { quote: fresh(emptyQuote({ code, business, today: localDate() })) };
 }
 

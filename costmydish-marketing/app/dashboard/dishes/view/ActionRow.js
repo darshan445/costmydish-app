@@ -6,7 +6,7 @@ import { track } from '@/lib/analytics';
 import { recipeFingerprint } from '@/lib/dish-label';
 import { loadDishLabel } from '@/lib/dish-label-store';
 import { loadDishNutrition, nutritionState } from '@/lib/dish-nutrition-store';
-import { downloadTextFile, printHtml } from '@/lib/download';
+import { downloadPdf, downloadTextFile } from '@/lib/download';
 import { dishSheetFilename, generateDishCsv, generateDishSheetHtml } from '@/lib/export-dish';
 import { linesFromDish } from '@/lib/nutrition-recipe';
 import { readWork, SAVE_KEY, workForDish } from '@/lib/pending-nutrition';
@@ -60,9 +60,9 @@ export function ActionRow({ dish, symbol, canExport, appStoreHref, playStoreHref
     setFailed(false);
     try {
       const payload = { dish, symbol, generatedAt: new Date() };
-      if (format === 'pdf') await printHtml(generateDishSheetHtml(payload), dishSheetFilename(dish));
+      if (format === 'pdf') await downloadPdf(generateDishSheetHtml(payload), dishSheetFilename(dish));
       else downloadTextFile(generateDishCsv(payload), dishSheetFilename(dish, 'csv'));
-      track('dish_export_completed', { format, method: format === 'pdf' ? 'print' : 'download', ingredient_count: count, format_count: dish.cost.formats.length });
+      track('dish_export_completed', { format, method: 'download', ingredient_count: count, format_count: dish.cost.formats.length });
     } catch (error) {
       track('dish_export_failed', { format, message: error?.message ?? 'unknown' });
       setFailed(true);
@@ -85,7 +85,7 @@ export function ActionRow({ dish, symbol, canExport, appStoreHref, playStoreHref
         <a href="#kitchen" className={quiet}>Kitchen sheet</a>
         {canExport ? (
           <>
-            <button type="button" onClick={() => download('pdf')} disabled={!count || busy !== null} title="Costs and prices. Choose “Save as PDF” in the print window" className={quiet}><DownloadIcon />{busy === 'pdf' ? 'Opening…' : 'Cost sheet PDF'}</button>
+            <button type="button" onClick={() => download('pdf')} disabled={!count || busy !== null} title="Costs and prices, to print or send" className={quiet}><DownloadIcon />{busy === 'pdf' ? 'Making the PDF…' : 'Cost sheet PDF'}</button>
             <button type="button" onClick={() => download('csv')} disabled={!count || busy !== null} title="Costs and prices for Excel and Google Sheets" className={quiet}><DownloadIcon />{busy === 'csv' ? 'Downloading…' : 'Cost sheet CSV'}</button>
           </>
         ) : <button type="button" onClick={openUpgrade} disabled={!count} className={quiet}><LockIcon />Cost sheet · Upgrade</button>}

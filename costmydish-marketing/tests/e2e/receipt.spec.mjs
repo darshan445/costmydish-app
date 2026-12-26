@@ -155,7 +155,7 @@ test('free: from the Library to new prices, recipes that change, and the stock c
   await expect(page.getByTestId('scan-result')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Show the new amounts' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Done', exact: true }).click();
-  await expect(page.getByText('$4.75 for 250 g')).toBeVisible();
+  await expect(page.getByText('$4.75 for 250 g').filter({ visible: true })).toBeVisible();
   await page.goto('/dashboard/library/scan');
   await expect(page.getByTestId('receipt-picker')).toBeVisible();
 });
@@ -305,8 +305,8 @@ test('limit: free, Hobbyist and Business each get a calm note', async ({ page })
   await expect.poll(() => events('paywall_triggered').length).toBe(1);
   await note.getByRole('link', { name: 'Choose a plan' }).click();
   await expect(page.getByRole('dialog')).toContainText('Hobbyist includes 20 receipt scans a month');
-  await expect(page.getByRole('dialog')).toContainText('One shopping list for several recipes, on the website');
-  await expect(page.getByRole('button', { name: 'Continue with Hobbyist' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('dialog')).toContainText('One shopping list for several dishes');
+  await expect(page.getByRole('button', { name: 'Continue with Business' })).toBeInViewport({ ratio: 1 });
   // Nothing shows through below the buttons
   expect(await page.getByRole('dialog').evaluate((box) => Math.round(box.getBoundingClientRect().bottom - box.lastElementChild.getBoundingClientRect().bottom))).toBe(0);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/plan-picker-${test.info().project.name}.png` });
@@ -442,14 +442,14 @@ test('changing a price by hand in the Library shows the same recipe panel', asyn
 test('plan lists and privacy text', async ({ page }) => {
   await page.goto('/#pricing');
   const pricing = page.locator('#pricing');
-  await expect(pricing).toContainText('3 receipt scans to try, on the website');
-  await expect(pricing).toContainText('20 receipt scans a month, on the website');
-  await expect(pricing).toContainText('100 receipt scans a month, on the website');
+  await expect(pricing).toContainText('3 receipt scans to try');
+  await expect(pricing).toContainText('20 receipt scans a month');
+  await expect(pricing).toContainText('100 receipt scans a month');
   await pricing.scrollIntoViewIfNeeded();
   if (process.env.SHOTS) await pricing.screenshot({ path: `${process.env.SHOTS}/pricing-${test.info().project.name}.png` });
   await page.goto('/privacy');
-  await expect(page.getByText('we don\'t keep the picture or PDF')).toBeVisible();
-  await expect(page.getByText('reads the receipts and invoices you choose to have read')).toBeVisible();
+  await expect(page.getByText('we don\'t keep the picture or PDF').first()).toBeVisible();
+  await expect(page.getByText('reads the receipts, invoices and recipes you choose to have read')).toBeVisible();
 });
 
 /** The receipt photo as if it was dropped on, or pasted into, the page. */

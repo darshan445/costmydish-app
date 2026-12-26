@@ -9,6 +9,7 @@ import { isBusinessTier, loadAccountCurrency, loadDishes, loadTier } from '@/lib
 import { loadLabelSettings } from '@/lib/dish-label-store';
 import { formatPercent } from '@/lib/food-cost';
 import { fullCost } from '@/lib/full-cost';
+import { withoutFees } from '@/lib/selling-fees';
 import { readLocalDraft, writeLocalDraft } from '@/lib/local-draft';
 import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
 import { EMPTY_LIST, normalizeList, priceListHtml } from '@/lib/price-list';
@@ -23,7 +24,7 @@ import { EmptyState, ErrorState, ListSkeleton, LockIcon, PageBody, UpgradePrompt
 function toItem(dish, price) {
   const { main, totalCost, lines } = dish.cost;
   const known = lines.every((line) => line.cost != null);
-  const full = fullCost(dish.extras, { ingredientCost: totalCost, makes: main.quantity, price });
+  const full = fullCost(withoutFees(dish.extras), { ingredientCost: totalCost, makes: main.quantity, price });
   return { id: dish.id, name: dish.name, unit: unitWord(main.unitName, main.unitLabel), price, retail: main.price, profit: known ? full.realProfit : null };
 }
 
@@ -82,7 +83,7 @@ function PriceList({ user, data }) {
           <iframe title="Price list preview" sandbox="" srcDoc={build().replace('<body>', '<body style="padding:16px;zoom:.7">')} className="h-96 w-full rounded-lg border border-border bg-white" data-testid="price-list-preview" />
           <div className="mt-4">
             {canPrint ? (
-              <PrintButton build={build} title="Wholesale price list" event={event} disabled={!shown.length || !list.business.trim()}>Print or save as PDF</PrintButton>
+              <PrintButton build={build} title="Wholesale price list" event={event} disabled={!shown.length || !list.business.trim()} />
             ) : (
               <UpgradePrompt title="Print this price list for your shops" message={PAID_FEATURE_COPY.priceList} upgradeHref={upgradePathFor('priceList')} billingEnabled={WEB_BILLING_ENABLED} reason="priceList" source="price_list" />
             )}

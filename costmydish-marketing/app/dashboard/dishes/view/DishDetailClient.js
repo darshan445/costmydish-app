@@ -6,10 +6,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { track } from '@/lib/analytics';
 import { DashboardError, deleteDish, isPaidTier, loadAccountCurrency, loadDish, loadTier, updateSellingPrice } from '@/lib/dashboard-data';
 import { usedText } from '@/lib/dish-rows';
-import { loadHourlyRate, saveExtraCosts } from '@/lib/extra-costs';
+import { loadCostDefaults, saveExtraCosts } from '@/lib/extra-costs';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
-import { EMPTY_EXTRAS, extrasAreValid, fullCost, goalText, hasExtras, keepsExtras, withFullCost } from '@/lib/full-cost';
+import { countryOf, outsideUS } from '@/lib/country';
+import { EMPTY_EXTRAS, countsWork, extrasAreValid, fullCost, goalText, hasExtras, keepsExtras, withFullCost } from '@/lib/full-cost';
 import { loadPackaging } from '@/lib/packaging-store';
+import { feeText } from '@/lib/selling-fees';
 import { useDashboardUser } from '../../DashboardGate';
 import {
   ConfirmDialog,
@@ -53,6 +55,7 @@ function ExtraCostsForm({ dish, symbol, word, onSaved, onClose }) {
   const [startRate, setStartRate] = useState(dish.extras?.labourRate ?? '');
   const [state, setState] = useState('');
   const [saved, setSaved] = useState([]);
+  const [savedFees, setSavedFees] = useState([]);
 
   useEffect(() => {
     let current = true;
@@ -61,11 +64,12 @@ function ExtraCostsForm({ dish, symbol, word, onSaved, onClose }) {
   }, []);
 
   useEffect(() => {
-    // The hourly pay of an earlier dish, unless this dish or the person has one already
-    if (dish.extras?.labourRate) return undefined;
+    // What an earlier dish left: her fees to pick from, and her hourly pay, unless this dish or the person has one already
     let current = true;
-    loadHourlyRate(user.id).then((rate) => {
-      if (!current || !rate) return;
+    loadCostDefaults(user.id).then(({ labourRate: rate, fees }) => {
+      if (!current) return;
+      setSavedFees(fees);
+      if (!rate || dish.extras?.labourRate) return;
       setStartRate(rate);
       setExtras((before) => (before.labourRate.trim() ? before : { ...before, labourRate: rate }));
     });
@@ -75,6 +79,7 @@ function ExtraCostsForm({ dish, symbol, word, onSaved, onClose }) {
   const price = main.price ?? withFullCost(dish.ingredientCost, extras).main.suggestedPrice;
   const full = fullCost(extras, { ingredientCost: totalCost, makes: main.quantity, price });
   const valid = extrasAreValid(extras);
+  const us = symbol === '$' && !outsideUS(countryOf(user));
 
   async function save(event) {
     event.preventDefault();
@@ -91,12 +96,12 @@ function ExtraCostsForm({ dish, symbol, word, onSaved, onClose }) {
 
   return (
     <form onSubmit={save} className="@container mt-6 rounded-2xl border border-border bg-surface p-4 sm:p-5" data-testid="extra-costs-form">
-      <h2 className="text-lg font-bold text-text">Packaging, labor and overhead</h2>
+      <h2 className="text-lg font-bold text-text">Packaging, labor, overhead and fees</h2>
       <p className="mb-4 mt-0.5 text-xs text-text-secondary">All optional. They show on the website only, not in the phone app. Your food cost % still counts ingredients only.</p>
-      <ExtraCosts extras={extras} onChange={setExtras} full={full} currency={symbol} word={word} ingredientNames={lines.map((line) => line.name)} saved={saved} />
+      <ExtraCosts extras={extras} onChange={setExtras} full={full} currency={symbol} word={word} ingredientNames={lines.map((line) => line.name)} saved={saved} fees={{ price, us, saved: savedFees }} />
       <p className="mt-5 flex flex-wrap justify-between gap-x-6 gap-y-1 border-t border-border pt-4 text-sm text-text" aria-live="polite">
-        <span>Full cost per {word}: <strong>{formatMoney(full.perItem, symbol)}</strong></span>
-        {full.realProfit != null ? <span>Real profit per {word}: <strong className={full.realProfit < 0 ? 'text-red-600' : 'text-emerald-700'}>{formatMoney(full.realProfit, symbol)}</strong></span> : null}
+        <span>Full cost per {word}: <strong>{formatMoney(full.perItem + full.fees.each, symbol)}</strong></span>
+        {full.realProfit != null ? <span>{countsWork(extras) ? 'Real profit' : 'Left'} per {word}: <strong className={full.realProfit < 0 ? 'text-red-600' : 'text-emerald-700'}>{formatMoney(full.realProfit, symbol)}</strong></span> : null}
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="submit" disabled={!valid || state === 'saving'} className={primaryButtonClass}>{state === 'saving' ? 'Saving…' : 'Save these costs'}</button>
@@ -151,13 +156,13 @@ function CostSummary({ dish, symbol, word }) {
   } else {
     const price = main.price != null
       ? { label: `Price per ${word}`, value: money(main.price), hint: `Suggested ${money(main.suggestedPrice)}` }
-      : { label: 'Suggested price', value: money(main.suggestedPrice), hint: cost.goal ? `For the ${goalText(cost.goal, symbol, word)} you want${cost.pricedInFull ? '' : '. No packaging or labor added yet'}` : cost.pricedInFull ? `Covers ingredients at ${formatPercent(cost.target)}, plus packaging, labor and overhead` : `Ingredients only, at ${formatPercent(cost.target)} food cost` };
+      : { label: 'Suggested price', value: money(main.suggestedPrice), hint: cost.goal ? `For the ${goalText(cost.goal, symbol, word)} you want${cost.pricedInFull ? '' : '. No packaging or labor added yet'}` : cost.pricedInFull || cost.feesCounted ? `Covers ingredients at ${formatPercent(cost.target)}, plus ${[cost.pricedInFull ? 'packaging, labor and overhead' : '', cost.feesCounted ? 'your selling fees' : ''].filter(Boolean).join(', and ')}` : `Ingredients only, at ${formatPercent(cost.target)} food cost` };
     const food = { label: 'Food cost', value: formatPercent(main.foodCostPercent), hint: main.price != null ? 'Ingredients as a share of your price' : 'Add a price to see it' };
     stats = full
       ? [
-        { label: `Full cost per ${word}`, value: money(full.perItem), hint: `Ingredients ${money(main.costPerUnit)}, everything else ${money(full.perItem - main.costPerUnit)}` },
+        { label: `Full cost per ${word}`, value: money(full.perItem + full.fees.each), hint: `Ingredients ${money(main.costPerUnit)}${countsWork(dish.extras) ? `, everything else ${money(full.perItem - main.costPerUnit)}` : ''}${full.fees.each > 0 ? `, fees ${money(full.fees.each)}` : ''}${countsWork(dish.extras) ? '' : '. Packaging and labor not added yet'}` },
         price,
-        { label: `Real profit per ${word}`, value: money(full.realProfit), tone: full.realProfit < 0 ? 'bad' : 'good', hint: main.price != null ? 'After every cost' : 'At the suggested price, after every cost' },
+        { label: countsWork(dish.extras) ? `Real profit per ${word}` : 'Left after ingredients and fees', value: money(full.realProfit), tone: full.realProfit < 0 ? 'bad' : 'good', hint: `${main.price != null ? '' : 'At the suggested price. '}${countsWork(dish.extras) ? 'After every cost' : `Per ${word}. Packaging and labor come off this`}` },
         food,
       ]
       : [
@@ -230,7 +235,7 @@ function FullCostSection({ dish, symbol, word, onSaved, onPrice }) {
       <section className="mt-6 flex flex-col items-start gap-3 rounded-2xl border border-dashed border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="font-bold text-text">What do you really earn?</h2>
-          <p className="mt-0.5 text-xs leading-relaxed text-text-secondary">Add packaging, labor and overhead to see your real profit. It’s free and optional.</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-text-secondary">Add packaging, labor, overhead and selling fees to see your real profit. It’s free and optional.</p>
         </div>
         <div className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
           <button type="button" onClick={() => setEditing(true)} className={secondaryButtonClass}>Add these costs</button>
@@ -247,6 +252,7 @@ function FullCostSection({ dish, symbol, word, onSaved, onPrice }) {
     ...full.packagingRows.map((row) => [row.name, row.cost]),
     ...(full.labour > 0 ? [[`Labor, ${quantityText(full.minutes)} min at ${formatMoney(full.rate, symbol)} an hour`, full.labour]] : []),
     ...(full.overhead > 0 ? [[full.overheadType === 'percent' ? `Overhead, ${quantityText(full.overheadValue)}% of ingredients` : 'Overhead', full.overhead]] : []),
+    ...full.fees.rows.filter((row) => row.each > 0).map((row) => [`${row.name}, ${feeText(row, (amount) => formatMoney(amount, symbol))}`, row.each * main.quantity]),
   ];
   const single = main.quantity === 1;
   const cell = 'px-3 py-3 text-right sm:px-4';
@@ -276,11 +282,11 @@ function FullCostSection({ dish, symbol, word, onSaved, onPrice }) {
           <tfoot>
             <tr className="border-t border-border font-bold">
               <td className="px-3 py-3 text-text sm:px-4">Full cost</td>
-              <td className={cell}>{formatMoney(full.total, symbol)}</td>
-              {single ? null : <td className={cell}>{formatMoney(full.perItem, symbol)}</td>}
+              <td className={cell}>{formatMoney(full.total + full.fees.each * main.quantity, symbol)}</td>
+              {single ? null : <td className={cell}>{formatMoney(full.perItem + full.fees.each, symbol)}</td>}
             </tr>
             <tr className={`border-t border-border font-bold ${full.realProfit < 0 ? 'text-red-600' : 'text-emerald-700'}`}>
-              <td className="px-3 py-3 sm:px-4">Real profit at {main.price != null ? 'your price' : 'the suggested price'} of {formatMoney(price, symbol)}</td>
+              <td className="px-3 py-3 sm:px-4">{countsWork(dish.extras) ? 'Real profit' : 'Left'} at {main.price != null ? 'your price' : 'the suggested price'} of {formatMoney(price, symbol)}</td>
               <td className={cell}>{formatMoney(full.realProfit * main.quantity, symbol)}</td>
               {single ? null : <td className={cell}>{formatMoney(full.realProfit, symbol)}</td>}
             </tr>

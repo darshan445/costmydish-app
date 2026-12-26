@@ -198,7 +198,11 @@ test('small ones: fractions, a deposit that was paid, a store that keeps too lit
 
   await page.goto('/product-pricing-calculator');
   await expect(page.getByTestId('thin-store-margin')).toHaveCount(0);
-  await field(page, 'Retail = wholesale').fill('1.2');
+  await expect(async () => {
+    await field(page, 'Retail = wholesale').fill('1.3');
+    await field(page, 'Retail = wholesale').fill('1.2');
+    await expect(page.getByTestId('thin-store-margin')).toBeVisible({ timeout: 1000 });
+  }).toPass();
   await expect(page.getByTestId('thin-store-margin')).toContainText('A store keeps only 16.7%');
 });
 

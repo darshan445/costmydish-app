@@ -1,6 +1,7 @@
 'use client';
 
 import { PackagingName, PackagingNote } from '@/components/PackagingName';
+import { SellingFees } from '@/components/SellingFees';
 import { addButton, Field, RemoveButton, Row } from '@/components/ToolKit';
 import { formatMoney } from '@/lib/food-cost';
 import { extraCostError, fullCost, MAX_PACKAGING_ROWS } from '@/lib/full-cost';
@@ -8,11 +9,11 @@ import { extraCostError, fullCost, MAX_PACKAGING_ROWS } from '@/lib/full-cost';
 const EMPTY_ROW = { name: '', cost: '', quantity: '1', per: 'item' };
 
 /**
- * "Packaging, labor and overhead (optional)" under a recipe calculator's result, with the same maths as a saved dish.
+ * "Packaging, labor, overhead and fees (optional)" under a recipe calculator's result, with the same maths as a saved dish.
  * extras: see lib/full-cost.js. The screen around it shows the full cost and the profit; food cost % stays ingredients only.
- * saved: the person's packaging (web_packaging), to pick from.
+ * saved: the person's packaging (web_packaging), to pick from. fees: { price, us, saved } for SellingFees.
  */
-export function PublicExtraCosts({ extras, onChange, currency, ingredientCost, makes, word, open, onOpen, saved }) {
+export function PublicExtraCosts({ extras, onChange, currency, ingredientCost, makes, word, open, onOpen, saved, fees }) {
   const update = (patch) => onChange({ ...extras, ...patch });
   const packaging = extras.packaging.length ? extras.packaging : [EMPTY_ROW];
   const updateRow = (index, patch) => update({ packaging: packaging.map((row, i) => (i === index ? { ...row, ...patch } : row)) });
@@ -23,7 +24,7 @@ export function PublicExtraCosts({ extras, onChange, currency, ingredientCost, m
   return (
     <details open={open} onToggle={(event) => onOpen(event.currentTarget.open)} className="group mt-3 rounded-xl border border-border px-4" data-testid="public-extra-costs">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-bold text-text [&::-webkit-details-marker]:hidden">
-        <span>Packaging, labor and overhead <span className="font-normal text-text-secondary">(optional)</span></span>
+        <span>Packaging, labor, overhead and fees <span className="font-normal text-text-secondary">(optional)</span></span>
         <span className="text-primary transition group-open:rotate-45" aria-hidden="true">+</span>
       </summary>
       <div className="space-y-3 pb-4">
@@ -42,8 +43,9 @@ export function PublicExtraCosts({ extras, onChange, currency, ingredientCost, m
         <div className="grid grid-cols-2 items-end gap-2">
           <Field label="Minutes per batch" value={extras.labourMinutes} onChange={(labourMinutes) => update({ labourMinutes })} error={extraCostError(extras.labourMinutes, 'minutes')} placeholder="0" />
           <Field label="Pay per hour" prefix={currency} value={extras.labourRate} onChange={(labourRate) => update({ labourRate })} error={extraCostError(extras.labourRate, 'rate')} placeholder="0.00" />
-          <Field className="col-span-2" label={percent ? 'Overhead, % of ingredients' : 'Overhead per batch'} prefix={percent ? undefined : currency} suffix={percent ? '%' : undefined} value={extras.overheadValue} onChange={(overheadValue) => update({ overheadValue })} error={extraCostError(extras.overheadValue, extras.overheadType)} placeholder="0.00" hint="A share of rent, energy and fees" />
+          <Field className="col-span-2" label={percent ? 'Overhead, % of ingredients' : 'Overhead per batch'} prefix={percent ? undefined : currency} suffix={percent ? '%' : undefined} value={extras.overheadValue} onChange={(overheadValue) => update({ overheadValue })} error={extraCostError(extras.overheadValue, extras.overheadType)} placeholder="0.00" hint="A share of rent and energy" />
         </div>
+        <SellingFees fees={extras.fees} onChange={(next) => update({ fees: next })} currency={currency} word={word} {...fees} />
         {added > 0 ? (
           <div aria-live="polite">
             <Row label="Added per batch" value={formatMoney(added, currency)} />

@@ -20,6 +20,13 @@ export async function loadSteps(recipeId) {
   return data?.steps ?? '';
 }
 
+/** Steps of every recipe: Map of recipe id → { steps, photo }. photos: with the pictures, which are much bigger. */
+export async function loadAllMethods({ photos = false } = {}) {
+  const { data, error } = await table().select(photos ? 'recipe_id, steps, photo' : 'recipe_id, steps');
+  if (error) throw error;
+  return new Map((data ?? []).map((row) => [row.recipe_id, { steps: row.steps ?? '', photo: row.photo ?? null }]));
+}
+
 /** patch: { steps }, { photo } or { category }; the others stay. category null: worked out from the name again. */
 export async function saveMethod(userId, recipeId, patch) {
   const { error } = await table().upsert({ recipe_id: recipeId, user_id: userId, ...patch }, { onConflict: 'recipe_id' });

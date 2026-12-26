@@ -44,7 +44,7 @@ function Profit({ profit, money }) {
       <h3 className="text-sm font-bold text-text">Only you see this</h3>
       {profit.profit == null ? <p className="mt-2 text-sm text-text-secondary">Your cost and profit show here once a line has a known cost.</p> : (
         <>
-          <Row label="Your costs" value={money(profit.cost)} />
+          <Row label={profit.cardFee ? `Your costs, with a card fee of ${money(profit.cardFee)}` : 'Your costs'} value={money(profit.cost)} />
           <Row label={profit.without.length ? 'Profit on the rest' : 'Your profit'} value={money(profit.profit)} strong tone={profit.profit < 0 ? 'bad' : 'good'} />
           {profit.margin == null ? null : <Row label="Margin" value={formatPercent(profit.margin)} />}
           {profit.profit < 0 ? <p className="mt-1 text-xs font-semibold text-red-700">You lose money at this price.</p> : null}
@@ -210,11 +210,12 @@ export function QuoteEditor({ user, start, dishes, wholesale, tier, accountCurre
                 </div>
                 <CheckField label="Charge tax on delivery, staff and service too" checked={doc.taxFees} onChange={set('taxFees')} />
                 <details className="rounded-xl bg-surface px-3">
-                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary">What delivery, staff and other things cost you (only you see this)</summary>
+                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary">What delivery, staff, card fees and other things cost you (only you see this)</summary>
                   <div className="grid gap-3 pb-3 @md/calc:grid-cols-3">
                     <Field label="Delivery costs you" prefix={symbol} value={doc.deliveryCost} onChange={set('deliveryCost')} error={numberError(doc.deliveryCost, amountRule)} />
                     <Field label="Staff cost you" prefix={symbol} value={doc.staffCost} onChange={set('staffCost')} error={numberError(doc.staffCost, amountRule)} />
                     <Field label="Other costs of this job" prefix={symbol} value={doc.otherCost} onChange={set('otherCost')} error={numberError(doc.otherCost, amountRule)} />
+                    <Field className="@md/calc:col-span-3 @md/calc:w-1/2" label="Card fee you pay" suffix="%" value={doc.cardFee} onChange={set('cardFee')} error={numberError(doc.cardFee, percentRule)} placeholder="e.g. 2.9" hint="When the customer pays by card. Counted on the whole total" />
                   </div>
                 </details>
               </section>

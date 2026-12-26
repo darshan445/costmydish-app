@@ -2,6 +2,8 @@
  * The category of a recipe: her own when she picked one, else worked out from the name, so a list of 40 recipes is sorted without any work.
  * Every recipe saved on the website is 'main_course' for the phone app, so that one says nothing here.
  */
+import { costOfOne } from './full-cost.js';
+
 export const CATEGORY_MAX = 40;
 
 const words = (list) => new RegExp(`(?<![a-z])(?:${list})(?![a-z])`, 'i');
@@ -52,7 +54,7 @@ const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 
 /** Share of the price that is left on the size that earns least, or null without a price or with a cost missing. */
 export function leastProfit({ cost }) {
   if (cost.missing) return null;
-  const shares = cost.formats.filter((format) => format.price > 0).map((format) => (format.price - (format.fullCostPerUnit ?? format.costPerUnit)) / format.price);
+  const shares = cost.formats.filter((format) => format.price > 0).map((format) => (format.price - costOfOne(format)) / format.price);
   return shares.length ? Math.min(...shares) : null;
 }
 const foodCost = ({ cost }) => (cost.missing ? null : cost.main.foodCostPercent);

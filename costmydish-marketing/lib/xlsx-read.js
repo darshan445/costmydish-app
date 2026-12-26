@@ -106,14 +106,29 @@ function readCsv(text) {
   return rows.map((row) => row.slice(0, MAX_COLUMNS).map((value) => value.replace(/\s+/g, ' ')));
 }
 
+/** The text of a .csv: UTF-8, or what older Excel versions save ("CSV" in Windows letters, "Unicode Text" in UTF-16). */
+function decodeText(bytes) {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes);
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
+}
+
+/** Rows copied from Excel or Google Sheets and pasted as text. */
+export const readPastedRows = (text) => readCsv(String(text ?? ''));
+
 /** [{ name, rows: string[][] }] of the visible sheets. Throws an error with a code, see fail(). */
 export async function readSheetFile(bytes, fileName = '') {
   if (bytes.length > MAX_SHEET_FILE_BYTES) throw fail('too_big');
   // Old .xls files and password-protected workbooks share this signature
   if (bytes[0] === 0xd0 && bytes[1] === 0xcf) throw fail(/\.xlsx$/i.test(fileName) ? 'protected' : 'not_a_sheet');
   if (!(bytes[0] === 0x50 && bytes[1] === 0x4b)) {
-    if (!/\.(csv|tsv|txt)$/i.test(fileName) || bytes.includes(0)) throw fail('not_a_sheet');
-    return [{ name: fileName.replace(/\.[^.]+$/, ''), rows: readCsv(new TextDecoder().decode(bytes)) }];
+    const wide = (bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff);
+    if (!/\.(csv|tsv|txt)$/i.test(fileName) || (!wide && bytes.includes(0))) throw fail('not_a_sheet');
+    return [{ name: fileName.replace(/\.[^.]+$/, ''), rows: readCsv(decodeText(bytes)) }];
   }
   try {
     const files = readZip(bytes);

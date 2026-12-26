@@ -74,8 +74,8 @@ test('the inventory as a sheet: never counted is empty, out is 0', () => {
   const at = '2026-12-20T12:00:00Z';
   const csv = generateStockCsv({ symbol: '$', generatedAt: new Date('2026-12-26T12:00:00Z'), rows: [stockRow(item('Eggs'), { quantity: 0, unit: 'kg', low_level: null, counted_at: at }), stockRow(item('Flour, fine'), { quantity: 500, unit: 'g', low_level: 1000, counted_at: at }), stockRow(item('=Salt'))] });
   const lines = csv.split('\n');
-  assert.equal(lines[2], 'Worth,$1.25');
-  assert.equal(lines[5].startsWith('Eggs,0,kg,$0.00,$2.50,1,kg,2026-12-20,,Out'), true, lines[5]);
-  assert.equal(lines[6], '"Flour, fine",500,g,$1.25,$2.50,1,kg,2026-12-20,1000,Low');
-  assert.equal(lines[7], "'=Salt,,kg,,$2.50,1,kg,,,");
+  assert.equal(lines[2], 'Worth ($),1.25');
+  assert.equal(lines[5].startsWith('Eggs,0,kg,0.00,2.50,1,kg,2026-12-20,,Out'), true, lines[5]);
+  assert.equal(lines[6], '"Flour, fine",500,g,1.25,2.50,1,kg,2026-12-20,1000,Low');
+  assert.equal(lines[7], "'=Salt,,kg,,2.50,1,kg,,,");
 });

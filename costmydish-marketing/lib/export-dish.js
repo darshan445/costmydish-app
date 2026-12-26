@@ -6,7 +6,8 @@ import { formatTitle } from './sizes.js';
 import { usedText } from './dish-rows.js';
 import { localDate } from './stock.js';
 import { NOT_COUNTED } from './dish-status.js';
-import { fullCost, hasExtras } from './full-cost.js';
+import { costOfOne, countsWork, fullCost, hasExtras } from './full-cost.js';
+import { feeText } from './selling-fees.js';
 import { MARGIN_LABELS, UNIT_OPTIONS, convertQuantity, formatMoney, formatPercent } from './food-cost.js';
 
 const UNIT_LABELS = Object.fromEntries(UNIT_OPTIONS.flatMap((group) => group.units));
@@ -51,7 +52,8 @@ export const stockFilename = (date = new Date()) => `costmydish-inventory-${loca
  */
 export function csvEscape(value) {
   let s = String(value ?? '');
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  // A loss is a number too
+  if (/^[=+\-@\t\r]/.test(s) && !/^-\d+(\.\d+)?$/.test(s)) s = `'${s}`;
   if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
   return s;
 }
@@ -62,6 +64,14 @@ function csvRow(cells) {
 
 /** Byte-order mark so Excel opens the file as UTF-8 (currency symbols, accents). */
 const BOM = '﻿';
+
+/** Money as a plain number for a spreadsheet, so it can be added up: 14.80, and 0.0036 for a gram of flour. The column title says which money it is. */
+export function plainMoney(amount) {
+  const value = Number(amount);
+  if (amount == null || amount === '' || !Number.isFinite(value)) return '';
+  return value !== 0 && Math.abs(value) < 0.1 ? String(Number(value.toFixed(4))) : value.toFixed(2);
+}
+const plainPercent = (value) => (value == null || !Number.isFinite(Number(value)) ? '' : String(Number(Number(value).toFixed(1))));
 
 function money(amount, symbol) {
   return amount == null || !Number.isFinite(Number(amount)) ? '' : formatMoney(Number(amount), symbol);
@@ -91,8 +101,8 @@ export function sellingFormatName(format, dishName) {
   return `${base} (${dish.length > 48 ? `${dish.slice(0, 45).trimEnd()}…` : dish})`;
 }
 
-/** As on the dish page: "On target" only when labor and packaging are counted. */
-const statusText = (format, dish) => (!format.status ? '' : format.status === 'good' && !hasExtras(dish?.extras) ? NOT_COUNTED : MARGIN_LABELS[format.status] ?? format.status);
+/** As on the dish page: "On target" only when every ingredient has a cost, and labor and packaging are counted. */
+const statusText = (format, dish) => (!format.status ? '' : dish?.cost?.missing && format.status !== 'loss' ? `${dish.cost.missing} without a cost` : format.status === 'good' && !countsWork(dish?.extras) ? NOT_COUNTED : MARGIN_LABELS[format.status] ?? format.status);
 
 function categoryText(category) {
   // Every recipe saved on the website gets 'main_course', so it says nothing about a cookie
@@ -124,11 +134,11 @@ function sheetLines(dish) {
   });
 }
 
-/** With packaging, labor or overhead on the dish, its cost and profit count them, as on the dish page. Food cost % stays ingredients only. */
+/** With packaging, labor, overhead or selling fees on the dish, its cost and profit count them, as on the dish page. Food cost % stays ingredients only. */
 function countedInFull(format) {
   if (format?.fullCostPerUnit == null) return format;
   const profit = format.realProfit ?? null;
-  return { ...format, costPerUnit: format.fullCostPerUnit, profit, batchProfit: profit == null ? null : profit * format.quantity };
+  return { ...format, costPerUnit: costOfOne(format), profit, batchProfit: profit == null ? null : profit * format.quantity };
 }
 
 /** "Box of 6: 4 from one batch" for another size, else the name the app gives it. */
@@ -139,7 +149,7 @@ function sheetFormats(dish) {
   return (dish?.cost?.formats ?? []).map(countedInFull);
 }
 
-/** Packaging, labour and overhead for the sheet's main selling format, or null when the dish has none. */
+/** Packaging, labour, overhead and selling fees for the sheet's main selling format, or null when the dish has none. */
 function sheetFullCost(dish) {
   if (!hasExtras(dish?.extras)) return null;
   const main = dish.cost?.main ?? {};
@@ -150,11 +160,12 @@ function sheetFullCost(dish) {
     ...full.packagingRows.map((row) => [`${row.name} (${formatQuantity(row.quantity)} per ${row.per === 'item' ? sellingUnitWord(main.unitName, main.unitLabel) : 'batch'})`, row.cost]),
     ...(full.labour > 0 ? [[`Labor (${formatQuantity(full.minutes)} min)`, full.labour]] : []),
     ...(full.overhead > 0 ? [[full.overheadType === 'percent' ? `Overhead (${formatQuantity(full.overheadValue)}% of ingredients)` : 'Overhead', full.overhead]] : []),
+    ...full.fees.rows.filter((row) => row.each > 0).map((row) => [`${row.name} (${feeText(row, (amount) => amount.toFixed(2))})`, row.each * makes]),
   ].map(([label, amount]) => ({ label, amount, each: amount / makes }));
-  return { ...full, rows, word: sellingUnitWord(main.unitName, main.unitLabel), profitLabel: main.price != null ? 'at your price' : 'at the suggested price' };
+  return { ...full, total: full.total + full.fees.each * makes, perItem: full.perItem + full.fees.each, rows, word: sellingUnitWord(main.unitName, main.unitLabel), profitLabel: main.price != null ? 'at your price' : 'at the suggested price' };
 }
 
-/** Spreadsheet cost sheet: summary, selling formats, ingredient lines. Same layout as the app's generateDishCsv. */
+/** Spreadsheet cost sheet: summary, selling formats, ingredient lines. Money and percents are plain numbers; the titles say which money it is. */
 export function generateDishCsv({ dish, symbol = '$', generatedAt = new Date() }) {
   const cost = dish?.cost ?? {};
   const totalCost = Number(cost.totalCost ?? 0);
@@ -169,31 +180,31 @@ export function generateDishCsv({ dish, symbol = '$', generatedAt = new Date() }
   if (categoryText(dish?.category)) lines.push(csvRow(['Category', categoryText(dish?.category)]));
   lines.push(csvRow(['Target food cost %', cost.target ?? dish?.target_food_cost_percent ?? '']));
   if (main.quantity != null) lines.push(csvRow(['Yield quantity', formatQuantity(main.quantity)]));
-  lines.push(csvRow(['Total recipe cost', hasAnyCost ? money(full?.total ?? totalCost, symbol) : '']));
-  if (full) lines.push(csvRow(['Ingredients only', hasAnyCost ? money(totalCost, symbol) : '']));
+  lines.push(csvRow([`Total recipe cost (${symbol})`, hasAnyCost ? plainMoney(full?.total ?? totalCost) : '']));
+  if (full) lines.push(csvRow([`Ingredients only (${symbol})`, hasAnyCost ? plainMoney(totalCost) : '']));
   lines.push(csvRow(['Downloaded', generatedAt.toISOString().slice(0, 10)]));
   lines.push('');
 
   lines.push(csvRow([
     'Selling format',
-    'Selling price',
-    'Cost per unit',
+    `Selling price (${symbol})`,
+    `Cost per unit (${symbol})`,
     'Food cost %',
-    'Profit per unit',
-    'Recipe profit',
-    'Suggested min price',
+    `Profit per unit (${symbol})`,
+    `Recipe profit (${symbol})`,
+    `Suggested min price (${symbol})`,
     'Margin status',
   ]));
   if (formats.length) {
     for (const format of formats) {
       lines.push(csvRow([
         sheetName(format, dish),
-        money(format.price, symbol),
-        hasAnyCost ? money(format.costPerUnit, symbol) : '',
-        format.foodCostPercent != null ? formatPercent(format.foodCostPercent) : '',
-        money(format.profit, symbol),
-        money(format.batchProfit, symbol),
-        money(format.suggestedPrice, symbol),
+        plainMoney(format.price),
+        hasAnyCost ? plainMoney(format.costPerUnit) : '',
+        plainPercent(format.foodCostPercent),
+        plainMoney(format.profit),
+        plainMoney(format.batchProfit),
+        plainMoney(format.suggestedPrice),
         statusText(format, dish),
       ]));
     }
@@ -201,11 +212,11 @@ export function generateDishCsv({ dish, symbol = '$', generatedAt = new Date() }
     lines.push(csvRow([
       `Price per ${sellingUnitWord(main.unitName, main.unitLabel)}`,
       '',
-      hasAnyCost ? money(main.costPerUnit, symbol) : '',
+      hasAnyCost ? plainMoney(main.costPerUnit) : '',
       '',
       '',
       '',
-      money(main.suggestedPrice, symbol),
+      plainMoney(main.suggestedPrice),
       '',
     ]));
   }
@@ -215,9 +226,9 @@ export function generateDishCsv({ dish, symbol = '$', generatedAt = new Date() }
     'Ingredient',
     'Used qty',
     'Used unit',
-    'Cost in recipe',
+    `Cost in recipe (${symbol})`,
     '% of recipe cost',
-    'Buy price',
+    `Buy price (${symbol})`,
     'Buy qty',
     'Buy unit',
     'Waste %',
@@ -227,36 +238,36 @@ export function generateDishCsv({ dish, symbol = '$', generatedAt = new Date() }
       line.name,
       formatQuantity(line.quantity),
       unitLabel(line.unit),
-      money(line.cost, symbol),
-      line.share != null ? `${line.share.toFixed(0)}%` : '',
-      money(line.buyPrice, symbol),
+      plainMoney(line.cost),
+      plainPercent(line.share),
+      plainMoney(line.buyPrice),
       formatQuantity(line.buyQuantity),
       unitLabel(line.buyUnit),
       line.waste != null ? String(Number(line.waste)) : '',
     ]));
   }
-  lines.push(csvRow(['TOTAL', '', '', hasAnyCost ? money(totalCost, symbol) : '', hasAnyCost ? '100%' : '', '', '', '', '']));
+  lines.push(csvRow(['TOTAL', '', '', hasAnyCost ? plainMoney(totalCost) : '', hasAnyCost ? '100' : '', '', '', '', '']));
 
   if (full) {
     lines.push('');
-    lines.push(csvRow(['Full cost', 'Per batch', `Per ${full.word}`]));
-    for (const row of full.rows) lines.push(csvRow([row.label, money(row.amount, symbol), money(row.each, symbol)]));
-    lines.push(csvRow(['FULL COST', money(full.total, symbol), money(full.perItem, symbol)]));
-    lines.push(csvRow([`Real profit per ${full.word} (${full.profitLabel})`, '', money(full.realProfit, symbol)]));
-    lines.push(csvRow(['Price that covers everything', '', money(full.breakEvenPrice, symbol)]));
+    lines.push(csvRow(['Full cost', `Per batch (${symbol})`, `Per ${full.word} (${symbol})`]));
+    for (const row of full.rows) lines.push(csvRow([row.label, plainMoney(row.amount), plainMoney(row.each)]));
+    lines.push(csvRow(['FULL COST', plainMoney(full.total), plainMoney(full.perItem)]));
+    lines.push(csvRow([`Real profit per ${full.word} (${full.profitLabel})`, '', plainMoney(full.realProfit)]));
+    lines.push(csvRow(['Price that covers everything', '', plainMoney(full.breakEvenPrice)]));
   }
 
   return `${BOM}${lines.join('\n')}`;
 }
 
-/** Full library as a price list. Same columns as the app's generateLibraryCsv. */
+/** Every ingredient with its price. The titles are the ones the import page knows, so the file can be changed in a spreadsheet and brought back. */
 export function generateLibraryCsv({ items = [], symbol = '$', generatedAt = new Date() }) {
   const lines = [];
   lines.push(csvRow(['CostMyDish ingredients']));
   lines.push(csvRow(['Downloaded', generatedAt.toISOString().slice(0, 10)]));
   lines.push(csvRow(['Items', items.length]));
   lines.push('');
-  lines.push(csvRow(['Name', 'Buy price', 'Buy quantity', 'Buy unit', 'Waste %', 'Notes', 'Updated']));
+  lines.push(csvRow(['Ingredient', `Price paid (${symbol})`, 'Pack size', 'Unit', 'Waste %', 'Notes', 'Updated']));
 
   const sorted = [...items].sort((a, b) =>
     String(a.name ?? '').localeCompare(String(b.name ?? ''), undefined, { sensitivity: 'base' }),
@@ -264,7 +275,7 @@ export function generateLibraryCsv({ items = [], symbol = '$', generatedAt = new
   for (const item of sorted) {
     lines.push(csvRow([
       item.name ?? '',
-      money(item.purchase_price, symbol),
+      plainMoney(item.purchase_price),
       formatQuantity(item.purchase_quantity),
       unitLabel(item.purchase_unit),
       item.waste_percent != null ? String(Number(item.waste_percent)) : '',
@@ -281,17 +292,17 @@ export function generateStockCsv({ rows = [], symbol = '$', generatedAt = new Da
   const lines = [
     csvRow(['CostMyDish inventory']),
     csvRow(['Downloaded', localDate(generatedAt)]),
-    csvRow(['Worth', money(total, symbol)]),
+    csvRow([`Worth (${symbol})`, plainMoney(total)]),
     '',
-    csvRow(['Ingredient', 'In stock', 'Unit', 'Worth', 'Pack price', 'Pack size', 'Pack unit', 'Counted on', 'Buy more below', 'Low']),
+    csvRow(['Ingredient', 'In stock', 'Unit', `Worth (${symbol})`, `Pack price (${symbol})`, 'Pack size', 'Pack unit', 'Counted on', 'Buy more below', 'Low']),
   ];
   for (const row of rows) {
     lines.push(csvRow([
       row.name,
       row.quantity == null ? '' : formatQuantity(row.quantity),
       unitLabel(row.unit),
-      row.value == null ? '' : money(row.value, symbol),
-      money(row.item.purchase_price, symbol),
+      plainMoney(row.value),
+      plainMoney(row.item.purchase_price),
       formatQuantity(row.item.purchase_quantity),
       unitLabel(row.item.purchase_unit),
       row.countedAt ? localDate(new Date(row.countedAt)) : '',
@@ -311,13 +322,62 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+const SHEET_CSS = `
+    @page { size: auto; margin: 14mm; }
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; margin: 0; padding: 28px; color: #1A1A1A; font-size: 12px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    @media print { body { padding: 0; } }
+    .sheet { max-width: 760px; margin: 0 auto; }
+    .brand { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #2D6A4F; margin-bottom: 6px; }
+    h1 { color: #1A1A1A; font-size: 22px; margin: 0 0 6px; }
+    .meta { color: #6B7280; font-size: 11.5px; margin: 0 0 12px; line-height: 1.45; }
+    .warning { background: #FEF3C7; color: #92400E; border-radius: 8px; padding: 7px 12px; margin: 8px 0 0; font-weight: 600; }
+    h2 { font-size: 13.5px; margin: 16px 0 7px; color: #1A1A1A; break-after: avoid; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: #F5F5F0; padding: 6px 10px; text-align: left; font-size: 11px; color: #6B7280; text-transform: uppercase; letter-spacing: 0.03em; }
+    td { padding: 5.5px 10px; border-bottom: 1px solid #E5E7EB; vertical-align: top; }
+    tr { break-inside: avoid; }
+    td.num, th.num { text-align: right; white-space: nowrap; }
+    td.used { white-space: nowrap; }
+    .summary { background: #F5F5F0; border-radius: 10px; padding: 10px 14px; }
+    .summary-row { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 5px; font-size: 12px; }
+    .summary-row:last-child { margin-bottom: 0; }
+    .summary-row.total { font-weight: 800; font-size: 15px; color: #2D6A4F; }
+    .format { border: 1px solid #E5E7EB; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; break-inside: avoid; }
+    .format-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+    .format-name { font-weight: 700; font-size: 14px; margin-bottom: 2px; }
+    .muted { color: #6B7280; font-size: 12px; font-weight: 400; }
+    .metrics td { border-bottom: none; padding: 3px 0; font-size: 12px; }
+    .primary { color: #2D6A4F; font-weight: 700; }
+    .badge { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+    .badge-good { background: #D1FAE5; color: #065F46; }
+    .badge-warning { background: #FEF3C7; color: #92400E; }
+    .badge-danger { background: #FEE2E2; color: #991B1B; }
+    .badge-neutral { background: #F3F4F6; color: #4B5563; }
+    .footer { margin-top: 18px; padding-top: 8px; border-top: 1px solid #E5E7EB; color: #9CA3AF; font-size: 11px; }
+    .sheet + .sheet { break-before: page; }
+  `;
+
 const BADGE = { good: 'good', warning: 'warning', danger: 'danger', loss: 'danger' };
 
 /**
- * Printable cost sheet (the browser's "Save as PDF" turns it into the PDF).
+ * Printable cost sheet, also the page the PDF is made from. dishes: several, each on a page of its own.
  * Same sections as the app's PDF: summary, selling analysis, ingredient breakdown.
  */
-export function generateDishSheetHtml({ dish, symbol = '$', generatedAt = new Date() }) {
+export function generateDishSheetHtml({ dish, dishes = [dish], symbol = '$', generatedAt = new Date() }) {
+  return `<!DOCTYPE html>
+<html lang="en" data-fit="0.8">
+<head>
+  <meta charset="utf-8" />
+  <title>${escapeHtml(dishes.length === 1 ? dishSheetFilename(dishes[0]) : 'Cost sheets')}</title>
+  <style>${SHEET_CSS}</style>
+</head>
+<body>${dishes.map((item) => sheetBody({ dish: item, symbol, generatedAt })).join('')}
+</body>
+</html>`;
+}
+
+function sheetBody({ dish, symbol, generatedAt }) {
   const cost = dish?.cost ?? {};
   const totalCost = Number(cost.totalCost ?? 0);
   const hasAnyCost = totalCost > 0;
@@ -341,7 +401,7 @@ export function generateDishSheetHtml({ dish, symbol = '$', generatedAt = new Da
     if (Number(line.waste) > 0) buyBits.push(`${escapeHtml(String(Number(line.waste)))}% waste`);
     return `<tr>
         <td>${escapeHtml(line.name)}${buyBits.length ? `<div class="muted">${buyBits.join(' · ')}</div>` : ''}</td>
-        <td>${escapeHtml(usedText(line.quantity, line.unit))}${line.weighs ? `<div class="muted">${escapeHtml(line.weighs)}</div>` : ''}</td>
+        <td class="used">${escapeHtml(usedText(line.quantity, line.unit))}${line.weighs ? `<div class="muted">${escapeHtml(line.weighs)}</div>` : ''}</td>
         <td class="num">${line.cost == null ? '—' : m(line.cost)}</td>
         <td class="num">${line.share == null ? '—' : `${line.share.toFixed(0)}%`}</td>
       </tr>`;
@@ -363,7 +423,7 @@ export function generateDishSheetHtml({ dish, symbol = '$', generatedAt = new Da
             <div class="format-name">${escapeHtml(sheetName(format, dish))}${format.isDefault && formats.length > 1 ? ' <span class="muted">(main)</span>' : ''}</div>
             <div class="muted">Selling price per ${escapeHtml(unit)}: <strong>${format.price != null ? m(format.price) : 'not set'}</strong></div>
           </div>
-          ${status ? `<span class="badge badge-${BADGE[format.status] ?? 'neutral'}">${escapeHtml(status)}</span>` : ''}
+          ${status ? `<span class="badge badge-${dish?.cost?.missing || status === NOT_COUNTED ? (format.status === 'loss' ? 'danger' : 'neutral') : BADGE[format.status] ?? 'neutral'}">${escapeHtml(status)}</span>` : ''}
         </div>
         <table class="metrics">
           ${format.price != null ? rows.map(([label, value]) => `<tr><td>${label}</td><td class="num">${value}</td></tr>`).join('') : `<tr><td>Cost per ${escapeHtml(unit)}</td><td class="num">${hasAnyCost ? m(format.costPerUnit) : '—'}</td></tr>`}
@@ -405,45 +465,7 @@ export function generateDishSheetHtml({ dish, symbol = '$', generatedAt = new Da
       </tbody>
     </table>` : '';
 
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <title>${escapeHtml(dishSheetFilename(dish))}</title>
-  <style>
-    @page { size: auto; margin: 14mm; }
-    * { box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; margin: 0; padding: 28px; color: #1A1A1A; font-size: 13px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    @media print { body { padding: 0; } }
-    .sheet { max-width: 760px; margin: 0 auto; }
-    .brand { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #2D6A4F; margin-bottom: 6px; }
-    h1 { color: #1A1A1A; font-size: 22px; margin: 0 0 6px; }
-    .meta { color: #6B7280; font-size: 12px; margin: 0 0 20px; line-height: 1.45; }
-    h2 { font-size: 14px; margin: 22px 0 10px; color: #1A1A1A; break-after: avoid; }
-    table { width: 100%; border-collapse: collapse; }
-    th { background: #F5F5F0; padding: 8px 10px; text-align: left; font-size: 11px; color: #6B7280; text-transform: uppercase; letter-spacing: 0.03em; }
-    td { padding: 9px 10px; border-bottom: 1px solid #E5E7EB; vertical-align: top; }
-    tr { break-inside: avoid; }
-    td.num, th.num { text-align: right; white-space: nowrap; }
-    .summary { background: #F5F5F0; border-radius: 10px; padding: 14px 16px; margin-bottom: 8px; }
-    .summary-row { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 13px; }
-    .summary-row:last-child { margin-bottom: 0; }
-    .summary-row.total { font-weight: 800; font-size: 15px; color: #2D6A4F; }
-    .format { border: 1px solid #E5E7EB; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; break-inside: avoid; }
-    .format-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
-    .format-name { font-weight: 700; font-size: 14px; margin-bottom: 2px; }
-    .muted { color: #6B7280; font-size: 12px; font-weight: 400; }
-    .metrics td { border-bottom: none; padding: 4px 0; font-size: 12px; }
-    .primary { color: #2D6A4F; font-weight: 700; }
-    .badge { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
-    .badge-good { background: #D1FAE5; color: #065F46; }
-    .badge-warning { background: #FEF3C7; color: #92400E; }
-    .badge-danger { background: #FEE2E2; color: #991B1B; }
-    .badge-neutral { background: #F3F4F6; color: #4B5563; }
-    .footer { margin-top: 28px; padding-top: 12px; border-top: 1px solid #E5E7EB; color: #9CA3AF; font-size: 11px; }
-  </style>
-</head>
-<body>
+  return `
   <div class="sheet">
     <div class="brand">CostMyDish</div>
     <h1>${name}</h1>
@@ -459,6 +481,7 @@ export function generateDishSheetHtml({ dish, symbol = '$', generatedAt = new Da
       ${profitText ? `<div class="summary-row"><span>${profits.length > 1 ? 'Recipe profit range' : 'Recipe profit'}</span><span>${escapeHtml(profitText)}</span></div>` : ''}
       ${fcpText ? `<div class="summary-row"><span>Food cost %</span><span>${escapeHtml(fcpText)}</span></div>` : ''}
     </div>
+    ${cost.missing ? `<p class="warning">${cost.missing === 1 ? '1 ingredient has' : `${cost.missing} ingredients have`} no cost yet, so this recipe really costs more.</p>` : ''}
 
     <h2>Selling analysis</h2>
     ${formatCards}${noFormatBlock}
@@ -480,8 +503,7 @@ export function generateDishSheetHtml({ dish, symbol = '$', generatedAt = new Da
 ${fullBlock}
     <p class="footer">Generated with CostMyDish · costmydish.com · For kitchen costing and menu pricing</p>
   </div>
-</body>
-</html>`;
+`;
 }
 
 // Per 100 g or ml, or a gram of flour would cost $0.00

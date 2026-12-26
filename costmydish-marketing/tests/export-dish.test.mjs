@@ -67,6 +67,8 @@ test('csvEscape stops spreadsheet formulas', () => {
   assert.equal(csvEscape('-2,3'), `"'-2,3"`);
   // Negative money uses the minus sign character, not a hyphen, so it is left alone
   assert.equal(csvEscape('−$1.00'), '−$1.00');
+  // A loss is a plain number, not a formula
+  assert.equal(csvEscape('-2.30'), '-2.30');
 });
 
 test('file names match the app', () => {
@@ -100,15 +102,15 @@ test('recipe CSV starts with a BOM and has the app sections and columns', () => 
   assert.equal(lines[2], 'Category,Dessert');
   assert.equal(lines[3], 'Target food cost %,30');
   assert.equal(lines[4], 'Yield quantity,12');
-  assert.equal(lines[5], 'Total recipe cost,$2.00');
+  assert.equal(lines[5], 'Total recipe cost ($),2.00');
   assert.equal(lines[6], 'Downloaded,2026-12-18');
-  assert.equal(lines[8], 'Selling format,Selling price,Cost per unit,Food cost %,Profit per unit,Recipe profit,Suggested min price,Margin status');
-  assert.equal(lines[9], '"12 pieces (Brownies, ""fudgy"")",$1.00,$0.17,16.7%,$0.83,$10.00,$0.56,Labor and packaging not added');
-  assert.equal(lines[10], 'Whole dish: 1 from one batch,,$2.00,,,,$6.67,');
-  assert.equal(lines[12], 'Ingredient,Used qty,Used unit,Cost in recipe,% of recipe cost,Buy price,Buy qty,Buy unit,Waste %');
-  assert.equal(lines[13], 'Butter,200,g,$1.00,50%,$5.00,1,kg,0');
-  assert.equal(lines[14], 'Sugar,0.5,kg,$1.00,50%,$2.00,1,kg,10');
-  assert.equal(lines.at(-1), 'TOTAL,,,$2.00,100%,,,,');
+  assert.equal(lines[8], 'Selling format,Selling price ($),Cost per unit ($),Food cost %,Profit per unit ($),Recipe profit ($),Suggested min price ($),Margin status');
+  assert.equal(lines[9], '"12 pieces (Brownies, ""fudgy"")",1.00,0.17,16.7,0.83,10.00,0.56,Labor and packaging not added');
+  assert.equal(lines[10], 'Whole dish: 1 from one batch,,2.00,,,,6.67,');
+  assert.equal(lines[12], 'Ingredient,Used qty,Used unit,Cost in recipe ($),% of recipe cost,Buy price ($),Buy qty,Buy unit,Waste %');
+  assert.equal(lines[13], 'Butter,200,g,1.00,50,5.00,1,kg,0');
+  assert.equal(lines[14], 'Sugar,0.5,kg,1.00,50,2.00,1,kg,10');
+  assert.equal(lines.at(-1), 'TOTAL,,,2.00,100,,,,');
 });
 
 test('recipe CSV totals: uncosted lines stay blank and the total uses the recipe total', () => {
@@ -121,19 +123,19 @@ test('recipe CSV totals: uncosted lines stay blank and the total uses the recipe
   };
   const lines = rows(generateDishCsv({ dish: withMissing, symbol: '€', generatedAt }));
   assert.equal(lines.at(-2), 'Removed ingredient,1,piece,,,,,,');
-  assert.equal(lines.at(-1), 'TOTAL,,,€2.00,100%,,,,');
+  assert.equal(lines.at(-1), 'TOTAL,,,2.00,100,,,,');
 });
 
 test('recipe CSV with no ways to sell shows the cost-only row', () => {
   const plain = { ...dish, cost: { ...dish.cost, formats: [] } };
   const lines = rows(generateDishCsv({ dish: plain, symbol: '$', generatedAt }));
-  assert.equal(lines[9], 'Price per piece,,$0.17,,,,$0.56,');
+  assert.equal(lines[9], 'Price per piece,,0.17,,,,0.56,');
 });
 
 test('empty recipe CSV leaves money blank instead of $0.00', () => {
   const empty = { name: 'Empty', recipe_ingredients: [], cost: { totalCost: 0, target: 30, lines: [], main: { quantity: 1, unitName: null }, formats: [] } };
   const lines = rows(generateDishCsv({ dish: empty, symbol: '$', generatedAt }));
-  assert.equal(lines[4], 'Total recipe cost,');
+  assert.equal(lines[4], 'Total recipe cost ($),');
   assert.equal(lines.at(-1), 'TOTAL,,,,,,,,');
 });
 
@@ -151,11 +153,11 @@ test('library CSV: BOM, header, sorted by name, notes escaped', () => {
     'Downloaded,2026-12-18',
     'Items,3',
     '',
-    'Name,Buy price,Buy quantity,Buy unit,Waste %,Notes,Updated',
+    'Ingredient,Price paid (£),Pack size,Unit,Waste %,Notes,Updated',
   ]);
-  assert.equal(lines[5], `"'=HYPERLINK(""x"")",£1.00,1,fl oz,0,,`);
-  assert.equal(lines[6], 'Butter,£4.50,250,g,5,"Brand, salted",2026-11-20');
-  assert.equal(lines[7], 'sugar,£2.00,1,kg,0,,2026-12-01');
+  assert.equal(lines[5], `"'=HYPERLINK(""x"")",1.00,1,fl oz,0,,`);
+  assert.equal(lines[6], 'Butter,4.50,250,g,5,"Brand, salted",2026-11-20');
+  assert.equal(lines[7], 'sugar,2.00,1,kg,0,,2026-12-01');
 });
 
 test('printable sheet escapes the recipe name and sets the PDF title', () => {
@@ -208,8 +210,8 @@ test('the sheets show cups as typed, and one cost when the recipe has packaging'
   const main = { ...dish.cost.formats[0], fullCostPerUnit: 0.78, realProfit: 0.22 };
   const extras = { packaging: [], labourMinutes: '37', labourRate: '12', overheadType: 'amount', overheadValue: '' };
   const csv = rows(generateDishCsv({ dish: { ...dish, extras, cost: { ...dish.cost, main, formats: [main] } }, generatedAt }));
-  assert.ok(csv.includes('Total recipe cost,$9.40') && csv.includes('Ingredients only,$2.00'), csv.slice(0, 9).join(' | '));
-  assert.ok(csv.some((row) => row.includes('$1.00,$0.78,') && row.includes(',$0.22,$2.64,')));
+  assert.ok(csv.includes('Total recipe cost ($),9.40') && csv.includes('Ingredients only ($),2.00'), csv.slice(0, 9).join(' | '));
+  assert.ok(csv.some((row) => row.includes('1.00,0.78,') && row.includes(',0.22,2.64,')));
 });
 
 test('full cost is on the sheets only when the recipe has extra costs', () => {
@@ -219,8 +221,8 @@ test('full cost is on the sheets only when the recipe has extra costs', () => {
   // The main format needs its price for the real profit: $1 − (2 + 1.2 + 6 + 0.2) / 12
   const full = { ...dish, extras, cost: { ...dish.cost, main: dish.cost.formats[0] } };
   const csv = rows(generateDishCsv({ dish: full, generatedAt }));
-  assert.ok(csv.includes('FULL COST,$9.40,$0.78'));
-  assert.ok(csv.includes('Real profit per piece (at your price),,$0.22'));
+  assert.ok(csv.includes('FULL COST,9.40,0.78'));
+  assert.ok(csv.includes('Real profit per piece (at your price),,0.22'));
   const html = generateDishSheetHtml({ dish: full, generatedAt });
   assert.match(html, /&lt;Box&gt; \(1 per piece\)/);
   assert.match(html, /\$9\.40/);

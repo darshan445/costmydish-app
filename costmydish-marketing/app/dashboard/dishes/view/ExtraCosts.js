@@ -1,12 +1,12 @@
 import { PackagingName, PackagingNote } from '@/components/PackagingName';
+import { SellingFees } from '@/components/SellingFees';
 import { addButton, Field, RemoveButton, SelectField } from '@/components/ToolKit';
-import { formatMoney } from '@/lib/food-cost';
 import { MAX_PACKAGING_ROWS, extraCostError, packagingIngredients } from '@/lib/full-cost';
 
 const EMPTY_PACKAGING = { name: '', cost: '', quantity: '1', per: 'item' };
 
-/** Fields for the packaging, labour and overhead of a saved dish. extras: see lib/full-cost.js. full: the calculated costs. saved: the person's packaging to pick from. */
-export function ExtraCosts({ extras, onChange, full, currency, word, ingredientNames, saved }) {
+/** Fields for the packaging, labour, overhead and selling fees of a saved dish. extras: see lib/full-cost.js. full: the calculated costs. saved: the person's packaging to pick from. fees: { price, us, saved } for SellingFees. */
+export function ExtraCosts({ extras, onChange, full, currency, word, ingredientNames, saved, fees }) {
   const update = (patch) => onChange({ ...extras, ...patch });
   const packaging = extras.packaging.length ? extras.packaging : [EMPTY_PACKAGING];
   const updatePackaging = (index, patch) => update({ packaging: packaging.map((row, i) => (i === index ? { ...row, ...patch } : row)) });
@@ -52,7 +52,7 @@ export function ExtraCosts({ extras, onChange, full, currency, word, ingredientN
 
       <fieldset>
         <legend className="text-sm font-bold text-text">Overhead</legend>
-        <p className="text-xs leading-relaxed text-text-secondary">Your share of rent, energy, fees and other running costs.</p>
+        <p className="text-xs leading-relaxed text-text-secondary">Your share of rent, energy and other running costs.</p>
         <div className="mt-2 grid grid-cols-2 items-start gap-3">
           <SelectField label="Work it out as" value={extras.overheadType} onChange={(overheadType) => update({ overheadType })} options={[['amount', 'Per batch'], ['percent', '% of ingredients']]} />
           <Field
@@ -66,6 +66,8 @@ export function ExtraCosts({ extras, onChange, full, currency, word, ingredientN
           />
         </div>
       </fieldset>
+
+      <SellingFees fees={extras.fees} onChange={(next) => update({ fees: next })} currency={currency} word={word} {...fees} />
     </div>
   );
 }

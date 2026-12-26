@@ -5,7 +5,7 @@ import { useCallback, useRef, useState } from 'react';
 import { CurrencySelect } from '@/components/CurrencySelect';
 import { track } from '@/lib/analytics';
 import { BASE_CURRENCY, localPriceText } from '@/lib/currency';
-import { printHtml } from '@/lib/download';
+import { downloadPdf, printHtml } from '@/lib/download';
 
 export const inputClass =
   'min-h-[2.625rem] w-full min-w-0 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-text outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15';
@@ -159,23 +159,33 @@ export function RemoveButton({ label, onClick, className = '' }) {
   );
 }
 
-/** Opens the browser's print window for a document built by lib/print-doc.js ("Save as PDF" makes the PDF). */
-export function PrintButton({ build, title, event, children = 'Print or save as PDF', disabled = false, quiet = false, onPrint }) {
-  const [failed, setFailed] = useState(false);
-  async function print() {
-    setFailed(false);
-    event?.('tool_printed', { title });
+/**
+ * A document built by lib/print-doc.js as a PDF file, or on paper through the browser's print window.
+ * quiet: a second document next to the main one, so its PDF is a small link.
+ */
+export function PrintButton({ build, title, event, children = 'Print', disabled = false, quiet = false, onPrint }) {
+  const [state, setState] = useState('');
+  async function run(kind) {
+    setState(kind);
+    event?.(kind === 'pdf' ? 'tool_pdf_saved' : 'tool_printed', { title });
     onPrint?.();
     try {
-      await printHtml(build(), title);
+      await (kind === 'pdf' ? downloadPdf : printHtml)(build(), title);
+      setState('');
     } catch {
-      setFailed(true);
+      setState(`${kind}-failed`);
     }
   }
+  const save = (className, text) => <button type="button" onClick={() => run('pdf')} disabled={disabled || state === 'pdf'} aria-label={quiet ? `Download PDF: ${title}` : undefined} className={className}>{state === 'pdf' ? 'Making the PDF…' : text}</button>;
   return (
-    <span>
-      <button type="button" onClick={print} disabled={disabled} className={quiet ? quietButton : primaryButton}>{children}</button>
-      {failed ? <span role="alert" className="mt-1 block text-xs text-red-600">The print window didn’t open. Try again, or use your browser’s print menu.</span> : null}
+    <span className="inline-block">
+      <span className="flex flex-wrap items-center gap-2">
+        {quiet ? null : save(primaryButton, 'Download PDF')}
+        <button type="button" onClick={() => run('print')} disabled={disabled} className={quietButton}>{children}</button>
+        {quiet ? save('min-h-11 px-2 text-sm font-semibold text-primary underline underline-offset-2 transition hover:text-primary-dark disabled:cursor-not-allowed disabled:opacity-50', 'PDF') : null}
+      </span>
+      {state === 'print-failed' ? <span role="alert" className="mt-1 block text-xs text-red-600">The print window didn’t open. Try again, or download the PDF and print that.</span> : null}
+      {state === 'pdf-failed' ? <span role="alert" className="mt-1 block text-xs text-red-600">Couldn’t make the PDF. Try again, or use Print and choose “Save as PDF” there.</span> : null}
     </span>
   );
 }

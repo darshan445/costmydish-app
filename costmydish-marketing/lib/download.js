@@ -1,11 +1,41 @@
 'use client';
 
-// Browser side of the dashboard downloads: save a text file, or open the print window
-// for a printable page (where "Save as PDF" makes the PDF).
+// Browser side of the downloads: save a file, make a PDF of a printable page, or open the print window for it.
 
-/** Saves `contents` as a file through a temporary object URL. */
-export function downloadTextFile(contents, filename, mimeType = 'text/csv;charset=utf-8') {
-  const url = URL.createObjectURL(new Blob([contents], { type: mimeType }));
+import { countryOf, countryRules, isCountry } from './country.js';
+import { getSupabase } from './supabase.js';
+
+/** Countries that print on US Letter, besides the ones a person can pick. */
+const LETTER = /-(US|CA|MX|PH|PR|CO|CL|CR|GT|PA|VE|DO|SV|HN|NI)$/i;
+
+/** 'letter' or 'a4': by the country of the account, else the one picked in this browser, else the browser's language. */
+export async function paperSize() {
+  try {
+    const { data } = await getSupabase().auth.getSession();
+    const country = countryOf(data?.session?.user) || window.localStorage.getItem('cmd-country');
+    if (isCountry(country)) return countryRules(country).paper;
+  } catch {
+    // No storage or no connection: the language says enough
+  }
+  const language = navigator.language || 'en-US';
+  return LETTER.test(language) || !language.includes('-') ? 'letter' : 'a4';
+}
+
+/** "Quote 5: Emily / Bo" → "Quote 5 Emily Bo.pdf" */
+export const pdfFilename = (title) => `${String(title ?? '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) || 'CostMyDish'}.pdf`;
+
+/** Makes a PDF of a page built by lib/print-doc.js and saves it. */
+export async function downloadPdf(html, title) {
+  const [{ htmlToPdf }, paper] = await Promise.all([import('./html-pdf.js'), paperSize()]);
+  downloadFile(await htmlToPdf(html, { title, paper }), pdfFilename(title));
+}
+
+/** Saves `contents` as a file. */
+export const downloadTextFile = (contents, filename, mimeType = 'text/csv;charset=utf-8') => downloadFile(new Blob([contents], { type: mimeType }), filename);
+
+/** Saves a Blob through a temporary object URL. */
+export function downloadFile(blob, filename) {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
@@ -13,7 +43,8 @@ export function downloadTextFile(contents, filename, mimeType = 'text/csv;charse
   document.body.appendChild(link);
   link.click();
   link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // A phone may still be asking where to save it
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 /**

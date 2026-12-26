@@ -43,7 +43,7 @@ test('bad values are flagged and never saved', () => {
 
 test('round-trips through the database shape', () => {
   const record = extrasToRecord(extras);
-  assert.deepEqual(record, { packaging: [{ name: 'Box', cost: 0.6, quantity: 1, per: 'item' }], labour_minutes: 20, labour_hourly_rate: 15, overhead_type: 'amount', overhead_value: 0.4, profit_type: null, profit_value: null, sizes: [] });
+  assert.deepEqual(record, { packaging: [{ name: 'Box', cost: 0.6, quantity: 1, per: 'item' }], labour_minutes: 20, labour_hourly_rate: 15, overhead_type: 'amount', overhead_value: 0.4, profit_type: null, profit_value: null, sizes: [], fees: [] });
   assert.deepEqual(extrasToRecord(extrasFromRecord(record)), record);
   assert.deepEqual(extrasFromRecord(null), EMPTY_EXTRAS);
   assert.equal(extrasToRecord({ ...EMPTY_EXTRAS, labourRate: '15', overheadValue: '2' }).labour_hourly_rate, null);

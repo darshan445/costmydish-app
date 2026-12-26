@@ -176,7 +176,7 @@ test('extra costs: added, changed and removed on the saved recipe; food cost % s
   await expect(page.getByText('30.0%').first()).toBeVisible();
   await shot(page, 'extra-costs-saved');
   const csv = await downloadCsv(page);
-  expect(csv).toContain('FULL COST,$10.20,$10.20');
+  expect(csv).toContain('FULL COST,10.20,10.20');
   await expect.poll(() => events('extra_costs_saved').length).toBe(1);
   expect(JSON.stringify(events('extra_costs_saved')[0].properties)).not.toMatch(/burger/i);
 

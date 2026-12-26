@@ -7,7 +7,7 @@ import { FoodCostCalculator } from '@/components/FoodCostCalculator';
 import { SaveDishPanel } from '@/components/SaveDishPanel';
 import { DashboardError, loadAccountCurrency, loadDish, loadDishes, loadLibrary } from '@/lib/dashboard-data';
 import { typedAmount, usedQuantity } from '@/lib/dish-rows';
-import { loadHourlyRate } from '@/lib/extra-costs';
+import { loadCostDefaults } from '@/lib/extra-costs';
 import { EMPTY_EXTRAS, keepsExtras, profitGoal } from '@/lib/full-cost';
 import { loadSteps } from '@/lib/recipe-method';
 import { sizesOf } from '@/lib/sizes';
@@ -84,9 +84,9 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
       return;
     }
     try {
-      const [dish, currency, labourRate, steps] = await Promise.all([loadDish(id), loadAccountCurrency(user.id), loadHourlyRate(user.id), loadSteps(id).catch(() => null), reloadLibrary()]);
+      const [dish, currency, { labourRate, fees: savedFees }, steps] = await Promise.all([loadDish(id), loadAccountCurrency(user.id), loadCostDefaults(user.id), loadSteps(id).catch(() => null), reloadLibrary()]);
       const startExtras = { ...EMPTY_EXTRAS, labourRate };
-      setState({ dish, currency, savedExtras: copy ? null : dish.extras, savedSteps: copy ? '' : steps ?? '', startExtras, ...toEditorDish(dish, { amounts: readAmountsParam(amounts), startExtras, steps, copy }), tried: Boolean(amounts) });
+      setState({ dish, currency, savedExtras: copy ? null : dish.extras, savedSteps: copy ? '' : steps ?? '', startExtras, savedFees, ...toEditorDish(dish, { amounts: readAmountsParam(amounts), startExtras, steps, copy }), tried: Boolean(amounts) });
     } catch (loadError) {
       setError(loadError instanceof DashboardError ? loadError.code : 'failed');
     }
@@ -137,6 +137,7 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
               library={library}
               recipes={recipes}
               packaging={packaging}
+              savedFees={state.savedFees}
               suggest={{ userId: user.id, currency: state.currency.code, unitSystem: state.currency.unitSystem }}
               fullCost={!state.dish.extrasFailed}
               startExtras={state.startExtras}

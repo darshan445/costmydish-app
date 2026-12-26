@@ -170,12 +170,12 @@ export function NutritionLabelForm({ values, onChange, totals, parts, finished =
             </div>
             <RulesNotice country={country} nutrition />
             <div className="mt-4 flex flex-wrap gap-2">
-              <PrintButton build={() => nutritionSheetHtml(label, { layout, sheetId: sheet.id, copies: count, name, paper })} title={`${name || 'Recipe'} nutrition label`} event={event} onPrint={onPrint} disabled={!ready}>Print or save as PDF</PrintButton>
+              <PrintButton build={() => nutritionSheetHtml(label, { layout, sheetId: sheet.id, copies: count, name, paper })} title={`${name || 'Recipe'} nutrition label`} event={event} onPrint={onPrint} disabled={!ready} />
               {blank ? <PrintButton quiet build={() => nutritionSheetHtml(null, { layout, sheetId: sheet.id, paper })} title="Blank nutrition labels" event={event}>Print blank template</PrintButton> : null}
             </div>
         {label && !ready ? <p className="mt-2 text-xs font-semibold text-text-secondary">To print: {todo.join('; ')}.</p> : null}
         {status}
-        <p className="mt-3 text-xs leading-relaxed text-text-secondary">In the print window set the scale to 100%, or the type can end up smaller than the rule allows.</p>
+        <p className="mt-3 text-xs leading-relaxed text-text-secondary">Print at 100% (“Actual size”), not “Fit to page”, or the type can end up smaller than the rule allows.</p>
         <div className="mt-3 border-t border-border pt-3"><OfficialLinks /></div>
       </div>
     </div>

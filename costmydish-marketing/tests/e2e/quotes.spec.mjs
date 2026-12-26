@@ -78,7 +78,7 @@ test('a quote from saved recipes and a typed line: profit for me, only prices fo
   await expect(totals(page)).toContainText('$157.74');
   await expect(totals(page)).toContainText('$78.87');
   await expect(page.getByTestId('free-delivery')).toContainText('all $10.00 counts as profit');
-  await page.getByText('What delivery, staff and other things cost you').click();
+  await page.getByText('What delivery, staff, card fees and other things cost you').click();
   await page.getByLabel('Delivery costs you').fill('4.44');
   await expect(page.getByTestId('free-delivery')).toHaveCount(0);
   await page.getByLabel('Customer name').fill('Ann Baker');
@@ -104,7 +104,7 @@ test('a quote from saved recipes and a typed line: profit for me, only prices fo
   await shot(page, 'quote-preview');
 
   await page.getByRole('button', { name: 'I sent it: mark as sent' }).click();
-  await saved(page);
+  await expect.poll(async () => (await quotes())[0].status).toBe('sent');
   const [stored] = await quotes();
   expect(stored).toMatchObject({ number: 1, status: 'sent', customer_name: 'Ann Baker', needed_on: '2027-02-14', total: 157.74 });
   expect(await quotes()).toHaveLength(1);

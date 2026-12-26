@@ -38,7 +38,6 @@ export function KitchenConverter() {
       </p>
       <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border pt-5">
         <PrintButton build={kitchenChartHtml} title="Kitchen conversion chart" event={event}>Print the chart (1 page)</PrintButton>
-        <span className="text-sm text-text-secondary">Or choose “Save as PDF” in the print window.</span>
       </div>
       <div className="mt-6 border-t border-border pt-5">
         <h3 className="mb-3 text-lg font-bold text-text">Swap a cake pan</h3>

@@ -19,6 +19,7 @@ tr{break-inside:avoid}.doc-logo{display:block;max-height:22mm;max-width:65mm;mar
 /** Her logo at the top of a page. logo: a data URL or nothing. */
 export const logoHtml = (logo) => (logo ? `<img class="doc-logo" alt="" src="${esc(logo)}">` : '');
 
-export function printDocument({ title, body, css = '', page = 'size:auto;margin:14mm' }) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{${page}}${BASE_CSS}${css}</style></head><body>${body}</body></html>`;
+/** fit: 0.85 lets a PDF shrink to 85% when that keeps it on one page. */
+export function printDocument({ title, body, css = '', page = 'size:auto;margin:14mm', fit }) {
+  return `<!doctype html><html lang="en"${fit ? ` data-fit="${fit}"` : ''}><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{${page}}${BASE_CSS}${css}</style></head><body>${body}</body></html>`;
 }

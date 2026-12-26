@@ -4,7 +4,8 @@
  */
 import { convertQuantity, ingredientLineCost, roundPriceUp } from './food-cost.js';
 import { formatTitle } from './sizes.js';
-import { formatCost, fullCost, hasExtras } from './full-cost.js';
+import { countsWork, formatCost, fullCost } from './full-cost.js';
+import { saleFees } from './selling-fees.js';
 
 /** A new price is only worth asking about when this share of the profit is gone. */
 export const DROP_WORTH_ASKING = 0.05;
@@ -51,21 +52,21 @@ export function priceMoves({ before }, library) {
 
 /**
  * One way the dish is sold. earned: profit on one before the prices changed · earns: now, at today's selling price.
- * old, now: what one of it cost and costs. offer: the price that brings back what one earned. A dish that already lost money gets the price that covers everything instead.
+ * old, now: what one of it cost and costs. feeAt(price): what selling it takes. offer: the price that brings back what one earned. A dish that already lost money gets the price that covers everything instead.
  */
-function formatImpact(format, { title, old, now, broken, start, prices }) {
+function formatImpact(format, { title, old, now, broken, start, prices, feeAt }) {
   const price = prices[format.id] ?? format.price;
   const from = start[format.id] ?? format.price;
-  const earned = from - old;
-  const earns = price - now;
+  const earned = from - old - feeAt(from).each;
+  const earns = price - now - feeAt(price).each;
   const lost = earned - earns;
   let offer = null;
   if (!broken && now - old > EPS && lost > EPS) {
     if (earned > EPS) {
-      if (lost / earned >= DROP_WORTH_ASKING - EPS) offer = { price: roundPriceUp(price + lost), keeps: true };
+      if (lost / earned >= DROP_WORTH_ASKING - EPS) offer = { price: roundPriceUp(price + lost / (1 - feeAt(price).percent / 100)), keeps: true };
     } else if (format.suggestedPrice > price) offer = { price: format.suggestedPrice, keeps: false };
   }
-  return { id: format.id, unitName: format.unitName, unitLabel: format.unitLabel, quantity: format.quantity, title: format.isDefault ? null : title, price, from, changed: cents(price) !== cents(from), earned, earns, offer };
+  return { id: format.id, unitName: format.unitName, unitLabel: format.unitLabel, quantity: format.quantity, title: format.isDefault ? null : title, price, from, changed: cents(price) !== cents(from), old, now, earned, earns, offer };
 }
 
 /**
@@ -91,18 +92,19 @@ export function dishImpact(dishes, { before, start = {} }, prices = {}) {
     if (!broken && Math.abs(food - oldFood) < EPS) continue;
 
     const { main } = dish.cost;
-    const full = hasExtras(dish.extras);
+    const full = countsWork(dish.extras);
     // Overhead can be a share of the ingredients, so it is counted again for each
     const batch = (ingredientCost) => (full ? fullCost(dish.extras, { ingredientCost, makes: main.quantity, price: null }).total : ingredientCost);
     const [old, now] = [batch(oldFood), batch(food)];
     const missing = !broken && Boolean(dish.cost.missing);
     const formats = dish.cost.formats.filter((format) => format.price != null).map((format) => formatImpact(format, {
       title: formatTitle(format, main).toLowerCase(), old: formatCost(format, main, dish.extras, oldFood), now: formatCost(format, main, dish.extras, food), broken: broken || missing, start, prices,
+      feeAt: (price) => saleFees(dish.extras, { price, holds: main.quantity / format.quantity }),
     }));
     const shown = formats.find((format) => format.id === main.id) ?? formats[0] ?? null;
     const quantity = shown?.quantity ?? main.quantity;
     // What one costs, with its own box when it is another size
-    const [was, is] = shown ? [shown.from - shown.earned, shown.price - shown.earns] : [old / quantity, now / quantity];
+    const [was, is] = shown ? [shown.old, shown.now] : [old / quantity, now / quantity];
     // Half a cent on a cookie reads as nothing, so then it is the whole batch
     const each = quantity === 1 || cents(is) !== cents(was);
     const times = each ? 1 : quantity;

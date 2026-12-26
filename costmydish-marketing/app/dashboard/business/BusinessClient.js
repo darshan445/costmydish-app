@@ -110,9 +110,10 @@ function BusinessForm({ user, start, back }) {
   const set = (key) => (value) => change({ [key]: value });
   const text = (key, label, props = {}) => <Field label={label} type="text" value={business[key]} onChange={set(key)} maxLength={businessLimit(key)} {...props} />;
   const taxError = numberError(business.tax, percentRule);
+  const cardFeeError = numberError(business.cardFee, percentRule);
   const depositError = numberError(business.deposit, business.depositType === 'percent' ? percentRule : amountRule);
   const tooLong = labelBusiness({ ...business, phoneOnLabel: true }).length >= LABEL_BUSINESS_MAX;
-  const problem = !business.name.trim() ? 'Add your business name first.' : taxError || depositError ? 'Fix the number marked in red.' : '';
+  const problem = !business.name.trim() ? 'Add your business name first.' : taxError || depositError || cardFeeError ? 'Fix the number marked in red.' : '';
 
   async function save(event) {
     event.preventDefault();
@@ -154,6 +155,7 @@ function BusinessForm({ user, start, back }) {
             </div>
           </div>
           <CheckField label="Charge tax on delivery, staff and service too" checked={business.taxFees} onChange={set('taxFees')} />
+          <Field className="sm:w-1/2 sm:pr-1.5" label="Card fee you pay (optional)" suffix="%" value={business.cardFee} onChange={set('cardFee')} error={cardFeeError} placeholder="e.g. 2.9" hint="Taken off the profit only you see. Never on the quote" />
           {text('payment', 'How to pay (optional)', { placeholder: 'e.g. Venmo @yourname, or Zelle to your phone number' })}
           <TextArea label="Terms" rows={4} value={business.terms} onChange={set('terms')} maxLength={businessLimit('terms')} />
         </Card>

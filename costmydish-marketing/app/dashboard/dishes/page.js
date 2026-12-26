@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { appStoreLink, playStoreLink } from '@/lib/site';
 import { DishesClient } from './DishesClient';
 
 export const metadata = {
@@ -12,7 +13,7 @@ export const dynamic = 'force-dynamic';
 export default function DishesPage() {
   return (
     <Suspense>
-      <DishesClient />
+      <DishesClient appStoreHref={appStoreLink('dashboard-limit')} playStoreHref={playStoreLink('dashboard-limit')} />
     </Suspense>
   );
 }

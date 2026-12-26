@@ -4,6 +4,7 @@
  */
 import { formatMoney, parseDecimal, positiveNumberError, roundPriceUp } from './food-cost.js';
 import { findSize, formatSize, normalizeSizes, sizeHolds, sizePackaging, sizeRecords, sizesAreValid } from './sizes.js';
+import { feeRecords, feesAreValid, feesFromRecord, hasFees, normalizeFees, saleFees } from './selling-fees.js';
 import { numberError } from './tool-number.js';
 
 export const MAX_PACKAGING_ROWS = 20;
@@ -31,23 +32,26 @@ export function normalizeExtras(extras) {
     labourRate: text(extras?.labourRate),
     overheadType: extras?.overheadType === 'percent' ? 'percent' : 'amount',
     overheadValue: text(extras?.overheadValue),
+    ...(extras?.fees?.length ? { fees: normalizeFees(extras.fees) } : {}),
     ...(PROFIT_TYPES.includes(extras?.profitType) ? { profitType: extras.profitType, profitValue: text(extras.profitValue) } : {}),
     ...(extras?.sizes?.length ? { sizes: normalizeSizes(extras.sizes) } : {}),
   };
 }
 
-/** The user has filled something in. The saved hourly rate alone doesn't count. */
-export function hasExtras(extras) {
+/** Packaging, labor or overhead is filled in: what it costs to make is known. The saved hourly rate alone doesn't count. */
+export function countsWork(extras) {
   const e = normalizeExtras(extras);
   return e.packaging.some((row) => row.name.trim() || row.cost.trim()) || Boolean(e.labourMinutes.trim() || e.overheadValue.trim());
 }
+/** The user has filled something in, also when it is only a selling fee. */
+export const hasExtras = (extras) => countsWork(extras) || hasFees(extras);
 
 /** There is something in it to keep with the recipe: a cost, a profit goal or a size. */
 export const keepsExtras = (extras) => Boolean(extras) && (hasExtras(extras) || profitGoal(extras) != null || Boolean(extras.sizes?.length));
 
 export function extrasAreValid(extras) {
   const e = normalizeExtras(extras);
-  return sizesAreValid(e.sizes ?? []) && !e.packaging.some((row) => extraCostError(row.cost, 'cost') || extraCostError(row.quantity, 'quantity'))
+  return sizesAreValid(e.sizes ?? []) && feesAreValid(e) && !e.packaging.some((row) => extraCostError(row.cost, 'cost') || extraCostError(row.quantity, 'quantity'))
     && !extraCostError(e.labourMinutes, 'minutes') && !extraCostError(e.labourRate, 'rate')
     && !extraCostError(e.overheadValue, e.overheadType)
     && !(e.profitType && e.profitValue.trim() && profitError(e.profitType, e.profitValue));
@@ -56,6 +60,7 @@ export function extrasAreValid(extras) {
 /**
  * Costs per batch and per item. price is what one item sells for (or null).
  * packaging per item × items made; labour = minutes ÷ 60 × rate; overhead is an amount per batch or a % of ingredients.
+ * total and perItem are what it costs to make. fees are what selling one takes at this price (lib/selling-fees.js); only the profit and the lowest price count them.
  */
 export function fullCost(extras, { ingredientCost, makes, price }) {
   const e = normalizeExtras(extras);
@@ -73,11 +78,12 @@ export function fullCost(extras, { ingredientCost, makes, price }) {
   const overhead = e.overheadType === 'percent' ? (ingredientCost * overheadValue) / 100 : overheadValue;
   const total = ingredientCost + packaging + labour + overhead;
   const perItem = total / items;
+  const fees = saleFees(e, { price });
   return {
-    packagingRows, packaging, minutes, rate, labour, overheadType: e.overheadType, overheadValue, overhead, total, perItem,
+    packagingRows, packaging, minutes, rate, labour, overheadType: e.overheadType, overheadValue, overhead, total, perItem, fees,
     /** Selling below this loses money once everything is counted. */
-    breakEvenPrice: total > 0 ? roundPriceUp(perItem) : null,
-    realProfit: price != null && Number(price) > 0 ? Number(price) - perItem : null,
+    breakEvenPrice: total > 0 ? roundPriceUp(payFees(perItem, fees)) : null,
+    realProfit: price != null && Number(price) > 0 ? Number(price) - perItem - fees.each : null,
   };
 }
 
@@ -104,14 +110,18 @@ export function formatCost(format, main, extras, ingredientCost) {
 /** The price for one of a size: from the profit she wants on each single one, or from the food cost target. */
 export const sizePrice = (extras, { holds, food, cost }, target) => {
   const goal = profitGoal(extras);
-  return goal ? goalPrice(cost, goal, holds) : fullPrice(food, target, cost - food);
+  const fee = saleFees(extras, { holds });
+  return goal ? goalPrice(cost, goal, holds, fee) : fullPrice(food, target, cost - food, fee);
 };
+
+/** The price that leaves `amount` after the fees of a sale. */
+const payFees = (amount, { fixed = 0, percent = 0 } = {}) => (amount + fixed) / (1 - percent / 100);
 
 /**
  * A price at the food cost target that also pays for packaging, time and overhead.
- * costEach: ingredients of one item · addedEach: everything else for one item.
+ * costEach: ingredients of one item · addedEach: everything else for one item · fee: what selling it takes, from saleFees.
  */
-export const fullPrice = (costEach, target, addedEach = 0) => (costEach > 0 ? roundPriceUp(costEach / (target / 100) + addedEach) : null);
+export const fullPrice = (costEach, target, addedEach = 0, fee = undefined) => (costEach > 0 ? roundPriceUp(payFees(costEach / (target / 100) + addedEach, fee)) : null);
 
 // ---- The profit she wants ----
 
@@ -134,10 +144,12 @@ export const goalText = (goal, symbol, word) => (goal.type === 'percent' ? `${go
 /** The same extra costs without a profit goal. */
 export const withoutGoal = ({ profitType, profitValue, ...extras }) => extras;
 
-/** The price that leaves this profit after costEach. share: how many single items one of it holds, for a goal in money. */
-export function goalPrice(costEach, goal, share = 1) {
+/** The price that leaves this profit after costEach and the fees. share: how many single items one of it holds, for a goal in money. null when the fees leave no room for it. */
+export function goalPrice(costEach, goal, share = 1, fee = { fixed: 0, percent: 0 }) {
   if (!(costEach > 0)) return null;
-  return roundPriceUp(goal.type === 'percent' ? costEach / (1 - goal.value / 100) : costEach + goal.value * share);
+  if (goal.type === 'amount') return roundPriceUp(payFees(costEach + goal.value * share, fee));
+  const left = 1 - (goal.value + fee.percent) / 100;
+  return left > 0.01 ? roundPriceUp((costEach + fee.fixed) / left) : null;
 }
 
 /** The food cost target that suggests the same price. Saved with the dish, because the phone app only knows that one. */
@@ -150,6 +162,7 @@ const goalStatus = (price, wanted) => (price >= wanted - 0.005 ? 'good' : price 
  * The cost picture of a dish (lib/dashboard-data.js dishCost) with its extra costs counted in: every suggested price pays for them,
  * and a price that loses money once everything is counted says so. Food cost % stays ingredients only.
  * With a profit goal the suggested price and the status follow that profit instead of the food cost target.
+ * fullCostPerUnit is what one costs to make; feeEach is what selling it takes, at her price or else the suggested one.
  */
 export function withFullCost(cost, extras) {
   const goal = profitGoal(extras);
@@ -157,20 +170,23 @@ export function withFullCost(cost, extras) {
   const sizes = extras?.sizes ?? [];
   if ((!counted && !goal && !sizes.length) || !(cost.totalCost > 0)) return cost;
   const added = counted ? fullCost(extras, { ingredientCost: cost.totalCost, makes: cost.main.quantity, price: null }).total - cost.totalCost : 0;
-  if (!(added > 0) && !goal && !sizes.length) return cost;
+  const charged = hasFees(extras);
+  if (!(added > 0) && !goal && !sizes.length && !charged) return cost;
   const update = (format) => {
     const size = format.isDefault ? null : findSize(sizes, formatSize(format, cost.main));
     const costEach = formatCost(format, cost.main, extras, cost.totalCost);
     const each = costEach - format.costPerUnit;
-    if (!(each > 1e-9) && !goal) return format;
-    const realProfit = format.price == null ? null : format.price - costEach;
-    const suggestedPrice = goal ? goalPrice(costEach, goal, cost.main.quantity / format.quantity) : fullPrice(format.costPerUnit, format.target, each);
+    if (!(each > 1e-9) && !goal && !charged) return format;
+    const holds = cost.main.quantity / format.quantity;
+    const fee = saleFees(extras, { price: format.price, holds });
+    const realProfit = format.price == null ? null : format.price - costEach - fee.each;
+    const suggestedPrice = goal ? goalPrice(costEach, goal, holds, fee) : fullPrice(format.costPerUnit, format.target, each, fee);
     const status = realProfit != null && realProfit < -0.000001 ? 'loss' : goal && format.price != null ? goalStatus(format.price, suggestedPrice) : format.status;
-    return { ...format, fullCostPerUnit: costEach, suggestedPrice, realProfit, status, ...(goal ? { goal } : {}), ...(size ? { size } : {}) };
+    return { ...format, fullCostPerUnit: costEach, suggestedPrice, realProfit, status, ...(charged ? { feeEach: format.price == null ? saleFees(extras, { price: suggestedPrice, holds }).each : fee.each } : {}), ...(goal ? { goal } : {}), ...(size ? { size } : {}) };
   };
   const formats = cost.formats.map(update);
   return {
-    ...cost, formats, main: formats[0] ?? update(cost.main), pricedInFull: added > 0, ...(goal ? { goal } : {}),
+    ...cost, formats, main: formats[0] ?? update(cost.main), pricedInFull: added > 0, ...(charged ? { feesCounted: true } : {}), ...(goal ? { goal } : {}),
   };
 }
 
@@ -189,8 +205,12 @@ export function extrasToRecord(extras) {
     profit_type: profitGoal(extras)?.type ?? null,
     profit_value: profitGoal(extras)?.value ?? null,
     sizes: sizeRecords(e.sizes ?? []),
+    fees: feeRecords(e.fees),
   };
 }
+
+/** What one of a row of dish.cost.formats costs her in all, with what selling it takes. */
+export const costOfOne = (format) => (format.fullCostPerUnit ?? format.costPerUnit) + (format.feeEach ?? 0);
 
 export function extrasFromRecord(record) {
   if (!record) return EMPTY_EXTRAS;
@@ -203,6 +223,7 @@ export function extrasFromRecord(record) {
     profitType: record.profit_type,
     profitValue: text(record.profit_value),
     sizes: record.sizes,
+    fees: feesFromRecord(record.fees),
   });
 }
 

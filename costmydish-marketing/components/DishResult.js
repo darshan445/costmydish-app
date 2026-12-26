@@ -38,7 +38,7 @@ function PriceBy({ type, onType, currency }) {
 
 /**
  * The right side of the recipe screen: what it costs, the profit she wants, and the price that gives it.
- * price: { type, value, onType, onValue, error, target, onTarget, targetError } · cost: { each, ingredients, added, perPiece } for one item
+ * price: { type, value, onType, onValue, error, target, onTarget, targetError } · cost: { each, ingredients, added, fees } for one item
  * selling: { text, onChange, error, price } · result: { suggested, profit, foodCost, status } · extras: the packaging and labor form.
  * page: on a public page, { costLabel, help, losing }: its word for the cost, a line under the price fields, and what to offer below a losing price.
  */
@@ -46,6 +46,7 @@ export function DishResult({ title, count, yieldSet, word, currency, totalCost, 
   const money = (amount) => formatMoney(amount, currency);
   const known = totalCost > 0;
   const { suggested } = result;
+  const left = cost.fees > 0 ? 'Left after ingredients and fees' : 'Left after ingredients';
   const at = selling.price ?? suggested;
   const share = result.profit != null && at > 0 ? (result.profit / at) * 100 : null;
   return (
@@ -57,8 +58,9 @@ export function DishResult({ title, count, yieldSet, word, currency, totalCost, 
       {yieldSet ? null : <Row label="Cost so far" value={money(totalCost)} strong />}
       {yieldSet ? (
         <>
-          {cost.added > 0 ? <Row label={`Ingredients per ${word}`} value={money(cost.ingredients)} /> : null}
-          <Row label={cost.added > 0 ? `Full cost per ${word}` : page?.costLabel ?? `Cost per ${word}`} value={known ? money(cost.each) : '—'} strong />
+          {cost.added > 0 || cost.fees > 0 ? <Row label={`Ingredients per ${word}`} value={money(cost.ingredients)} /> : null}
+          {cost.fees > 0 ? <Row label={`Selling fees per ${word}`} value={money(cost.fees)} /> : null}
+          <Row label={cost.added > 0 || cost.fees > 0 ? `Full cost per ${word}` : page?.costLabel ?? `Cost per ${word}`} value={known ? money(cost.each) : '—'} strong />
         </>
       ) : null}
       {extras}
@@ -75,15 +77,15 @@ export function DishResult({ title, count, yieldSet, word, currency, totalCost, 
       {known ? (
         <p className="py-1.5 text-xs text-text-secondary" data-testid="suggested-note">
           {price.type && suggested && price.each != null
-            ? `${money(suggested)} covers the ${money(cost.each)} it costs and leaves you ${money(price.each)}.${counted ? '' : ' '}`
-            : !price.type && cost.added > 0 ? `Covers ingredients at ${formatPercent(price.targetValue)}, plus your packaging, labor and overhead.` : null}
-          {counted ? null : <>{price.type ? 'Your packaging and time aren’t in the cost yet. ' : 'Counts ingredients only. '}<button type="button" onClick={onAddExtras} className="inline-flex min-h-8 items-center font-semibold text-primary underline">Add packaging and your time</button></>}
+            ? `${money(suggested)} covers the ${money(suggested - price.each)} it costs and leaves you ${money(price.each)}.${counted ? '' : ' '}`
+            : !price.type && (cost.added > 0 || cost.fees > 0) ? `Covers ingredients at ${formatPercent(price.targetValue)}, plus your ${[cost.added > 0 ? 'packaging, labor and overhead' : '', cost.fees > 0 ? 'selling fees' : ''].filter(Boolean).join(' and ')}. ` : null}
+          {counted ? null : <>{price.type || cost.fees > 0 ? 'Your packaging and time aren’t in the cost yet. ' : 'Counts ingredients only. '}<button type="button" onClick={onAddExtras} className="inline-flex min-h-8 items-center font-semibold text-primary underline">Add packaging and your time</button></>}
         </p>
       ) : null}
 
       {known && at ? (
         <div className="border-t border-border/70">
-          <Row label={selling.price == null ? (counted ? 'Your profit at that price' : 'Left after ingredients') : `${counted ? 'Profit' : 'Left after ingredients'} per ${word}`} value={`${money(result.profit)}${share != null && result.profit >= 0 ? ` · ${formatPercent(share)}` : ''}`} tone={result.profit < 0 ? 'bad' : 'good'} />
+          <Row label={selling.price == null ? (counted ? 'Your profit at that price' : left) : `${counted ? 'Profit' : left} per ${word}`} value={`${money(result.profit)}${share != null && result.profit >= 0 ? ` · ${formatPercent(share)}` : ''}`} tone={result.profit < 0 ? 'bad' : 'good'} />
           {selling.price != null ? <Row label="Food cost" value={formatPercent(result.foodCost)} /> : null}
           {result.status === 'loss' ? (
             <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="status" data-testid="loses-money">

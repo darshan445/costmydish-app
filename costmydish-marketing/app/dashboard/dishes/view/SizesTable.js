@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { formatMoney } from '@/lib/food-cost';
-import { hasExtras } from '@/lib/full-cost';
+import { costOfOne, countsWork } from '@/lib/full-cost';
 import { formatTitle, packagingNames } from '@/lib/sizes';
 import { StatusPill, secondaryButtonClass } from '../../ui';
 
@@ -22,7 +22,7 @@ export function SizesTable({ dish, symbol, word }) {
       </section>
     );
   }
-  const counted = hasExtras(dish.extras);
+  const counted = countsWork(dish.extras);
   const cell = 'px-3 py-3 text-right sm:px-4';
   return (
     <section className="mt-8" data-testid="sizes-table">
@@ -45,14 +45,14 @@ export function SizesTable({ dish, symbol, word }) {
             {formats.map((format) => {
               const names = format.size ? packagingNames(format.size) : [];
               const price = format.price ?? format.suggestedPrice;
-              const profit = price == null ? null : price - (format.fullCostPerUnit ?? format.costPerUnit);
+              const profit = price == null ? null : price - costOfOne(format);
               return (
                 <tr key={format.id} className="border-b border-border/70 align-top last:border-0">
                   <td className="px-3 py-3 font-medium text-text sm:px-4">
                     {format.isDefault ? `One ${word}` : formatTitle(format, main)}
                     <span className="block text-xs font-normal text-text-secondary">{quantityText(format.quantity)} from one batch{names.length ? ` · ${names.join(', ')}` : ''}</span>
                   </td>
-                  <td className={cell}>{money(format.fullCostPerUnit ?? format.costPerUnit)}</td>
+                  <td className={cell}>{money(costOfOne(format))}</td>
                   <td className={`${cell} font-semibold`}>{money(price)}{format.price == null && price != null ? <span className="block text-xs font-normal text-text-secondary">suggested</span> : null}</td>
                   <td className={`${cell} font-semibold ${profit < 0 ? 'text-red-600' : 'text-emerald-700'}`}>{money(profit)}</td>
                   <td className={`hidden ${cell} sm:table-cell`}><StatusPill status={format.status} counted={counted} missing={names.length ? 'Labor not added' : undefined} /></td>
