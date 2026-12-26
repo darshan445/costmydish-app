@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chosenState, stateOf, STATES } from '../lib/cottage-food.js';
-import { frontLabel, ALLERGENS, allergenSources, containsLine, ingredientList, labelDate, labelFontSize, labelSheetHtml, LABEL_SHEETS, netWeightText, sortByWeight, suggestAllergens } from '../lib/food-label.js';
+import { frontLabel, getSheet, ALLERGENS, allergenSources, containsLine, ingredientList, labelDate, labelFontSize, labelSheetHtml, LABEL_SHEETS, netWeightText, sortByWeight, suggestAllergens } from '../lib/food-label.js';
 
 const suggest = (...names) => suggestAllergens(names.map((name) => ({ name })));
 
@@ -89,6 +89,17 @@ test('allergens name the ingredients they come from', () => {
   assert.deepEqual(allergenSources([{ name: 'Butter' }, { name: 'Flour' }, { name: 'Chocolate', sub: 'milk powder' }]), { milk: ['Butter', 'Chocolate'], wheat: ['Flour'] });
 });
 
+test('round labels: text is as big as fits, a name on a lid is big, and too much text says so', () => {
+  const lid = frontLabel({ name: 'Butter cake', business: 'Oak Bakery' });
+  assert.deepEqual([labelFontSize(lid, getSheet('round-2.5')).size, labelFontSize(lid, getSheet('round-2.5')).tight], [20, false]);
+  const full = { name: 'Butter Shortbread', ingredients: 'Unsalted butter, Granulated sugar', contains: 'Contains: Milk', netWeight: 'Net Wt 12 oz (340 g)', bestBy: 'Best by Jan 9, 2027', lot: 'Lot 1226-A', price: '', business: 'Sweet Kitchen\n412 Maple St, Austin, TX 78701', statement: '' };
+  const plain = labelFontSize(full, getSheet('round-2.5'));
+  const logo = labelFontSize({ ...full, logo: 'data:image/png;base64,AA' }, getSheet('round-2.5'));
+  assert.ok(!plain.tight && !logo.tight && logo.size < plain.size && logo.size >= 7);
+  assert.equal(labelFontSize({ ...full, ingredients: 'Sugar, '.repeat(150) }, getSheet('round-2')).tight, true);
+  assert.equal(labelFontSize({ ...full, name: 'Supercalifragilisticexpialidociouscakewithalongname' }, getSheet('round-2')).tight, true);
+});
+
 test('round sheets, a sheet that is partly used, lot number and logo', () => {
   const label = { name: 'Lemon bars', ingredients: 'Sugar, flour, butter', contains: 'Contains: Wheat, Milk', netWeight: 'Net Wt 4 oz (113 g)', business: 'Sarah’s\nAustin, TX', bestBy: '', lot: 'Lot 1226-A', price: '', statement: '', logo: 'data:image/png;base64,AAAA' };
   const count = (html) => html.split('class="label"').length - 1;
@@ -100,7 +111,7 @@ test('round sheets, a sheet that is partly used, lot number and logo', () => {
   assert.equal(count(round), 12);
   assert.match(round, /border-radius:50%/);
   assert.match(round, /Lot 1226-A/);
-  assert.match(round, /<img class="logo"/);
+  assert.match(round, /<div class="logo"><img /);
   // 10 on a sheet, 3 gone: 7 fit, and the 8th starts a new sheet at the top
   const partly = labelSheetHtml(label, '4x2', 8, null, { start: 4 });
   assert.equal(count(partly), 8);

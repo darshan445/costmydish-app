@@ -99,6 +99,17 @@ test('label: My business, a state without a set sentence, own words for one labe
   await page.getByLabel('Lot number (optional)').fill('1226-A');
   await page.getByLabel(/^I checked the allergens/).check();
   await shot(page, 'label-business');
+  // A round label keeps the logo and the text inside the circle
+  const sheet = page.getByLabel('Label sheet');
+  const usual = await sheet.inputValue();
+  await sheet.selectOption('round-2.5');
+  await expect(page.getByTestId('label-preview').last().getByRole('presentation')).toBeVisible();
+  await page.getByLabel(/^Front sticker/).check();
+  await expect(page.getByText(/This text doesn’t fit/)).toHaveCount(0);
+  const inside = () => page.getByTestId('label-preview').last().evaluate((box) => { const name = [...box.querySelectorAll('p')].find((line) => line.textContent === 'Butter cake'); const [a, b] = [box.getBoundingClientRect(), name.getBoundingClientRect()]; return b.top > a.top && b.bottom < a.bottom; });
+  expect(await inside()).toBe(true);
+  await shot(page, 'label-round-logo');
+  await sheet.selectOption(usual);
   await page.getByRole('button', { name: 'Save label' }).click();
   await expect(page.getByText('Saved with this recipe')).toBeVisible();
   const data = await db(user);

@@ -161,8 +161,6 @@ const cornerShape = (side) => {
   return side === 'left' ? `polygon(0% 0%, ${points.join(', ')}, 0% 100%)` : `polygon(100% 0%, ${points.join(', ')}, 100% 100%)`;
 };
 export const ROUND_CORNERS = { left: cornerShape('left'), right: cornerShape('right') };
-/** Least height above the first line of a round label, as a part of its size: higher up only a few letters fit. */
-const ROUND_TOP = 0.12;
 
 /** Has this label room for her logo? */
 export const logoFits = (sheet) => sheet.height >= 1.45;
@@ -173,7 +171,7 @@ export const frontLabel = ({ name, bestBy, lot, price, business }) => ({ name, i
 /** Text parts of the label in print order. label: { name, ingredients, contains, netWeight, business, bestBy, lot, price, statement, statementPoints, logo }. logo: a data URL. */
 function labelHtml(label, panel) {
   const part = (className, value, prefix = '') => (value ? `<div class="${className}">${prefix}${value}</div>` : '');
-  return `<div class="fit">${label.logo ? `<img class="logo" alt="" src="${esc(label.logo)}">` : ''}${part('name', esc(label.name))}${panel}${part('ing', esc(label.ingredients), '<b>Ingredients:</b> ')}${part('contains', esc(label.contains))}${label.statement ? `<div class="state"${label.statementPoints ? ` style="font-size:max(1em,${label.statementPoints}pt)"` : ''}>${escLines(label.statement)}</div>` : ''}<div class="foot">${part('net', esc(label.netWeight))}${part('best', esc(label.bestBy))}${part('lot', esc(label.lot))}${part('price', esc(label.price))}</div>${part('biz', escLines(label.business))}</div>`;
+  return `<div class="fit">${label.logo ? `<div class="logo"><img alt="" src="${esc(label.logo)}"></div>` : ''}${part('name', esc(label.name))}${panel}${part('ing', esc(label.ingredients), '<b>Ingredients:</b> ')}${part('contains', esc(label.contains))}${label.statement ? `<div class="state"${label.statementPoints ? ` style="font-size:max(1em,${label.statementPoints}pt)"` : ''}>${escLines(label.statement)}</div>` : ''}<div class="foot">${part('net', esc(label.netWeight))}${part('best', esc(label.bestBy))}${part('lot', esc(label.lot))}${part('price', esc(label.price))}</div>${part('biz', escLines(label.business))}</div>`;
 }
 
 // Arial letter widths, in thousandths of the text size
@@ -205,15 +203,66 @@ function textHeight(label, size, width) {
     + part(label.statement, Math.max(size, label.statementPoints ?? 0), false, 0.25) + foot * 1.2 * size + part(label.business, size, false, 0);
 }
 
+/** The logo of a round label at its biggest, in pt: width, height, and the space under it. */
+const ROUND_LOGO = [65, 32.4, 2.9];
+
+/** Lays the label's lines in a circle as the browser does, each as wide as the circle is there. top: pt above the first one. Gives the pt where the last one ends, Infinity when they don't fit. */
+function roundEnd(label, size, sheet, top) {
+  const middle = sheet.height * 36;
+  const radius = middle * (1 - 2 * EDGE);
+  const roomAt = (y, height) => 2 * Math.sqrt(Math.max(0, radius ** 2 - Math.max(Math.abs(y - middle), Math.abs(y + height - middle)) ** 2));
+  let y = top;
+  // pieces: widths in pt of what can't be broken
+  const line = (pieces, height, space) => {
+    let left = pieces;
+    while (left.length && y < middle + radius) {
+      const room = roomAt(y, height);
+      let used = 0;
+      let count = 0;
+      while (count < left.length && used + (count ? space : 0) + left[count] <= room) { used += (count ? space : 0) + left[count]; count += 1; }
+      if (count) { y += height; left = left.slice(count); } else if (y < middle) y += 1; else y = Infinity;
+    }
+    if (left.length) y = Infinity;
+  };
+  const text = (value, at, bold, gap) => {
+    if (!value) return;
+    String(value).split('\n').forEach((row) => line(row.split(/\s+/).filter(Boolean).map((word) => textWidth(word, bold) * at * 1.02), at * 1.2, at * 0.28));
+    y += gap * at;
+  };
+  if (label.logo) { line([ROUND_LOGO[0]], ROUND_LOGO[1], 0); y += ROUND_LOGO[2]; }
+  text(label.name, size * 1.35, true, 0.2);
+  text(label.ingredients && `Ingredients: ${label.ingredients}`, size, false, 0.25);
+  text(label.contains, size, true, 0.25);
+  text(label.statement, Math.max(size, label.statementPoints ?? 0), false, 0.25);
+  line([label.netWeight, label.bestBy, label.lot, label.price].filter(Boolean).map((part) => (textWidth(part, part === label.netWeight) * 1.02 + 0.7) * size), size * 1.2, 0);
+  text(label.business, size, false, 0);
+  return y <= middle + radius ? y : Infinity;
+}
+
+/** Size and place of a round label's text: as big as fits, in the middle. Only a name on a lid may be big. */
+function roundFit(label, sheet) {
+  const height = sheet.height * 72;
+  for (let size = label.ingredients ? 12 : 20; size >= 6; size -= 0.5) {
+    let best = null;
+    for (let top = height * EDGE; top < height / 2; top += 2) {
+      const end = roundEnd(label, size, sheet, top);
+      const off = Math.abs(height - end - top);
+      if (end < Infinity && (!best || off < best.off)) best = { off, top };
+    }
+    if (best) return { size, top: best.top / 72, tight: false };
+  }
+  return { size: 6, top: sheet.height * 0.1, tight: true };
+}
+
 /** Biggest text size (pt) likely to fit, from how much text there is and the label's area. 6 pt is about 1/16 inch tall. top: inches above the text of a round label, so it stands in the middle. */
 export function labelFontSize(label, sheet, nutrition = null) {
+  if (sheet.round) return roundFit(label, sheet);
   const characters = [label.name, label.name, label.ingredients, label.contains, label.statement, label.netWeight, label.bestBy, label.lot, label.price, label.business].join(' ').length + 60;
   // Next to the tall panel the lines are short, so count a bit more than the panel itself
   const { width: panelWidth, height: panelHeight } = layoutOf(nutrition?.layout);
   const panel = !nutrition ? 0 : nutrition.layout === 'vertical' ? 14 : panelWidth * panelHeight;
-  // A circle holds as much text as a box of this part of its size
-  const [width, height] = sheet.round ? [(sheet.width - 0.3) * 0.84, (sheet.height - 0.3) * 0.84] : [sheet.width - 0.2, sheet.height - 0.16];
-  const room = height - (label.logo ? (sheet.round ? 0.5 : 0.25) : 0);
+  const [width, height] = [sheet.width - 0.2, sheet.height - 0.16];
+  const room = height - (label.logo ? 0.25 : 0);
   const area = (width * room - panel) * 72 * 72;
   // One character takes about 0.5 em × 1.2 em; allow for part-filled lines
   const perCharacter = 0.5 * 1.2 * 1.35;
@@ -222,14 +271,11 @@ export function labelFontSize(label, sheet, nutrition = null) {
   const own = label.statement ? label.statementPoints ?? 0 : 0;
   if (own > size) size = Math.sqrt(Math.max(0, area - label.statement.length * perCharacter * own * own) / ((characters - label.statement.length) * perCharacter));
   const guess = size;
-  // Only a name on a lid may be big
-  const most = sheet.round && !label.ingredients ? 20 : 12;
-  size = Math.max(6, Math.min(most, Math.floor(size * 2) / 2));
+  size = Math.max(6, Math.min(12, Math.floor(size * 2) / 2));
   // The area is a guess: capitals and long words take more room, so go down until every line fits
   const fits = () => textHeight(label, size, width * 72) <= room * 72;
   while (!nutrition && size > 6 && !fits()) size -= 0.5;
-  const top = sheet.round ? Math.max(sheet.height * ROUND_TOP, (sheet.height - textHeight(label, size, width * 72) / 72 - (label.logo ? 0.5 : 0)) / 2) : 0;
-  return { size, top, tight: guess < 6 || (!nutrition && !fits()) };
+  return { size, top: 0, tight: guess < 6 || (!nutrition && !fits()) };
 }
 
 const BLANK = ['Product', 'Ingredients', '', '', 'Contains', 'Net Wt', 'Best by', 'Made by'];
@@ -256,7 +302,7 @@ export function labelSheetHtml(label, sheetId, copies, nutrition = null, { start
   const pages = [];
   for (let done = 0; done < cells.length; done += perPage) pages.push(`<div class="sheet">${cells.slice(done, done + perPage).join('')}</div>`);
   const roundCss = `.label{border-radius:50%;padding:0;text-align:center}.c{width:50%;height:100%}.l{float:left;shape-outside:${ROUND_CORNERS.left}}.r{float:right;shape-outside:${ROUND_CORNERS.right}}
-.fit{padding-top:${n(top)}in}.foot{display:block}.foot>div{display:inline;margin:0 .35em}.logo{display:block;margin:0 auto .04in;max-height:.45in;max-width:.9in}.blank{padding:18% 14%}`;
+.fit{padding-top:${n(top)}in}.foot{display:block}.foot>div{display:inline-block;margin:0 .35em}.logo{float:none;margin:0 0 .04in;font-size:0;line-height:0}.logo img{display:inline;max-height:.45in;max-width:.9in}.blank{padding:18% 14%}`;
   return printDocument({
     title: `${label?.name || 'Food'} label`,
     page: sheet.single ? `size:${sheet.width}in ${sheet.height}in;margin:0` : `size:${a4 ? 'A4' : 'letter'};margin:0`,
@@ -267,7 +313,7 @@ export function labelSheetHtml(label, sheetId, copies, nutrition = null, { start
 .label{overflow:hidden;padding:.08in .1in;font-size:${size}pt;line-height:1.2}
 .name{font-weight:700;font-size:1.35em;margin-bottom:.2em}.contains,.net{font-weight:700}.ing,.contains,.state{margin-bottom:.25em}
 .foot{display:flex;flex-wrap:wrap;gap:0 1em}
-.logo{float:right;max-height:.5in;max-width:1.1in;margin:0 0 .04in .08in}
+.logo{float:right;margin:0 0 .04in .08in}.logo img{display:block;max-height:.5in;max-width:1.1in}
 .blank{height:100%;display:flex;flex-direction:column;justify-content:space-around}.blank div{display:flex;gap:.06in;font-weight:700}.blank i{flex:1;border-bottom:1px solid #777}
 ${sheet.round ? roundCss : ''}`,
   });

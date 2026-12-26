@@ -131,6 +131,7 @@ function BusinessForm({ user, start, back }) {
   return (
     <form onSubmit={save} className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]" noValidate>
       <div className="min-w-0 space-y-4">
+        {start.filled && stored === null ? <p role="status" className="rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-primary-dark">We filled this in from your quotes and labels. Check it and save.</p> : null}
         <Card title="Name and contact">
           {text('name', 'Business name')}
           <TextArea label="Address" rows={2} value={business.address} onChange={set('address')} maxLength={businessLimit('address')} placeholder={rules.address} hint={outside ? undefined : 'Most states want it on every label, with the ZIP code.'} />
@@ -203,7 +204,6 @@ export function BusinessClient() {
       <div className="ph-no-capture">
         {back ? <Link href={back} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-secondary hover:text-primary">← Back</Link> : null}
         <PageHeader title="My business" subtitle="Type it once. Your quotes, invoices, price lists and food labels use it." />
-        {start?.filled ? <p role="status" className="mt-4 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-primary-dark">We filled this in from your quotes and labels. Check it and save.</p> : null}
         {failed ? <div className="mt-6"><ErrorState message="Couldn’t load your business details." onRetry={refresh} /></div>
           : start ? <BusinessForm user={user} start={start} back={back} /> : <div className="mt-6"><ListSkeleton rows={4} /></div>}
       </div>

@@ -43,21 +43,25 @@ function LabelPreview({ label, sheet, size, top, panel, onOverflow }) {
   }, [onOverflow]);
   const unit = (inches) => `${(inches / sheet.width) * 100}cqw`;
   return (
-    <div className="mx-auto w-full [container-type:inline-size]" style={{ maxWidth: `${sheet.width}in` }}>
+    <div data-testid="label-preview" className="mx-auto w-full [container-type:inline-size]" style={{ maxWidth: `${sheet.width}in` }}>
       <div className={`overflow-hidden border border-dashed border-text-secondary/50 bg-white text-black ${sheet.round ? 'rounded-full' : 'rounded'}`} style={{ aspectRatio: `${sheet.width} / ${sheet.height}`, padding: sheet.round ? 0 : `${unit(0.08)} ${unit(0.1)}` }}>
         <div ref={watch} className={`h-full overflow-hidden ${sheet.round ? 'text-center' : ''}`} style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: unit(size / 72), lineHeight: 1.2, '--pt': unit(1 / 72) }}>
           {/* The floats have to be next to the text, so what is measured is what holds both */}
           <div className={sheet.round ? 'h-full' : 'flow-root'}>
             {sheet.round ? <><i className="float-left h-full w-1/2" style={{ shapeOutside: ROUND_CORNERS.left }} /><i className="float-right h-full w-1/2" style={{ shapeOutside: ROUND_CORNERS.right }} /><div style={{ height: unit(top) }} /></> : null}
-            {/* eslint-disable-next-line @next/next/no-img-element -- her own picture, kept as text with her account */}
-            {label.logo ? <img src={label.logo} alt="" style={sheet.round ? { display: 'block', margin: `0 auto ${unit(0.04)}`, maxHeight: unit(0.45), maxWidth: unit(0.9) } : { float: 'right', margin: `0 0 ${unit(0.04)} ${unit(0.08)}`, maxHeight: unit(0.5), maxWidth: unit(1.1) }} /> : null}
+            {/* eslint-disable @next/next/no-img-element -- her own picture, kept as text with her account */}
+            {label.logo ? (sheet.round
+              // In a line of its own: a block next to the floats would go below them
+              ? <p style={{ margin: `0 0 ${unit(0.04)}`, fontSize: 0, lineHeight: 0 }}><img src={label.logo} alt="" className="inline" style={{ maxHeight: unit(0.45), maxWidth: unit(0.9) }} /></p>
+              : <img src={label.logo} alt="" style={{ float: 'right', margin: `0 0 ${unit(0.04)} ${unit(0.08)}`, maxHeight: unit(0.5), maxWidth: unit(1.1) }} />) : null}
+            {/* eslint-enable @next/next/no-img-element */}
             {label.name ? <p style={{ fontWeight: 700, fontSize: '1.35em', marginBottom: '.2em' }}>{label.name}</p> : null}
             {panel ? <><style>{NUTRITION_CSS}</style><div className="contents" dangerouslySetInnerHTML={{ __html: panelHtml(panel) }} /></> : null}
             {label.ingredients ? <p style={{ marginBottom: '.25em' }}><b>Ingredients:</b> {label.ingredients}</p> : null}
             {label.contains ? <p style={{ fontWeight: 700, marginBottom: '.25em' }}>{label.contains}</p> : null}
             {label.statement ? <p style={{ whiteSpace: 'pre-line', marginBottom: '.25em', fontSize: label.statementPoints ? `max(1em, ${unit(label.statementPoints / 72)})` : undefined }}>{label.statement}</p> : null}
-            {sheet.round ? <p>{[label.netWeight ? <b key="net">{label.netWeight}</b> : null, label.bestBy, label.lot, label.price].filter(Boolean).map((part, index) => <span key={index} style={{ margin: '0 .35em' }}>{part}</span>)}</p>
-              : <p style={{ display: 'flex', flexWrap: 'wrap', columnGap: '1em' }}><b>{label.netWeight}</b><span>{label.bestBy}</span><span>{label.lot}</span><span>{label.price}</span></p>}
+            {sheet.round ? <p>{[label.netWeight ? <b key="net">{label.netWeight}</b> : null, label.bestBy, label.lot, label.price].filter(Boolean).map((part, index) => <span key={index} style={{ display: 'inline-block', margin: '0 .35em' }}>{part}</span>)}</p>
+              : <p style={{ display: 'flex', flexWrap: 'wrap', columnGap: '1em' }}>{label.netWeight ? <b>{label.netWeight}</b> : null}{[label.bestBy, label.lot, label.price].filter(Boolean).map((part, index) => <span key={index}>{part}</span>)}</p>}
             {label.business ? <p style={{ whiteSpace: 'pre-line' }}>{label.business}</p> : null}
           </div>
         </div>
