@@ -49,7 +49,7 @@ export function KitchenCard({ dish, user }) {
 
   const link = 'inline-flex min-h-11 items-center text-sm font-semibold text-primary underline disabled:opacity-60';
   return (
-    <section className="mt-6 rounded-2xl border border-border bg-surface p-4 sm:p-5" data-testid="kitchen">
+    <section id="kitchen" className="mt-6 scroll-mt-20 rounded-2xl border border-border bg-surface p-4 sm:p-5" data-testid="kitchen">
       <h2 className="font-bold text-text">Steps, photo and kitchen sheet</h2>
       {method === null ? <p className="mt-1 text-sm text-text-secondary">Loading…</p> : (
         <div className="mt-3 flex flex-col gap-4 sm:flex-row">

@@ -94,7 +94,7 @@ test('buttercream goes into a new cake, and its price follows', async ({ page },
 
   // Dearer butter: $19.49 for 4 lb. The buttercream costs 227 / 1814.368 × 4.69 = $0.5868 more, the cake half of that
   await page.goto('/dashboard/library');
-  await expect(page.getByRole('button', { name: /Vanilla buttercream/ }).first()).toContainText('your recipe · in 1 recipe');
+  await expect(page.getByRole('button', { name: /Vanilla buttercream/ }).first()).toContainText('Your recipe · in 1 recipe');
   await page.getByRole('button', { name: /^Unsalted butter/ }).click();
   await page.getByRole('dialog').getByLabel('Price paid').fill('19.49');
   await page.getByRole('button', { name: 'Save changes' }).click();

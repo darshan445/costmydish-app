@@ -38,10 +38,10 @@ const PAYLOADS = {
   'old-dish': {"p_recipe_id":"old-dish","p_recipe":{"name":"House burger","target_food_cost_percent":30},"p_ingredients":[{"ingredient_id":"ing-beef","quantity":300,"unit":"g"},{"ingredient_id":"ing-bun","quantity":1,"unit":"piece"}],"p_formats":[{"name":"1 plate (House burger)","selling_unit_id":"unit-plate","unit_quantity":1,"selling_price":14,"is_default":true}]},
   'full-dish': {"p_recipe_id":"full-dish","p_recipe":{"name":"Chicken pie","target_food_cost_percent":28},"p_ingredients":[{"ingredient_id":"i-flour","quantity":10.5,"unit":"oz"},{"ingredient_id":"i-chicken","quantity":650,"unit":"g"},{"ingredient_id":"i-oil","quantity":2,"unit":"tbsp"}],"p_formats":[{"name":"8 slices (Chicken pie)","selling_unit_id":"unit-slice","unit_quantity":8,"selling_price":4.5,"is_default":true},{"name":"1 whole dish (Chicken pie)","selling_unit_id":"unit-whole","unit_quantity":1,"selling_price":32,"is_default":false}]},
 };
-// Every amount and percentage on the dish page, in order: the four at the top, the wholesale floor, then the tables
+// Every amount and percentage on the dish page, in order: the four at the top, the sizes, the ingredients, and the wholesale floor at the end
 const NUMBERS = {
-  'old-dish': ["30.0%","$4.20","$14.00","$14.00","$9.80","30.0%","$4.20","$3.60","85.8%","$0.60","14.3%","$4.20"],
-  'full-dish': ["28.0%","$0.79","$4.50","$2.84","$3.71","17.7%","$0.79","$4.50","$3.71","$6.36","$32.00","$25.64","$0.79","$0.46","7.3%","$5.55","87.3%","$0.35","5.6%","$6.36"],
+  'old-dish': ["30.0%","$4.20","$14.00","$14.00","$9.80","30.0%","$3.60","85.8%","$0.60","14.3%","$4.20","$4.20"],
+  'full-dish': ["28.0%","$0.79","$4.50","$2.84","$3.71","17.7%","$0.79","$4.50","$3.71","$6.36","$32.00","$25.64","$0.46","7.3%","$5.55","87.3%","$0.35","5.6%","$6.36","$0.79"],
 };
 // The Share column makes room on phones
 const SHARES = ['85.8%', '14.3%', '7.3%', '87.3%', '5.6%'];
@@ -157,8 +157,8 @@ for (const tier of ['free', 'hobbyist', 'business']) {
 
     // Cost sheet: paid plans download, free is offered the plans
     await page.goto('/dashboard/dishes/view?id=old-dish');
-    await expect(page.getByRole('button', { name: 'Download CSV' })).toHaveCount(paid ? 1 : 0);
-    await expect(page.getByRole('button', { name: /Download cost sheet · Upgrade/ })).toHaveCount(paid ? 0 : 1);
+    await expect(page.getByRole('button', { name: 'Cost sheet CSV' })).toHaveCount(paid ? 1 : 0);
+    await expect(page.getByRole('button', { name: /Cost sheet · Upgrade/ })).toHaveCount(paid ? 0 : 1);
 
     // A fourth dish with a new ingredient, 30 already in the Library
     await page.goto('/dashboard/calculate');

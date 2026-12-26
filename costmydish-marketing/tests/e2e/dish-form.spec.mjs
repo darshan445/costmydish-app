@@ -149,7 +149,7 @@ test('edit: a changed Library price is asked about, keep editing goes on', async
 const extras = { what: 'Burger box', cost: '0.50', minutes: '22', rate: '15' };
 const fullCost = (page) => page.getByTestId('full-cost');
 async function downloadCsv(page) {
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download CSV' }).click()]);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Cost sheet CSV' }).click()]);
   return readFile(await download.path(), 'utf8');
 }
 
@@ -213,7 +213,7 @@ test('PDF sheet includes the full cost', async ({ page }) => {
       node.addEventListener('load', read);
     }))).observe(document.body, { childList: true, subtree: true });
   });
-  await page.getByRole('button', { name: 'Download PDF' }).click();
+  await page.getByRole('button', { name: 'Cost sheet PDF' }).click();
   await expect.poll(() => page.evaluate(() => window.printed)).toContain('Full cost and real profit');
   expect(await page.evaluate(() => window.printed)).toContain('$3.80');
 });

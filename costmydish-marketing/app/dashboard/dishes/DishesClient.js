@@ -5,9 +5,11 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { loadAccountCurrency, loadDishes } from '@/lib/dashboard-data';
 import { dishStatus } from '@/lib/dish-status';
+import { RECIPE_SORTS, categoryCounts, categoryOf, sortRecipes } from '@/lib/recipe-category';
+import { useKeptChoice } from '@/lib/use-kept-choice';
 import { useDashboardUser } from '../DashboardGate';
 import { DishRow } from '../DishRow';
-import { EmptyState, ErrorState, ListSkeleton, PageBody, PageHeader, SearchInput, primaryButtonClass } from '../ui';
+import { EmptyState, ErrorState, ListSkeleton, PageBody, PageHeader, SearchInput, SmallSelect, primaryButtonClass } from '../ui';
 
 const FILTERS = [
   { key: 'all', label: 'All' },
@@ -24,6 +26,8 @@ export function DishesClient() {
   const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
   const [picked, setFilter] = useState(null);
+  const [category, setCategory] = useState('');
+  const [sort, setSort] = useKeptChoice('cmd-recipe-sort', RECIPE_SORTS.map(([key]) => key));
   // ?show=loss, from the numbers on Home
   const asked = useSearchParams().get('show');
   const filter = picked ?? FILTERS.find(({ key }) => key === asked)?.key ?? 'all';
@@ -44,13 +48,16 @@ export function DishesClient() {
     refresh();
   }, [refresh]);
 
+  const categories = useMemo(() => categoryCounts(dishes ?? []), [dishes]);
+  // What the filters count: the recipes of the category that is picked
+  const inCategory = useMemo(() => (dishes ?? []).filter((dish) => !category || categoryOf(dish) === category), [dishes, category]);
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return (dishes ?? []).filter((dish) => {
+    return sortRecipes(inCategory.filter((dish) => {
       if (query && !dish.name.toLowerCase().includes(query)) return false;
       return filter === 'all' || dishStatus(dish).key === filter;
-    });
-  }, [dishes, search, filter]);
+    }), sort);
+  }, [inCategory, search, filter, sort]);
 
   return (
     <PageBody>
@@ -75,7 +82,11 @@ export function DishesClient() {
         ) : (
           <>
             <div className="flex flex-col gap-3">
-              <SearchInput value={search} onChange={setSearch} placeholder="Search recipes…" />
+              <div className="flex flex-wrap gap-2">
+                <div className="flex min-w-60 flex-1"><SearchInput value={search} onChange={setSearch} placeholder="Search recipes…" /></div>
+                {categories.length > 1 ? <SmallSelect label="Category" value={category} onChange={setCategory} options={[['', 'All categories'], ...categories.map(([name, count]) => [name, `${name} (${count})`])]} /> : null}
+                {dishes.length > 1 ? <SmallSelect label="Sort recipes" value={sort} onChange={setSort} options={RECIPE_SORTS} /> : null}
+              </div>
               <div className="flex flex-wrap gap-2" role="group" aria-label="Filter recipes">
                 {FILTERS.map((item) => (
                   <button
@@ -87,7 +98,7 @@ export function DishesClient() {
                       filter === item.key ? 'border-primary bg-primary text-white' : 'border-border bg-surface text-text-secondary hover:text-text'
                     }`}
                   >
-                    {item.label}{item.key === 'all' ? '' : ` ${dishes.filter((dish) => dishStatus(dish).key === item.key).length}`}
+                    {item.label}{item.key === 'all' ? '' : ` ${inCategory.filter((dish) => dishStatus(dish).key === item.key).length}`}
                   </button>
                 ))}
               </div>
@@ -99,7 +110,7 @@ export function DishesClient() {
                   title="No recipes match"
                   description={
                     search.trim()
-                      ? `No recipes matching “${search.trim()}”.`
+                      ? `No recipes matching “${search.trim()}”${category ? ` in ${category}` : ''}.`
                       : FILTERS.find(({ key }) => key === filter)?.none
                   }
                 />

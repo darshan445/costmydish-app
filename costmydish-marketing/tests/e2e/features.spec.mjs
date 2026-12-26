@@ -32,7 +32,7 @@ const light = (n, more = {}) => ({ id: `light-${n}`, user_id: user, name: `Recip
 test('menu: every feature has its own place', async ({ page }) => {
   await start(page, 'free');
   await page.goto('/dashboard');
-  await expect(page.getByRole('heading', { name: 'What do you want to do?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Orders due this week' })).toBeVisible();
   await shot(page, 'home-dishes');
   const phone = page.viewportSize().width < 1024;
   const nav = page.getByRole('navigation', { name: 'Dashboard' }).filter({ visible: true });

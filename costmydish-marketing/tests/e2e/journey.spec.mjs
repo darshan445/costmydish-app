@@ -85,7 +85,7 @@ for (const tier of ['free', 'hobbyist', 'business']) {
     // The new price reached the dish: 0.75 + 4.00 + 0.15
     await page.goto(`/dashboard/dishes/view?id=${dish}`);
     await expect(page.getByText('$4.90').first()).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Download CSV' })).toHaveCount(paid ? 1 : 0);
+    await expect(page.getByRole('button', { name: 'Cost sheet CSV' })).toHaveCount(paid ? 1 : 0);
     await fits(page);
   });
 }

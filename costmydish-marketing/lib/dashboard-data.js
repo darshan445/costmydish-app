@@ -170,12 +170,18 @@ function whereUsed(id, { recipes, live, links }) {
   };
 }
 
+/** Her own category per recipe, Map of recipe id → text. Without it (it didn't load) the category comes from the name. */
+async function loadCategories() {
+  const { data } = await getSupabase().from('web_recipe_method').select('recipe_id, category');
+  return new Map((data ?? []).filter((row) => row.category).map((row) => [row.recipe_id, row.category]));
+}
+
 /** Dishes newest first, each with its cost picture and its extra costs (null when none, or when they didn't load), and where it is used as an ingredient. */
 export async function loadDishes() {
-  const [loaded, extraCosts] = await Promise.all([loadLinks().then(loadRecipes), loadAllExtraCosts().catch(() => null)]);
+  const [loaded, extraCosts, categories] = await Promise.all([loadLinks().then(loadRecipes), loadAllExtraCosts().catch(() => null), loadCategories().catch(() => new Map())]);
   return loaded.recipes.map((recipe) => {
     const extras = extraCosts?.get(recipe.id) ?? null;
-    return { ...recipe, ...whereUsed(recipe.id, loaded), extras, extrasFailed: !extraCosts, cost: withFullCost(dishCost(recipe, loaded.formats.get(recipe.id)), extras) };
+    return { ...recipe, ownCategory: categories.get(recipe.id) ?? null, ...whereUsed(recipe.id, loaded), extras, extrasFailed: !extraCosts, cost: withFullCost(dishCost(recipe, loaded.formats.get(recipe.id)), extras) };
   });
 }
 
@@ -189,14 +195,15 @@ export async function loadDish(id) {
   if (!stored) throw new DashboardError('not_found', 'This recipe doesn’t exist or was deleted.');
   // The other recipes only matter when one is in here, or this one is in another
   const linked = links.some((link) => link.recipe_id === id || (stored.recipe_ingredients ?? []).some((row) => row.ingredient?.id === link.ingredient_id));
-  const [formats, extra, all] = await Promise.all([
+  const [formats, extra, all, ownCategory] = await Promise.all([
     supabase.from('recipe_selling_formats').select(FORMAT_SELECT).eq('recipe_id', id).order('created_at'),
     loadExtraCosts(id).then((extras) => ({ extras, extrasFailed: false }), () => ({ extras: null, extrasFailed: true })),
     linked ? loadRecipes(links) : null,
+    supabase.from('web_recipe_method').select('category').eq('recipe_id', id).maybeSingle().then(({ data }) => data?.category ?? null, () => null),
   ]);
   const recipe = all?.recipes.find((item) => item.id === id) ?? stored;
   const ingredientCost = dishCost(recipe, ensure(formats) ?? []);
-  return { ...recipe, ...(all ? whereUsed(id, all) : { usedIn: [], asIngredient: null }), ingredientCost, cost: withFullCost(ingredientCost, extra.extras), ...extra };
+  return { ...recipe, ownCategory, ...(all ? whereUsed(id, all) : { usedIn: [], asIngredient: null }), ingredientCost, cost: withFullCost(ingredientCost, extra.extras), ...extra };
 }
 
 /** Changes only the price of one way a dish is sold. */
@@ -350,6 +357,12 @@ export async function loadPriceHistory(ingredientId) {
       .eq('ingredient_id', ingredientId)
       .order('changed_at', { ascending: false }),
   ) ?? [];
+}
+
+/** Every price change of the last year, for the "last change" of each ingredient: rows of ingredient_price_history. */
+export async function loadPriceChanges() {
+  const since = new Date(Date.now() - 366 * 24 * 60 * 60 * 1000).toISOString();
+  return ensure(await getSupabase().from('ingredient_price_history').select('*').gte('changed_at', since).order('changed_at', { ascending: false })) ?? [];
 }
 
 function writeError(error, name, fallback) {

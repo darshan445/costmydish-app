@@ -25,6 +25,11 @@ export async function loadQuotes() {
   return (ensure(await table().select(FIELDS).order('updated_at', { ascending: false })) ?? []).map(fromRow);
 }
 
+/** Quotes and invoices needed on this day (YYYY-MM-DD) or later, the first one on top. */
+export async function loadOrders(from) {
+  return (ensure(await table().select(FIELDS).gte('needed_on', from).order('needed_on').limit(100)) ?? []).map(fromRow);
+}
+
 export async function countQuotes() {
   const { count, error } = await table().select('id', { count: 'exact', head: true });
   if (error) throw error;

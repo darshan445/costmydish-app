@@ -214,7 +214,7 @@ test('save free: food choices follow into the new account', async ({ page }) => 
     recipe_selling_formats: [{ ...BAKERY.recipe_selling_formats[0], recipe_id: 'toast', unit_quantity: 4 }],
   });
   await page.goto('/dashboard/dishes/view?id=toast');
-  await expect(page.getByTestId('nutrition-state')).toContainText('from the calculator are ready');
+  await expect(page.getByTestId('action-note')).toContainText('from the calculator are ready');
   await page.getByRole('link', { name: 'See nutrition' }).click();
   await expect(row(page, 'Kerrygold butter')).toHaveAttribute('data-state', 'ok');
   await page.getByRole('button', { name: 'Save nutrition' }).click();
@@ -227,7 +227,7 @@ test('save free: food choices follow into the new account', async ({ page }) => 
 test('saved recipe: numbers, label, reopen, changed recipe, panel on the 4 × 6 food label', async ({ page, context }) => {
   await start(page, 'hobbyist');
   await page.goto('/dashboard/dishes/view?id=cookies');
-  await expect(page.getByTestId('nutrition-state')).toContainText('Calories, macros');
+  await expect(page.getByRole('link', { name: 'See nutrition' })).toBeVisible();
   await shot(page, 'dish-cards');
   await page.getByRole('link', { name: 'See nutrition' }).click();
   await expect(page.getByLabel('Servings it makes')).toHaveValue('24');
@@ -278,7 +278,7 @@ test('saved recipe: numbers, label, reopen, changed recipe, panel on the 4 × 6 
   data.recipe_ingredients.find((item) => item.id === 'c2').quantity = 300;
   await db(user, { recipe_ingredients: data.recipe_ingredients });
   await page.goto('/dashboard/dishes/view?id=cookies');
-  await expect(page.getByTestId('nutrition-state')).toContainText('Your recipe changed');
+  await expect(page.getByTestId('action-note')).toContainText('Your recipe changed');
   await page.goto('/dashboard/dishes/label?id=cookies');
   await expect(page.getByTestId('label-nutrition')).toContainText('Your recipe changed');
   await page.goto('/dashboard/dishes/nutrition?id=cookies');
@@ -336,7 +336,7 @@ test('new tables failing: recipe, food label, numbers and printing still work, a
   const fails = ['ingredient_nutrition', 'recipe_nutrition'].flatMap((name) => ['GET', 'POST'].map((method) => ({ name, method, times: 99 })));
   await start(page, 'free', { fails });
   await page.goto('/dashboard/dishes/view?id=cookies');
-  await expect(page.getByTestId('nutrition-state')).toContainText('Calories, macros');
+  await expect(page.getByRole('link', { name: 'See nutrition' })).toBeVisible();
   await page.goto('/dashboard/dishes/label?id=cookies');
   await expect(page.getByTestId('label-nutrition')).toContainText('Couldn’t load the nutrition label');
   await page.goto('/dashboard/dishes/nutrition?id=cookies');

@@ -20,8 +20,14 @@ export async function loadSteps(recipeId) {
   return data?.steps ?? '';
 }
 
-/** patch: { steps } or { photo }; the other one stays. */
+/** patch: { steps }, { photo } or { category }; the others stay. category null: worked out from the name again. */
 export async function saveMethod(userId, recipeId, patch) {
   const { error } = await table().upsert({ recipe_id: recipeId, user_id: userId, ...patch }, { onConflict: 'recipe_id' });
   if (error) throw error;
+}
+
+/** The categories she made or picked before, by name. */
+export async function loadOwnCategories() {
+  const { data } = await table().select('category');
+  return [...new Set((data ?? []).map((row) => row.category).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 }

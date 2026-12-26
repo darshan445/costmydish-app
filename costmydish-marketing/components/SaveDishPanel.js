@@ -34,7 +34,7 @@ function limitMessage(code, tier) {
  * usedIn: [{ id, name }] dishes that have this one as an ingredient; their cost follows.
  * startGoal: the profit the form opened with (profitGoal), so only a changed one is remembered for new dishes.
  * saveSignal: goes up when Save is tapped somewhere else on the page (the bar on a phone) · onStep(step): what the panel is showing.
- * savedSteps: the steps this recipe has already. dish.steps undefined leaves them alone.
+ * savedSteps: the steps this recipe has already. dish.steps undefined leaves them alone. category: her own category for a new recipe (a copy keeps it).
  * onSaved(id, dish): called once everything is saved.
  * cantSaveHint: replaces the default "fill in everything" hint while saving isn't possible yet.
  */
@@ -58,6 +58,7 @@ export function SaveDishPanel({
   onStep,
   usedIn = [],
   savedSteps = '',
+  category = null,
   appStoreHref,
   playStoreHref,
 }) {
@@ -105,8 +106,9 @@ export function SaveDishPanel({
           .then(() => setExtrasFailed(false), () => setExtrasFailed(true));
       }
       let kept = current;
-      if (current.steps !== undefined && current.steps.trim() !== savedSteps.trim()) {
-        const failed = await saveMethod(saved.userId, saved.recipeId, { steps: current.steps.trim() }).then(() => false, () => true);
+      const stepsChanged = current.steps !== undefined && current.steps.trim() !== savedSteps.trim();
+      if (stepsChanged || category) {
+        const failed = await saveMethod(saved.userId, saved.recipeId, { ...(stepsChanged ? { steps: current.steps.trim() } : {}), ...(category ? { category } : {}) }).then(() => false, () => true);
         setStepsFailed(failed);
         if (failed) kept = { ...current, steps: undefined };
       }

@@ -213,7 +213,6 @@ test('label: filled from the recipe, saved, reused, checked again when the recip
 
   // Comes back as saved, ready to print
   await page.getByRole('link', { name: '← Back to recipe' }).click();
-  await expect(page.getByTestId('label-state')).toHaveText('Your label is saved with this recipe.');
   await page.getByRole('link', { name: 'Open the label' }).click();
   await expect(checked(page)).toBeChecked();
   await expect(page.getByLabel('Label sheet')).toHaveValue('4x2');
@@ -225,7 +224,7 @@ test('label: filled from the recipe, saved, reused, checked again when the recip
   data = await db(user);
   await db(user, { recipe_ingredients: data.recipe_ingredients.map((row) => (row.id === 'c3' ? { ...row, quantity: 3 } : row)) });
   await page.goto('/dashboard/dishes/view?id=cookies');
-  await expect(page.getByTestId('label-state')).toHaveText('Your recipe changed. Check this label again.');
+  await expect(page.getByTestId('action-note')).toHaveText('Your recipe changed. Check this label again.');
   await page.getByRole('link', { name: 'Check the label' }).click();
   await expect(page.getByTestId('recipe-changed')).toContainText('The amount of Eggs changed');
   await expect(page.getByTestId('label-row-short').filter({ hasText: 'Eggs' })).toContainText('150 g');

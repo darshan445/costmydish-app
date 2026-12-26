@@ -78,6 +78,15 @@ export function DishStatus({ dish }) {
   return <span className={`${pillClass} ${STATUS_STYLES[tone]}`} data-testid="dish-status">{label}</span>;
 }
 
+/** A select next to a search box: what it is for is only read out, its options say it. options: [[value, label]]. */
+export function SmallSelect({ label, value, onChange, options }) {
+  return (
+    <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className="min-h-11 min-w-0 max-w-full flex-1 rounded-xl border border-border bg-surface px-3 text-sm font-semibold text-text outline-none transition hover:border-primary/30 focus:border-primary focus:ring-2 focus:ring-primary/15 sm:flex-none">
+      {options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+    </select>
+  );
+}
+
 export function SearchInput({ value, onChange, placeholder }) {
   return (
     <label className="flex min-h-11 flex-1 items-center gap-2 rounded-xl border border-border bg-surface px-3 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">

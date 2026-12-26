@@ -8,6 +8,7 @@ import {
   deleteIngredient,
   loadAccountCurrency,
   loadLibrary,
+  loadPriceChanges,
   saveMadeIngredient,
   updateIngredient,
 } from '@/lib/dashboard-data';
@@ -30,12 +31,16 @@ import {
   PageBody,
   PageHeader,
   SearchInput,
+  SmallSelect,
   UpgradePrompt,
   primaryButtonClass,
   secondaryButtonClass,
 } from '../ui';
+import { INGREDIENT_SORTS, lastChanges, sortIngredients } from '@/lib/ingredient-list';
 import { startUnits } from '@/lib/unit-system';
+import { useKeptChoice } from '@/lib/use-kept-choice';
 import { IngredientDialog } from './IngredientDialog';
+import { IngredientHeader, IngredientRow } from './IngredientRow';
 import { MadeDialog } from './MadeDialog';
 import { PackagingTab } from './PackagingTab';
 import { PriceHistoryDialog } from './PriceHistoryDialog';
@@ -50,6 +55,10 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
   const [symbol, setSymbol] = useState('$');
   const [defaultUnit, setDefaultUnit] = useState('kg');
   const [currencyCode, setCurrencyCode] = useState('');
+  const [unitSystem, setUnitSystem] = useState('metric');
+  // Ingredient id → its last price change. Only a bonus: the list also works without it
+  const [changes, setChanges] = useState(() => new Map());
+  const [sort, setSort] = useKeptChoice('cmd-ingredient-sort', INGREDIENT_SORTS.map(([key]) => key));
   // The pack price brought from the unit price calculator
   const [kept, setKept] = useState(null);
   const [loadError, setLoadError] = useState(false);
@@ -72,10 +81,12 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
   const refresh = useCallback(async () => {
     setLoadError(false);
     try {
-      const [loaded, currency] = await Promise.all([loadLibrary(user.id), loadAccountCurrency(user.id)]);
+      const [loaded, currency, history] = await Promise.all([loadLibrary(user.id), loadAccountCurrency(user.id), loadPriceChanges().catch(() => [])]);
       setSymbol(currency.symbol);
       setDefaultUnit(startUnits(currency.unitSystem)[0]);
       setCurrencyCode(currency.code ?? '');
+      setUnitSystem(currency.unitSystem);
+      setChanges(lastChanges(history));
       setLibrary(loaded);
     } catch {
       setLoadError(true);
@@ -99,8 +110,8 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
   const items = useMemo(() => library?.items ?? [], [library]);
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase().replace(/\s+/g, ' ');
-    return query ? items.filter((item) => item.name.toLowerCase().includes(query)) : items;
-  }, [items, search]);
+    return sortIngredients(query ? items.filter((item) => item.name.toLowerCase().includes(query)) : items, sort, changes);
+  }, [items, search, sort, changes]);
   const plan = planLimits(library?.tier);
   const atLimit = Boolean(library) && items.length >= plan.ingredients;
   const canExport = Boolean(library?.isPaid);
@@ -294,44 +305,26 @@ export function LibraryClient({ appStoreHref, playStoreHref }) {
           </EmptyState>
         ) : (
           <>
-            <SearchInput value={search} onChange={setSearch} placeholder="Search ingredients…" />
+            <div className="flex flex-wrap gap-2">
+              <div className="flex min-w-60 flex-1"><SearchInput value={search} onChange={setSearch} placeholder="Search ingredients…" /></div>
+              {items.length > 1 ? <SmallSelect label="Sort ingredients" value={sort} onChange={setSort} options={INGREDIENT_SORTS} /> : null}
+            </div>
             {visible.length === 0 ? (
               <div className="mt-4">
                 <EmptyState title="No results" description={`No items matching “${search.trim()}”.`} />
               </div>
             ) : (
-              <ul className="mt-4 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
-                {visible.map((item) => (
-                  <li key={item.id} className="flex items-center">
-                    <button
-                      type="button"
-                      onClick={() => setEditing(item)}
-                      className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left transition hover:bg-surface-alt"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold text-text">{item.name}</p>
-                        <p className="mt-0.5 text-xs text-text-secondary">
-                          {formatMoney(Number(item.purchase_price), symbol)} for {usedText(item.purchase_quantity, item.purchase_unit)}
-                          {item.made ? <span className="font-semibold text-primary"> · your recipe</span> : null}
-                          {Number(item.waste_percent) > 0 ? <span className="text-amber-700"> · {Number(item.waste_percent)}% waste</span> : null}
-                          {item.dishCount > 0 ? ` · in ${item.dishCount} recipe${item.dishCount === 1 ? '' : 's'}` : ''}
-                        </p>
-                      </div>
-                      <span className="hidden text-xs font-semibold text-primary sm:inline">Edit</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPendingDelete(item)}
-                      aria-label={`Delete ${item.name}`}
-                      className="flex min-h-16 min-w-14 items-center justify-center border-l border-border text-red-600 transition hover:bg-red-50"
-                    >
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                        <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
-                      </svg>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <div className="mt-4 overflow-hidden rounded-2xl border border-border bg-surface">
+                <IngredientHeader />
+                <ul className="divide-y divide-border">
+                  {visible.map((item) => (
+                    <IngredientRow
+                      key={item.id} item={item} change={changes.get(item.id)} paid={canExport} symbol={symbol} unitSystem={unitSystem}
+                      onEdit={() => setEditing(item)} onDelete={() => setPendingDelete(item)}
+                    />
+                  ))}
+                </ul>
+              </div>
             )}
           </>
         )}

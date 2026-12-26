@@ -119,7 +119,7 @@ test('upgrade from the homepage prices, up to the payment page, and back as Hobb
   await page.goto('/dashboard/settings?checkout=done');
   await expect(page.getByText('your paid plan is active')).toBeVisible();
   await page.goto('/dashboard/dishes/view?id=cookies');
-  await expect(page.getByRole('button', { name: 'Download CSV' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cost sheet CSV' })).toBeVisible();
 });
 
 test('checkout that cannot open says so and keeps the plan', async ({ page }) => {

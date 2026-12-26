@@ -11,6 +11,7 @@ import { formatMoney, formatPercent } from '@/lib/food-cost';
 import { planLimits } from '@/lib/plans';
 import { useDashboardUser } from './DashboardGate';
 import { DishRow } from './DishRow';
+import { ThisWeek } from './ThisWeek';
 import {
   DishStatus,
   ErrorState,
@@ -25,10 +26,10 @@ const RECENT_COUNT = 5;
 function StatCard({ label, value, detail, href, tone = 'default' }) {
   const valueClass = tone === 'danger' ? 'text-red-600' : 'text-primary';
   return (
-    <Link href={href} className="block rounded-2xl border border-border bg-surface p-5 transition hover:border-primary/30 hover:shadow-sm">
-      <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary">{label}</p>
-      <p className={`mt-2 text-3xl font-extrabold ${valueClass}`}>{value}</p>
-      {detail ? <div className="mt-1 text-xs text-text-secondary">{detail}</div> : null}
+    <Link href={href} className="block min-w-0 rounded-2xl border border-border bg-surface p-3 transition hover:border-primary/30 hover:shadow-sm sm:p-4">
+      <p className="text-xs font-semibold text-text-secondary sm:uppercase sm:tracking-wide">{label}</p>
+      <p className={`mt-1 text-2xl font-extrabold ${valueClass}`}>{value}</p>
+      {detail ? <div className="mt-0.5 text-xs text-text-secondary">{detail}</div> : null}
     </Link>
   );
 }
@@ -69,7 +70,7 @@ const JOBS = [
 ];
 
 /** What a person can do here, each on its own. A new account can start with any of them. */
-function Jobs({ isNew, emptyLibrary }) {
+function Jobs({ emptyLibrary }) {
   return (
     <section className="mt-8">
       <h2 className="text-lg font-extrabold text-text">What do you want to do?</h2>
@@ -78,7 +79,7 @@ function Jobs({ isNew, emptyLibrary }) {
           <li key={job} className={index === 0 ? 'sm:col-span-2 lg:col-span-1' : undefined}>
             <Link
               href={href}
-              onClick={() => track('home_job_opened', { job, is_new: isNew })}
+              onClick={() => track('home_job_opened', { job, is_new: true })}
               className={`flex h-full items-center justify-between gap-3 rounded-2xl border p-4 transition hover:shadow-sm lg:flex-col lg:items-start lg:justify-start lg:gap-1 ${index === 0 ? 'border-primary bg-primary text-white hover:bg-primary-dark' : 'border-border bg-surface text-text hover:border-primary/40'}`}
             >
               <span className="min-w-0"><span className="block font-bold">{title}</span><span className={`mt-0.5 block text-xs leading-relaxed ${index === 0 ? 'text-white' : 'text-text-secondary'}`}>{text}</span></span>
@@ -87,13 +88,22 @@ function Jobs({ isNew, emptyLibrary }) {
           </li>
         ))}
       </ul>
-      {isNew ? (
-        <div className="mt-4 flex flex-wrap gap-3">
-          <Link href="/dashboard/library" className={secondaryButtonClass}>Add ingredients first</Link>
-          {emptyLibrary ? <Link href="/dashboard/library/scan" onClick={() => track('receipt_scan_opened', { source: 'home' })} className={secondaryButtonClass}>Scan a receipt</Link> : null}
-        </div>
-      ) : null}
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Link href="/dashboard/library" className={secondaryButtonClass}>Add ingredients first</Link>
+        {emptyLibrary ? <Link href="/dashboard/library/scan" onClick={() => track('receipt_scan_opened', { source: 'home' })} className={secondaryButtonClass}>Scan a receipt</Link> : null}
+      </div>
     </section>
+  );
+}
+
+/** The same for someone who is at home here: one line, without the recipe that has its button at the top. */
+function JobLinks() {
+  return (
+    <nav aria-label="Other things to do" className="mt-8 flex flex-wrap gap-2">
+      {JOBS.filter(({ job }) => job !== 'price').map(({ job, href, title }) => (
+        <Link key={job} href={href} onClick={() => track('home_job_opened', { job, is_new: false })} className="inline-flex min-h-11 items-center rounded-full border border-border bg-surface px-4 text-sm font-semibold text-text transition hover:border-primary/40 hover:text-primary">{title}</Link>
+      ))}
+    </nav>
   );
 }
 
@@ -137,7 +147,7 @@ export function DashboardHome() {
         <div>
           <h1 className="text-2xl font-extrabold text-text sm:text-3xl">{firstName ? `Hi, ${firstName}` : 'Welcome'}</h1>
           <p className="mt-1 text-sm text-text-secondary">
-            {hasDishes ? 'A quick look at your recent food costs' : 'Costs and prices, quotes, labels and nutrition for the food you make'}
+            {hasDishes ? 'Your orders, what to buy, and how your recipes do' : 'Costs and prices, quotes, labels and nutrition for the food you make'}
           </p>
         </div>
         {hasDishes ? <Link href="/dashboard/calculate" className={primaryButtonClass}>New recipe</Link> : null}
@@ -196,22 +206,22 @@ export function DashboardHome() {
         </div>
       ) : !home ? (
         <div className="mt-8 space-y-6" aria-busy="true" aria-label="Loading">
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {[0, 1, 2, 3].map((n) => <div key={n} className="h-28 animate-pulse rounded-2xl border border-border bg-surface" />)}
+          <div className="grid gap-4 lg:grid-cols-2">
+            {[0, 1].map((n) => <div key={n} className="h-28 animate-pulse rounded-2xl border border-border bg-surface" />)}
           </div>
           <ListSkeleton rows={4} />
         </div>
       ) : !hasDishes ? (
-        <Jobs isNew emptyLibrary={home.ingredientCount === 0} />
+        <Jobs emptyLibrary={home.ingredientCount === 0} />
       ) : (
         <>
-          <Jobs isNew={false} />
-          <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <ThisWeek dishes={dishes} />
+          <div className="mt-4 grid grid-cols-3 gap-3 sm:gap-4">
             <StatCard
-              label="Total recipes"
+              label="Recipes"
               href="/dashboard/dishes"
               value={dishes.length}
-              detail={home.isBusiness ? null : `of ${planLimits(home.tier).dishes} on the ${planLimits(home.tier).name} plan`}
+              detail={home.isBusiness ? 'See them all' : `of ${planLimits(home.tier).dishes} on the ${planLimits(home.tier).name} plan`}
             />
             <StatCard
               label="Losing money"
@@ -225,12 +235,6 @@ export function DashboardHome() {
               href={over ? '/dashboard/dishes?show=over' : '/dashboard/dishes'}
               value={over}
               detail={over ? 'Food cost is above your target' : 'No recipe you priced'}
-            />
-            <StatCard
-              label="Plan"
-              href="/dashboard/settings"
-              value={home.isFree ? 'Free' : home.isBusiness ? 'Business' : 'Hobbyist'}
-              detail={home.isFree ? 'See usage and upgrade' : home.isBusiness ? 'Unlimited recipes' : 'See usage and upgrade'}
             />
           </div>
 
@@ -246,7 +250,7 @@ export function DashboardHome() {
 
           <section className="mt-8">
             <div className="flex items-end justify-between gap-4">
-              <h2 className="text-lg font-extrabold text-text">Recent food costs</h2>
+              <h2 className="text-lg font-extrabold text-text">Newest recipes</h2>
               {dishes.length > RECENT_COUNT ? (
                 <Link href="/dashboard/dishes" className="text-sm font-semibold text-primary hover:underline">
                   View all {dishes.length}
@@ -256,13 +260,8 @@ export function DashboardHome() {
             <ul className="mt-3 space-y-3">
               {dishes.slice(0, RECENT_COUNT).map((dish) => <DishRow key={dish.id} dish={dish} symbol={home.symbol} />)}
             </ul>
-            <Link
-              href="/dashboard/calculate"
-              className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-2xl border-[1.5px] border-primary bg-primary/5 text-sm font-bold text-primary transition hover:bg-primary/10"
-            >
-              Calculate another food cost
-            </Link>
           </section>
+          <JobLinks />
         </>
       )}
     </PageBody>

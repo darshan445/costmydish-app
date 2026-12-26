@@ -5,35 +5,26 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { track } from '@/lib/analytics';
 import { DashboardError, deleteDish, isPaidTier, loadAccountCurrency, loadDish, loadTier, updateSellingPrice } from '@/lib/dashboard-data';
-import { recipeFingerprint } from '@/lib/dish-label';
 import { usedText } from '@/lib/dish-rows';
-import { loadDishLabel } from '@/lib/dish-label-store';
 import { loadHourlyRate, saveExtraCosts } from '@/lib/extra-costs';
-import { loadDishNutrition, nutritionState } from '@/lib/dish-nutrition-store';
-import { downloadTextFile, printHtml } from '@/lib/download';
-import { dishSheetFilename, generateDishCsv, generateDishSheetHtml } from '@/lib/export-dish';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
 import { EMPTY_EXTRAS, extrasAreValid, fullCost, goalText, hasExtras, keepsExtras, withFullCost } from '@/lib/full-cost';
 import { loadPackaging } from '@/lib/packaging-store';
-import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
-import { linesFromDish } from '@/lib/nutrition-recipe';
-import { readWork, SAVE_KEY, workForDish } from '@/lib/pending-nutrition';
 import { useDashboardUser } from '../../DashboardGate';
 import {
   ConfirmDialog,
   DishStatus,
-  DownloadIcon,
   ErrorState,
   ListSkeleton,
-  LockIcon,
   PageBody,
-  UpgradePrompt,
   primaryButtonClass,
   secondaryButtonClass,
   unitLabel,
   unitWord,
   yieldText,
 } from '../../ui';
+import { ActionRow } from './ActionRow';
+import { CategoryPicker } from './CategoryPicker';
 import { ExtraCosts } from './ExtraCosts';
 import { KitchenCard } from './KitchenCard';
 import { SizesTable } from './SizesTable';
@@ -52,151 +43,6 @@ function Stat({ label, value, tone, hint }) {
 
 function quantityText(quantity) {
   return Number.isInteger(quantity) ? String(quantity) : String(Number(quantity.toFixed(3)));
-}
-
-/**
- * Cost sheet downloads, as in the app's dish screen: paid plans get a PDF (through the print window)
- * and a CSV; a free account sees the locked button, and tapping it shows the upgrade prompt.
- */
-function CostSheetCard({ dish, symbol, canExport, appStoreHref, playStoreHref }) {
-  const [showUpgrade, setShowUpgrade] = useState(false);
-  const [busy, setBusy] = useState(null);
-  const [failed, setFailed] = useState(false);
-  const ingredientCount = dish.cost.lines.length;
-  const formatCount = dish.cost.formats.length;
-  const empty = ingredientCount === 0;
-
-  function openUpgrade() {
-    track('dish_export_tapped', { can_export: false, ingredient_count: ingredientCount });
-    track('paywall_triggered', { reason: 'export', source: 'dish_detail' });
-    setShowUpgrade(true);
-  }
-
-  async function download(format) {
-    track('dish_export_tapped', { can_export: true, ingredient_count: ingredientCount, format });
-    setBusy(format);
-    setFailed(false);
-    try {
-      const payload = { dish, symbol, generatedAt: new Date() };
-      if (format === 'pdf') await printHtml(generateDishSheetHtml(payload), dishSheetFilename(dish));
-      else downloadTextFile(generateDishCsv(payload), dishSheetFilename(dish, 'csv'));
-      track('dish_export_completed', {
-        format,
-        method: format === 'pdf' ? 'print' : 'download',
-        ingredient_count: ingredientCount,
-        format_count: formatCount,
-      });
-    } catch (error) {
-      track('dish_export_failed', { format, message: error?.message ?? 'unknown' });
-      setFailed(true);
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  return (
-    <section className="mt-6">
-      <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
-          <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${canExport ? 'bg-primary/10 text-primary' : 'bg-surface-alt text-text-secondary'}`}>
-            {canExport ? <DownloadIcon size={18} /> : <LockIcon size={18} />}
-          </span>
-          <div className="min-w-0">
-            <p className="font-bold text-text">Cost sheet</p>
-            <p className="mt-0.5 text-xs text-text-secondary">
-              {empty
-                ? 'Add ingredients to this recipe to download its cost sheet.'
-                : canExport
-                  ? 'Save a printable PDF (choose “Save as PDF” in the print window) or a spreadsheet for Excel and Google Sheets.'
-                  : 'Printable PDF and spreadsheet of this recipe’s costs, prices and margins. Comes with Hobbyist and Business.'}
-            </p>
-          </div>
-        </div>
-        {canExport ? (
-          <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex">
-            <button type="button" onClick={() => download('pdf')} disabled={empty || busy !== null} className={`${primaryButtonClass} whitespace-nowrap px-3! sm:px-5!`}>
-              <DownloadIcon />{busy === 'pdf' ? 'Opening…' : 'Download PDF'}
-            </button>
-            <button type="button" onClick={() => download('csv')} disabled={empty || busy !== null} className={`${secondaryButtonClass} whitespace-nowrap px-3! sm:px-5!`}>
-              <DownloadIcon />{busy === 'csv' ? 'Downloading…' : 'Download CSV'}
-            </button>
-          </div>
-        ) : (
-          <button type="button" onClick={openUpgrade} disabled={empty} className={`${secondaryButtonClass} shrink-0`}>
-            <LockIcon />Download cost sheet · Upgrade
-          </button>
-        )}
-      </div>
-      {failed ? <p className="mt-2 text-xs font-semibold text-red-600" role="alert">Couldn’t download. Please try again.</p> : null}
-      {showUpgrade ? (
-        <div className="mt-3">
-          <UpgradePrompt
-            title="Downloads come with Hobbyist and Business"
-            message={PAID_FEATURE_COPY.export}
-            upgradeHref={upgradePathFor('export')}
-            billingEnabled={WEB_BILLING_ENABLED}
-            appStoreHref={appStoreHref}
-            playStoreHref={playStoreHref}
-            onDismiss={() => setShowUpgrade(false)}
-          />
-        </div>
-      ) : null}
-    </section>
-  );
-}
-
-/** Batch and label. The label's state is a bonus: when it can't be loaded, the buttons still work. */
-const NUTRITION_CARD = {
-  none: ['Calories, macros and a Nutrition Facts label, worked out from this recipe.', 'See nutrition'],
-  brought: ['Your food choices from the calculator are ready here.', 'See nutrition'],
-  saved: ['Your food choices are saved with this recipe.', 'Open nutrition'],
-  label: ['Your nutrition label is saved with this recipe.', 'Open nutrition'],
-  changed: ['Your recipe changed. Check the nutrition label again.', 'Check nutrition'],
-};
-
-function UseDishSection({ dish }) {
-  const [label, setLabel] = useState(null);
-  const [nutrition, setNutrition] = useState('none');
-  useEffect(() => {
-    let current = true;
-    loadDishLabel(dish).then(({ record, madeOf }) => {
-      if (current && record) setLabel(record.checked_at && record.recipe_fingerprint !== recipeFingerprint(dish, madeOf) ? 'changed' : 'saved');
-    }).catch(() => {});
-    loadDishNutrition(dish).then((loaded) => {
-      if (!current) return;
-      const state = nutritionState(dish, loaded);
-      setNutrition(!loaded.record && workForDish(readWork(SAVE_KEY), linesFromDish(dish)) ? 'brought' : state);
-    }).catch(() => {});
-    return () => { current = false; };
-  }, [dish]);
-  const card = 'flex flex-col items-start justify-between gap-3 rounded-2xl border border-border bg-surface p-4';
-  return (
-    <section className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Use this recipe">
-      <div className={card}>
-        <div>
-          <h2 className="font-bold text-text">Scale & shopping list</h2>
-          <p className="mt-0.5 text-xs leading-relaxed text-text-secondary">Choose how many to make. See the amounts and a shopping list.</p>
-        </div>
-        <Link href={`/dashboard/dishes/batch?dishes=${dish.id}`} className={secondaryButtonClass}>Scale this recipe</Link>
-      </div>
-      <div className={card}>
-        <div>
-          <h2 className="font-bold text-text">Food label</h2>
-          <p className={`mt-0.5 text-xs leading-relaxed ${label === 'changed' ? 'font-semibold text-amber-800' : 'text-text-secondary'}`} data-testid="label-state">
-            {label === 'changed' ? 'Your recipe changed. Check this label again.' : label === 'saved' ? 'Your label is saved with this recipe.' : 'Ingredients, allergens and net weight, ready to print on stickers.'}
-          </p>
-        </div>
-        <Link href={`/dashboard/dishes/label?id=${dish.id}`} className={secondaryButtonClass}>{label === 'changed' ? 'Check the label' : label === 'saved' ? 'Open the label' : 'Make a label'}</Link>
-      </div>
-      <div className={`${card} sm:col-span-2 xl:col-span-1`}>
-        <div>
-          <h2 className="font-bold text-text">Nutrition</h2>
-          <p className={`mt-0.5 text-xs leading-relaxed ${nutrition === 'changed' ? 'font-semibold text-amber-800' : 'text-text-secondary'}`} data-testid="nutrition-state">{NUTRITION_CARD[nutrition][0]}</p>
-        </div>
-        <Link href={`/dashboard/dishes/nutrition?id=${dish.id}`} className={secondaryButtonClass}>{NUTRITION_CARD[nutrition][1]}</Link>
-      </div>
-    </section>
-  );
 }
 
 /** Packaging, labour and overhead are typed here, on the saved dish: the dish form is the same as in the app. */
@@ -535,9 +381,10 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
             <h1 className="[overflow-wrap:anywhere] text-2xl font-extrabold text-text sm:text-3xl">{dish.name}</h1>
             <DishStatus dish={dish} />
           </div>
-          <p className="mt-1 text-sm text-text-secondary">
-            Makes {yieldText(main.quantity, main.unitName, main.unitLabel)} · {cost.goal ? `You want ${goalText(cost.goal, symbol, word)}` : `Target food cost ${formatPercent(cost.target)}`}
-          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-secondary">
+            <span>Makes {yieldText(main.quantity, main.unitName, main.unitLabel)} · {cost.goal ? `You want ${goalText(cost.goal, symbol, word)}` : `Target food cost ${formatPercent(cost.target)}`}</span>
+            <CategoryPicker dish={dish} user={user} onSaved={(ownCategory) => setDish((current) => ({ ...current, ownCategory }))} />
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href={`/dashboard/dishes/edit?id=${dish.id}`} className={primaryButtonClass}>
@@ -563,23 +410,7 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
         </p>
       ) : null}
 
-      {main.id && final && (cost.formats.length > 1 || !dish.usedIn.length) ? <SizesTable dish={dish} symbol={symbol} word={word} /> : null}
-
-      <UseDishSection dish={dish} />
-
-      {final || !hasExtras(dish.extras) ? <FullCostSection dish={dish} symbol={symbol} word={word} onSaved={(extras) => setDish((current) => ({ ...current, extras, cost: withFullCost(current.ingredientCost, extras) }))} onPrice={refresh} /> : null}
-
-      {final ? <WholesalePrice user={user} dish={dish} symbol={symbol} word={word} /> : null}
-
-      <KitchenCard dish={dish} user={user} />
-
-      <CostSheetCard
-        dish={dish}
-        symbol={symbol}
-        canExport={isPaidTier(tier)}
-        appStoreHref={appStoreHref}
-        playStoreHref={playStoreHref}
-      />
+      {main.id && final && cost.formats.length > 1 ? <SizesTable dish={dish} symbol={symbol} word={word} /> : null}
 
       <section className="mt-8">
         <h2 className="text-lg font-bold text-text">Ingredient costs</h2>
@@ -629,6 +460,16 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
           <Link href={`/dashboard/dishes/edit?id=${dish.id}`} className="font-semibold text-primary underline">edit the recipe</Link>.
         </p>
       </section>
+
+      <ActionRow dish={dish} symbol={symbol} canExport={isPaidTier(tier)} appStoreHref={appStoreHref} playStoreHref={playStoreHref} />
+
+      {final || !hasExtras(dish.extras) ? <FullCostSection dish={dish} symbol={symbol} word={word} onSaved={(extras) => setDish((current) => ({ ...current, extras, cost: withFullCost(current.ingredientCost, extras) }))} onPrice={refresh} /> : null}
+
+      {main.id && final && cost.formats.length < 2 && !dish.usedIn.length ? <SizesTable dish={dish} symbol={symbol} word={word} /> : null}
+
+      <KitchenCard dish={dish} user={user} />
+
+      {final ? <WholesalePrice user={user} dish={dish} symbol={symbol} word={word} /> : null}
 
       {confirming ? (
         <ConfirmDialog

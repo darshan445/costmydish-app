@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { track } from '@/lib/analytics';
-import { isBusinessTier, loadAccountCurrency, loadTier } from '@/lib/dashboard-data';
+import { isBusinessTier, isPaidTier, loadAccountCurrency, loadTier } from '@/lib/dashboard-data';
+import { downloadTextFile } from '@/lib/download';
+import { generateStockCsv, stockFilename } from '@/lib/export-dish';
 import { formatMoney } from '@/lib/food-cost';
 import { dropCount, readCount } from '@/lib/pending-stock';
 import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
@@ -11,10 +13,10 @@ import { lowParam, packsToBuy, snapshot, sortRows, stockRow, stockTotals } from 
 import { readPending, stillWaiting, writePending } from '@/lib/stock-pending';
 import { flushPending, loadCounts, loadStock, loadStockItems, saveCount } from '@/lib/stock-store';
 import { useDashboardUser } from '../DashboardGate';
-import { Dialog, EmptyState, ErrorState, ListSkeleton, LockIcon, PageBody, PageHeader, SearchInput, UpgradePrompt, primaryButtonClass, secondaryButtonClass, unitLabel } from '../ui';
+import { Dialog, DownloadIcon, EmptyState, ErrorState, ListSkeleton, LockIcon, PageBody, PageHeader, SearchInput, UpgradePrompt, primaryButtonClass, secondaryButtonClass, unitLabel } from '../ui';
 import { ImportCount } from './ImportCount';
 import { PastCounts } from './PastCounts';
-import { StockRow } from './StockRow';
+import { StockHeader, StockRow } from './StockRow';
 
 const SAVE_AFTER_MS = 700;
 const RETRY_MS = 15000;
@@ -130,6 +132,12 @@ export function StockClient({ appStoreHref, playStoreHref }) {
     refreshCounts();
   }, [refresh, refreshCounts]);
 
+  // From Home: "See what to buy". The list is only there once everything is loaded
+  const ready = Boolean(data);
+  useEffect(() => {
+    if (ready && window.location.hash === '#low-stock') document.getElementById('low-stock')?.scrollIntoView();
+  }, [ready]);
+
   useEffect(() => {
     if (!saveFailed) return undefined;
     const retry = setInterval(flush, RETRY_MS);
@@ -176,6 +184,13 @@ export function StockClient({ appStoreHref, playStoreHref }) {
     setUpgrade(reason);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+  function download() {
+    const canExport = isPaidTier(data.tier);
+    track('stock_download_tapped', { can_export: canExport, item_count: rows.length });
+    if (!canExport) return openUpgrade('export');
+    downloadTextFile(generateStockCsv({ rows: sortRows(rows), symbol, generatedAt: new Date() }), stockFilename());
+    return track('stock_download_completed', { item_count: rows.length });
+  }
   async function finish() {
     setFinishing({ busy: true, error: '' });
     try {
@@ -219,11 +234,13 @@ export function StockClient({ appStoreHref, playStoreHref }) {
 
   return (
     <PageBody>
-      <PageHeader title="Inventory" subtitle="Type how much of each ingredient you have in your kitchen now. It does not go down by itself when you cook, so update it at your next count. Amounts save as you type." />
+      <PageHeader title="Inventory" subtitle="Type how much you have now. It does not go down by itself when you cook. Amounts save as you type."
+        action={<button type="button" onClick={download} className={secondaryButtonClass} aria-label={isPaidTier(data.tier) ? 'Download inventory as CSV' : 'Download inventory — upgrade to unlock'}>{isPaidTier(data.tier) ? <><DownloadIcon />Download CSV</> : <><LockIcon />Download · Upgrade</>}</button>}
+      />
       {upgrade ? (
         <div className="mt-6">
           <UpgradePrompt
-            title={upgrade === 'lowStock' ? 'Shop for everything that is low' : 'See how your inventory changes'}
+            title={upgrade === 'export' ? 'Downloads come with Hobbyist and Business' : upgrade === 'lowStock' ? 'Shop for everything that is low' : 'See how your inventory changes'}
             message={PAID_FEATURE_COPY[upgrade]}
             upgradeHref={upgradePathFor(upgrade)}
             billingEnabled={WEB_BILLING_ENABLED}
@@ -262,9 +279,12 @@ export function StockClient({ appStoreHref, playStoreHref }) {
           </div>
 
           {visible.length ? (
-            <ul className="mt-4 rounded-2xl border border-border bg-surface" data-testid="stock-list">
+            <div className="@container mt-4 rounded-2xl border border-border bg-surface">
+            <StockHeader />
+            <ul data-testid="stock-list">
               {visible.map((item) => <StockRow key={item.id} item={item} entry={waiting[item.id] ?? stock.get(item.id)} symbol={symbol} onChange={change} />)}
             </ul>
+            </div>
           ) : (
             <div className="mt-4"><EmptyState title={query ? 'No results' : filter === 'todo' ? 'Everything is counted' : 'Nothing is low'} description={query ? `No ingredient matching “${search.trim()}”${filter === 'all' ? '' : ' in this list'}.` : filter === 'todo' ? 'Tap “Finish count” to save the value of today.' : undefined} /></div>
           )}

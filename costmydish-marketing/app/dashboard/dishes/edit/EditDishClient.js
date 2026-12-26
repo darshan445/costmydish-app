@@ -149,6 +149,7 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
                   extraFormats={state.extraFormats}
                   savedExtras={state.savedExtras}
                   savedSteps={state.savedSteps}
+                  category={copy ? state.dish.ownCategory : null}
                   usedIn={copy ? [] : state.dish.usedIn}
                   startGoal={profitGoal(copy ? state.dish.extras : state.savedExtras)}
                   saveSignal={saveSignal}

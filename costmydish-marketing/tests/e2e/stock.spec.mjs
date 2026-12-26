@@ -23,6 +23,7 @@ const shot = async (page, name) => {
 const start = (page, tier, extra = {}) => signIn(page, user, { ...structuredClone(BAKERY), profiles: [{ id: user, full_name: 'Test Cook', subscription_tier: tier }], ...extra });
 const have = (id, quantity, unit, low = null, daysAgo = 7) => ({ ingredient_id: id, user_id: user, quantity, unit, low_level: low, counted_at: new Date(Date.now() - daysAgo * 86400000).toISOString() });
 const row = (page, name) => page.getByTestId('stock-row').filter({ hasText: name });
+const more = (page, name) => page.getByRole('button', { name: `More for ${name}`, exact: true }).click();
 const amount = (page, name) => page.getByLabel(`How much is left? ${name}`, { exact: true });
 const bar = (page) => page.getByTestId('count-bar');
 const saved = async (id) => (await db(user)).ingredient_stock.find((entry) => entry.ingredient_id === id);
@@ -44,6 +45,7 @@ test('free: a first count on the phone, value, 0 is not "never counted", finish 
   await expect(amount(page, 'Butter')).toBeFocused();
   await page.getByLabel('Unit for Butter').selectOption('kg');
   await amount(page, 'Butter').fill('0.5');
+  await more(page, 'Eggs');
   await page.getByRole('button', { name: 'Eggs is out of stock' }).click();
   await expect(amount(page, 'Eggs')).toHaveValue('0');
   await expect(row(page, 'Eggs')).toContainText('Out of stock');
@@ -54,8 +56,9 @@ test('free: a first count on the phone, value, 0 is not "never counted", finish 
   await amount(page, 'Salt').blur();
   await expect(row(page, 'Salt')).toHaveAttribute('data-state', 'none');
   await expect(row(page, 'Eggs')).toContainText('0 dozen × $3.60 per dozen = $0.00');
+  await expect(row(page, 'All-purpose flour').getByTestId('stock-worth')).toHaveText('$6.25');
+  await more(page, 'All-purpose flour');
   await expect(row(page, 'All-purpose flour')).toContainText('2.5 kg × $2.50 per kg = $6.25');
-  await expect(row(page, 'All-purpose flour')).toContainText('How much is left?');
   // 2.5 kg at $2.50 and half a kilo at $4 for 250 g
   await expect(page.getByTestId('stock-total')).toHaveText('$14.25');
   await expect(page.getByText('3 of 5 ingredients counted')).toBeVisible();
@@ -108,7 +111,7 @@ test('weekly count: last amounts, same as last time, units, taking back a slip, 
   await expect(amount(page, 'All-purpose flour')).toHaveAttribute('placeholder', 'Last: 3');
   await row(page, 'All-purpose flour').getByRole('button', { name: 'Still 3 kg' }).click();
   await expect(amount(page, 'All-purpose flour')).toHaveValue('3');
-  await expect(row(page, 'All-purpose flour')).toContainText('counted today');
+  await expect(row(page, 'All-purpose flour')).toContainText('Counted today');
   // The unit of a saved amount converts, with its low level
   await page.getByLabel('Unit for All-purpose flour').selectOption('g');
   await expect(amount(page, 'All-purpose flour')).toHaveValue('3000');
@@ -118,11 +121,12 @@ test('weekly count: last amounts, same as last time, units, taking back a slip, 
   await expect(row(page, 'Butter')).toContainText('$0.14');
   await amount(page, 'Butter').fill('');
   await amount(page, 'Butter').blur();
-  await expect(row(page, 'Butter')).toContainText('500 g at $4.00 for 250 g = $8.00 · counted');
+  await expect(row(page, 'Butter')).toContainText('$8.00');
+  await more(page, 'Butter');
+  await expect(row(page, 'Butter')).toContainText('500 g at $4.00 for 250 g = $8.00');
   await expect(bar(page)).toContainText('All saved');
   expect(await saved('butter')).toMatchObject({ quantity: 500, unit: 'g' });
   // Low level, then clearing
-  await row(page, 'Butter').getByRole('button', { name: 'Set low-stock alert' }).click();
   // Exactly at the level is still enough
   await page.getByLabel('Tell me to buy when I have less than (g)').fill('500');
   await expect(row(page, 'Butter')).not.toHaveAttribute('data-low', 'true');

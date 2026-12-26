@@ -115,7 +115,7 @@ export const editWithoutNewHint = (newCount) => (newCount === 1
 
 /** Paid-only features, with the same wording as the app's paywall (constants/copy.js → paywall). quotes, priceList, unpriced, shoppingList, nutritionLabel, stockHistory, lowStock and receiptScan are website only. */
 export const PAID_FEATURE_COPY = {
-  export: 'Downloading cost sheets and your ingredients is available on Hobbyist and Business.',
+  export: 'Downloading cost sheets, your ingredients and your inventory is available on Hobbyist and Business.',
   quotes: `Business has unlimited quotes and invoices. Hobbyist keeps ${HOBBYIST_QUOTES} and Free keeps ${FREE_QUOTES}.`,
   priceList: 'Printing a one-page wholesale price list for shops is available on Business.',
   unpriced: `Hobbyist keeps ${UNPRICED_LIMITS.hobbyist} recipes without prices and Business any number. Free accounts keep ${UNPRICED_LIMITS.free}.`,

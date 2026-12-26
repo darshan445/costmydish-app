@@ -4,6 +4,7 @@
 
 import { formatTitle } from './sizes.js';
 import { usedText } from './dish-rows.js';
+import { localDate } from './stock.js';
 import { NOT_COUNTED } from './dish-status.js';
 import { fullCost, hasExtras } from './full-cost.js';
 import { MARGIN_LABELS, UNIT_OPTIONS, convertQuantity, formatMoney, formatPercent } from './food-cost.js';
@@ -41,6 +42,8 @@ export function dishSheetFilename(dish, extension) {
 export function libraryFilename(date = new Date()) {
   return `costmydish-library-${date.toISOString().slice(0, 10)}.csv`;
 }
+
+export const stockFilename = (date = new Date()) => `costmydish-inventory-${localDate(date)}.csv`;
 
 /**
  * Quotes a cell when it holds a comma, quote or line break. A cell that starts with = + - @
@@ -267,6 +270,33 @@ export function generateLibraryCsv({ items = [], symbol = '$', generatedAt = new
       item.waste_percent != null ? String(Number(item.waste_percent)) : '',
       item.notes ?? '',
       item.updated_at ? String(item.updated_at).slice(0, 10) : '',
+    ]));
+  }
+  return `${BOM}${lines.join('\n')}`;
+}
+
+/** What is in the kitchen, as a sheet. rows: from stockRow, in the order to write them. An item that was never counted has empty cells, not 0. */
+export function generateStockCsv({ rows = [], symbol = '$', generatedAt = new Date() }) {
+  const total = rows.reduce((sum, row) => sum + (row.value ?? 0), 0);
+  const lines = [
+    csvRow(['CostMyDish inventory']),
+    csvRow(['Downloaded', localDate(generatedAt)]),
+    csvRow(['Worth', money(total, symbol)]),
+    '',
+    csvRow(['Ingredient', 'In stock', 'Unit', 'Worth', 'Pack price', 'Pack size', 'Pack unit', 'Counted on', 'Buy more below', 'Low']),
+  ];
+  for (const row of rows) {
+    lines.push(csvRow([
+      row.name,
+      row.quantity == null ? '' : formatQuantity(row.quantity),
+      unitLabel(row.unit),
+      row.value == null ? '' : money(row.value, symbol),
+      money(row.item.purchase_price, symbol),
+      formatQuantity(row.item.purchase_quantity),
+      unitLabel(row.item.purchase_unit),
+      row.countedAt ? localDate(new Date(row.countedAt)) : '',
+      row.lowLevel == null ? '' : formatQuantity(row.lowLevel),
+      row.out ? 'Out' : row.low ? 'Low' : '',
     ]));
   }
   return `${BOM}${lines.join('\n')}`;

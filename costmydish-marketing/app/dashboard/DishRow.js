@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
+import { categoryOf } from '@/lib/recipe-category';
 import { DishStatus, unitWord, yieldText } from './ui';
 
 export function DishRow({ dish, symbol }) {
@@ -21,7 +22,7 @@ export function DishRow({ dish, symbol }) {
             <DishStatus dish={dish} />
           </div>
           <p className="mt-0.5 text-xs text-text-secondary">
-            Makes {yieldText(main.quantity, main.unitName, main.unitLabel)} · {dish.cost.lines.length} ingredient
+            {categoryOf(dish)} · Makes {yieldText(main.quantity, main.unitName, main.unitLabel)} · {dish.cost.lines.length} ingredient
             {dish.cost.lines.length === 1 ? '' : 's'}
           </p>
         </div>

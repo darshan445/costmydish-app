@@ -32,8 +32,8 @@ export const WEB_TABLES = {
     row: goalFits,
   },
   web_recipe_method: {
-    ...parent('recipes', 'recipe_id'), required: ['recipe_id'], defaults: { steps: '', photo: null },
-    columns: { recipe_id: id, user_id: id, steps: text(20000), photo: nullable((value) => text(400000)(value) && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value)), ...TIMES },
+    ...parent('recipes', 'recipe_id'), required: ['recipe_id'], defaults: { steps: '', photo: null, category: null },
+    columns: { recipe_id: id, user_id: id, steps: text(20000), category: nullable((value) => text(40, 1)(value) && value.trim() !== ''), photo: nullable((value) => text(400000)(value) && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value)), ...TIMES },
   },
   web_made_ingredients: {
     ...parent('ingredients', 'ingredient_id'), required: ['ingredient_id', 'recipe_id', 'makes_quantity', 'makes_unit'], defaults: { base_grams: null, base_makes: null },

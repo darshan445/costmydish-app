@@ -44,6 +44,7 @@ function matches(row, params) {
     if (['select', 'order', 'limit', 'on_conflict', 'columns'].includes(key)) continue;
     const text = String(row[key]);
     if (value === 'is.null' && row[key] != null) return false;
+    if (value.startsWith('gte.') && (row[key] == null || text < value.slice(4))) return false;
     if (value.startsWith('eq.') && text !== value.slice(3)) return false;
     if (value.startsWith('in.') && !value.slice(4, -1).split(',').map((v) => v.replace(/^"|"$/g, '')).includes(text)) return false;
   }
