@@ -8,26 +8,31 @@ import { SaveDishPanel } from '@/components/SaveDishPanel';
 import { DashboardError, loadAccountCurrency, loadDish, loadDishes, loadLibrary } from '@/lib/dashboard-data';
 import { typedAmount, usedQuantity } from '@/lib/dish-rows';
 import { loadHourlyRate } from '@/lib/extra-costs';
-import { EMPTY_EXTRAS, hasExtras, profitGoal } from '@/lib/full-cost';
+import { EMPTY_EXTRAS, keepsExtras, profitGoal } from '@/lib/full-cost';
+import { loadSteps } from '@/lib/recipe-method';
+import { sizesOf } from '@/lib/sizes';
 import { applyAmounts, readAmountsParam } from '@/lib/try-amounts';
 import { libraryRowFields } from '@/lib/library-match';
 import { recipeChoices } from '@/lib/made-recipes';
 import { loadPackaging } from '@/lib/packaging-store';
+import { NAME_MAX_LENGTH } from '@/lib/food-cost';
 import { useDashboardUser } from '../../DashboardGate';
 import { ErrorState, ListSkeleton, PageBody } from '../../ui';
 
-/** A saved dish in the calculator's start shape, plus the extra selling formats to keep. */
-function toEditorDish(dish, amounts = []) {
+/** A saved dish in the calculator's start shape. extraFormats: its other sizes as they are, for when their costs didn't load and the form can't show them. */
+function toEditorDish(dish, { amounts = [], startExtras, steps, copy }) {
   const [main, ...others] = dish.cost.formats;
+  const sizes = sizesOf(dish);
   const rows = applyAmounts((dish.recipe_ingredients ?? []).filter((row) => row.ingredient), amounts, (row) => ({ id: row.ingredient.id, unit: row.unit, qty: Number(row.quantity) }), (row, quantity) => ({ ...row, quantity, notes: null }));
   return {
     initial: {
-      name: dish.name,
+      name: copy ? `${dish.name} (copy)`.slice(0, NAME_MAX_LENGTH) : dish.name,
       yieldQty: main ? String(main.quantity) : '1',
       yieldUnit: main?.unitName ?? 'piece',
       targetPercent: String(dish.cost.target),
       sellingPrice: main?.price != null ? String(main.price) : '',
-      ...(dish.extras ? { extras: dish.extras } : {}),
+      ...(dish.extras || sizes.length ? { extras: { ...(dish.extras ?? startExtras), sizes } } : {}),
+      ...(steps == null ? {} : { steps }),
       ingredients: rows.map((row) => {
         // As it was typed: 3 cups, not the 360 g it is saved as
         const typed = typedAmount({ ...row, name: row.ingredient.name });
@@ -49,13 +54,16 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
   const id = params.get('id');
   // Amounts tried on the nutrition page: filled in here, saved by the person
   const amounts = params.get('amounts');
+  // A new recipe that starts as this one, for another flavor. Nothing is saved until she taps Save
+  const copy = params.get('copy') === '1';
+  const openPart = ['sizes', 'steps'].includes(params.get('open')) ? params.get('open') : undefined;
   const [state, setState] = useState(null);
   const [library, setLibrary] = useState([]);
   // null until they are loaded; the form works without them
   const [dishes, setDishes] = useState(null);
   const [packaging, setPackaging] = useState([]);
   const unitSystem = state?.currency.unitSystem;
-  const recipes = useMemo(() => dishes && recipeChoices(dishes, { self: id, unitSystem }), [dishes, id, unitSystem]);
+  const recipes = useMemo(() => dishes && recipeChoices(dishes, { self: copy ? null : id, unitSystem }), [dishes, copy, id, unitSystem]);
   const [error, setError] = useState(null);
   const [panelKey, setPanelKey] = useState(0);
 
@@ -76,12 +84,13 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
       return;
     }
     try {
-      const [dish, currency, labourRate] = await Promise.all([loadDish(id), loadAccountCurrency(user.id), loadHourlyRate(user.id), reloadLibrary()]);
-      setState({ dish, currency, savedExtras: dish.extras, startExtras: { ...EMPTY_EXTRAS, labourRate }, ...toEditorDish(dish, readAmountsParam(amounts)), tried: Boolean(amounts) });
+      const [dish, currency, labourRate, steps] = await Promise.all([loadDish(id), loadAccountCurrency(user.id), loadHourlyRate(user.id), loadSteps(id).catch(() => null), reloadLibrary()]);
+      const startExtras = { ...EMPTY_EXTRAS, labourRate };
+      setState({ dish, currency, savedExtras: copy ? null : dish.extras, savedSteps: copy ? '' : steps ?? '', startExtras, ...toEditorDish(dish, { amounts: readAmountsParam(amounts), startExtras, steps, copy }), tried: Boolean(amounts) });
     } catch (loadError) {
       setError(loadError instanceof DashboardError ? loadError.code : 'failed');
     }
-  }, [id, amounts, user.id, reloadLibrary]);
+  }, [id, amounts, copy, user.id, reloadLibrary]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loads remote data once the user is known
@@ -95,8 +104,8 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
       <Link href={backHref} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-secondary hover:text-primary">
         ← Back to recipe
       </Link>
-      <h1 className="mt-1 text-2xl font-extrabold text-text sm:text-3xl">Edit recipe</h1>
-      <p className="mt-1 text-sm text-text-secondary">Changes save to your account and show up in the app too.</p>
+      <h1 className="mt-1 text-2xl font-extrabold text-text sm:text-3xl">{copy ? 'Copy recipe' : 'Edit recipe'}</h1>
+      <p className="mt-1 text-sm text-text-secondary">{copy ? 'Give it a new name and change what is different. The first recipe stays as it is.' : 'Changes save to your account and show up in the app too.'}</p>
 
       <div className="mt-6">
         {error === 'not_found' ? (
@@ -108,9 +117,9 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
         ) : (
           <>
             {state.tried ? <p role="status" className="mb-4 rounded-xl bg-primary/5 px-4 py-3 text-sm text-primary-dark" data-testid="tried-amounts">We filled in the amounts you tried. Check the cost, then save.</p> : null}
-            {state.extraFormats.length > 0 ? (
+            {state.dish.extrasFailed && state.extraFormats.length > 0 ? (
               <p className="mb-4 rounded-xl bg-primary/5 px-4 py-3 text-xs text-primary-dark">
-                This recipe is also sold {state.extraFormats.length === 1 ? 'one other way' : `${state.extraFormats.length} other ways`}. Those prices stay as they are.
+                This recipe is also sold in {state.extraFormats.length === 1 ? 'one other size' : `${state.extraFormats.length} other sizes`}. We couldn’t load everything about {state.extraFormats.length === 1 ? 'it' : 'them'}, so {state.extraFormats.length === 1 ? 'it stays' : 'they stay'} as {state.extraFormats.length === 1 ? 'it is' : 'they are'}.
               </p>
             ) : null}
             {state.droppedCount > 0 ? (
@@ -122,7 +131,8 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
             <FoodCostCalculator
               blank
               initial={state.initial}
-              title={state.dish.name}
+              title={copy ? `A copy of ${state.dish.name}` : state.dish.name}
+              openPart={openPart}
               currencyCode={state.currency.code}
               library={library}
               recipes={recipes}
@@ -135,19 +145,22 @@ export function EditDishClient({ appStoreHref, playStoreHref }) {
                   key={panelKey}
                   canSave={canSave}
                   dish={dish}
-                  recipeId={state.dish.id}
+                  recipeId={copy ? null : state.dish.id}
                   extraFormats={state.extraFormats}
                   savedExtras={state.savedExtras}
-                  usedIn={state.dish.usedIn}
-                  startGoal={profitGoal(state.savedExtras)}
+                  savedSteps={state.savedSteps}
+                  usedIn={copy ? [] : state.dish.usedIn}
+                  startGoal={profitGoal(copy ? state.dish.extras : state.savedExtras)}
                   saveSignal={saveSignal}
                   onStep={onStep}
                   startRate={state.dish.extras?.labourRate || state.startExtras.labourRate}
                   onSaved={(savedId, dish) => {
-                    setState((before) => ({ ...before, savedExtras: dish.extras && (hasExtras(dish.extras) || profitGoal(dish.extras)) ? dish.extras : null }));
+                    // A copy is a recipe of its own now: saving again changes that one
+                    if (copy) return;
+                    setState((before) => ({ ...before, savedExtras: keepsExtras(dish.extras) ? dish.extras : null, savedSteps: dish.steps ?? before.savedSteps }));
                     reloadLibrary();
                   }}
-                  onReset={() => setPanelKey((key) => key + 1)}
+                  onReset={copy ? undefined : () => setPanelKey((key) => key + 1)}
                   resetLabel="Keep editing"
                   appStoreHref={appStoreHref}
                   playStoreHref={playStoreHref}

@@ -79,7 +79,7 @@ export const StockRow = memo(function StockRow({ item, entry, symbol, onChange }
             {row.state === 'none' ? 'Not counted yet' : row.state === 'unit' ? (
               <span className="font-semibold text-amber-700">Last count was {last}, but you now buy it in {unitLabel(item.purchase_unit)}. Count it again.</span>
             ) : (
-              <><Sum row={row} symbol={symbol} /> · counted {row.countedAt ? dayText(row.countedAt) : ''}</>
+              <><Sum row={row} symbol={symbol} /> · {row.countedAt ? `counted ${dayText(row.countedAt)}` : 'from a receipt'}</>
             )}
           </p>
         </div>

@@ -7,6 +7,7 @@ import { countryRules } from './country.js';
 import { formatMoney } from './food-cost.js';
 import { labelDate } from './food-label.js';
 import { fullCost, hasExtras } from './full-cost.js';
+import { findFormat, formatSize, formatTitle } from './sizes.js';
 import { orderDocumentHtml, orderTotals, sumRows } from './order-doc.js';
 import { readNumber } from './tool-number.js';
 
@@ -47,23 +48,36 @@ export const typedLine = (name = '') => ({ id: newId(), dishId: null, name, unit
 /**
  * What a dish costs and sells for now, for one piece or serving. cost is null when an ingredient has no cost.
  * full: packaging, labour or overhead is in the cost. price: the person's own, else worked out from the dish's target.
+ * size: { unit, holds } for one of another size. null when the recipe isn't sold in it any more.
  */
-export function dishNumbers(dish) {
+export function dishNumbers(dish, size = null) {
   const { main, missing, totalCost } = dish.cost;
+  if (size) {
+    const format = findFormat(dish, size);
+    if (!format) return null;
+    return { cost: !missing && totalCost > 0 ? format.fullCostPerUnit ?? format.costPerUnit : null, full: Boolean(dish.extras && hasExtras(dish.extras)), price: format.price ?? format.suggestedPrice ?? null, own: format.price != null };
+  }
   const extra = dish.extras && hasExtras(dish.extras);
   const each = extra ? fullCost(dish.extras, { ingredientCost: totalCost, makes: main.quantity, price: null }).perItem : main.costPerUnit;
   const known = !missing && totalCost > 0;
   return { cost: known ? each : null, full: Boolean(extra), price: main.price ?? main.suggestedPrice ?? null, own: main.price != null };
 }
 
-/** A saved dish as a line. guests: used for things sold by the serving or plate. */
-export function dishLine(dish, { code, guests = null } = {}) {
+/** A saved dish as a line. guests: used for things sold by the serving or plate. format: another size of it, a row of dish.cost.formats. */
+export function dishLine(dish, { code, guests = null, format = null } = {}) {
   const { main } = dish.cost;
+  if (format && !format.isDefault) {
+    const size = formatSize(format, main);
+    const numbers = dishNumbers(dish, size);
+    return { id: newId(), dishId: dish.id, name: `${dish.name.slice(0, 170)}, ${formatTitle(format, main).toLowerCase()}`, unit: size.unit, holds: size.holds, qty: '1', price: priceText(numbers.price, code), ownCost: '', dish: numbers };
+  }
   const now = dishNumbers(dish);
   const perGuest = guests > 0 && ['serving', 'plate'].includes(main.unitName);
   return { id: newId(), dishId: dish.id, name: dish.name.slice(0, 200), unit: main.unitName ?? 'serving', qty: String(perGuest ? guests : Number(main.quantity)), price: priceText(now.price, code), ownCost: '', dish: now };
 }
 
+/** The size on a line, or null for the single one. holds: how many single ones are in it. */
+const sizeOf = (line) => (line.holds ? { unit: line.unit, holds: line.holds } : null);
 const readLine = (line) => ({ name: line.name.trim(), qty: readNumber(line.qty, countRule), price: readNumber(line.price, amountRule) });
 const isUsed = (line) => Boolean(line.dishId || line.name.trim() || line.price.trim());
 /** Lines that go on the quote. */
@@ -93,6 +107,7 @@ export function normalizeQuote(doc) {
     taxFees: from.taxFees === true,
     lines: (Array.isArray(from.lines) ? from.lines : []).filter((line) => line && typeof line === 'object').slice(0, MAX_LINES).map((line) => ({
       id: text(line.id, 40) || newId(), dishId: text(line.dishId, 60) || null, name: text(line.name, 200), unit: text(line.unit, 20), qty: text(line.qty, 20), price: text(line.price, 20), ownCost: text(line.ownCost, 20),
+      ...(line.dishId && Number(line.holds) > 0 ? { holds: Number(line.holds) } : {}),
       dish: line.dish && typeof line.dish === 'object' ? { cost: numberOrNull(line.dish.cost), full: line.dish.full === true, price: numberOrNull(line.dish.price), own: line.dish.own === true } : null,
     })),
   };
@@ -176,8 +191,8 @@ export function changedLines(doc, dishes) {
   return doc.lines.flatMap((line) => {
     const dish = line.dishId && dishes.get(line.dishId);
     if (!dish || !line.dish) return [];
-    const now = dishNumbers(dish);
-    return differs(line.dish.cost, now.cost) || differs(line.dish.price, now.price) ? [{ id: line.id, name: line.name, now }] : [];
+    const now = dishNumbers(dish, sizeOf(line));
+    return now && (differs(line.dish.cost, now.cost) || differs(line.dish.price, now.price)) ? [{ id: line.id, name: line.name, now }] : [];
   });
 }
 
@@ -194,14 +209,18 @@ export function refreshLines(doc, dishes) {
   };
 }
 
-/** [{ id, makes }] for the batch page: every dish once, with all it needs. */
+/** [{ id, makes, packs }] for the batch page: every dish once, with all it needs. packs: how many of each other size, so the right boxes are bought. */
 export function quotePlan(doc) {
   const plan = new Map();
   for (const line of doc.lines) {
     const qty = readNumber(line.qty, countRule);
-    if (line.dishId && qty > 0) plan.set(line.dishId, (plan.get(line.dishId) ?? 0) + qty);
+    if (!line.dishId || !(qty > 0)) continue;
+    const entry = plan.get(line.dishId) ?? { makes: 0, packs: [] };
+    entry.makes += qty * (line.holds ?? 1);
+    if (line.holds) entry.packs.push({ ...sizeOf(line), count: qty });
+    plan.set(line.dishId, entry);
   }
-  return [...plan].map(([id, makes]) => ({ id, makes: String(Number(makes.toFixed(3))) }));
+  return [...plan].map(([id, { makes, packs }]) => ({ id, makes: String(Number(makes.toFixed(3))), ...(packs.length ? { packs } : {}) }));
 }
 
 // ---- For the customer ----

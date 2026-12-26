@@ -77,18 +77,20 @@ test('free: from the Library to new prices, recipes that change, and the stock c
   await expect(row(page, 'CHOC CHIPS')).toContainText('goes up by 78%');
   await expect(row(page, 'SALT')).toHaveAttribute('data-status', 'same');
   await expect(row(page, 'RECIPE SOAP')).toHaveAttribute('data-status', 'skip');
-  await expect(bar(page)).toContainText('2 ready · 1 unchanged');
-  await expect(bar(page)).toContainText('4 lines need you');
+  await expect(bar(page)).toContainText('3 ready · 1 unchanged');
+  await expect(bar(page)).toContainText('3 lines need you');
+  // The foil trays are a box, not an ingredient
+  await expect(row(page, 'FOIL TRAY')).toContainText('$0.35 each ($3.50 for 10)');
+  await expect(row(page, 'FOIL TRAY')).toContainText('New packaging');
   // What needs the person comes first, the sure ones are short, the soap is folded away
-  await expect(page.getByTestId('lines-first').getByRole('heading')).toHaveText('Look at these 4 first');
-  await expect(page.getByTestId('lines-sure').getByTestId('receipt-row')).toHaveCount(3);
+  await expect(page.getByTestId('lines-first').getByRole('heading')).toHaveText('Look at these 3 first');
+  await expect(page.getByTestId('lines-sure').getByTestId('receipt-row')).toHaveCount(4);
   await expect(page.getByTestId('lines-unused')).toContainText('Not used: 1');
   await shot(page, 'scan-review');
   // Looking changes nothing
   expect((await ingredient('butter')).purchase_price).toBe(4);
 
-  await page.getByRole('button', { name: 'Add all 2 as new' }).click();
-  await row(page, 'FOIL TRAY').getByLabel('Ingredient for').selectOption('skip');
+  await row(page, 'OAT MILK').getByRole('button', { name: 'Add as new' }).click();
   await row(page, 'EGGS LRG').getByLabel('This line is right').check();
   await row(page, 'CHOC CHIPS').getByRole('button', { name: 'Change the numbers' }).click();
   await row(page, 'CHOC CHIPS').getByLabel('Paid for this line').fill('5.90');
@@ -98,13 +100,14 @@ test('free: from the Library to new prices, recipes that change, and the stock c
   // A reload doesn't cost another scan
   await page.reload();
   await expect(row(page, 'CHOC CHIPS').getByTestId('new-price')).toContainText('$5.90 for 300 g');
-  await bar(page).getByRole('button', { name: 'Save 5 prices' }).click();
-  await expect(page.getByText('6 lines saved to your ingredients.')).toBeVisible();
+  await bar(page).getByRole('button', { name: 'Save 6 prices' }).click();
+  await expect(page.getByText('6 lines saved to your ingredients, 1 to your packaging.')).toBeVisible();
 
   await expect(page.getByRole('heading', { name: 'Receipt saved' })).toBeVisible();
   const data = await db(user);
   expect(data.scans).toHaveLength(1);
   expect(data.ingredients).toHaveLength(6);
+  expect(data.web_packaging.find((item) => item.name === 'Foil trays')).toMatchObject({ cost: 0.35, pack_price: 3.5, pack_quantity: 10, user_id: user });
   expect(data.ingredients.find((item) => item.id === 'butter')).toMatchObject({ name: 'Butter', purchase_price: 4.75, purchase_quantity: 250, purchase_unit: 'g', waste_percent: 0 });
   expect(data.ingredients.find((item) => item.id === 'flour')).toMatchObject({ purchase_price: 6.49, purchase_quantity: 5, purchase_unit: 'lb' });
   expect(data.ingredients.find((item) => item.id === 'eggs')).toMatchObject({ purchase_price: 4.2, purchase_quantity: 1, purchase_unit: 'dozen' });
@@ -134,21 +137,53 @@ test('free: from the Library to new prices, recipes that change, and the stock c
   expect((await db(user)).ingredient_stock[0].quantity).toBe(0.25);
   await stock.getByRole('button', { name: 'Show the new amounts' }).click();
   await expect(stock.getByRole('row').filter({ hasText: 'Butter' })).toContainText('0.25 kg0.5 kg0.75 kg');
-  await expect(stock).toContainText('never counted: All-purpose flour, Chocolate chips, Eggs, Oat milk, Salt');
+  // Never counted: it starts with what she bought, unless she leaves it out
+  await expect(stock.getByRole('row').filter({ hasText: 'flour' })).toContainText('—5 lb5 lb');
+  await expect(stock.getByRole('checkbox')).toHaveCount(5);
+  await stock.getByLabel('Oat milk').uncheck();
   expect(await stock.evaluate((box) => box.querySelector('table').getBoundingClientRect().right <= box.getBoundingClientRect().right - 16)).toBe(true);
   await shot(page, 'scan-saved');
-  await expect.poll(() => events('receipt_prices_saved').map(({ properties }) => [properties.updated_count, properties.new_count, properties.failed_count])).toEqual([[4, 1, 0]]);
+  await expect.poll(() => events('receipt_prices_saved').map(({ properties }) => [properties.updated_count, properties.new_count, properties.packaging_count, properties.failed_count])).toEqual([[4, 1, 1, 0]]);
   await stock.getByRole('button', { name: 'Update my inventory' }).click();
-  await expect(stock).toContainText('Added to your inventory: Butter.');
-  expect((await db(user)).ingredient_stock[0]).toMatchObject({ quantity: 0.75, unit: 'kg', low_level: 1 });
+  await expect(stock).toContainText('Added to your inventory: Butter, All-purpose flour, Chocolate chips, Eggs, Salt.');
+  const shelf = (await db(user)).ingredient_stock;
+  expect(shelf[0]).toMatchObject({ quantity: 0.75, unit: 'kg', low_level: 1 });
+  expect(shelf).toHaveLength(5);
+  expect(shelf.find((item) => item.ingredient_id === 'flour')).toMatchObject({ quantity: 5, unit: 'lb', low_level: null, counted_at: null });
   await page.reload();
   // Not offered twice
-  await expect(page.getByTestId('receipt-stock')).toBeVisible();
+  await expect(page.getByTestId('scan-result')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Show the new amounts' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Done', exact: true }).click();
   await expect(page.getByText('$4.75 for 250 g')).toBeVisible();
   await page.goto('/dashboard/library/scan');
   await expect(page.getByTestId('receipt-picker')).toBeVisible();
+});
+
+test('a box she has already: its new price reaches the recipe, and a line can move to packaging', async ({ page }) => {
+  await start(page, 'hobbyist', {
+    web_packaging: [{ id: 'pack-1', user_id: user, name: 'Window box', cost: 0.48, pack_price: 24, pack_quantity: 50 }],
+    scan: answer([line('WINDOW BX 50CT', 'Window box', 1, 50, 'piece', 27, { kind: 'packaging' }), line('PARCHMENT', 'Parchment', 1, null, null, 9, { kind: 'packaging' }), line('CUPCAKE LINERS 100', 'Cupcake liners', 1, 100, 'piece', 5)]),
+  });
+  await read(page);
+  await expect(row(page, 'WINDOW BX')).toContainText('$0.54 each ($27.00 for 50)');
+  await expect(row(page, 'WINDOW BX')).toContainText('was $0.48 each');
+  // The receipt doesn't say how many sheets
+  await row(page, 'PARCHMENT').getByLabel('How many in a pack').fill('200');
+  await expect(row(page, 'PARCHMENT').getByTestId('new-price')).toContainText('$0.04 each ($9.00 for 200)');
+  await row(page, 'CUPCAKE LINERS').getByLabel('Ingredient for').selectOption('pack:new');
+  await expect(row(page, 'CUPCAKE LINERS')).toHaveAttribute('data-status', 'ready');
+  await shot(page, 'scan-boxes');
+  await bar(page).getByRole('button', { name: 'Save 3 prices' }).click();
+  await expect(page.getByText('3 lines saved to your packaging.')).toBeVisible();
+  await expect(page.getByTestId('scan-result')).toContainText('Recipes that use these boxes or bags count the new price now.');
+  // Boxes aren't counted in the inventory
+  await expect(page.getByTestId('receipt-stock')).toHaveCount(0);
+  const data = await db(user);
+  expect(data.web_packaging.map(({ name, cost, pack_quantity }) => [name, cost, pack_quantity])).toEqual([['Window box', 0.54, 50], ['Parchment', 0.045, 200], ['Cupcake liners', 0.05, 100]]);
+  expect(data.ingredients).toHaveLength(structuredClone(BAKERY).ingredients.length);
+  await page.getByRole('link', { name: 'See your packaging' }).click();
+  await expect(page.getByText('Cupcake liners')).toBeVisible();
 });
 
 test('stock step can be undone, and is then offered again', async ({ page }) => {

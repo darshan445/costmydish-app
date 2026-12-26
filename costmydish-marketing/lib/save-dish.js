@@ -2,13 +2,14 @@
 
 // Saves a dish for the signed-in user exactly like the CostMyDish app's Calculate screen
 // (app/recipe/create.jsx + stores/recipeStore.js): new ingredients go into the Library first,
-// then the save_recipe RPC writes the dish, its ingredient lines and one default selling format.
+// then the save_recipe RPC writes the dish, its ingredient lines and how it is sold.
 
 import { parseDecimal, parsePositive, SELLING_UNITS } from '@/lib/food-cost';
 import { savedRow, typedNote } from '@/lib/dish-rows';
 import { saveMadeIngredient } from '@/lib/dashboard-data';
 import { nameKey, normalizeName } from '@/lib/library-match';
 import { freeName } from '@/lib/made-recipes';
+import { sizeFormats } from '@/lib/sizes';
 import { UPGRADE_HINT, overIngredientLimit, planLimits } from '@/lib/plans';
 import { getSupabase } from '@/lib/supabase';
 
@@ -193,6 +194,7 @@ function validateDish(dish) {
  * dish: {
  *   name, yieldQty, yieldUnit (selling unit, e.g. 'piece'), targetPercent,
  *   sellingPrice (optional: without one the dish has no price),
+ *   extras.sizes: the other sizes it is sold in (lib/sizes.js), saved as selling formats. Without extras the extraFormats are kept
  *   ingredients: [{ name, buyPrice, buyQty, buyUnit, wastePercent, useQty, useUnit }]
  *     one of the person's own recipes also has recipeId, batchGrams and batchMakes (see lib/made-recipes.js)
  * }
@@ -291,7 +293,7 @@ export async function saveDish(dish, { updateLibrary = [], recipeId = null, extr
     // A suggestion never becomes her price by itself
     const price = parsePositive(dish.sellingPrice);
 
-    const keptFormats = extraFormats.map((format) => {
+    const keptFormats = (dish.extras ? sizeFormats(dish.extras.sizes, yieldQuantity) : extraFormats).map((format) => {
       const unitId = units.find((unit) => unit.name === format.unitName)?.id;
       if (!unitId) throw new Error('Unknown selling unit');
       const quantity = parsePositive(String(format.unitQuantity)) ?? 1;

@@ -3,7 +3,8 @@
  * report: { before: { ingredient id: the Library item as it was }, start: { format id: selling price when the report began } }.
  */
 import { convertQuantity, ingredientLineCost, roundPriceUp } from './food-cost.js';
-import { fullCost, hasExtras } from './full-cost.js';
+import { formatTitle } from './sizes.js';
+import { formatCost, fullCost, hasExtras } from './full-cost.js';
 
 /** A new price is only worth asking about when this share of the profit is gone. */
 export const DROP_WORTH_ASKING = 0.05;
@@ -50,13 +51,13 @@ export function priceMoves({ before }, library) {
 
 /**
  * One way the dish is sold. earned: profit on one before the prices changed · earns: now, at today's selling price.
- * offer: the price that brings back what one earned. A dish that already lost money gets the price that covers everything instead.
+ * old, now: what one of it cost and costs. offer: the price that brings back what one earned. A dish that already lost money gets the price that covers everything instead.
  */
-function formatImpact(format, { old, now, broken, start, prices }) {
+function formatImpact(format, { title, old, now, broken, start, prices }) {
   const price = prices[format.id] ?? format.price;
   const from = start[format.id] ?? format.price;
-  const earned = from - old / format.quantity;
-  const earns = price - now / format.quantity;
+  const earned = from - old;
+  const earns = price - now;
   const lost = earned - earns;
   let offer = null;
   if (!broken && now - old > EPS && lost > EPS) {
@@ -64,7 +65,7 @@ function formatImpact(format, { old, now, broken, start, prices }) {
       if (lost / earned >= DROP_WORTH_ASKING - EPS) offer = { price: roundPriceUp(price + lost), keeps: true };
     } else if (format.suggestedPrice > price) offer = { price: format.suggestedPrice, keeps: false };
   }
-  return { id: format.id, unitName: format.unitName, unitLabel: format.unitLabel, quantity: format.quantity, price, from, changed: cents(price) !== cents(from), earned, earns, offer };
+  return { id: format.id, unitName: format.unitName, unitLabel: format.unitLabel, quantity: format.quantity, title: format.isDefault ? null : title, price, from, changed: cents(price) !== cents(from), earned, earns, offer };
 }
 
 /**
@@ -95,7 +96,9 @@ export function dishImpact(dishes, { before, start = {} }, prices = {}) {
     const batch = (ingredientCost) => (full ? fullCost(dish.extras, { ingredientCost, makes: main.quantity, price: null }).total : ingredientCost);
     const [old, now] = [batch(oldFood), batch(food)];
     const missing = !broken && Boolean(dish.cost.missing);
-    const formats = dish.cost.formats.filter((format) => format.price != null).map((format) => formatImpact(format, { old, now, broken: broken || missing, start, prices }));
+    const formats = dish.cost.formats.filter((format) => format.price != null).map((format) => formatImpact(format, {
+      title: formatTitle(format, main).toLowerCase(), old: formatCost(format, main, dish.extras, oldFood), now: formatCost(format, main, dish.extras, food), broken: broken || missing, start, prices,
+    }));
     const shown = formats.find((format) => format.id === main.id) ?? formats[0] ?? null;
     const quantity = shown?.quantity ?? main.quantity;
     // Half a cent on a cookie reads as nothing, so then it is the whole batch

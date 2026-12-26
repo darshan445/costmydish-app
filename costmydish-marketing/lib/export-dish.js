@@ -2,6 +2,7 @@
 // utils/exportDish.js and utils/pdf.js, built from the data the dashboard already loads
 // (lib/dashboard-data.js loadDish / loadLibrary). Pure functions, so tests can run them in Node.
 
+import { formatTitle } from './sizes.js';
 import { usedText } from './dish-rows.js';
 import { NOT_COUNTED } from './dish-status.js';
 import { fullCost, hasExtras } from './full-cost.js';
@@ -127,6 +128,9 @@ function countedInFull(format) {
   return { ...format, costPerUnit: format.fullCostPerUnit, profit, batchProfit: profit == null ? null : profit * format.quantity };
 }
 
+/** "Box of 6: 4 from one batch" for another size, else the name the app gives it. */
+const sheetName = (format, dish) => (format.isDefault || !format.unitName || (dish?.cost?.formats ?? []).length < 2 ? sellingFormatName(format, dish?.name) : `${formatTitle(format, dish.cost.main)}: ${formatQuantity(format.quantity)} from one batch`);
+
 /** Formats to show on the sheet: every saved way to sell, or the cost-only fallback when there are none. */
 function sheetFormats(dish) {
   return (dish?.cost?.formats ?? []).map(countedInFull);
@@ -180,7 +184,7 @@ export function generateDishCsv({ dish, symbol = '$', generatedAt = new Date() }
   if (formats.length) {
     for (const format of formats) {
       lines.push(csvRow([
-        sellingFormatName(format, dish?.name),
+        sheetName(format, dish),
         money(format.price, symbol),
         hasAnyCost ? money(format.costPerUnit, symbol) : '',
         format.foodCostPercent != null ? formatPercent(format.foodCostPercent) : '',
@@ -326,7 +330,7 @@ export function generateDishSheetHtml({ dish, symbol = '$', generatedAt = new Da
       <div class="format">
         <div class="format-head">
           <div>
-            <div class="format-name">${escapeHtml(sellingFormatName(format, dish?.name))}${format.isDefault && formats.length > 1 ? ' <span class="muted">(main)</span>' : ''}</div>
+            <div class="format-name">${escapeHtml(sheetName(format, dish))}${format.isDefault && formats.length > 1 ? ' <span class="muted">(main)</span>' : ''}</div>
             <div class="muted">Selling price per ${escapeHtml(unit)}: <strong>${format.price != null ? m(format.price) : 'not set'}</strong></div>
           </div>
           ${status ? `<span class="badge badge-${BADGE[format.status] ?? 'neutral'}">${escapeHtml(status)}</span>` : ''}

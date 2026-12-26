@@ -7,7 +7,7 @@ import { extrasFromRecord, extrasToRecord, hasExtras, profitGoal } from '@/lib/f
 import { rememberPackaging } from '@/lib/packaging-store';
 import { getSupabase } from '@/lib/supabase';
 
-const FIELDS = 'packaging, labour_minutes, labour_hourly_rate, overhead_type, overhead_value, profit_type, profit_value';
+const FIELDS = 'packaging, labour_minutes, labour_hourly_rate, overhead_type, overhead_value, profit_type, profit_value, sizes';
 
 /** The dish's extra costs in the form shape, or null when it has none. Throws when they can't be loaded. */
 export async function loadExtraCosts(recipeId) {
@@ -54,7 +54,7 @@ export async function saveExtraCosts({ userId, recipeId, extras, saved = null, s
   const supabase = getSupabase();
   const record = extrasToRecord(extras);
   const goal = profitGoal(extras);
-  const filled = hasExtras(extras) || goal != null;
+  const filled = hasExtras(extras) || goal != null || record.sizes.length > 0;
   await rememberGoal(userId, goal, startGoal);
   if (filled ? saved && JSON.stringify(extrasToRecord(saved)) === JSON.stringify(record) : !saved) return;
 
@@ -62,7 +62,7 @@ export async function saveExtraCosts({ userId, recipeId, extras, saved = null, s
     ? await supabase.from('recipe_extra_costs').upsert({ recipe_id: recipeId, user_id: userId, ...record }, { onConflict: 'recipe_id' })
     : await supabase.from('recipe_extra_costs').delete().eq('recipe_id', recipeId);
   if (error) throw error;
-  await rememberPackaging(userId, record.packaging);
+  await rememberPackaging(userId, [...record.packaging, ...record.sizes.flatMap((size) => size.packaging)]);
 
   if (record.labour_hourly_rate != null && extras.labourRate !== startRate) {
     // Only a convenience for the next dish: this dish already has its rate
@@ -75,6 +75,7 @@ export async function saveExtraCosts({ userId, recipeId, extras, saved = null, s
     overhead_type: record.overhead_type,
     removed: !filled,
     profit_type: goal?.type ?? null,
+    size_count: record.sizes.length,
     editing: saved != null,
   });
 }

@@ -10,6 +10,7 @@ import { IngredientRow, PriceList, RowTitles, nameInput } from '@/components/Ing
 import { PublicExtraCosts } from '@/components/PublicExtraCosts';
 import { PublicSaveDish, SaveLosingDish } from '@/components/PublicSaveDish';
 import { RecipeIngredientRow } from '@/components/RecipeIngredientRow';
+import { SizesSection } from '@/components/SizesSection';
 import { Field, ResultRow, inputClass, labelClass, useExampleValue } from '@/components/calculator-parts';
 import { track } from '@/lib/analytics';
 import { BASE_CURRENCY, localizeRows } from '@/lib/currency';
@@ -20,12 +21,13 @@ import {
   NAME_MAX_LENGTH, SELLING_UNITS, cakePrice, defaultUsedUnit, dishSummary, foodCostPercentError, formatMoney, formatPercent, positiveNumberError, priceError,
   sellingUnitWord, toSellingUnit, typedError, wastePercentError, wholeNumberError,
 } from '@/lib/food-cost';
-import { EMPTY_EXTRAS, extrasAreValid, fullCost as countFullCost, fullPrice, goalPrice, goalTarget, hasExtras, profitError, profitGoal, withoutGoal } from '@/lib/full-cost';
+import { EMPTY_EXTRAS, extrasAreValid, fullCost as countFullCost, fullPrice, goalPrice, goalTarget, hasExtras, keepsExtras, profitError, profitGoal, withoutGoal } from '@/lib/full-cost';
 import { libraryRowFields, nameKey, sameAsLibrary } from '@/lib/library-match';
 import { recipeRow } from '@/lib/made-recipes';
 import { CAKE_EXTRAS, PRESETS } from '@/lib/presets';
 import { decimalQuantity, quantityError } from '@/lib/recipe-scale';
 import { findLibraryMatch, hasMoreStoredSuggestions, namesLooselyMatch, resolveSuggestedIngredientNames } from '@/lib/suggest-ingredients';
+import { MAX_STEPS_TEXT, stepsList } from '@/lib/steps';
 import { unitSystemFor } from '@/lib/unit-system';
 import { usRows } from '@/lib/us-examples';
 import { useUsUnits } from '@/lib/use-us-units';
@@ -181,8 +183,11 @@ const PRICE_HELP = 'No price yet? Leave it empty and we suggest one at your targ
  * The recipe form: ingredients on one line each, the missing prices in one list after them, and what it costs beside it.
  * library: only for a signed-in person's own recipe. Without it (the public calculators) the list asks every price.
  */
-export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BASE_CURRENCY, defaultTarget, pricing, costLabel, fullCost, startExtras, blank = false, initial, library, recipes, packaging, renderSave, suggest, draftMode = false, onDraftChange, draftStatus }) {
+export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrency = BASE_CURRENCY, defaultTarget, pricing, costLabel, fullCost, startExtras, blank = false, initial, library, recipes, packaging, renderSave, suggest, draftMode = false, onDraftChange, draftStatus, openPart }) {
   const own = Boolean(library);
+  // How it is made. Left out (undefined) on the public calculators, and when a saved recipe's steps didn't load
+  const [steps, setSteps] = useState(own ? initial?.steps ?? (initial && !draftMode ? undefined : '') : undefined);
+  const [stepsOpen, setStepsOpen] = useState(openPart === 'steps' || Boolean(steps?.trim()));
   // Read when it is needed, so the server and the browser agree on the first page
   const unitSystem = () => suggest?.unitSystem ?? unitSystemFor(code);
   const [initialStart] = useState(() => (initial ? startFromDish(initial) : null));
@@ -387,6 +392,10 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
       if (written.yieldUnit || exampleYield) setYieldUnit(toSellingUnit(written.yieldUnit ?? 'piece'));
     }
     setRows((current) => [...current.filter((row) => isStarted(row) && (own || !row.id.startsWith('example-'))), ...added]);
+    if (written.steps?.length && steps !== undefined) {
+      setSteps((before) => [before.trim(), ...written.steps].filter(Boolean).join('\n').slice(0, MAX_STEPS_TEXT));
+      setStepsOpen(true);
+    }
     closePaste();
   }
   /** Only the name of a dish was written: Suggest ingredients takes it from there. */
@@ -423,6 +432,7 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
   const costEach = ingredientSummary.costPerUnit + added / ingredientSummary.qty;
   const costEachLabel = added > 0 ? `Full cost per ${word}` : `Cost per ${word}`;
   const [extrasOpen, setExtrasOpen] = useState(fullCost === 'open' || hasExtras(extras));
+  const [sizesOpen, setSizesOpen] = useState(openPart === 'sizes' || Boolean(extras.sizes?.length));
 
   // ---- What to charge: from the profit she wants, or from a food cost target ----
   const typedPrice = sellingPriceError || !sellingPrice.trim() ? null : Number(sellingPrice);
@@ -453,6 +463,7 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
     setDishName('');
     setSellingPrice('');
     setExtras(startExtras ?? EMPTY_EXTRAS);
+    if (steps) setSteps('');
     setEditedRows(blank ? [] : [newRow()]);
   };
 
@@ -472,6 +483,7 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
     suggestedPrice: summary.suggestedPrice,
     // undefined leaves saved extra costs alone, empty ones remove them
     extras: withExtras ? extras : undefined,
+    steps,
     ingredients: (draftMode ? costedRows : filledRows)
       .map(({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent, recipeId }) => ({
         name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent,
@@ -506,7 +518,8 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
       yieldUnit,
       targetPercent: target,
       sellingPrice,
-      ...(withExtras && (hasExtras(extras) || goal) ? { extras } : {}),
+      ...(withExtras && keepsExtras(extras) ? { extras } : {}),
+      ...(steps?.trim() ? { steps } : {}),
       ingredients: filledRows.map(({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent, pasted, recipeId }) => ({ name, buyPrice, buyQty, buyUnit, useQty, useUnit, wastePercent, ...(pasted ? { pasted } : {}), ...(recipeId ? { recipeId } : {}) })),
     })
     : '';
@@ -520,6 +533,10 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
     lastDraftKey.current = draftKey;
     onDraftChangeRef.current?.(JSON.parse(draftKey));
   }, [draftMode, draftKey]);
+
+  useEffect(() => {
+    if (openPart) document.getElementById(openPart)?.scrollIntoView({ block: 'center' });
+  }, [openPart]);
 
   // ---- The screen ----
   const priceIsAsked = (row) => {
@@ -541,7 +558,8 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
       })}
     </div>
   );
-  const extraCosts = withExtras ? <PublicExtraCosts extras={extras} onChange={setExtras} currency={currency} ingredientCost={totalCost} makes={validMakes} word={word} open={extrasOpen} onOpen={setExtrasOpen} saved={packaging} /> : null;
+  const extraFields = { extras, onChange: setExtras, currency, ingredientCost: totalCost, makes: validMakes, word, saved: packaging };
+  const extraCosts = withExtras ? <PublicExtraCosts {...extraFields} open={extrasOpen} onOpen={setExtrasOpen} /> : null;
   const barClass = 'sticky z-10 mt-4 flex items-center justify-between gap-3 rounded-2xl bg-primary-dark px-4 py-3 text-white shadow-lg @4xl/calc:hidden';
 
   return (
@@ -581,7 +599,7 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
         )}
         {pasting ? (
           <PasteRecipeDialog
-            library={library ?? []} startText={waiting} onAdd={addPasted} onSuggest={suggestFor} onClose={closePaste}
+            library={library ?? []} startText={waiting} withSteps={steps !== undefined} onAdd={addPasted} onSuggest={suggestFor} onClose={closePaste}
             visitor={own ? null : { signedIn, keep: (name) => saveDishDraft({ name, yieldQty: '', yieldUnit: 'piece', ingredients: [] }, code, pathname) }}
           />
         ) : null}
@@ -674,6 +692,24 @@ export function RecipeCalculator({ currency, code, preset, recipe, recipeCurrenc
             return { row, missing: priceMissing(row), note: item && row.buyPrice.trim() && !sameAsLibrary(item, row) ? <OtherPrice item={item} currency={currency} onUse={() => pickLibraryItem(row.id, item)} /> : null };
           })}
         />
+
+        {withExtras ? <SizesSection {...extraFields} unit={yieldUnit} target={ingredientSummary.target} open={sizesOpen} onOpen={setSizesOpen} /> : null}
+        {steps === undefined ? null : (
+          <details id="steps" open={stepsOpen} onToggle={(event) => setStepsOpen(event.currentTarget.open)} className="group mt-3 scroll-mt-24 rounded-xl border border-border bg-surface px-4" data-testid="steps">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-bold text-text [&::-webkit-details-marker]:hidden">
+              <span>Steps <span className="font-normal text-text-secondary">{steps.trim() ? `(${stepsList(steps).length})` : '(optional)'}</span></span>
+              <span className="text-primary transition group-open:rotate-45" aria-hidden="true">+</span>
+            </summary>
+            <div className="pb-4">
+              <textarea
+                aria-label="Steps, one per line" value={steps} onChange={(event) => setSteps(event.target.value)} rows={Math.min(14, Math.max(4, steps.split('\n').length + 1))} maxLength={MAX_STEPS_TEXT}
+                placeholder={'Heat the oven to 350 °F\nCream the butter and sugar\nBake for 12 minutes'}
+                className="ph-no-capture w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-base leading-relaxed text-text outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 sm:text-sm"
+              />
+              <p className="mt-1 text-xs text-text-secondary">One step per line. They go on your kitchen sheet, which has no prices.</p>
+            </div>
+          </details>
+        )}
 
         {filledRows.length > 0 && ['idle', 'error', 'checking', 'saving'].includes(saveStep) ? (
           <div className={`${barClass} ${own ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-3' : 'bottom-3'}`} data-testid="save-bar">

@@ -1,12 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { CheckField } from '@/components/ToolKit';
 import { Dialog, primaryButtonClass, secondaryButtonClass } from '@/app/dashboard/ui';
 import { track } from '@/lib/analytics';
 import { sureLibraryMatch, usedText } from '@/lib/dish-rows';
 import { MAX_PASTE, bestReading, needsAi, onlyAName, readAiRecipes, readLine, readPasted } from '@/lib/paste-recipe';
 import { UNREAD_REASONS } from '@/lib/recipe-text';
+import { stepsIn } from '@/lib/steps';
 import { askAiForRecipe } from '@/lib/read-recipe';
 import { keepWritten } from '@/lib/written-recipe';
 
@@ -94,11 +96,11 @@ function ChooseRecipe({ recipes, onChoose, onClose, onBack }) {
 
 /**
  * Write or paste a recipe, any way she likes, check what was read, add it to the dish. onAdd gets { name, yieldQty, yieldUnit, lines }; lines
- * without an amount come along, so nothing from the recipe gets lost. onSuggest(name): the text was only the name of a dish.
+ * without an amount come along, so nothing from the recipe gets lost. steps comes with it when withSteps is set and she keeps them. onSuggest(name): the text was only the name of a dish.
  * The AI is only asked when the normal reading can't read all of it. startText: what is in the box already · prices: false for a tool without prices.
  * visitor: on the public calculators, { signedIn, keep(name) }. What needs an account gets a link there, and nothing she wrote is lost.
  */
-export function PasteRecipeDialog({ library, onAdd, onSuggest, onClose, startText = '', visitor = null, prices = true }) {
+export function PasteRecipeDialog({ library, onAdd, onSuggest, onClose, startText = '', visitor = null, prices = true, withSteps = false }) {
   const [text, setText] = useState(startText);
   const guest = Boolean(visitor && !visitor.signedIn);
   const toAccount = (path) => (guest ? `/signup?next=${encodeURIComponent(path)}&from=calculator` : path);
@@ -107,6 +109,8 @@ export function PasteRecipeDialog({ library, onAdd, onSuggest, onClose, startTex
   // { error }, { dish } or { receipt } when there was nothing to read
   const [notice, setNotice] = useState(null);
   const [reading, setReading] = useState(false);
+  const steps = useMemo(() => (withSteps ? stepsIn(text) : []), [withSteps, text]);
+  const [keepSteps, setKeepSteps] = useState(true);
   const closed = useRef(false);
   const close = () => { closed.current = true; onClose(); };
   const check = (found, ai = false) => { setChoices(null); setRecipe({ ...found, ai, lines: found.lines.map((line, index) => ({ ...line, id: index })) }); };
@@ -155,7 +159,7 @@ export function PasteRecipeDialog({ library, onAdd, onSuggest, onClose, startTex
   const change = (id, next) => setRecipe((current) => ({ ...current, lines: current.lines.flatMap((line) => (line.id !== id ? [line] : next ? [{ ...next, id }] : [])) }));
   /** With the amounts she typed here. One that can't be read goes along without an amount. */
   function add() {
-    onAdd({ ...recipe, lines: recipe.lines.map((line) => {
+    onAdd({ ...recipe, steps: keepSteps ? steps : [], lines: recipe.lines.map((line) => {
       const typed = noAmount(line) && line.typed?.trim() ? readLine(`${line.typed} ${line.name}`) : null;
       return typed && !typed.reason ? { ...typed, name: line.name, words: line.words } : line;
     }) });
@@ -249,7 +253,7 @@ export function PasteRecipeDialog({ library, onAdd, onSuggest, onClose, startTex
         </section>
       ) : null}
       <ul className="mt-2">{done.map((line) => <ReadLineItem key={line.id} line={line} prices={prices} inLibrary={Boolean(sureLibraryMatch(line.name, library))} onSkip={() => change(line.id, null)} />)}</ul>
-      {recipe.leftOut ? <p className="mt-1 text-xs text-text-secondary">We left out {recipe.leftOut === 1 ? '1 other line' : `${recipe.leftOut} other lines`}, like steps and headings.</p> : null}
+      {steps.length ? <CheckField label={`Keep the ${steps.length === 1 ? 'step' : `${steps.length} steps`} too`} checked={keepSteps} onChange={setKeepSteps} hint={steps[0].length > 90 ? `${steps[0].slice(0, 87)}…` : steps[0]} /> : recipe.leftOut ? <p className="mt-1 text-xs text-text-secondary">We left out {recipe.leftOut === 1 ? '1 other line' : `${recipe.leftOut} other lines`}, like steps and headings.</p> : null}
     </Dialog>
   );
 }

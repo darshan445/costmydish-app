@@ -33,7 +33,9 @@ const SUGAR = { name: 'Sugar', price: '2', size: '1', unit: 'kg', use: '100', us
 test('new recipe: only the form, a Library ingredient, a new one, saved and opened', async ({ page }) => {
   await openNew(page);
   await shot(page, 'new-dish-empty');
-  await expect(page.locator('textarea, input[type=file]')).toHaveCount(0);
+  await expect(page.locator('input[type=file]')).toHaveCount(0);
+  // The steps wait, folded
+  await expect(page.getByLabel('Steps, one per line')).toBeHidden();
   await dishBasics(page, 'Butter cookies', '20');
   await page.getByRole('button', { name: '+ Add ingredient' }).click();
   await cards(page).last().getByLabel('Name', { exact: true }).fill('but');

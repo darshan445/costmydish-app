@@ -51,7 +51,7 @@ test('a recipe page: seven lines pasted, one price typed, saved with its cups', 
   await expect(lines(page).nth(1)).toContainText('“1 cup (2 sticks) unsalted butter, softened”');
   await expect(dialog(page).getByText('✓ Your saved price')).toHaveCount(5);
   await expect(dialog(page).getByTestId('paste-amounts')).toContainText('One has no amount in your text');
-  await expect(dialog(page)).toContainText('We left out 4 other lines');
+  await expect(dialog(page).getByLabel(/^Keep the \d steps? too|^Keep the step too/)).toBeChecked();
   await shot(page, 'paste-2-check');
   // The AI wasn't needed
   expect(await asked()).toBe(0);

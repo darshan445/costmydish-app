@@ -92,10 +92,10 @@ export function QuoteEditor({ user, start, dishes, wholesale, tier, accountCurre
   const waiting = ready && !saved.number && !full && ['waiting', 'saving'].includes(status);
   const name = documentName(paper);
 
-  function addDish(dish) {
-    changeDoc({ lines: [...doc.lines, dishLine(dish, { code: doc.currency, guests })] });
+  function addDish(dish, format = null) {
+    changeDoc({ lines: [...doc.lines, dishLine(dish, { code: doc.currency, guests, format })] });
     setPicking(false);
-    track('quote_dish_added', { line_count: doc.lines.length + 1 });
+    track('quote_dish_added', { line_count: doc.lines.length + 1, size: Boolean(format && !format.isDefault) });
   }
   async function newDish() {
     // The quote is waiting when the dish is saved: in the account, or in this browser
@@ -169,13 +169,13 @@ export function QuoteEditor({ user, start, dishes, wholesale, tier, accountCurre
                 {doc.lines.length ? (
                   <ul className="mb-3 space-y-3">
                     {doc.lines.map((line, index) => (
-                      <QuoteLine key={line.id} line={line} index={index} result={profit.lines.get(line.id)} money={money} symbol={symbol} guests={guests} wholesale={doc.currency === accountCurrency ? wholesale.get(line.dishId) : undefined} unpriced={(byId.get(line.dishId)?.cost.lines ?? []).filter((item) => item.cost == null).map((item) => item.name)} onChange={setLine(line.id)} onRemove={() => changeDoc({ lines: doc.lines.filter((item) => item.id !== line.id) })} />
+                      <QuoteLine key={line.id} line={line} index={index} result={profit.lines.get(line.id)} money={money} symbol={symbol} guests={guests} wholesale={doc.currency === accountCurrency && !line.holds ? wholesale.get(line.dishId) : undefined} unpriced={(byId.get(line.dishId)?.cost.lines ?? []).filter((item) => item.cost == null).map((item) => item.name)} onChange={setLine(line.id)} onRemove={() => changeDoc({ lines: doc.lines.filter((item) => item.id !== line.id) })} />
                     ))}
                   </ul>
                 ) : null}
                 {picking ? (
                   <div className="rounded-xl border border-primary/30 bg-primary/5 p-3" data-testid="dish-picker">
-                    <DishPicker dishes={dishes} tier={tier} onPick={addDish} onNew={newDish} />
+                    <DishPicker dishes={dishes} tier={tier} money={money} onPick={addDish} onNew={newDish} />
                     <button type="button" onClick={() => setPicking(false)} className="mt-2 min-h-11 text-sm font-semibold text-text-secondary underline">Cancel</button>
                   </div>
                 ) : doc.lines.length < MAX_LINES ? (

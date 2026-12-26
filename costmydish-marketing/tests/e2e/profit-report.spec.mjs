@@ -72,7 +72,9 @@ test('US warehouse receipt: only the cookies need a new price; it survives a rel
   // The reader said 640 ml and "brown sugar"
   await expect(receiptRow(page, 'HVY WHIP CRM').getByTestId('new-price')).toContainText('$10.79 for 64 fl oz');
   await expect(receiptRow(page, 'LT BRN SUGAR')).toHaveAttribute('data-status', 'ready');
-  for (const raw of ['COOKIE BAGS', 'PAPER TOWEL']) await receiptRow(page, raw).getByLabel('Ingredient for').selectOption('skip');
+  await expect(receiptRow(page, 'COOKIE BAGS')).toContainText('New packaging');
+  await receiptRow(page, 'PAPER TOWEL').getByRole('button', { name: /^Change/ }).click();
+  await receiptRow(page, 'PAPER TOWEL').getByLabel(/Packaging for/).selectOption('skip');
   await shot(page, 'us-1-review');
   await saveAll(page);
 

@@ -6,6 +6,7 @@ import { typedAmount } from './dish-rows.js';
 import { formatMoney, ingredientLineCost, unitFamily } from './food-cost.js';
 import { fullCost } from './full-cost.js';
 import { flatRows, innerRecipes } from './made-recipes.js';
+import { findSize, normalizeSizes } from './sizes.js';
 import { packsOf } from './stock.js';
 import { esc, printDocument } from './print-doc.js';
 import { amountText, kitchenFraction, scalingNote, tidyAmount } from './recipe-scale.js';
@@ -90,8 +91,22 @@ function packsLabel(packs, size, unit) {
   return `${packs} × ${quantityLabel(size, unit)}`;
 }
 
+/** [{ name, each, count }] of bags and boxes. packs: [{ unit, holds, count }] that go out in another size, each in its own box. */
+function packagingUsed(dish, makes, factor, packs = []) {
+  if (!dish.extras) return [];
+  const sizes = normalizeSizes(dish.extras.sizes);
+  const boxed = packs.map((pack) => ({ ...pack, size: findSize(sizes, pack) })).filter(({ size }) => size);
+  // What goes into a box without its own bag
+  const loose = boxed.reduce((sum, { size, holds, count }) => sum + (size.each ? 0 : holds * count), 0);
+  return [
+    ...fullCost(dish.extras, { ingredientCost: 0, makes, price: null }).packagingRows.map((row) => ({ name: row.name, each: row.each, count: row.quantity * (row.per === 'item' ? Math.max(0, makes - loose) : factor) })),
+    ...boxed.flatMap(({ size, count }) => size.packaging.filter((row) => row.name.trim()).map((row) => ({ name: row.name.trim(), each: Number(row.cost) || 0, count: (row.quantity.trim() === '' ? 1 : Number(row.quantity) || 0) * count }))),
+  ];
+}
+
 /**
  * What to buy, whole packs only, the same ingredient added up across dishes.
+ * plan: [{ dish, makes, packs }], packs being the boxes of a quote (see packagingUsed).
  * low: [{ item, packs }] from the stock count, a Library row and the packs to add for the shelf (parts of a pack are fine).
  * stock: Map of ingredient id → counted entry, to buy only what is missing. Never counted is not zero, so it is bought in full.
  * items: [{ key, name, need, buy, left, cost, low, check, packaging, home, covered }]; cost null means no price or no pack size to go by.
@@ -101,7 +116,7 @@ function packsLabel(packs, size, unit) {
 export function shoppingList(plan, low = [], stock = null) {
   const ingredients = new Map(low.map(({ item, packs }) => [item.id, { ingredient: item, packs, unknown: [], low: true }]));
   const packaging = new Map();
-  for (const { dish, makes } of plan) {
+  for (const { dish, makes, packs } of plan) {
     const factor = batchFactor(dish, makes);
     if (!factor) continue;
     for (const row of flatRows(dish.recipe_ingredients, { waste: true })) {
@@ -112,10 +127,10 @@ export function shoppingList(plan, low = [], stock = null) {
       else item.packs += packs * factor;
       ingredients.set(row.ingredient.id, item);
     }
-    for (const row of dish.extras ? fullCost(dish.extras, { ingredientCost: 0, makes, price: null }).packagingRows : []) {
+    for (const row of packagingUsed(dish, makes, factor, packs)) {
       const key = `${row.name.toLowerCase()}|${row.each}`;
       const item = packaging.get(key) ?? { name: row.name, each: row.each, count: 0 };
-      item.count += row.quantity * (row.per === 'item' ? makes : factor);
+      item.count += row.count;
       packaging.set(key, item);
     }
   }
@@ -187,16 +202,22 @@ export function batchHtml({ sections, items, have, symbol }) {
   });
 }
 
-// ---- Address: ?dishes=<id>:<makes>,<id>:<makes> ----
+// ---- Address: ?dishes=<id>:<makes>,<id>:<makes>:<unit>_<holds>_<count>-<unit>_<holds>_<count> ----
+
+const readPacks = (text) => text.split('-').flatMap((part) => {
+  const [, unit, holds, count] = part.match(/^([a-z]{2,10})_(\d{1,6}(?:\.\d{1,6})?)_(\d{1,6}(?:\.\d{1,3})?)$/) ?? [];
+  return Number(holds) > 0 && Number(count) > 0 ? [{ unit, holds: Number(holds), count: Number(count) }] : [];
+});
 
 export function readPlanParam(text) {
   const seen = new Set();
   return String(text ?? '').split(',').map((part) => {
-    const [id, makes = ''] = part.split(':');
-    return { id: id.trim(), makes: /^\d{0,6}(\.\d{1,3})?$/.test(makes) ? makes : '' };
+    const [id, makes = '', packed = ''] = part.split(':');
+    const packs = readPacks(packed);
+    return { id: id.trim(), makes: /^\d{0,6}(\.\d{1,3})?$/.test(makes) ? makes : '', ...(packs.length ? { packs } : {}) };
   }).filter(({ id }) => id && !seen.has(id) && seen.add(id));
 }
 
 export function planParam(entries) {
-  return entries.map(({ id, makes }) => (Number(makes) > 0 ? `${id}:${makes}` : id)).join(',');
+  return entries.map(({ id, makes, packs }) => (Number(makes) > 0 ? `${id}:${makes}${packs?.length ? `:${packs.map(({ unit, holds, count }) => `${unit}_${Number(holds.toFixed(6))}_${Number(count.toFixed(3))}`).join('-')}` : ''}` : id)).join(',');
 }

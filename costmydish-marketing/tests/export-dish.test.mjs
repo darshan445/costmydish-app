@@ -104,7 +104,7 @@ test('recipe CSV starts with a BOM and has the app sections and columns', () => 
   assert.equal(lines[6], 'Downloaded,2026-12-18');
   assert.equal(lines[8], 'Selling format,Selling price,Cost per unit,Food cost %,Profit per unit,Recipe profit,Suggested min price,Margin status');
   assert.equal(lines[9], '"12 pieces (Brownies, ""fudgy"")",$1.00,$0.17,16.7%,$0.83,$10.00,$0.56,Labor and packaging not added');
-  assert.equal(lines[10], '"1 whole dish (Brownies, ""fudgy"")",,$2.00,,,,$6.67,');
+  assert.equal(lines[10], 'Whole dish: 1 from one batch,,$2.00,,,,$6.67,');
   assert.equal(lines[12], 'Ingredient,Used qty,Used unit,Cost in recipe,% of recipe cost,Buy price,Buy qty,Buy unit,Waste %');
   assert.equal(lines[13], 'Butter,200,g,$1.00,50%,$5.00,1,kg,0');
   assert.equal(lines[14], 'Sugar,0.5,kg,$1.00,50%,$2.00,1,kg,10');

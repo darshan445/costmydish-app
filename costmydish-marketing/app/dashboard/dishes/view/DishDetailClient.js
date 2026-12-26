@@ -13,7 +13,7 @@ import { loadDishNutrition, nutritionState } from '@/lib/dish-nutrition-store';
 import { downloadTextFile, printHtml } from '@/lib/download';
 import { dishSheetFilename, generateDishCsv, generateDishSheetHtml } from '@/lib/export-dish';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
-import { EMPTY_EXTRAS, extrasAreValid, fullCost, goalText, hasExtras, profitGoal, withFullCost } from '@/lib/full-cost';
+import { EMPTY_EXTRAS, extrasAreValid, fullCost, goalText, hasExtras, keepsExtras, withFullCost } from '@/lib/full-cost';
 import { loadPackaging } from '@/lib/packaging-store';
 import { PAID_FEATURE_COPY, WEB_BILLING_ENABLED, upgradePathFor } from '@/lib/plans';
 import { linesFromDish } from '@/lib/nutrition-recipe';
@@ -27,7 +27,6 @@ import {
   ListSkeleton,
   LockIcon,
   PageBody,
-  StatusPill,
   UpgradePrompt,
   primaryButtonClass,
   secondaryButtonClass,
@@ -36,6 +35,8 @@ import {
   yieldText,
 } from '../../ui';
 import { ExtraCosts } from './ExtraCosts';
+import { KitchenCard } from './KitchenCard';
+import { SizesTable } from './SizesTable';
 import { WholesalePrice } from './WholesalePrice';
 
 function Stat({ label, value, tone, hint }) {
@@ -235,7 +236,7 @@ function ExtraCostsForm({ dish, symbol, word, onSaved, onClose }) {
     setState('saving');
     try {
       await saveExtraCosts({ userId: user.id, recipeId: dish.id, extras, saved: dish.extras, startRate });
-      onSaved(hasExtras(extras) || profitGoal(extras) ? extras : null);
+      onSaved(keepsExtras(extras) ? extras : null);
       onClose();
     } catch {
       setState('failed');
@@ -538,9 +539,12 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
             Makes {yieldText(main.quantity, main.unitName, main.unitLabel)} · {cost.goal ? `You want ${goalText(cost.goal, symbol, word)}` : `Target food cost ${formatPercent(cost.target)}`}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link href={`/dashboard/dishes/edit?id=${dish.id}`} className={primaryButtonClass}>
             Edit recipe
+          </Link>
+          <Link href={`/dashboard/dishes/edit?id=${dish.id}&copy=1`} onClick={() => track('recipe_copy_opened')} className={secondaryButtonClass}>
+            Copy
           </Link>
           <button type="button" onClick={() => setConfirming(true)} className={`${secondaryButtonClass} text-red-600`}>
             Delete
@@ -559,11 +563,15 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
         </p>
       ) : null}
 
+      {main.id && final && (cost.formats.length > 1 || !dish.usedIn.length) ? <SizesTable dish={dish} symbol={symbol} word={word} /> : null}
+
       <UseDishSection dish={dish} />
 
       {final || !hasExtras(dish.extras) ? <FullCostSection dish={dish} symbol={symbol} word={word} onSaved={(extras) => setDish((current) => ({ ...current, extras, cost: withFullCost(current.ingredientCost, extras) }))} onPrice={refresh} /> : null}
 
       {final ? <WholesalePrice user={user} dish={dish} symbol={symbol} word={word} /> : null}
+
+      <KitchenCard dish={dish} user={user} />
 
       <CostSheetCard
         dish={dish}
@@ -572,39 +580,6 @@ export function DishDetailClient({ appStoreHref, playStoreHref }) {
         appStoreHref={appStoreHref}
         playStoreHref={playStoreHref}
       />
-
-      {cost.formats.length > 1 ? (
-        <section className="mt-8">
-          <h2 className="text-lg font-bold text-text">Ways you sell it</h2>
-          <div className="mt-3 overflow-x-auto rounded-2xl border border-border bg-surface">
-            <table className="w-full min-w-[32rem] text-sm">
-              <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-text-secondary">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">Format</th>
-                  <th className="px-4 py-3 text-right font-semibold">Cost each</th>
-                  <th className="px-4 py-3 text-right font-semibold">Price</th>
-                  <th className="px-4 py-3 text-right font-semibold">Food cost</th>
-                  <th className="px-4 py-3 text-right font-semibold">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {cost.formats.map((format) => (
-                  <tr key={format.id} className="border-b border-border/70 last:border-0">
-                    <td className="px-4 py-3 font-medium text-text">
-                      {yieldText(format.quantity, format.unitName, format.unitLabel)}
-                      {format.isDefault ? <span className="ml-2 text-xs text-text-secondary">(main)</span> : null}
-                    </td>
-                    <td className="px-4 py-3 text-right">{formatMoney(format.fullCostPerUnit ?? format.costPerUnit, symbol)}</td>
-                    <td className="px-4 py-3 text-right">{formatMoney(format.price, symbol)}</td>
-                    <td className="px-4 py-3 text-right">{formatPercent(format.foodCostPercent)}</td>
-                    <td className="px-4 py-3 text-right"><StatusPill status={format.status} counted={hasExtras(dish.extras)} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      ) : null}
 
       <section className="mt-8">
         <h2 className="text-lg font-bold text-text">Ingredient costs</h2>

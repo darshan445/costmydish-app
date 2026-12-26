@@ -4,6 +4,7 @@
 
 import { DashboardError, addIngredient, loadLibrary, updateIngredient } from '@/lib/dashboard-data';
 import { nameKey } from '@/lib/library-match';
+import { loadPackaging, savePackaging } from '@/lib/packaging-store';
 import { alreadySaved, newIngredient, readAllowance } from '@/lib/receipt';
 import { getSupabase } from '@/lib/supabase';
 
@@ -36,7 +37,8 @@ export async function scanReceipt(files, signal) {
 /**
  * Saves the checked rows one by one; one that fails doesn't stop the rest. Saving again is safe: an update writes the same
  * values, and a new ingredient that got in on an earlier try is recognised instead of added twice.
- * Returns { library, results: { row id: { id } | { error, code } } }.
+ * Boxes and bags go to Packaging the same way, and recipes that use them follow.
+ * Returns { library, packaging, results: { row id: { id } | { error, code } } }; packaging null when it couldn't be loaded again.
  */
 export async function saveReceiptRows(userId, states, onProgress) {
   const { items } = await loadLibrary(userId);
@@ -44,6 +46,15 @@ export async function saveReceiptRows(userId, states, onProgress) {
   for (const [index, state] of states.entries()) {
     onProgress(index + 1);
     const { row } = state;
+    if (row.action === 'packaging') {
+      try {
+        if (state.status !== 'same') await savePackaging(userId, row.packagingId, state.values);
+        results[row.id] = { id: row.packagingId, packagingName: nameKey(state.values.name) };
+      } catch (error) {
+        results[row.id] = { error: error.message, code: 'failed' };
+      }
+      continue;
+    }
     try {
       if (row.action === 'new') {
         const twin = items.find((item) => nameKey(item.name) === nameKey(row.name));
@@ -62,8 +73,10 @@ export async function saveReceiptRows(userId, states, onProgress) {
     }
   }
   const library = await loadLibrary(userId).catch(() => null);
+  const packaging = states.some(({ row }) => row.action === 'packaging') ? await loadPackaging().catch(() => null) : null;
   for (const result of Object.values(results)) {
-    if (result.id === null) result.id = library?.items.find((item) => nameKey(item.name) === result.name)?.id ?? null;
+    if (result.packagingName) result.id ??= packaging?.find((item) => nameKey(item.name) === result.packagingName)?.id ?? null;
+    else if (result.id === null) result.id = library?.items.find((item) => nameKey(item.name) === result.name)?.id ?? null;
   }
   // The answer to a save can get lost after it worked: then the new ingredient is there already
   for (const state of states) {
@@ -71,7 +84,7 @@ export async function saveReceiptRows(userId, states, onProgress) {
     const twin = library?.items.find((item) => nameKey(item.name) === nameKey(state.row.name));
     if (twin && alreadySaved(twin, state.values)) results[state.row.id] = { id: twin.id };
   }
-  return { library, results };
+  return { library, packaging, results };
 }
 
 // ---- A receipt being checked. Kept in this tab, so a reload doesn't cost another scan. ----

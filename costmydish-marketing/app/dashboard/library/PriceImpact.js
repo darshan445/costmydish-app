@@ -10,7 +10,8 @@ import { primaryButtonClass, unitWord } from '../ui';
 
 const FIRST = 5;
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
-const wordOf = ({ unitName, unitLabel }) => unitWord(unitName, unitLabel);
+/** "cookie", or "box of 6" for another size of the same recipe. */
+const wordOf = ({ title, unitName, unitLabel }) => title ?? unitWord(unitName, unitLabel);
 
 /** "Butter 21.1%, Flour 13.2% and 2 more" */
 function movesText(moves) {

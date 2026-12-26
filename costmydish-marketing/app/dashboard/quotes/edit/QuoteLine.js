@@ -34,7 +34,7 @@ export function QuoteLine({ line, index, result, money, symbol, guests, wholesal
   const price = readNumber(line.price, amountRule);
   const unit = line.unit ? yieldText(2, line.unit).replace(/^\S+ /, '') : '';
   const differs = (other) => other != null && Math.abs((price ?? -1) - other) >= 0.005;
-  const asGuests = guests > 0 && String(guests) !== line.qty;
+  const asGuests = guests > 0 && !line.holds && String(guests) !== line.qty;
   return (
     <li className="rounded-xl border border-border bg-surface p-3" data-testid="quote-line">
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2 @xl/calc:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">

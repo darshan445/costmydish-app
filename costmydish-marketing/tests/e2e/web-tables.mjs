@@ -1,5 +1,5 @@
 /**
- * The rules of the website-only tables, copied from supabase/migrations/20261222*.sql, 20261223*.sql and 20261225152535*.sql, so the stand-in database refuses
+ * The rules of the website-only tables, copied from supabase/migrations/20261222*.sql, 20261223*.sql, 20261225152535*.sql and 20261226020000*.sql, so the stand-in database refuses
  * what the real one would. Change this together with a migration.
  */
 import { jsonbSize } from '../../lib/jsonb-size.js';
@@ -27,9 +27,13 @@ const tierOf = (db) => db.profiles[0]?.subscription_tier ?? 'free';
 export const WEB_TABLES = {
   recipe_extra_costs: {
     ...parent('recipes', 'recipe_id'), required: ['recipe_id'],
-    defaults: { packaging: [], labour_minutes: null, labour_hourly_rate: null, overhead_type: 'amount', overhead_value: null, profit_type: null, profit_value: null },
-    columns: { recipe_id: id, user_id: id, packaging: array(16384), labour_minutes: atLeast0, labour_hourly_rate: atLeast0, overhead_type: oneOf('amount', 'percent'), overhead_value: atLeast0, profit_type: nullable(oneOf('percent', 'amount')), profit_value: above0, ...TIMES },
+    defaults: { packaging: [], labour_minutes: null, labour_hourly_rate: null, overhead_type: 'amount', overhead_value: null, profit_type: null, profit_value: null, sizes: [] },
+    columns: { recipe_id: id, user_id: id, packaging: array(16384), sizes: array(16384), labour_minutes: atLeast0, labour_hourly_rate: atLeast0, overhead_type: oneOf('amount', 'percent'), overhead_value: atLeast0, profit_type: nullable(oneOf('percent', 'amount')), profit_value: above0, ...TIMES },
     row: goalFits,
+  },
+  web_recipe_method: {
+    ...parent('recipes', 'recipe_id'), required: ['recipe_id'], defaults: { steps: '', photo: null },
+    columns: { recipe_id: id, user_id: id, steps: text(20000), photo: nullable((value) => text(400000)(value) && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value)), ...TIMES },
   },
   web_made_ingredients: {
     ...parent('ingredients', 'ingredient_id'), required: ['ingredient_id', 'recipe_id', 'makes_quantity', 'makes_unit'], defaults: { base_grams: null, base_makes: null },

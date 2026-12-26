@@ -21,10 +21,10 @@ const RULE = { allowZero: false, max: 100000 };
 const short = (value) => String(Number(value.toFixed(3)));
 const MULTIPLES = [[0.5, '½×'], [1, '1×'], [2, '2×'], [3, '3×']];
 
-/** entry: { id, makes } as typed. */
-function entryFor(dish, makes = '') {
+/** entry: { id, makes } as typed. packs: the boxes a quote asks for, until another amount is chosen here. */
+function entryFor(dish, makes = '', packs = null) {
   const start = readNumber(makes, RULE) ?? dish.cost.main.quantity;
-  return { id: dish.id, makes: short(start) };
+  return { id: dish.id, makes: short(start), ...(packs ? { packs } : {}) };
 }
 
 /** The stock count, or null when it can't be loaded: the batch and its shopping list work without it. */
@@ -43,7 +43,7 @@ function DishCard({ dish, entry, symbol, onChange, onRemove }) {
   const makes = readNumber(entry.makes, RULE);
   const factor = batchFactor(dish, makes);
   const amounts = factor ? batchAmounts(dish, factor) : null;
-  const setMakes = (text) => onChange({ ...entry, makes: text });
+  const setMakes = (text) => onChange({ id: entry.id, makes: text });
   const cell = 'whitespace-nowrap px-3 py-2.5 text-right sm:px-4';
   return (
     <section className="rounded-2xl border border-border bg-surface" data-testid="batch-dish">
@@ -164,10 +164,10 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
       const known = dishes.map((dish) => ({ ...dish, extras: extras?.get(dish.id) ?? null }));
       const query = new URLSearchParams(window.location.search);
       const wanted = readPlanParam(query.get('dishes'))
-        .map(({ id, makes }) => ({ dish: known.find((item) => item.id === id), makes })).filter(({ dish }) => dish).slice(0, paid ? undefined : 1);
+        .map(({ id, makes, packs }) => ({ dish: known.find((item) => item.id === id), makes, packs })).filter(({ dish }) => dish).slice(0, paid ? undefined : 1);
       setData({ dishes: known, symbol: currency.symbol, paid, business, shelf, packagingFailed: !extras });
       setLow(business ? readLowParam(query.get('low')) : []);
-      setEntries(wanted.map(({ dish, makes }) => entryFor(dish, makes)));
+      setEntries(wanted.map(({ dish, makes, packs }) => entryFor(dish, makes, packs)));
       track('batch_viewed', { dish_count: wanted.length });
     } catch {
       setFailed(true);
@@ -191,7 +191,7 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
   const shelfRows = shelf?.items.map((item) => stockRow(item, shelf.stock.get(item.id))) ?? [];
   const lowRows = shelfRows.filter((row) => row.low);
   const lowItems = low.map(({ id, packs }) => { const row = shelfRows.find((item) => item.id === id); return row && { item: row.item, packs: packs ?? row.short }; }).filter((item) => item?.packs > 0);
-  const [backHref, backText] = firstId ? [`/dashboard/dishes/view?id=${firstId}`, 'dish'] : low.length ? ['/dashboard/stock', 'inventory'] : ['/dashboard/dishes', 'dishes'];
+  const [backHref, backText] = firstId ? [`/dashboard/dishes/view?id=${firstId}`, 'recipe'] : low.length ? ['/dashboard/stock', 'inventory'] : ['/dashboard/dishes', 'recipes'];
   const back = (
     <Link href={backHref} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-text-secondary hover:text-primary">← Back to {backText}</Link>
   );
@@ -208,7 +208,7 @@ export function BatchClient({ appStoreHref, playStoreHref }) {
   }
 
   const { dishes, symbol, paid, business } = data;
-  const plan = entries.map((entry) => ({ entry, dish: dishes.find((dish) => dish.id === entry.id), makes: readNumber(entry.makes, RULE) }));
+  const plan = entries.map((entry) => ({ entry, dish: dishes.find((dish) => dish.id === entry.id), makes: readNumber(entry.makes, RULE), packs: entry.packs }));
   const ready = plan.filter(({ makes }) => makes);
   // Frosting, filling, dough
   const inner = innerBatches(ready.map(({ dish, makes }) => ({ dish, factor: batchFactor(dish, makes) })));

@@ -3,6 +3,7 @@
  * these add up to the full cost and the real profit. Form values are strings, saved values are numbers or null.
  */
 import { formatMoney, parseDecimal, positiveNumberError, roundPriceUp } from './food-cost.js';
+import { findSize, formatSize, normalizeSizes, sizeHolds, sizePackaging, sizeRecords, sizesAreValid } from './sizes.js';
 import { numberError } from './tool-number.js';
 
 export const MAX_PACKAGING_ROWS = 20;
@@ -31,6 +32,7 @@ export function normalizeExtras(extras) {
     overheadType: extras?.overheadType === 'percent' ? 'percent' : 'amount',
     overheadValue: text(extras?.overheadValue),
     ...(PROFIT_TYPES.includes(extras?.profitType) ? { profitType: extras.profitType, profitValue: text(extras.profitValue) } : {}),
+    ...(extras?.sizes?.length ? { sizes: normalizeSizes(extras.sizes) } : {}),
   };
 }
 
@@ -40,9 +42,12 @@ export function hasExtras(extras) {
   return e.packaging.some((row) => row.name.trim() || row.cost.trim()) || Boolean(e.labourMinutes.trim() || e.overheadValue.trim());
 }
 
+/** There is something in it to keep with the recipe: a cost, a profit goal or a size. */
+export const keepsExtras = (extras) => Boolean(extras) && (hasExtras(extras) || profitGoal(extras) != null || Boolean(extras.sizes?.length));
+
 export function extrasAreValid(extras) {
   const e = normalizeExtras(extras);
-  return !e.packaging.some((row) => extraCostError(row.cost, 'cost') || extraCostError(row.quantity, 'quantity'))
+  return sizesAreValid(e.sizes ?? []) && !e.packaging.some((row) => extraCostError(row.cost, 'cost') || extraCostError(row.quantity, 'quantity'))
     && !extraCostError(e.labourMinutes, 'minutes') && !extraCostError(e.labourRate, 'rate')
     && !extraCostError(e.overheadValue, e.overheadType)
     && !(e.profitType && e.profitValue.trim() && profitError(e.profitType, e.profitValue));
@@ -75,6 +80,32 @@ export function fullCost(extras, { ingredientCost, makes, price }) {
     realProfit: price != null && Number(price) > 0 ? Number(price) - perItem : null,
   };
 }
+
+/**
+ * What one of a size costs with everything in it: { holds, food, cost, packaging, own }. size: see lib/sizes.js, or null when it isn't known here,
+ * then it holds `holds` single ones with their packaging. packaging: its own box · own: the packaging of the single ones in it.
+ */
+export function sizeCost(extras, size, { ingredientCost, makes, holds = sizeHolds(size) }) {
+  const full = fullCost(extras, { ingredientCost, makes, price: null });
+  const items = Number(makes) > 0 ? Number(makes) : 1;
+  const single = full.packagingRows.reduce((sum, row) => sum + (row.per === 'item' ? row.cost : 0), 0) / items;
+  const own = size?.each === false ? 0 : single * holds;
+  const packaging = size ? sizePackaging(size) : 0;
+  return { holds, food: (ingredientCost / items) * holds, own, packaging, cost: (full.perItem - single) * holds + own + packaging };
+}
+
+/** What one of a row of dish.cost.formats costs at this ingredient cost, with its size's own box when it has one. */
+export function formatCost(format, main, extras, ingredientCost) {
+  const size = format.isDefault ? null : findSize(extras?.sizes, formatSize(format, main));
+  if (size) return sizeCost(extras, size, { ingredientCost, makes: main.quantity }).cost;
+  return (extras && hasExtras(extras) ? fullCost(extras, { ingredientCost, makes: main.quantity, price: null }).total : ingredientCost) / format.quantity;
+}
+
+/** The price for one of a size: from the profit she wants on each single one, or from the food cost target. */
+export const sizePrice = (extras, { holds, food, cost }, target) => {
+  const goal = profitGoal(extras);
+  return goal ? goalPrice(cost, goal, holds) : fullPrice(food, target, cost - food);
+};
 
 /**
  * A price at the food cost target that also pays for packaging, time and overhead.
@@ -123,16 +154,19 @@ const goalStatus = (price, wanted) => (price >= wanted - 0.005 ? 'good' : price 
 export function withFullCost(cost, extras) {
   const goal = profitGoal(extras);
   const counted = Boolean(extras) && hasExtras(extras);
-  if ((!counted && !goal) || !(cost.totalCost > 0)) return cost;
+  const sizes = extras?.sizes ?? [];
+  if ((!counted && !goal && !sizes.length) || !(cost.totalCost > 0)) return cost;
   const added = counted ? fullCost(extras, { ingredientCost: cost.totalCost, makes: cost.main.quantity, price: null }).total - cost.totalCost : 0;
-  if (!(added > 0) && !goal) return cost;
+  if (!(added > 0) && !goal && !sizes.length) return cost;
   const update = (format) => {
-    const each = added / format.quantity;
-    const costEach = format.costPerUnit + each;
+    const size = format.isDefault ? null : findSize(sizes, formatSize(format, cost.main));
+    const costEach = formatCost(format, cost.main, extras, cost.totalCost);
+    const each = costEach - format.costPerUnit;
+    if (!(each > 1e-9) && !goal) return format;
     const realProfit = format.price == null ? null : format.price - costEach;
     const suggestedPrice = goal ? goalPrice(costEach, goal, cost.main.quantity / format.quantity) : fullPrice(format.costPerUnit, format.target, each);
     const status = realProfit != null && realProfit < -0.000001 ? 'loss' : goal && format.price != null ? goalStatus(format.price, suggestedPrice) : format.status;
-    return { ...format, fullCostPerUnit: costEach, suggestedPrice, realProfit, status, ...(goal ? { goal } : {}) };
+    return { ...format, fullCostPerUnit: costEach, suggestedPrice, realProfit, status, ...(goal ? { goal } : {}), ...(size ? { size } : {}) };
   };
   const formats = cost.formats.map(update);
   return {
@@ -154,6 +188,7 @@ export function extrasToRecord(extras) {
     overhead_value: number(e.overheadValue, e.overheadType),
     profit_type: profitGoal(extras)?.type ?? null,
     profit_value: profitGoal(extras)?.value ?? null,
+    sizes: sizeRecords(e.sizes ?? []),
   };
 }
 
@@ -167,6 +202,7 @@ export function extrasFromRecord(record) {
     overheadValue: text(record.overhead_value),
     profitType: record.profit_type,
     profitValue: text(record.profit_value),
+    sizes: record.sizes,
   });
 }
 

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { track } from '@/lib/analytics';
 import { loadAccountCurrency, loadLibrary, loadTier } from '@/lib/dashboard-data';
+import { loadPackaging } from '@/lib/packaging-store';
 import { PAID_FEATURE_COPY, UPGRADE_HINT, WEB_BILLING_ENABLED, planLimits, upgradePathFor } from '@/lib/plans';
 import { boughtRows, receiptStock, reviewRows, startRows, withTarget } from '@/lib/receipt';
 import { loadAllowance, readReview, saveReceiptRows, scanReceipt, writeReview } from '@/lib/receipt-store';
@@ -21,12 +22,13 @@ const NEEDS_YOU = ['fix', 'choose', 'check'];
 /** Ids of the lines that can't be saved without the person. */
 /** What a shop can sell: a recipe of her own in the Library is never on a receipt. */
 const shopped = (items) => items.filter((item) => !item.made);
-const needsYou = (rows, library) => reviewRows(rows, library).filter((state) => NEEDS_YOU.includes(state.status)).map((state) => state.row.id);
+const needsYou = (rows, library, packaging) => reviewRows(rows, library, {}, packaging).filter((state) => NEEDS_YOU.includes(state.status)).map((state) => state.row.id);
 const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 const STOCK_TEXT = {
   title: 'Add this to your inventory?',
   intro: 'Optional. Puts what you bought on top of what you have. You see the new amounts first.',
-  nothing: 'Ingredients you have counted on the Inventory page can go up by what you bought. None of these are counted yet, or their unit doesn’t fit.',
+  nothing: 'Nothing to add: the units on this receipt don’t fit your count.',
+  first: 'Not counted before, so it starts with what you bought. Had some left? Change it on the Inventory page.',
   open: 'Show the new amounts',
   again: 'Show the new amounts',
   column: 'Bought',
@@ -89,11 +91,11 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
   const refresh = useCallback(async () => {
     setFailed(false);
     try {
-      const [library, currency, tier, left] = await Promise.all([loadLibrary(user.id), loadAccountCurrency(user.id), loadTier(user.id), loadAllowance().catch(() => null)]);
+      const [library, currency, tier, left, packaging] = await Promise.all([loadLibrary(user.id), loadAccountCurrency(user.id), loadTier(user.id), loadAllowance().catch(() => null), loadPackaging().catch(() => [])]);
       const kept = readReview(user.id);
       setAllowance(left);
-      setReview(kept && !kept.asked ? { ...kept, asked: needsYou(kept.rows, shopped(library.items)) } : kept);
-      setData({ items: shopped(library.items), tier, currency });
+      setReview(kept && !kept.asked ? { ...kept, asked: needsYou(kept.rows, shopped(library.items), packaging) } : kept);
+      setData({ items: shopped(library.items), packaging, tier, currency });
       if (left?.remaining === 0 && !kept && tier !== 'business') track('paywall_triggered', { reason: 'receiptScan', source: 'receipt_scan' });
       if (kept?.rows.some((row) => row.saved)) setShelf(await loadShelf(user.id));
     } catch {
@@ -118,7 +120,7 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
     );
   }
 
-  const { items, tier, currency } = data;
+  const { items, packaging, tier, currency } = data;
   const limit = planLimits(tier).ingredients;
   const room = Math.max(0, limit - items.length);
   const keep = (next) => { setReview(next); writeReview(user.id, next); };
@@ -152,12 +154,12 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
       return;
     }
     const { store, date, currency: printed, truncated, items: lines } = answer.result;
-    const rows = startRows(lines, items, room);
-    track('receipt_scan_completed', { item_count: rows.length, matched_count: rows.filter((row) => row.action === 'update').length, seconds: Math.round((Date.now() - started) / 1000) });
+    const rows = startRows(lines, items, room, packaging);
+    track('receipt_scan_completed', { item_count: rows.length, matched_count: rows.filter((row) => row.action === 'update').length, packaging_count: rows.filter((row) => row.action === 'packaging').length, seconds: Math.round((Date.now() - started) / 1000) });
     files.forEach((file) => file.preview && URL.revokeObjectURL(file.preview));
     setFiles([]);
     setErrors({});
-    keep({ receipt: { store, date, currency: printed, truncated: Boolean(truncated) }, rows, asked: needsYou(rows, items), picked: {}, currencyOk: false, reported: false, stocked: [], lastStocked: [] });
+    keep({ receipt: { store, date, currency: printed, truncated: Boolean(truncated) }, rows, asked: needsYou(rows, items, packaging), picked: {}, currencyOk: false, reported: false, stocked: [], lastStocked: [] });
     window.scrollTo({ top: 0 });
   }
 
@@ -200,7 +202,7 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
     );
   }
 
-  const states = reviewRows(review.rows, items, review.picked);
+  const states = reviewRows(review.rows, items, review.picked, packaging);
   const waiting = states.filter((state) => state.status !== 'saved');
   const savedCount = states.length - waiting.length;
   const ready = states.filter((state) => state.status === 'ready');
@@ -217,7 +219,7 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
   };
 
   // A line that needed the person stays at the top once it is right, so nothing jumps while they type
-  const asked = new Set(review.asked ?? needsYou(review.rows, items));
+  const asked = new Set(review.asked ?? needsYou(review.rows, items, packaging));
   const first = waiting.filter((state) => asked.has(state.row.id));
   const others = waiting.filter((state) => !asked.has(state.row.id));
   const openFirst = first.filter((state) => NEEDS_YOU.includes(state.status)).length;
@@ -232,6 +234,7 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
       short={short === true}
       state={state}
       library={sorted}
+      packaging={packaging}
       symbol={currency.symbol}
       error={errors[state.row.id]}
       disabled={Boolean(saving)}
@@ -247,7 +250,7 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
     setErrors({});
     setSaving({ done: 0, total: list.length });
     try {
-      const { library, results } = await saveReceiptRows(user.id, list, (done) => setSaving({ done, total: list.length }));
+      const { library, packaging: boxes, results } = await saveReceiptRows(user.id, list, (done) => setSaving({ done, total: list.length }));
       const changed = [];
       const problems = {};
       const ids = new Map();
@@ -261,11 +264,13 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
       }
       // The other lines of a saved ingredient are done too
       const keys = new Map(states.map((state) => [state.row.id, state.key]));
-      const rows = review.rows.map((row) => (!row.saved && ids.has(keys.get(row.id)) ? { ...row, action: 'update', libraryId: ids.get(keys.get(row.id)), saved: true } : row));
+      const rows = review.rows.map((row) => (!row.saved && ids.has(keys.get(row.id)) ? { ...row, ...(row.action === 'packaging' ? { packagingId: ids.get(keys.get(row.id)) } : { action: 'update', libraryId: ids.get(keys.get(row.id)) }), saved: true } : row));
       setErrors(problems);
-      if (library) setData((current) => ({ ...current, items: shopped(library.items) }));
-      keep({ ...review, rows, reported: true });
-      track('receipt_prices_saved', { updated_count: ready.filter((state) => state.item && !problems[state.row.id]).length, new_count: ready.filter((state) => !state.item && !problems[state.row.id]).length, failed_count: Object.keys(problems).length, open_count: needs.length });
+      if (library || boxes) setData((current) => ({ ...current, ...(library ? { items: shopped(library.items) } : {}), ...(boxes ? { packaging: boxes } : {}) }));
+      // Boxes that got a new price change the recipes that use them
+      const repriced = ready.filter((state) => state.packagingItem && !problems[state.row.id]).length;
+      keep({ ...review, rows, reported: true, repriced: (review.repriced ?? 0) + repriced });
+      track('receipt_prices_saved', { updated_count: ready.filter((state) => state.item && !problems[state.row.id]).length, new_count: ready.filter((state) => state.row.action === 'new' && !problems[state.row.id]).length, packaging_count: ready.filter((state) => state.row.action === 'packaging' && !problems[state.row.id]).length, failed_count: Object.keys(problems).length, open_count: needs.length });
       if (ids.size) {
         const [stock] = await Promise.all([loadShelf(user.id), report.add(changed, { fresh: !review.reported })]);
         setShelf(stock);
@@ -280,6 +285,8 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
   }
 
   const bought = boughtRows(review.rows, items, review.stocked);
+  const savedBoxes = review.rows.filter((row) => row.saved && row.action === 'packaging').length;
+  const savedTo = [savedCount - savedBoxes ? `${plural(savedCount - savedBoxes, 'line')} saved to your ingredients` : '', savedBoxes ? `${savedCount === savedBoxes ? `${plural(savedBoxes, 'line')} saved` : savedBoxes} to your packaging` : ''].filter(Boolean).join(', ');
   const allDone = waiting.every((state) => state.status === 'skip');
   const failedCount = Object.values(errors).filter(Boolean).length - (errors.all ? 1 : 0);
   return (
@@ -289,10 +296,11 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
         {savedCount ? (
           <div ref={result} className="mt-5 scroll-mt-20 space-y-4" data-testid="scan-result">
             <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
-              {plural(savedCount, 'line')} saved to your ingredients.{waiting.some((state) => state.status !== 'skip') ? ' The rest is below.' : ''}
+              {savedTo}.{waiting.some((state) => state.status !== 'skip') ? ' The rest is below.' : ''}
             </p>
             {report.shown?.failed ? <p className="text-sm text-text-secondary">Your prices are saved, but your recipes couldn’t be loaded. <Link href="/dashboard/dishes" className="font-semibold text-primary underline">See your recipes</Link></p> : report.shown ? <PriceImpact key={report.shown.at} report={report.shown.report} dishes={report.shown.dishes} library={items} symbol={currency.symbol} onDismiss={report.close} /> : null}
-            {shelf ? (
+            {savedBoxes ? <p className="text-sm text-text-secondary">{review.repriced ? 'Recipes that use these boxes or bags count the new price now. ' : 'Pick your boxes and bags on any recipe, and their price comes along. '}<Link href="/dashboard/library?tab=packaging" className="font-semibold text-primary underline">See your packaging</Link></p> : null}
+            {shelf && (bought.length || review.lastStocked.length) ? (
               <StockChange
                 compute={(stock) => receiptStock(bought, stock)}
                 changeKey={bought.map((row) => row.rowId).join()}
@@ -300,7 +308,7 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
                 waiting={shelf.waiting}
                 userId={user.id}
                 onStock={(stock) => setShelf((current) => ({ ...current, stock }))}
-                onTaken={(changes) => { const rows = bought.filter((row) => changes.some(({ id }) => id === row.item.id)).map((row) => row.rowId); keep({ ...review, stocked: [...review.stocked, ...rows], lastStocked: rows }); }}
+                onTaken={(changes, leftOut) => { const rowsOf = (list) => bought.filter((row) => list.some(({ id }) => id === row.item.id)).map((row) => row.rowId); keep({ ...review, stocked: [...review.stocked, ...rowsOf(changes), ...rowsOf(leftOut)], lastStocked: rowsOf(changes) }); }}
                 onUndone={(back) => { const undone = review.rows.filter((row) => review.lastStocked.includes(row.id) && back.some(({ id }) => id === row.libraryId)).map((row) => row.id); keep({ ...review, stocked: review.stocked.filter((id) => !undone.includes(id)), lastStocked: [] }); }}
                 text={STOCK_TEXT}
                 events={['receipt_stock_added', 'receipt_stock_undone']}

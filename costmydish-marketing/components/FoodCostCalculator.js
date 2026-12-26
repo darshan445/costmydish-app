@@ -184,6 +184,7 @@ const CALCULATOR_NAMES = { quick: 'food-cost-percent', inventory: 'food-cost-inv
  * @param {(dish: object) => void} [props.onDraftChange] draftMode: called after each edit with the dish
  *   in the `initial` shape, including unfinished ingredient cards
  * @param {'saving'|'saved'|'failed'|null} [props.draftStatus] draftMode: autosave state to show
+ * @param {'sizes'|'steps'} [props.openPart] the optional part to open at once
  */
 export function FoodCostCalculator({
   mode = 'recipe',
@@ -208,6 +209,7 @@ export function FoodCostCalculator({
   draftMode = false,
   onDraftChange,
   draftStatus,
+  openPart,
 }) {
   const visitorCode = useCurrencyCode();
   const code = currencyCode ?? visitorCode;
@@ -257,6 +259,7 @@ export function FoodCostCalculator({
           draftMode={draftMode}
           onDraftChange={onDraftChange}
           draftStatus={draftStatus}
+          openPart={openPart}
         />
       )}
     </section>

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { isLiquid } from '../lib/dish-rows.js';
 import { dishImpact } from '../lib/price-impact.js';
-import { allowanceText, alreadySaved, boughtRows, editRow, mendLine, newIngredient, packPrice, readAllowance, receiptStock, reviewRows, startRows, withTarget } from '../lib/receipt.js';
+import { allowanceText, alreadySaved, boughtRows, editRow, mendLine, newIngredient, packPrice, readAllowance, receiptStock, reviewRows, startRows, withPackaging, withTarget } from '../lib/receipt.js';
 
 const lib = (id, name, price, size, unit, waste = 0) => ({ id, name, purchase_price: price, purchase_quantity: size, purchase_unit: unit, waste_percent: waste });
 const LIBRARY = [lib('butter', 'Butter', 4, 250, 'g'), lib('flour', 'All-purpose flour', 2.5, 1, 'kg'), lib('eggs', 'Eggs', 3.6, 1, 'dozen'), lib('chicken', 'Chicken thighs', 9, 1, 'kg')];
@@ -138,7 +138,7 @@ test('a first receipt starts as new ingredients, as many as fit', () => {
   assert.equal(alreadySaved(LIBRARY[0], { purchase_price: 4, purchase_quantity: 1, purchase_unit: 'g' }), false);
 });
 
-test('bought amounts go on the count: lines add up, never counted stays that way', () => {
+test('bought amounts go on the count: lines add up, and what was never counted starts with what was bought', () => {
   const stock = new Map([['butter', { quantity: 0.5, unit: 'kg', low_level: null }], ['eggs', { quantity: 6, unit: 'piece', low_level: null }]]);
   const rows = startRows([line('Butter', 2, 250, 'g', 8), line('Butter', 1, 1, 'kg', 14), line('Eggs', 1, 600, 'g', 4), line('Flour', 1, 1, 'kg', 2)], LIBRARY)
     .map((row) => ({ ...row, saved: true, libraryId: row.libraryId ?? 'eggs' }));
@@ -146,8 +146,8 @@ test('bought amounts go on the count: lines add up, never counted stays that way
   assert.equal(bought.length, 4);
   assert.equal(boughtRows(rows, LIBRARY, ['line-0']).length, 3);
   assert.deepEqual(receiptStock(bought, stock), {
-    changes: [{ id: 'butter', name: 'Butter', unit: 'kg', before: 0.5, used: 1.5, after: 2 }],
-    skipped: [{ id: 'flour', name: 'All-purpose flour', reason: 'none' }, { id: 'eggs', name: 'Eggs', reason: 'unit' }],
+    changes: [{ id: 'butter', name: 'Butter', unit: 'kg', before: 0.5, used: 1.5, after: 2 }, { id: 'flour', name: 'All-purpose flour', unit: 'kg', before: null, used: 1, after: 1, first: true }],
+    skipped: [{ id: 'eggs', name: 'Eggs', reason: 'unit' }],
   });
 });
 
@@ -155,4 +155,43 @@ test('allowance text comes from the server numbers', () => {
   assert.equal(allowanceText(readAllowance({ limit: 3, used: 1, remaining: 2, period: 'total' })), '2 of 3 free scans left');
   assert.equal(allowanceText(readAllowance({ limit: 20, used: 1, remaining: 19, period: 'month' })), '19 of 20 scans left this month');
   assert.equal(readAllowance(null), null);
+});
+
+// ---- Boxes and bags ----
+
+const BOXES = [{ id: 'box', name: 'Window box', cost: 0.48, pack_price: 24, pack_quantity: 50 }];
+const boxLine = (name, packs, size, total, extra = {}) => line(name, packs, size, size == null ? null : 'piece', total, { kind: 'packaging', ...extra });
+const boxed = (item, library = LIBRARY, packaging = BOXES) => reviewRows(startRows([item], library, Infinity, packaging), library, {}, packaging)[0];
+
+test('a box on the receipt goes to packaging, priced by the piece', () => {
+  const known = boxed(boxLine('Window box', 2, 50, 54));
+  assert.deepEqual([known.status, known.row.action, known.packagingItem.id], ['ready', 'packaging', 'box']);
+  assert.deepEqual(known.values, { name: 'Window box', cost: 0.54, pack_price: 27, pack_quantity: 50 });
+  assert.equal(Math.round(known.change * 1000), 125);
+  assert.equal(boxed(boxLine('window BOX', 1, 50, 24)).status, 'same');
+  // New ones are added, a dozen is 12
+  const fresh = boxed(line('Cookie bags', 1, 2, 'dozen', 6, { kind: 'packaging' }));
+  assert.deepEqual([fresh.status, fresh.values], ['ready', { name: 'Cookie bags', cost: 0.25, pack_price: 6, pack_quantity: 24 }]);
+});
+
+test('packaging without a count: the saved one to be checked, or she fills it in', () => {
+  const saved = boxed(boxLine('Window box', 1, null, 26));
+  assert.deepEqual([saved.status, saved.values.cost], ['check', 0.52]);
+  assert.match(saved.checks[0], /doesn’t say how many/);
+  const open = boxed(boxLine('Parchment', 1, null, 9));
+  assert.deepEqual([open.status, open.problems.size], ['fix', 'Enter a number in a pack']);
+  // 300 feet of wrap is no count
+  assert.equal(boxed(line('Cling wrap', 1, 2, 'lb', 9, { kind: 'packaging' })).status, 'fix');
+});
+
+test('packaging she keeps with her ingredients stays there, and a line can move', () => {
+  const library = [...LIBRARY, lib('cakebox', 'Cake box', 10, 20, 'piece')];
+  assert.equal(boxed(boxLine('Cake box', 1, 20, 11), library).item.id, 'cakebox');
+  const [row] = startRows([line('Butter', 1, 250, 'g', 4)], LIBRARY);
+  const moved = reviewRows([withPackaging(row, null)], LIBRARY, {}, BOXES)[0];
+  assert.deepEqual([moved.row.action, moved.status], ['packaging', 'fix']);
+  const twin = reviewRows([withPackaging({ ...row, name: 'window box' }, null)], LIBRARY, {}, BOXES)[0];
+  assert.match(twin.problems.name, /already in your packaging/);
+  // It never counts as something for the shelf
+  assert.deepEqual(boughtRows([{ ...moved.row, saved: true, packagingId: 'box' }], LIBRARY), []);
 });

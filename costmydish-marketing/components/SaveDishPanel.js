@@ -6,6 +6,7 @@ import { CheckField } from '@/components/ToolKit';
 import { getCurrency } from '@/lib/currency';
 import { saveExtraCosts } from '@/lib/extra-costs';
 import { formatMoney } from '@/lib/food-cost';
+import { saveMethod } from '@/lib/recipe-method';
 import { UPGRADE_HINT, UPGRADE_PATH, WEB_BILLING_ENABLED, editWithoutNewHint, planLimits } from '@/lib/plans';
 import { DishSaveError, previewDishSave, saveDish } from '@/lib/save-dish';
 
@@ -33,6 +34,7 @@ function limitMessage(code, tier) {
  * usedIn: [{ id, name }] dishes that have this one as an ingredient; their cost follows.
  * startGoal: the profit the form opened with (profitGoal), so only a changed one is remembered for new dishes.
  * saveSignal: goes up when Save is tapped somewhere else on the page (the bar on a phone) · onStep(step): what the panel is showing.
+ * savedSteps: the steps this recipe has already. dish.steps undefined leaves them alone.
  * onSaved(id, dish): called once everything is saved.
  * cantSaveHint: replaces the default "fill in everything" hint while saving isn't possible yet.
  */
@@ -55,6 +57,7 @@ export function SaveDishPanel({
   saveSignal = 0,
   onStep,
   usedIn = [],
+  savedSteps = '',
   appStoreHref,
   playStoreHref,
 }) {
@@ -71,6 +74,7 @@ export function SaveDishPanel({
   const [savedName, setSavedName] = useState('');
   const [savedId, setSavedId] = useState(null);
   const [extrasFailed, setExtrasFailed] = useState(false);
+  const [stepsFailed, setStepsFailed] = useState(false);
   const started = useRef(false);
   // Without a price of her own: does she want the suggested one?
   const [takeSuggested, setTakeSuggested] = useState(false);
@@ -100,10 +104,16 @@ export function SaveDishPanel({
         await saveExtraCosts({ userId: saved.userId, recipeId: saved.recipeId, extras: current.extras, saved: savedExtras, startRate, startGoal })
           .then(() => setExtrasFailed(false), () => setExtrasFailed(true));
       }
+      let kept = current;
+      if (current.steps !== undefined && current.steps.trim() !== savedSteps.trim()) {
+        const failed = await saveMethod(saved.userId, saved.recipeId, { steps: current.steps.trim() }).then(() => false, () => true);
+        setStepsFailed(failed);
+        if (failed) kept = { ...current, steps: undefined };
+      }
       setSavedId(saved.recipeId ?? null);
       setSavedName(current.name.trim() || 'Your recipe');
       setStep('saved');
-      onSaved?.(saved.recipeId ?? null, current);
+      onSaved?.(saved.recipeId ?? null, kept);
     } catch (error) {
       handleError(error, 'Couldn’t save this recipe. Please try again.');
     }
@@ -178,9 +188,10 @@ export function SaveDishPanel({
             ? 'The app shows the same changes. New ingredients were saved with their price.'
             : 'It’s in your account now — open the CostMyDish app to see it there too. New ingredients were saved with their price.'}
         </p>
-        {snapshot && priceless(snapshot) ? <p className="mt-2 text-xs text-text" data-testid="saved-priceless">It has no price yet. We suggest <strong>{suggested(snapshot)}</strong>. Open the dish to make it yours or type another.</p> : null}
+        {snapshot && priceless(snapshot) ? <p className="mt-2 text-xs text-text" data-testid="saved-priceless">It has no price yet. We suggest <strong>{suggested(snapshot)}</strong>. Open the recipe to make it yours or type another.</p> : null}
         {usedIn.length ? <p className="mt-2 text-xs font-semibold text-primary-dark" data-testid="used-in-note">Also used in {usedIn.slice(0, 3).map((dish) => dish.name).join(', ')}{usedIn.length > 3 ? ` and ${usedIn.length - 3} more` : ''}. {usedIn.length === 1 ? 'Its cost is' : 'Their costs are'} updated too.</p> : null}
-        {extrasFailed ? <p role="alert" className="mt-2 text-xs font-semibold text-amber-800">Your packaging, labor and overhead weren’t saved. Open the recipe and add them there.</p> : null}
+        {extrasFailed ? <p role="alert" className="mt-2 text-xs font-semibold text-amber-800">Your packaging, labor, overhead and boxes weren’t saved. Open the recipe and add them there.</p> : null}
+        {stepsFailed ? <p role="alert" className="mt-2 text-xs font-semibold text-amber-800">Your steps weren’t saved. Open the recipe and add them there.</p> : null}
         <div className="mt-4 space-y-2">
           {onReset ? (
             <button type="button" onClick={onReset} className={buttonClass}>

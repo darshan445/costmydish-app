@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Field, SelectField } from '@/components/ToolKit';
 import { usedText } from '@/lib/dish-rows';
 import { NAME_MAX_LENGTH, UNIT_OPTIONS, formatMoney } from '@/lib/food-cost';
-import { editRow, withTarget } from '@/lib/receipt';
+import { editRow, withPackaging, withTarget } from '@/lib/receipt';
 import { unitLabel } from '../../ui';
 
 const PILLS = {
@@ -18,23 +18,33 @@ const PILLS = {
 };
 const UNITS = [{ group: 'Unit', units: [['', 'Unit…']] }, ...UNIT_OPTIONS];
 const packText = (price, size, unit, symbol) => `${formatMoney(Number(price), symbol)} for ${usedText(size, unit)}`;
+/** "$0.48 each ($24.00 for 50)" */
+const eachText = ({ cost, pack_price: price, pack_quantity: count }, symbol) => `${formatMoney(Number(cost), symbol)} each${count > 1 ? ` (${formatMoney(Number(price), symbol)} for ${Number(count)})` : ''}`;
 const quick = 'min-h-11 rounded-full border border-border bg-surface px-4 text-sm font-bold text-text transition hover:border-primary/30 disabled:opacity-50';
 
 /**
- * One line of the receipt: which ingredient it is, the old and the new price, and what needs a look. library: sorted by name.
+ * One line of the receipt: which ingredient or packaging it is, the old and the new price, and what needs a look. library, packaging: sorted by name.
  * short: one line with the old and new price until the person wants to change something.
  */
-export function ReceiptRow({ state, short = false, library, symbol, error, disabled, onChange, onUse }) {
-  const { row, item, status, problems, checks, values, change } = state;
+export function ReceiptRow({ state, short = false, library, packaging = [], symbol, error, disabled, onChange, onUse }) {
+  const { row, status, problems, checks, values, change } = state;
+  // A box or bag: it is priced by the piece, and goes to Packaging
+  const boxes = row.action === 'packaging';
+  const item = boxes ? null : state.item;
+  const known = boxes ? state.packagingItem : item;
+  const now = known ? (boxes ? eachText(known, symbol) : packText(known.purchase_price, known.purchase_quantity, known.purchase_unit, symbol)) : '';
+  const next = values ? (boxes ? eachText(values, symbol) : packText(values.purchase_price, values.purchase_quantity, values.purchase_unit, symbol)) : '—';
   const [open, setOpen] = useState(false);
   const [full, setFull] = useState(!short);
   const { line } = row;
   const suggestion = library.find((entry) => entry.id === row.suggestionId);
   const active = !['skip', 'choose'].includes(status);
   const editing = active && (open || status === 'fix');
-  const title = row.action === 'new' ? row.name : item?.name ?? row.name;
+  const title = row.action === 'new' ? row.name : known?.name ?? row.name;
   const [label, tone] = PILLS[status];
-  const pick = (value) => onChange(value === 'skip' ? { ...row, action: 'skip' } : withTarget(row, library.find((entry) => entry.id === value) ?? null));
+  const pick = (value) => onChange(value === 'skip' ? { ...row, action: 'skip' }
+    : value.startsWith('pack:') ? withPackaging(row, packaging.find((entry) => `pack:${entry.id}` === value) ?? null)
+      : withTarget(row.action === 'packaging' && row.sizeFrom !== 'typed' ? { ...row, sizeFrom: row.line.pack_size == null ? 'none' : 'receipt', size: row.line.pack_size == null ? '' : String(row.line.pack_size) } : row, library.find((entry) => entry.id === value) ?? null));
   // Stays open while typing: the first digit already makes a missing number valid
   const edit = (field) => (value) => { setOpen(true); onChange(editRow(row, { [field]: value })); };
 
@@ -48,15 +58,15 @@ export function ReceiptRow({ state, short = false, library, symbol, error, disab
         <div className="min-w-0 flex-1 py-1">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
             <p className="font-bold text-text [overflow-wrap:anywhere]">{title}</p>
-            <p className="text-sm font-bold text-text" data-testid="new-price">{values ? packText(values.purchase_price, values.purchase_quantity, values.purchase_unit, symbol) : '—'}{percent}</p>
+            <p className="text-sm font-bold text-text" data-testid="new-price">{next}{percent}</p>
           </div>
           <p className="mt-0.5 flex flex-wrap justify-between gap-x-3 text-xs text-text-secondary">
             <span className="font-mono [overflow-wrap:anywhere]"><span className="sr-only">On the receipt: </span>{line.raw_text || line.name}</span>
-            <span>{status === 'same' ? 'No change' : item ? `was ${packText(item.purchase_price, item.purchase_quantity, item.purchase_unit, symbol)}` : 'New ingredient'}</span>
+            <span>{status === 'same' ? 'No change' : known ? `was ${now}` : boxes ? 'New packaging' : 'New ingredient'}</span>
           </p>
           {otherPack}
           {fluid}
-          {state.twins > 1 ? <p className="mt-1 text-xs text-text-secondary">{state.twins} lines are this ingredient. This one sets the price.</p> : null}
+          {state.twins > 1 ? <p className="mt-1 text-xs text-text-secondary">{state.twins} lines are the same thing. This one sets the price.</p> : null}
         </div>
         <button type="button" disabled={disabled} onClick={() => setFull(true)} aria-label={`Change ${title}`} className="min-h-11 shrink-0 px-2 text-sm font-semibold text-primary underline">Change</button>
       </li>
@@ -67,7 +77,7 @@ export function ReceiptRow({ state, short = false, library, symbol, error, disab
     <li id={row.id} className="scroll-mt-20 border-b border-border/70 p-4 last:border-0" data-testid="receipt-row" data-status={status}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className={`font-bold [overflow-wrap:anywhere] ${status === 'skip' ? 'text-text-secondary' : 'text-text'}`}>{title || 'New ingredient'}</p>
+          <p className={`font-bold [overflow-wrap:anywhere] ${status === 'skip' ? 'text-text-secondary' : 'text-text'}`}>{title || (boxes ? 'New packaging' : 'New ingredient')}</p>
           <p className="mt-0.5 font-mono text-xs text-text-secondary [overflow-wrap:anywhere]"><span className="sr-only">On the receipt: </span>{line.raw_text || line.name}</p>
         </div>
         <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${tone}`}>{label}</span>
@@ -75,27 +85,29 @@ export function ReceiptRow({ state, short = false, library, symbol, error, disab
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="block min-w-0">
-          <span className="mb-1 block text-xs font-semibold text-text-secondary">Ingredient</span>
+          <span className="mb-1 block text-xs font-semibold text-text-secondary">{boxes ? 'Packaging' : 'Ingredient'}</span>
           <select
-            aria-label={`Ingredient for ${line.raw_text || line.name}`}
-            value={row.action === 'update' ? item?.id ?? '' : row.action === 'choose' ? '' : row.action}
+            aria-label={`${boxes ? 'Packaging' : 'Ingredient'} for ${line.raw_text || line.name}`}
+            value={boxes ? `pack:${row.packagingId ?? 'new'}` : row.action === 'update' ? item?.id ?? '' : row.action === 'choose' ? '' : row.action}
             disabled={disabled}
             onChange={(event) => pick(event.target.value)}
             className="min-h-11 w-full rounded-lg border border-border bg-surface px-2 text-base text-text outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 sm:text-sm"
           >
             <option value="" disabled>Choose…</option>
             <option value="new">Add as a new ingredient</option>
+            <option value="pack:new">Add as new packaging</option>
             <option value="skip">Skip this line</option>
             {library.length ? <optgroup label="Your ingredients">{library.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</optgroup> : null}
+            {packaging.length ? <optgroup label="Your packaging">{packaging.map((entry) => <option key={entry.id} value={`pack:${entry.id}`}>{entry.name}</option>)}</optgroup> : null}
           </select>
         </label>
         {active ? (
           <dl className="self-end text-sm">
-            {item ? <div className="flex justify-between gap-3"><dt className="text-text-secondary">Now</dt><dd className="text-right text-text-secondary">{packText(item.purchase_price, item.purchase_quantity, item.purchase_unit, symbol)}</dd></div> : null}
+            {known ? <div className="flex justify-between gap-3"><dt className="text-text-secondary">Now</dt><dd className="text-right text-text-secondary">{now}</dd></div> : null}
             <div className="flex justify-between gap-3">
-              <dt className="text-text-secondary">{item ? 'New' : 'Price'}</dt>
+              <dt className="text-text-secondary">{known ? 'New' : 'Price'}</dt>
               <dd className="text-right font-bold text-text" data-testid="new-price">
-                {values ? packText(values.purchase_price, values.purchase_quantity, values.purchase_unit, symbol) : '—'}
+                {next}
                 {percent}
               </dd>
             </div>
@@ -116,18 +128,18 @@ export function ReceiptRow({ state, short = false, library, symbol, error, disab
       {fluid}
       {state.twins > 1 && active ? (
         <p className="mt-2 text-xs text-text-secondary">
-          {status === 'other' ? 'Another line of this receipt sets the price of this ingredient. ' : `${state.twins} lines are this ingredient. This one sets the price.`}
+          {status === 'other' ? 'Another line of this receipt sets this price. ' : `${state.twins} lines are the same thing. This one sets the price.`}
           {status === 'other' ? <button type="button" disabled={disabled} onClick={() => onUse(state.key, row.id)} className="min-h-11 font-semibold text-primary underline">Use this line instead</button> : null}
         </p>
       ) : null}
 
       {editing ? (
         <div className="mt-3 grid grid-cols-2 items-start gap-2 sm:grid-cols-4">
-          {row.action === 'new' ? <Field className="col-span-2 sm:col-span-4" label="Name" type="text" maxLength={NAME_MAX_LENGTH} value={row.name} onChange={edit('name')} error={problems.name} /> : null}
+          {row.action === 'new' || (boxes && !known) ? <Field className="col-span-2 sm:col-span-4" label="Name" type="text" maxLength={NAME_MAX_LENGTH} value={row.name} onChange={edit('name')} error={problems.name} /> : null}
           <Field label="Paid for this line" prefix={symbol} value={row.total} onChange={edit('total')} error={problems.total} />
           <Field label="Packs bought" value={row.packs} onChange={edit('packs')} error={problems.packs} />
-          <Field label="Size of one pack" value={row.size} onChange={edit('size')} error={problems.size} />
-          <SelectField label="Pack unit" value={row.unit} onChange={edit('unit')} options={UNITS} hint={problems.unit} />
+          <Field label={boxes ? 'How many in a pack' : 'Size of one pack'} value={row.size} onChange={edit('size')} error={problems.size} />
+          {boxes ? null : <SelectField label="Pack unit" value={row.unit} onChange={edit('unit')} options={UNITS} hint={problems.unit} />}
         </div>
       ) : null}
       {checks.length && ['check', 'ready'].includes(status) ? (
