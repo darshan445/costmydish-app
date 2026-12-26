@@ -227,8 +227,8 @@ export function quotePlan(doc) {
 
 export const documentName = ({ kind, number }) => `${kind === 'invoice' ? 'Invoice' : 'Quote'}${number ? ` ${number}` : ''}`;
 
-/** The printed page. quote: { kind, number, customer, neededOn, doc } · country: where the cook sells, for the dates and the name of the tax. */
-export function quoteHtml({ kind, number, customer, neededOn, doc }, country = '') {
+/** The printed page. quote: { kind, number, customer, neededOn, doc } · country: where the cook sells, for the dates and the name of the tax · logo: hers, from My business. */
+export function quoteHtml({ kind, number, customer, neededOn, doc }, country = '', { logo } = {}) {
   const { tax: taxName, dates } = countryRules(country);
   const day = (value) => labelDate(value, dates);
   const invoice = kind === 'invoice';
@@ -238,6 +238,7 @@ export function quoteHtml({ kind, number, customer, neededOn, doc }, country = '
   const sums = sumRows(totals, '', { stage: invoice ? 'invoice' : 'before', servicePercent: readNumber(doc.service, percentRule) ?? 0, taxPercent: readNumber(doc.tax, percentRule), taxName, money, paidLabel: paidName(doc, totals) });
   if (guests > 0) sums.splice(sums.findIndex(([label]) => label === 'Total') + 1, 0, ['Total per guest', money(totals.total / guests)]);
   return orderDocumentHtml({
+    logo,
     heading: invoice ? 'Invoice' : 'Quote',
     business: doc.business.trim(),
     meta: invoice

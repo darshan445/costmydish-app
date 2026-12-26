@@ -877,6 +877,7 @@ export function SettingsClient() {
 
             <Section title="Preferences">
               <Card>
+                <Row label="My business" description="Name, address, logo, tax and deposit" href="/dashboard/business" />
                 <Row label="Currency" value={`${currency.code} (${currency.symbol})`} onClick={() => setDialog('currency')} />
                 <Row label="Country you sell in" description="Dates, tax name, paper size and labels" value={country ? COUNTRIES[country].name : 'Not chosen'} onClick={() => setDialog('country')} />
                 <Row

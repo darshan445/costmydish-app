@@ -47,7 +47,7 @@ export default function NutritionLabelMakerPage() {
       crumb="Nutrition label maker"
       eyebrow="Free · no sign-up"
       h1="Nutrition label maker for the food you make and sell"
-      updated="2026-12-22"
+      updated="2026-12-26"
       metaDescription={DESCRIPTION}
       campaign="nutrition-label-maker"
       quickAnswer={{
@@ -107,7 +107,7 @@ export default function NutritionLabelMakerPage() {
             { h3: 'Tabular, side by side', body: 'For a pack with less than about 3 inches of unbroken height, or a small pack where the standard one doesn’t fit.' },
             { h3: 'Linear, one block of text', body: 'Only for packs with 40 square inches or less to print on, when neither of the others fits.' },
           ],
-          body: ['A pack that holds two to three servings, food for children under 4 and food sold with a second language need other formats. This tool doesn’t make those.'],
+          body: ['A pack that holds two to three servings has to show the whole pack too. Type the servings in one pack and the tool offers the layout with two columns. Food for children under 4 and food sold with a second language need other formats. This tool doesn’t make those.'],
         },
         {
           h2: 'Do small food businesses need Nutrition Facts?',

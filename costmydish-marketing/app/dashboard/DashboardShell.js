@@ -105,6 +105,14 @@ function MoreIcon() {
   );
 }
 
+function BusinessIcon() {
+  return (
+    <svg {...iconProps}>
+      <path d="M4 10v10h16V10M3 10l2-6h14l2 6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M10 20v-5h4v5" />
+    </svg>
+  );
+}
+
 function SettingsIcon() {
   return (
     <svg {...iconProps}>
@@ -141,17 +149,18 @@ const NUTRITION = { href: '/dashboard/nutrition', label: 'Nutrition', Icon: Nutr
 const BATCH = { href: '/dashboard/batch', label: 'Scale & shopping list', Icon: BatchIcon, also: '/dashboard/dishes/batch' };
 const INVENTORY = { href: '/dashboard/stock', label: 'Inventory', Icon: StockIcon };
 const LIBRARY = { href: '/dashboard/library', label: 'Ingredients', Icon: LibraryIcon };
+const BUSINESS = { href: '/dashboard/business', label: 'My business', Icon: BusinessIcon };
 const SETTINGS = { href: '/dashboard/settings', label: 'Settings', Icon: SettingsIcon };
 
 const GROUPS = [
   { items: [HOME, CALCULATE, DISHES] },
   { title: 'Make', items: [QUOTES, LABELS, NUTRITION, BATCH] },
   { title: 'Kitchen', items: [LIBRARY, INVENTORY] },
-  { items: [SETTINGS] },
+  { items: [BUSINESS, SETTINGS] },
 ];
 /** On a phone the rest is one tap away under More. */
 const TABS = [HOME, CALCULATE, DISHES, QUOTES];
-const MORE = [LIBRARY, INVENTORY, LABELS, NUTRITION, BATCH, SETTINGS];
+const MORE = [LIBRARY, INVENTORY, LABELS, NUTRITION, BATCH, BUSINESS, SETTINGS];
 const ALL = GROUPS.flatMap(({ items }) => items);
 
 /** A small plain link: the website is the main place, the phone app is an extra. /get opens the phone's app store. */

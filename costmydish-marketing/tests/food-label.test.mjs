@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { stateOf, STATES } from '../lib/cottage-food.js';
-import { ALLERGENS, allergenSources, containsLine, ingredientList, labelDate, labelFontSize, labelSheetHtml, LABEL_SHEETS, netWeightText, sortByWeight, suggestAllergens } from '../lib/food-label.js';
+import { chosenState, stateOf, STATES } from '../lib/cottage-food.js';
+import { frontLabel, ALLERGENS, allergenSources, containsLine, ingredientList, labelDate, labelFontSize, labelSheetHtml, LABEL_SHEETS, netWeightText, sortByWeight, suggestAllergens } from '../lib/food-label.js';
 
 const suggest = (...names) => suggestAllergens(names.map((name) => ({ name })));
 
@@ -66,11 +66,18 @@ test('blank labels and dates', () => {
 });
 
 test('a state’s sentence is recognized word for word and printed at its smallest legal size', () => {
-  assert.deepEqual(STATES.map(({ id }) => id).join(' '), 'AZ CA FL GA IL MD MI MN MT OH SC TX VA WA');
+  // 50 states, Washington, D.C. and the second sentence of New Hampshire
+  assert.equal(STATES.length, 52);
+  assert.equal(new Set(STATES.map(({ id }) => id)).size, 52);
   for (const state of STATES) {
-    assert.equal(stateOf(` ${state.text} `), state);
-    assert.match(state.href, /^https:\/\/[^/]*(\.gov|legislature\.ca\.gov|flsenate\.gov|scstatehouse\.gov|virginia\.gov|legmt\.gov)\//);
+    // New York and California ask for the same words, so there the choice itself counts
+    if (state.text) assert.equal(stateOf(` ${state.text} `).text, state.text);
+    else assert.ok(state.note, state.name);
+    assert.equal(chosenState(state.id, ''), state);
+    assert.match(state.href, /^https:\/\/[^\s]+$/);
+    assert.match(state.checked, /^December \d+, 2026$/);
   }
+  assert.equal(chosenState('', STATES.find(({ id }) => id === 'TX').text).id, 'TX');
   assert.equal(stateOf('Made in a home kitchen.'), null);
   const label = { name: 'Cookies', ingredients: 'flour, '.repeat(60), contains: '', netWeight: '', business: '', bestBy: '', price: '', statement: STATES.find(({ id }) => id === 'FL').text };
   const sheet = LABEL_SHEETS[1];
@@ -80,4 +87,26 @@ test('a state’s sentence is recognized word for word and printed at its smalle
 
 test('allergens name the ingredients they come from', () => {
   assert.deepEqual(allergenSources([{ name: 'Butter' }, { name: 'Flour' }, { name: 'Chocolate', sub: 'milk powder' }]), { milk: ['Butter', 'Chocolate'], wheat: ['Flour'] });
+});
+
+test('round sheets, a sheet that is partly used, lot number and logo', () => {
+  const label = { name: 'Lemon bars', ingredients: 'Sugar, flour, butter', contains: 'Contains: Wheat, Milk', netWeight: 'Net Wt 4 oz (113 g)', business: 'Sarah’s\nAustin, TX', bestBy: '', lot: 'Lot 1226-A', price: '', statement: '', logo: 'data:image/png;base64,AAAA' };
+  const count = (html) => html.split('class="label"').length - 1;
+  for (const sheet of LABEL_SHEETS) {
+    assert.ok(sheet.left + sheet.cols * sheet.width + (sheet.cols - 1) * sheet.gapX <= (sheet.paper === 'a4' ? 8.27 : 8.5) + 1e-6, sheet.id);
+    assert.ok(sheet.top + sheet.rows * sheet.height + (sheet.rows - 1) * sheet.gapY <= (sheet.paper === 'a4' ? 11.7 : 11) + 1e-6, sheet.id);
+  }
+  const round = labelSheetHtml(label, 'round-2', 12);
+  assert.equal(count(round), 12);
+  assert.match(round, /border-radius:50%/);
+  assert.match(round, /Lot 1226-A/);
+  assert.match(round, /<img class="logo"/);
+  // 10 on a sheet, 3 gone: 7 fit, and the 8th starts a new sheet at the top
+  const partly = labelSheetHtml(label, '4x2', 8, null, { start: 4 });
+  assert.equal(count(partly), 8);
+  assert.equal(partly.split('class="sheet"').length - 1, 2);
+  assert.match(partly, /<div class="sheet"><div><\/div><div><\/div><div><\/div><div class="label">/);
+  assert.equal(count(labelSheetHtml(label, '4x2', undefined, null, { start: 4 })), 7);
+  assert.equal(frontLabel(label).ingredients, '');
+  assert.equal(frontLabel(label).name, 'Lemon bars');
 });

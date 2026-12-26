@@ -70,7 +70,7 @@ export function QuoteClient() {
       const stored = start.id ? quoteColumns(start.quote) : null;
       const added = dishes.find((dish) => dish.id === query.get('add'));
       const quote = added ? { ...start.quote, doc: { ...start.quote.doc, lines: [...start.quote.doc.lines, dishLine(added, { code: start.quote.doc.currency, guests: Number(start.quote.doc.guests) || null })] } } : start.quote;
-      return { dishes, wholesale, tier, currency: currency.code, start: { ...start, quote, stored, full, business: own ?? businessOf(emptyQuote({ business })) } };
+      return { dishes, wholesale, tier, currency: currency.code, start: { ...start, quote, stored, full, shared: Boolean(own?.shared), logo: own?.logo, business: own ?? businessOf(emptyQuote({ business })) } };
     }
      
     setState(null);

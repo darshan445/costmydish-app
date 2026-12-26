@@ -8,6 +8,9 @@ const TITLE = 'Food Label Maker: Free Ingredient Labels to Print';
 const DESCRIPTION =
   'List your ingredients by weight, check the allergens, and add net weight, a best-by date and your address. Prints on common sticker sheets or saves as PDF.';
 
+// New Hampshire has a second sentence for licensed kitchens: in the tool, not a state of its own here
+const LISTED = STATES.filter(({ id }) => id.length === 2);
+
 export const metadata = buildPageMetadata({ title: TITLE, description: DESCRIPTION, pathname: PATH });
 
 const FAQS = [
@@ -25,7 +28,7 @@ const FAQS = [
   },
   {
     q: 'Which label sheets can I print on?',
-    a: 'US Letter sheets with 4 × 3⅓ inch (6 per sheet), 4 × 2 inch (10 per sheet) or 2⅝ × 1 inch (30 per sheet) labels, and 4 × 6 inch labels for a label printer. Print a test page on plain paper first.',
+    a: 'US Letter sheets with 4 × 3⅓ inch (Avery 5164), 4 × 2 inch (Avery 5163) or 2⅝ × 1 inch (Avery 5160) labels, 2 and 2½ inch round labels (Avery 22807 and 5294), and 4 × 6 inch labels for a label printer. A sheet that is partly used works too. Print a test page on plain paper first.',
   },
   {
     q: 'Is the label maker free, and is my recipe stored?',
@@ -41,7 +44,7 @@ export default function FoodLabelMakerPage() {
       crumb="Food label maker"
       eyebrow="Free · no sign-up"
       h1="Food label maker for ingredients and allergens"
-      updated="2026-12-23"
+      updated="2026-12-26"
       metaDescription={DESCRIPTION}
       campaign="food-label-maker"
       quickAnswer={{
@@ -83,18 +86,14 @@ export default function FoodLabelMakerPage() {
         {
           h2: 'Cottage food label requirements differ by state',
           body: [
-            'If you sell from home, your state’s cottage food law sets extra words, and often the exact sentence and type size. Check the home-kitchen box in the tool and pick your state. We have the exact words for the fourteen states below, copied from the state’s own law. For another state, type its words yourself.',
+            'If you sell from home, your state’s cottage food law sets extra words, and often the exact sentence and type size. Check the home-kitchen box in the tool and pick your state. We read the rules of all 50 states and Washington, D.C. Most set the exact words, some leave the words to you, and a few ask for no sentence. The state’s name opens the law or page we read.',
           ],
           table: {
-            caption: 'Cottage food label rules in fourteen states',
+            caption: 'Cottage food label rules in all 50 states',
             head: ['State', 'Smallest type for the sentence', 'Also on the label'],
-            rows: [
-              ...STATES.map((state) => [state.name, state.points ? `${state.points} pt` : 'No size given', state.also ? state.also[0].toUpperCase() + state.also.slice(1) : 'Nothing more in the part we read']),
-            ],
+            rows: LISTED.map((state) => [state.name, state.points ? `${state.points} pt` : state.text ? 'No size given' : 'No sentence needed', state.also ? state.also[0].toUpperCase() + state.also.slice(1) : 'Nothing more in the part we read']),
+            links: Object.fromEntries(LISTED.map((state) => [state.name, state.href])),
           },
-          sources: [
-            ...STATES.map((state) => ({ href: state.href, label: state.source })),
-          ],
         },
         {
           h2: 'Food label template sizes for cookies, cakes and jars',

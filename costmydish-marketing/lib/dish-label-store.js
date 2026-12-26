@@ -3,6 +3,8 @@
 // The label of a saved dish: website-only tables, so the mobile app never sees them.
 
 import { track } from '@/lib/analytics';
+import { labelBusiness } from '@/lib/business';
+import { loadBusiness, saveBusiness } from '@/lib/business-store';
 import { labelIngredients, labelRecord } from '@/lib/dish-label';
 import { loadQuoteBusiness } from '@/lib/quote-store';
 import { getSupabase } from '@/lib/supabase';
@@ -26,9 +28,17 @@ export async function loadDishLabel(dish) {
   return { record, madeOf: Object.fromEntries((info ?? []).map((row) => [row.ingredient_id, row.made_of])) };
 }
 
-/** Business name, address and home-kitchen wording, or null when nothing is saved yet. Without a business here, the one typed on a quote, until something else is typed on a label. */
+/** What she typed on a label before there was a My business. */
+export const loadOldLabelSettings = async (userId) => ensure(await getSupabase().from('web_label_settings').select('business, home_kitchen, statement, state').eq('user_id', userId).maybeSingle());
+
+/**
+ * Business name, address and home-kitchen wording, or null when nothing is saved yet: from My business (shared, with her logo), else what she typed
+ * on a label. Without a business there, the one typed on a quote, until something else is typed on a label.
+ */
 export async function loadLabelSettings(userId) {
-  const own = ensure(await getSupabase().from('web_label_settings').select('business, home_kitchen, statement').eq('user_id', userId).maybeSingle());
+  const mine = await loadBusiness(userId).catch(() => null);
+  if (mine) return { shared: true, business: labelBusiness(mine.profile), home_kitchen: mine.profile.homeKitchen, statement: mine.profile.statement, state: mine.profile.state, logo: mine.logo };
+  const own = await loadOldLabelSettings(userId);
   if (own?.business) return own;
   const quote = await loadQuoteBusiness(userId).catch(() => null);
   return quote?.details ? { ...own, business: quote.details } : own;
@@ -36,6 +46,12 @@ export async function loadLabelSettings(userId) {
 
 export async function saveLabelSettings(userId, settings, before) {
   if (JSON.stringify(settings) === JSON.stringify(before)) return;
+  if (settings.shared) {
+    // The name and address stay as they are in My business; a label can have its own. The state is the same for every label
+    const mine = await loadBusiness(userId);
+    if (mine) await saveBusiness(userId, { profile: { ...mine.profile, homeKitchen: settings.home_kitchen, statement: settings.statement ?? '', state: settings.state ?? '' } });
+    return;
+  }
   ensure(await getSupabase().from('web_label_settings').upsert({ user_id: userId, ...settings }, { onConflict: 'user_id' }));
 }
 

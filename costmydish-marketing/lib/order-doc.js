@@ -1,6 +1,6 @@
 /** Totals and printable pages for order forms, quotes and invoices. Money is added up in cents, so columns always foot. */
 import { formatMoney } from './food-cost.js';
-import { esc, escLines, printDocument } from './print-doc.js';
+import { esc, escLines, logoHtml, printDocument } from './print-doc.js';
 
 /**
  * lines: [{ name, qty, price }] (numbers or null). Rates are percents.
@@ -53,7 +53,7 @@ body{font-size:10.5pt}h1{margin-bottom:1mm}h2{margin:3mm 0 1mm}.top{margin-botto
 .field{min-height:7mm;padding:1mm 0}td.tall{height:7mm}td.tall:first-child{width:50%}.sum{margin:2mm 0 2mm auto}.sum td{padding:1mm 2mm}.terms{font-size:9pt;line-height:1.3}.sign{margin-top:9mm}`;
 
 /**
- * doc: { heading, business, meta: [[label, value]], fieldsTitle, fields: [[label, value, wide?]], columns, lines, sums: [[label, value, strong?]],
+ * doc: { heading, business, logo, meta: [[label, value]], fieldsTitle, fields: [[label, value, wide?]], columns, lines, sums: [[label, value, strong?]],
  *        notesTitle, notes, sign }
  * `blank` keeps every field as an empty line to write on.
  */
@@ -67,7 +67,7 @@ export function orderDocumentHtml(doc, { blank = false } = {}) {
     title: doc.heading,
     css: blank ? DOC_CSS + BLANK_CSS : DOC_CSS,
     page: blank ? 'size:auto;margin:11mm' : undefined,
-    body: `<div class="top"><div><h1>${esc(doc.heading)}</h1><div>${blank ? '<br><br>' : escLines(doc.business)}</div></div>
+    body: `<div class="top"><div>${blank ? '' : logoHtml(doc.logo)}<h1>${esc(doc.heading)}</h1><div>${blank ? '<br><br>' : escLines(doc.business)}</div></div>
 <div class="right">${shown(doc.meta).map(([label, value]) => `<div><b>${esc(label)}:</b> ${blank ? '____________________' : esc(value)}</div>`).join('')}</div></div>
 ${fields.length ? `<div class="box">${doc.fieldsTitle ? `<b>${esc(doc.fieldsTitle)}</b>` : ''}<div class="grid">${fields.map(field).join('')}</div></div>` : ''}
 <table><thead><tr>${doc.columns.map((label, index) => `<th class="${index ? 'num' : ''}">${esc(label)}</th>`).join('')}</tr></thead><tbody>${lines.map((line) => `<tr>${line.map(cell).join('')}</tr>`).join('')}</tbody></table>

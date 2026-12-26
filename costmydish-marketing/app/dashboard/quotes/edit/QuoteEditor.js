@@ -58,7 +58,7 @@ function Profit({ profit, money }) {
 }
 
 /**
- * One quote or invoice. start: { quote, id, number, stored, full, business, note } · dishes: with their extra costs · wholesale: Map of dish id → price for shops · onId(id): it is in the database now.
+ * One quote or invoice. start: { quote, id, number, stored, full, business, shared, logo, note } · dishes: with their extra costs · wholesale: Map of dish id → price for shops · onId(id): it is in the database now.
  */
 export function QuoteEditor({ user, start, dishes, wholesale, tier, accountCurrency, onId }) {
   const router = useRouter();
@@ -101,6 +101,10 @@ export function QuoteEditor({ user, start, dishes, wholesale, tier, accountCurre
     // The quote is waiting when the dish is saved: in the account, or in this browser
     await flush();
     router.push(newDishHref('quote', { quoteId: saved.id ?? new URLSearchParams(window.location.search).get('id') ?? undefined }));
+  }
+  async function openBusiness() {
+    await flush();
+    router.push(`/dashboard/business?back=${encodeURIComponent(window.location.pathname + window.location.search)}`);
   }
   function setStatusTo(next) {
     change({ status: next });
@@ -240,10 +244,11 @@ export function QuoteEditor({ user, start, dishes, wholesale, tier, accountCurre
               </section>
 
               <section aria-label="Your business">
-                <Title hint="Kept for your next quote.">Your business</Title>
-                <TextArea label="Name and contact details" rows={3} value={doc.business} onChange={set('business')} placeholder={'Business name\nPhone, email, address'} maxLength={600} />
+                <Title hint={start.shared ? 'From My business. What you change here is only for this one.' : 'Kept for your next quote.'}>Your business</Title>
+                <TextArea label="Name and contact details" rows={4} value={doc.business} onChange={set('business')} placeholder={'Business name\nPhone, email, address'} maxLength={600} />
                 <Field className="mt-3" label="How to pay (optional)" type="text" value={doc.payment} onChange={set('payment')} placeholder="e.g. Venmo @yourname, or Zelle to your phone number" maxLength={300} hint="Shown on the quote, the invoice and in the message." />
                 <TextArea className="mt-3" label="Terms (change them to match how you work)" rows={4} value={doc.terms} onChange={set('terms')} maxLength={3000} />
+                <button type="button" onClick={openBusiness} className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline">{start.shared ? 'Open My business' : 'Add your logo, tax and deposit once, in My business'}</button>
               </section>
             </div>
 
@@ -264,7 +269,7 @@ export function QuoteEditor({ user, start, dishes, wholesale, tier, accountCurre
               </div>
               <Profit profit={profit} money={money} />
               <div className="mt-5 flex flex-wrap items-start gap-2">
-                <PrintButton build={() => quoteHtml(paper, country)} title={name} event={given} disabled={!ready || waiting} />
+                <PrintButton build={() => quoteHtml(paper, country, { logo: start.logo })} title={name} event={given} disabled={!ready || waiting} />
                 {ready ? <CopyButton text={() => quoteText(paper, country)} event={given}>Copy as message</CopyButton> : null}
                 {ready ? (
                   <>
@@ -294,7 +299,7 @@ export function QuoteEditor({ user, start, dishes, wholesale, tier, accountCurre
           {ready ? (
             <details className="mt-6 rounded-2xl border border-border bg-surface px-4" data-testid="quote-preview">
               <summary className="flex min-h-12 cursor-pointer items-center font-bold text-primary">See what your customer gets</summary>
-              <iframe title="What your customer gets" sandbox="" srcDoc={quoteHtml(paper, country).replace('<body>', '<body style="padding:16px;zoom:.8">')} className="mb-4 h-[36rem] w-full rounded-lg border border-border bg-white" />
+              <iframe title="What your customer gets" sandbox="" srcDoc={quoteHtml(paper, country, { logo: start.logo }).replace('<body>', '<body style="padding:16px;zoom:.8">')} className="mb-4 h-[36rem] w-full rounded-lg border border-border bg-white" />
             </details>
           ) : null}
         </ToolShell>

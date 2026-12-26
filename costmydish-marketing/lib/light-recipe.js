@@ -126,7 +126,7 @@ export function carriedLabel(recipe, dish, { madeOf = {}, settings = null } = {}
     // An allergen unticked for another recipe could hide one that is in this one
     overrides: same ? before.overrides : Object.fromEntries(Object.entries(before.overrides).filter(([, on]) => on)),
     confirmed: before.confirmed && same,
-    business: now.business, homeKitchen: now.homeKitchen, statement: now.statement,
+    business: now.business, shared: now.shared, homeKitchen: now.homeKitchen, homeState: now.homeState, statement: now.statement,
   };
 }
 

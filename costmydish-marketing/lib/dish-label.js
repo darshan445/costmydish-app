@@ -10,6 +10,7 @@ import { GRAMS, HOME_KITCHEN_EXAMPLE, labelSheets, LABEL_SHEETS } from './food-l
 import { packagingIngredients } from './full-cost.js';
 import { flatRows } from './made-recipes.js';
 import { quantityLabel } from './batch-plan.js';
+import { chosenState } from './cottage-food.js';
 import { readNumber } from './tool-number.js';
 
 export const MADE_OF_MAX = 2000;
@@ -95,11 +96,12 @@ function savedWeight(saved, uses) {
 /**
  * Start values for the form.
  * country: where the person sells ('' works as the US); it only fills in what the label has no choice for yet.
- * record: the row of recipe_labels or null · madeOf: { ingredientId: text } · settings: the row of web_label_settings or null.
+ * record: the row of recipe_labels or null · madeOf: { ingredientId: text } · settings: from loadLabelSettings, or null.
  */
 export function labelStart(dish, { record = null, madeOf = {}, settings = null } = {}, country = '') {
   const rules = countryRules(country);
   const saved = object(record?.label);
+  const state = chosenState(settings?.state, settings?.statement);
   const names = object(saved.names);
   const weights = object(saved.weights);
   const ingredients = labelIngredients(dish);
@@ -149,9 +151,14 @@ export function labelStart(dish, { record = null, madeOf = {}, settings = null }
       price: text(saved.price, 20),
       sheetId: LABEL_SHEETS.some((sheet) => sheet.id === saved.sheetId) ? saved.sheetId : labelSheets(rules.paper)[0].id,
       nutrition: saved.nutrition === true,
-      business: text(settings?.business, 500),
+      front: saved.front === true,
+      logo: saved.logo === true,
+      // The text of My business, or null without one. A label with other words keeps its own
+      shared: settings?.shared ? text(settings.business, 500) : null,
+      business: (settings?.shared && text(saved.business, 500)) || text(settings?.business, 500),
       homeKitchen: Boolean(settings?.home_kitchen),
-      statement: text(settings?.statement, 1000) || HOME_KITCHEN_EXAMPLE,
+      homeState: state?.id ?? '',
+      statement: state && !state.own ? state.text : text(settings?.statement, 1000) || state?.text || HOME_KITCHEN_EXAMPLE,
     },
   };
 }
@@ -191,6 +198,9 @@ export function labelRecord(dish, values) {
     price: values.price.trim(),
     sheetId: values.sheetId,
     ...(values.nutrition ? { nutrition: true } : {}),
+    ...(values.front ? { front: true } : {}),
+    ...(values.logo ? { logo: true } : {}),
+    ...(values.shared != null && values.business.trim() !== values.shared.trim() ? { business: values.business.trim() } : {}),
     source: recipeSource(dish, madeOf),
   };
   // Without the source only the wording of what changed is lost, and unticked allergens come back to be checked
@@ -198,7 +208,12 @@ export function labelRecord(dish, values) {
   return {
     label,
     madeOf,
-    settings: { business: values.business.trim(), home_kitchen: values.homeKitchen, statement: values.statement.trim() === HOME_KITCHEN_EXAMPLE ? null : values.statement.trim() },
+    settings: {
+      ...(values.shared == null ? { business: values.business.trim() } : { shared: true }),
+      home_kitchen: values.homeKitchen,
+      statement: values.statement.trim() === HOME_KITCHEN_EXAMPLE ? null : values.statement.trim(),
+      state: values.homeState || null,
+    },
     confirmed: values.confirmed,
     fingerprint: recipeFingerprint(dish, madeOf),
     tooLong: jsonbSize(label) > LABEL_MAX_BYTES,

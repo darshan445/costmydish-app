@@ -12,7 +12,7 @@ export function FormulaBox({ formula }) {
 }
 
 /**
- * table: { caption, head: string[], rows: string[][], wide }. The first cell of each row is its header.
+ * table: { caption, head: string[], rows: string[][], links, wide }. The first cell of each row is its header; links: { first cell: address } makes it a link.
  * wide keeps columns readable on phones; the table then scrolls sideways.
  */
 export function ArticleTable({ table }) {
@@ -32,7 +32,7 @@ export function ArticleTable({ table }) {
             {table.rows.map((row) => (
               <tr key={row[0]} className="border-b border-border align-top last:border-0">
                 {row.map((cell, index) => (index === 0
-                  ? <th key={table.head[index]} scope="row" className="px-4 py-3 font-semibold text-text sm:px-5">{cell}</th>
+                  ? <th key={table.head[index]} scope="row" className="px-4 py-3 font-semibold text-text sm:px-5">{table.links?.[cell] ? <a href={table.links[cell]} target="_blank" rel="noopener noreferrer" className="text-primary underline">{cell}</a> : cell}</th>
                   : <td key={table.head[index]} className={`px-4 py-3 text-text-secondary sm:px-5 ${table.wide ? 'min-w-[7.5rem]' : ''}`}>{cell}</td>))}
               </tr>
             ))}

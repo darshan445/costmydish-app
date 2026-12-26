@@ -56,8 +56,12 @@ export const WEB_TABLES = {
   },
   ingredient_label_info: { ...parent('ingredients', 'ingredient_id'), required: ['ingredient_id'], defaults: { made_of: '' }, columns: { ingredient_id: id, user_id: id, made_of: text(2000), ...TIMES } },
   web_label_settings: {
-    unique: 'user_id', required: [], defaults: { business: '', home_kitchen: false, statement: null },
-    columns: { user_id: id, business: text(500), home_kitchen: (value) => typeof value === 'boolean', statement: nullable(text(1000)), ...TIMES },
+    unique: 'user_id', required: [], defaults: { business: '', home_kitchen: false, statement: null, state: null },
+    columns: { user_id: id, business: text(500), home_kitchen: (value) => typeof value === 'boolean', statement: nullable(text(1000)), state: nullable((value) => /^[A-Z]{2,3}$/.test(value)), ...TIMES },
+  },
+  web_business: {
+    unique: 'user_id', required: [], defaults: { profile: {}, logo: null }, readOnly: ['created_at', 'updated_at'],
+    columns: { user_id: id, profile: object(16384), logo: nullable((value) => text(200000)(value) && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(value)), ...TIMES },
   },
   ingredient_nutrition: {
     ...parent('ingredients', 'ingredient_id'), required: ['ingredient_id', 'source'], defaults: { fdc_id: null, per_100g: null, unit_grams: {} },

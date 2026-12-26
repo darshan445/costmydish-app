@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { LabelForm } from '@/components/FoodLabelMaker';
 import { useToolTracking } from '@/components/ToolKit';
@@ -46,6 +46,7 @@ function nutritionPart(dish, loaded) {
 
 /** saveLabel: where the label is kept · above: ({ leave }) => what shows over the form; leave(next) saves first, then goes on. */
 export function DishLabel({ user, dish, loaded, nutrition, onReload, saveLabel = saveDishLabel, above }) {
+  const router = useRouter();
   const { markUsed, event } = useToolTracking('dish-label', 'Dish label');
   const [start] = useState(() => labelStart(dish, loaded ?? {}, countryOf(user)));
   const [values, setValues] = useState(start.values);
@@ -84,7 +85,7 @@ export function DishLabel({ user, dish, loaded, nutrition, onReload, saveLabel =
       </div>
       {state === 'long' ? <p role="alert" className="mt-2 text-xs font-semibold text-red-600">This label has too much text to save. Shorten “Made of” on the ingredients you added here. You can still print it.</p> : null}
       {state === 'failed' ? <p role="alert" className="mt-2 text-xs font-semibold text-red-600">Your label wasn’t saved. You can still print it. Try saving again.</p> : null}
-      <p className="mt-2 text-xs text-text-secondary">Your business details are used on new labels too. Pick the date again for each batch.</p>
+      <p className="mt-2 text-xs text-text-secondary">{values.shared == null ? 'Your business details are used on new labels too. ' : ''}Pick the date and lot number again for each batch.</p>
     </div>
   ) : null;
 
@@ -104,7 +105,7 @@ export function DishLabel({ user, dish, loaded, nutrition, onReload, saveLabel =
         markUsed={markUsed}
         event={event}
         user={user}
-        dish={{ light: dish.light, onChange: setValues, onPrint: (current) => { if (loaded && (dirty || !hasSaved)) save(current); }, status, nutrition: nutritionPart(dish, nutrition) }}
+        dish={{ light: dish.light, onChange: setValues, onPrint: (current) => { if (loaded && (dirty || !hasSaved)) save(current); }, status, nutrition: nutritionPart(dish, nutrition), logo: loaded?.settings?.logo, onBusiness: () => leave(() => router.push(`/dashboard/business?back=${encodeURIComponent(window.location.pathname + window.location.search)}`)) }}
       />
     </>
   );

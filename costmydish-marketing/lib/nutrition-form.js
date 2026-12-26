@@ -22,10 +22,12 @@ export function readLabelForm(values, { parts = null, manual = false, open = [] 
   const without = LABEL_KEYS.filter((key) => facts[key] == null);
   const pack = packageOf(values.package);
   const complete = !without.length && !wrong && weight > 0 && !open.length;
+  // One serving in the pack: there is no second column to show
+  const layout = !pack.layouts.includes(values.layout) || (values.layout === 'dual' && !(container > 1)) ? pack.layouts[0] : values.layout;
   return {
-    label: complete ? { servings: container ? servingsText(container) : '', size: values.size.trim(), grams: weight, facts } : null,
+    label: complete ? { servings: container ? servingsText(container) : '', size: values.size.trim(), grams: weight, facts, ...(layout === 'dual' ? { count: container } : {}) } : null,
     pack,
-    layout: pack.layouts.includes(values.layout) ? values.layout : pack.layouts[0],
+    layout,
     perServing, missing, without, wrong, weight, container,
     problems: without.length ? [] : factProblems(facts),
   };

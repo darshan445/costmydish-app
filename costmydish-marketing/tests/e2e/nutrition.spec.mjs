@@ -261,7 +261,6 @@ test('saved recipe: numbers, label, reopen, changed recipe, panel on the 4 × 6 
   await expect(page.getByTestId('label-nutrition')).toContainText('only fits on the 4 × 6 in label');
   await page.getByLabel('Label sheet').selectOption('4x6');
   await expect(page.getByTestId('label-nutrition')).not.toContainText('only fits');
-  await page.getByLabel('Weight', { exact: true }).first().fill('100');
   await page.getByLabel('Net weight (food only)').fill('9');
   await page.getByLabel('Business name and address').fill('Test Bakery\n12 Main Street, Austin, TX 78701');
   await page.getByLabel('I checked the allergens against every ingredient’s packaging').check();
@@ -278,7 +277,7 @@ test('saved recipe: numbers, label, reopen, changed recipe, panel on the 4 × 6 
   data.recipe_ingredients.find((item) => item.id === 'c2').quantity = 300;
   await db(user, { recipe_ingredients: data.recipe_ingredients });
   await page.goto('/dashboard/dishes/view?id=cookies');
-  await expect(page.getByTestId('action-note')).toContainText('Your recipe changed');
+  await expect(page.getByTestId('action-note').last()).toContainText('Your recipe changed');
   await page.goto('/dashboard/dishes/label?id=cookies');
   await expect(page.getByTestId('label-nutrition')).toContainText('Your recipe changed');
   await page.goto('/dashboard/dishes/nutrition?id=cookies');
@@ -319,7 +318,7 @@ test('free plan: one recipe gets a label, the next shows numbers and an upgrade 
   await expect(page.getByText('Saved with this recipe').first()).toBeVisible();
   await page.goto('/dashboard/dishes/nutrition?id=cake');
   await expect(page.getByTestId('calories')).toBeVisible();
-  await expect(page.getByText('Free accounts get one recipe.')).toBeVisible();
+  await expect(page.getByText(/Free and Hobbyist get one recipe\./)).toBeVisible();
   await expect(print(page)).toHaveCount(0);
   await shot(page, 'dish-nutrition-free-second');
   await page.getByRole('button', { name: 'Save nutrition' }).click();

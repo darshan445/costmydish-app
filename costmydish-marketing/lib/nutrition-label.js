@@ -118,12 +118,15 @@ export const LAYOUTS = [
   { id: 'vertical', name: 'Standard (vertical)', width: 2.4, height: 4.75 },
   { id: 'tabular', name: 'Tabular (side by side)', width: 5.6, height: 2.2 },
   { id: 'linear', name: 'Linear (one block of text)', width: 3.8, height: 1.75 },
+  { id: 'dual', name: 'Two columns (one serving and the whole pack)', width: 3.3, height: 4.75 },
 ];
+/** A pack of two to three servings has to show the whole pack too, (b)(12)(i) and (e). servings: in one pack. */
+export const needsTwoColumns = (servings) => servings >= 2 && servings <= 3;
 export const layoutOf = (id) => LAYOUTS.find((item) => item.id === id) ?? LAYOUTS[0];
 
 /** Which layouts the rule allows for the package, (d)(11)(iii) and (j)(13)(ii). */
 export const PACKAGES = [
-  { id: 'standard', label: 'Most packages', hint: 'More than 40 square inches to print on, with 3 inches or more of height.', layouts: ['vertical'] },
+  { id: 'standard', label: 'Most packages', hint: 'More than 40 square inches to print on, with 3 inches or more of height.', layouts: ['vertical', 'dual'] },
   { id: 'short', label: 'A wide, low package', hint: 'More than 40 square inches, but less than about 3 inches of unbroken height.', layouts: ['tabular', 'vertical'] },
   { id: 'small', label: 'A small package', hint: '40 square inches or less to print on. Use the side-by-side layout if the standard one doesn’t fit, and the text block only if neither fits.', layouts: ['vertical', 'tabular', 'linear'] },
 ];
@@ -161,6 +164,16 @@ export const NUTRITION_CSS = scalable(`
 .nf-tab .nf-cal{font-size:12pt;line-height:14pt}.nf-tab .nf-cal span:last-child{font-size:20pt;line-height:20pt}
 .nf-tabhead{display:flex;justify-content:space-between;font-weight:800;font-size:7pt;line-height:9pt}
 .nf-vit{display:flex;flex-wrap:wrap;gap:0 5pt;padding:2pt 0}
+.nf-dual .nf-row{display:grid;grid-template-columns:1fr 70pt 70pt;column-gap:0;justify-content:normal;padding:0}
+.nf-dual .nf-row>*{padding-top:1.3pt;padding-bottom:1.3pt}
+.nf-dual .nf-row>:nth-child(n+2){border-left:.25pt solid #000;padding-left:5pt;padding-right:3pt}
+.nf-dual .nf-row>:last-child{padding-right:0}
+.nf-2c{display:flex;justify-content:space-between}
+.nf-dual .nf-2h{border-top:0;text-align:center;font-size:7pt;line-height:8.5pt}.nf-dual .nf-2d{text-align:right}
+.nf-dual .nf-2k{border-top:0;align-items:end;font-size:15pt;line-height:17pt}.nf-dual .nf-2k b:nth-child(n+2){text-align:center;font-size:19pt;line-height:20pt}
+.nf-dual .nf-row.nf-in{padding-left:9pt}.nf-dual .nf-row.nf-in3{padding-left:18pt}
+.nf-dual .nf-2c{white-space:nowrap}.nf-dual .nf-2c .nf-blank{min-width:13pt}
+.nf-dual .nf-2v b{font-weight:400}.nf-dual .nf-2f{border-top:0}
 .nf-lin{line-height:10pt}
 .nf-lin .nf-lt{font-weight:900;font-size:11pt}.nf-lin .nf-lc{font-weight:800;font-size:11pt}.nf-lin .nf-lcn{font-weight:800;font-size:14pt}
 .nf-blank{display:inline-block;min-width:22pt;border-bottom:.5pt solid #777}
@@ -168,10 +181,11 @@ export const NUTRITION_CSS = scalable(`
 
 const BLANK = '<span class="nf-blank">&nbsp;</span>';
 
-/** Text of every part. label: { servings (text or ''), size, grams, facts } · null gives lines to fill in. */
-function parts(label) {
+/** Text of every part. label: { servings (text or ''), size, grams, facts } · null gives lines to fill in. times: how many servings the amounts are for. */
+function parts(label, times = 1) {
   if (!label) return { servings: `${BLANK} servings per container`, size: `${BLANK} (${BLANK}g)`, amount: (key) => `${BLANK}${key === 'calories' ? '' : NUTRIENTS[key].unit}`, percent: (key) => (DAILY_VALUES[key] && key !== 'protein' ? `${BLANK}%` : '') };
-  const facts = declaredFacts(label.facts);
+  // From the exact numbers, not the rounded ones of a serving
+  const facts = declaredFacts(times === 1 ? label.facts : Object.fromEntries(LABEL_KEYS.map((key) => [key, label.facts[key] * times])));
   const grams = servingGramsText(label.grams);
   return {
     servings: esc(label.servings),
@@ -196,6 +210,20 @@ ${VITAMIN_NAMES.map(([key, name], index) => `<div class="nf-row"${index ? '' : '
 <div class="nf-foot">${FOOTNOTE}</div></div>`;
 }
 
+/** The second column of 21 CFR 101.9(e): the same nutrients for the whole pack. */
+function dual(p, all) {
+  const cell = (part, key) => `<span class="nf-2c"><span>${part.amount(key)}</span><b>${part.percent(key)}</b></span>`;
+  const row = (key, name, className = '') => `<div class="nf-row ${className}"><span>${name}</span>${cell(p, key)}${cell(all, key)}</div>`;
+  return `<div class="nf nf-dual" style="width:237.6pt">${wideTitle([TITLE], 229, 32)}<div class="nf-hair"></div>
+${p.servings ? `<div class="nf-servings">${p.servings}</div>` : ''}<div class="nf-size"><span>Serving size</span><span>${p.size}</span></div><div class="nf-bar"></div>
+<div class="nf-row nf-2h"><span></span><b>Per serving</b><b>Per container</b></div>
+<div class="nf-row nf-2k"><b>Calories</b><b>${p.amount('calories')}</b><b>${all.amount('calories')}</b></div><div class="nf-mid"></div>
+<div class="nf-row nf-2h nf-2d"><span></span><b>% DV*</b><b>% DV*</b></div>
+${row('fat', '<b>Total Fat</b>')}${row('saturated', 'Saturated Fat', 'nf-in')}${row('trans', '<i>Trans</i> Fat', 'nf-in')}${row('cholesterol', '<b>Cholesterol</b>')}${row('sodium', '<b>Sodium</b>')}${row('carbs', '<b>Total Carb.</b>')}${row('fiber', 'Dietary Fiber', 'nf-in')}${row('sugars', 'Total Sugars', 'nf-in')}${row('addedSugars', 'Incl. Added Sugars', 'nf-in nf-in3')}${row('protein', '<b>Protein</b>')}<div class="nf-bar"></div>
+${VITAMIN_NAMES.map(([key, name]) => row(key, name, key === 'vitaminD' ? 'nf-2v nf-2f' : 'nf-2v')).join('')}<div class="nf-mid"></div>
+<div class="nf-foot">${FOOTNOTE}</div></div>`;
+}
+
 function tabular(p) {
   const row = (key, name, className = '') => `<div class="nf-row ${className}"><span>${name} ${p.amount(key)}</span><b>${p.percent(key)}</b></div>`;
   const head = '<div class="nf-tabhead"><span>Amount/serving</span><span>% Daily Value*</span></div><div class="nf-mid"></div>';
@@ -212,10 +240,10 @@ function linear(p) {
   return `<div class="nf nf-lin" style="width:273.6pt"><span class="nf-lt">${TITLE}</span> ${p.servings ? `${p.servings}, ` : ''}<b>Serving size: ${p.size},</b> Amount per serving: <span class="nf-lc">Calories</span> <span class="nf-lcn">${p.amount('calories')}</span>, ${bold('fat', 'Total Fat')}, ${plain('saturated', 'Sat. Fat')}, ${plain('trans', '<i>Trans</i> Fat')}, ${bold('cholesterol', 'Cholesterol')}, ${bold('sodium', 'Sodium')}, ${bold('carbs', 'Total Carbohydrate')}, ${plain('fiber', 'Fiber')}, ${plain('sugars', 'Total Sugars')} (${added(p.amount('addedSugars'))}${p.percent('addedSugars') ? `, ${p.percent('addedSugars')} DV` : ''}), ${bold('protein', 'Protein')}, ${VITAMIN_NAMES.map(([key, name]) => `${name} ${p.amount(key)} (${p.percent(key)} DV)`).join(', ')}. <span class="nf-small">% DV = % Daily Value</span></div>`;
 }
 
-/** The label as HTML, for the preview and for paper. Everything typed is escaped. label: null for a blank one. */
+/** The label as HTML, for the preview and for paper. Everything typed is escaped. label: null for a blank one; label.count: servings in the pack, for the two columns. */
 export function nutritionLabelHtml(label, layout = 'vertical') {
   const p = parts(label);
-  const html = layout === 'tabular' ? tabular(p) : layout === 'linear' ? linear(p) : vertical(p);
+  const html = layout === 'dual' ? dual(p, parts(label, label?.count ?? 1)) : layout === 'tabular' ? tabular(p) : layout === 'linear' ? linear(p) : vertical(p);
   // Only our own styles: a typed "1pt" stays as typed, and typed quotes are escaped so they can't look like a style
   return html.replace(/style="[^"]*"/g, scalable);
 }
@@ -224,8 +252,8 @@ export function nutritionLabelHtml(label, layout = 'vertical') {
 
 /** Where a layout can be printed on its own. */
 export const NUTRITION_SHEETS = [
-  { id: 'letter', label: 'Plain letter paper, to cut out', layouts: ['vertical', 'tabular', 'linear'], perPage: { vertical: 6, tabular: 4, linear: 10 } },
-  { id: '4x6', label: '4 × 6 in, label printer', layouts: ['vertical', 'linear'], perPage: { vertical: 1, linear: 1 }, page: 'size:4in 6in;margin:0', width: 4, height: 6 },
+  { id: 'letter', label: 'Plain letter paper, to cut out', layouts: ['vertical', 'tabular', 'linear', 'dual'], perPage: { vertical: 6, tabular: 4, linear: 10, dual: 4 } },
+  { id: '4x6', label: '4 × 6 in, label printer', layouts: ['vertical', 'linear', 'dual'], perPage: { vertical: 1, linear: 1, dual: 1 }, page: 'size:4in 6in;margin:0', width: 4, height: 6 },
   { id: '6x4', label: '6 × 4 in, label printer (sideways)', layouts: ['tabular'], perPage: { tabular: 1 }, page: 'size:6in 4in;margin:0', width: 6, height: 4 },
   { id: '4x3.33', label: '4 × 3⅓ in sheet, 6 labels', layouts: ['linear'], perPage: { linear: 6 }, cellHeight: 10 / 3 },
   { id: '4x2', label: '4 × 2 in sheet, 10 labels', layouts: ['linear'], perPage: { linear: 10 }, cellHeight: 2 },
@@ -247,6 +275,6 @@ export function nutritionSheetHtml(label, { layout = 'vertical', sheetId = 'lett
     ? `.page{width:${sheet.width}in;height:${sheet.height}in;display:flex;align-items:center;justify-content:center;overflow:hidden;break-after:page}`
     : sheet.cellHeight
       ? `.page{width:8.5in;height:10.98in;padding:.5in 0 0 .15625in;display:grid;grid-template-columns:4in 4in;column-gap:.1875in;grid-auto-rows:${Number(sheet.cellHeight.toFixed(4))}in;overflow:hidden;break-after:page}.cell{display:flex;align-items:center;justify-content:center;overflow:hidden}`
-      : `.page{padding:.4in;display:grid;grid-template-columns:repeat(${{ vertical: 3, tabular: 1, linear: 2 }[layout]},${width + (layout === 'linear' ? 0.05 : 0.15)}in);grid-auto-rows:${height + 0.2}in;align-content:start;break-after:page}`;
+      : `.page{padding:.4in;display:grid;grid-template-columns:repeat(${{ vertical: 3, tabular: 1, linear: 2, dual: 2 }[layout]},${width + (layout === 'linear' ? 0.05 : 0.15)}in);grid-auto-rows:${height + 0.2}in;align-content:start;break-after:page}`;
   return printDocument({ title: `${name || (label ? 'Nutrition Facts' : 'Blank Nutrition Facts')} label`, page: sheet.page ?? 'size:letter;margin:0', body: pages.join(''), css: `${NUTRITION_CSS}${css}.page:last-child{break-after:auto}` });
 }

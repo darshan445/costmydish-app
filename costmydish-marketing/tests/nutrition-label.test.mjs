@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  LABEL_KEYS, dailyPercent, declaredFacts, factProblems, nutritionLabelHtml, nutritionSheetHtml, NUTRITION_SHEETS, PACKAGES, roundAmount, servingGramsText, servingsText, unsettled,
+  LABEL_KEYS, dailyPercent, declaredFacts, factProblems, needsTwoColumns, nutritionLabelHtml, nutritionSheetHtml, NUTRITION_SHEETS, PACKAGES, roundAmount, servingGramsText, servingsText, unsettled,
 } from '../lib/nutrition-label.js';
+import { LABEL_START, readLabelForm } from '../lib/nutrition-form.js';
 
 const each = (key, pairs) => pairs.forEach(([value, text]) => assert.equal(roundAmount(key, value).text, text, `${key} ${value}`));
 
@@ -117,4 +118,20 @@ test('the net weight has to fit the servings on the panel', async () => {
   assert.equal(packMismatch({ servings: '1,200 servings per container', grams: 1 }, 1200), null);
   assert.equal(packMismatch(null, 100), null);
   assert.equal(packMismatch({ servings: '', grams: 29 }, 0), null);
+});
+
+test('two columns: the whole pack from the exact numbers, only for more than one serving', () => {
+  const typed = Object.fromEntries(LABEL_KEYS.map((key) => [key, '1']));
+  const values = { ...LABEL_START, layout: 'dual', servingGrams: '50', container: '2.5', typed: { ...typed, calories: '233', fat: '12.4' } };
+  const form = readLabelForm(values, { manual: true });
+  assert.equal(form.layout, 'dual');
+  assert.equal(form.label.count, 2.5);
+  const html = nutritionLabelHtml(form.label, form.layout);
+  // 233 → 230 and 582.5 → 580, not 2.5 × 230; fat 12.4 → 12g and 31g
+  assert.match(html, /230<\/b><b>580/);
+  assert.match(html, /12g<\/span><b>15%<\/b><\/span><span class="nf-2c"><span>31g<\/span><b>40%/);
+  assert.equal(readLabelForm({ ...values, container: '' }, { manual: true }).layout, 'vertical');
+  assert.equal(readLabelForm({ ...values, container: '1' }, { manual: true }).label.count, undefined);
+  assert.deepEqual([1.9, 2, 3, 3.1].map(needsTwoColumns), [false, true, true, false]);
+  assert.match(nutritionSheetHtml(form.label, { layout: 'dual', sheetId: '4x6' }), /Per container/);
 });

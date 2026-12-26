@@ -3,6 +3,8 @@
 // Quotes and invoices: website-only tables. The number comes from the database and never repeats.
 
 import { track } from '@/lib/analytics';
+import { quoteBusiness } from '@/lib/business';
+import { loadBusiness } from '@/lib/business-store';
 import { businessOf, normalizeQuote, quoteTotals } from '@/lib/quote';
 import { getSupabase } from '@/lib/supabase';
 
@@ -64,8 +66,14 @@ export async function deleteQuote(id) {
   ensure(await table().delete().eq('id', id));
 }
 
-/** What every quote starts with: business details, terms, tax and deposit. null when none were saved. */
+/** What every quote starts with: business details, terms, tax and deposit. null when none were saved. From My business (shared, with her logo), else what she typed on a quote. */
 export async function loadQuoteBusiness(userId) {
+  const mine = await loadBusiness(userId).catch(() => null);
+  return mine ? { ...quoteBusiness(mine.profile), shared: true, logo: mine.logo } : loadOldQuoteBusiness(userId);
+}
+
+/** What she typed on a quote before there was a My business. */
+export async function loadOldQuoteBusiness(userId) {
   const row = ensure(await getSupabase().from('web_quote_settings').select('business').eq('user_id', userId).maybeSingle());
   return row?.business && Object.keys(row.business).length ? row.business : null;
 }

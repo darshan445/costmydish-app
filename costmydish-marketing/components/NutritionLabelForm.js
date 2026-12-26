@@ -7,7 +7,7 @@ import { CheckField, Choice, Field, PrintButton, SelectField } from '@/component
 import { amountWords, NUTRIENTS } from '@/lib/nutrition';
 import { factRule, gramRule, readLabelForm } from '@/lib/nutrition-form';
 import {
-  EXEMPTION_URL, LABEL_KEYS, layoutOf, NUTRITION_CSS, nutritionLabelHtml, nutritionSheetHtml, packageOf, PACKAGES, RULE_URL, servingGramsText, sheetsFor,
+  EXEMPTION_URL, LABEL_KEYS, layoutOf, needsTwoColumns, NUTRITION_CSS, nutritionLabelHtml, nutritionSheetHtml, packageOf, PACKAGES, RULE_URL, servingGramsText, sheetsFor,
 } from '@/lib/nutrition-label';
 import { countryRules } from '@/lib/country';
 import { numberError, readNumber } from '@/lib/tool-number';
@@ -90,7 +90,13 @@ export function NutritionLabelForm({ values, onChange, totals, parts, finished =
           <Field className="mt-2" label="Serving size, such as 1 cookie" type="text" maxLength={40} value={values.size} onChange={(size) => set({ size })} placeholder="1 cookie" hint={manual ? undefined : weight ? `The weight goes behind it: ${servingGramsText(weight)}.` : undefined} />
           {manual ? <Field label="Weight of one serving" suffix="g" value={values.servingGrams} onChange={(servingGrams) => set({ servingGrams })} error={values.servingGrams ? numberError(values.servingGrams, gramRule) : null} /> : null}
           <Field label="Servings in one pack" value={values.container} onChange={(next) => set({ container: next })} error={numberError(values.container, { ...gramRule, optional: true })} hint="Leave empty only for a single-serving pack." />
-          <p className="text-xs leading-relaxed text-text-secondary">US serving sizes come from FDA’s table of usual amounts, not from what you would like to serve. <a href="https://www.ecfr.gov/current/title-21/section-101.12" target="_blank" rel="noopener" className="font-semibold text-primary underline">See the table, 21 CFR 101.12</a>. A pack that holds two to three servings needs a second column, which this tool doesn’t make.</p>
+          <p className="text-xs leading-relaxed text-text-secondary">US serving sizes come from FDA’s table of usual amounts, not from what you would like to serve. <a href="https://www.ecfr.gov/current/title-21/section-101.12" target="_blank" rel="noopener" className="font-semibold text-primary underline">See the table, 21 CFR 101.12</a>.</p>
+          {needsTwoColumns(container) && layout !== 'dual' ? (
+            <div className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900" data-testid="two-columns">
+              <p>A pack of two to three servings has to show the whole pack in a second column.{pack.layouts.includes('dual') ? '' : ' We only make that for most packages, not for wide or small ones.'}</p>
+              {pack.layouts.includes('dual') ? <button type="button" onClick={() => set({ layout: 'dual' })} className="inline-flex min-h-11 items-center font-semibold underline">Add the second column</button> : null}
+            </div>
+          ) : null}
         </fieldset>
 
         {manual ? (
@@ -141,7 +147,7 @@ export function NutritionLabelForm({ values, onChange, totals, parts, finished =
         <div className="space-y-3">
           <Choice legend="Your package" name="nutrition-package" value={pack.id} onChange={(id) => set({ package: id, layout: packageOf(id).layouts[0] })} options={PACKAGES.map((item) => [item.id, item.label])} />
           <p className="text-xs text-text-secondary">{pack.hint}</p>
-          {pack.layouts.length > 1 ? <SelectField label="Layout" value={layout} onChange={(next) => set({ layout: next })} options={pack.layouts.map((id) => [id, layoutOf(id).name])} /> : null}
+          {pack.layouts.length > 1 && (container > 1 || !pack.layouts.includes('dual')) ? <SelectField label="Layout" value={layout} onChange={(next) => set({ layout: next })} options={pack.layouts.map((id) => [id, layoutOf(id).name])} /> : null}
         </div>
       </div>
 

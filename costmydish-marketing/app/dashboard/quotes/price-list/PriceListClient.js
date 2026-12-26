@@ -28,7 +28,7 @@ function toItem(dish, price) {
 }
 
 function PriceList({ user, data }) {
-  const { items, without, canPrint, currency, payment, start } = data;
+  const { items, without, canPrint, currency, payment, logo, start } = data;
   const { markUsed, event } = useToolTracking('price-list', 'Wholesale price list');
   const [list, setList] = useState(start);
   const country = countryOf(user);
@@ -40,7 +40,7 @@ function PriceList({ user, data }) {
   });
   const set = (field) => (value) => change({ [field]: value });
   const shown = items.filter((item) => !list.off.includes(item.id));
-  const build = () => priceListHtml({ items: shown, list, payment, currency, country });
+  const build = () => priceListHtml({ items: shown, list, payment, currency, country, logo });
 
   return (
     <ToolShell title="Your price list" onUse={markUsed}>
@@ -112,6 +112,7 @@ export function PriceListClient() {
         canPrint: isBusinessTier(tier),
         currency: currency.code,
         payment: own?.payment ?? '',
+        logo: own?.logo,
         start: kept ? { ...normalizeList(kept), business: normalizeList(kept).business || business } : { ...EMPTY_LIST, business, from: localDate() },
       });
     } catch {

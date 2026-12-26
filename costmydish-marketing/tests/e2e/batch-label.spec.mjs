@@ -153,15 +153,18 @@ test('label: filled from the recipe, saved, reused, checked again when the recip
   await page.getByRole('link', { name: 'Make a label' }).click();
   const print = page.getByRole('button', { name: 'Print or save as PDF' });
   await expect(page.getByLabel('Product name')).toHaveValue('Chocolate chip cookies');
-  // What we could fill in is one line each; only the eggs are open
+  // What we could fill in is one line each, eggs too
   await expect(page.getByTestId('label-row-short').filter({ hasText: 'Salt' })).toContainText('usual weight');
-  await expect(page.getByTestId('label-row-short')).toHaveCount(4);
+  await expect(page.getByTestId('label-row-short')).toHaveCount(5);
+  await expect(page.getByTestId('label-row-short').filter({ hasText: 'Eggs' })).toContainText('100 g');
   await expect(page.getByTestId('allergens-found')).toContainText('in Butter');
   if (await page.getByTestId('label-mini').isVisible()) await expect(page.getByTestId('label-mini')).toBeInViewport();
   await expect(page.getByLabel('Milk')).toBeChecked();
   await expect(checked(page)).not.toBeChecked();
   await expect(print).toBeDisabled();
-  // Eggs have no weight we can trust: asked for, and no print without it
+  // No print without a weight
+  await page.getByRole('button', { name: 'Change Eggs' }).click();
+  await weightOf(page, 'Eggs').getByLabel('Weight').fill('');
   await checked(page).check();
   await expect(page.getByText(/Add the weight of Eggs before you print/)).toBeVisible();
   await expect(print).toBeDisabled();
@@ -245,7 +248,7 @@ test('label: too much text says so instead of failing to save, and shorter text 
   await start(page, 'free');
   await page.goto('/dashboard/dishes/label?id=cookies');
   const madeOf = page.getByLabel(/^Made of/);
-  await expect(madeOf.first()).toBeVisible();
+  await expect(page.getByTestId('label-row-short').first()).toBeVisible();
   const own = await madeOf.count();
   for (let index = 0; index < 9; index += 1) {
     await page.getByRole('button', { name: '+ Add ingredient' }).click();
@@ -279,7 +282,8 @@ test('label tables unreachable: the recipe opens, and a label can still be made 
   await expect(page.getByText('Ingredient costs')).toBeVisible();
   await page.getByRole('link', { name: 'Make a label' }).click();
   await expect(page.getByTestId('label-offline')).toContainText('it won’t be saved');
-  await weightOf(page, 'Eggs').getByLabel('Weight').fill('250');
+  await page.getByRole('button', { name: 'Change Eggs' }).click();
+  await weightOf(page, 'Eggs').getByLabel('Weight').fill('240');
   await checked(page).check();
   await page.getByRole('button', { name: 'Print or save as PDF' }).click();
   expect(await lastPrint(page)).toContain('All-purpose flour, Butter, Eggs');

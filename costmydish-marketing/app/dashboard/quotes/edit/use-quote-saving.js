@@ -9,7 +9,8 @@ const WAIT_MS = 800;
 
 /**
  * Saves the quote by itself, one save at a time. An empty quote is never made. Until it is in the account it is kept in this browser.
- * start: { id, number, stored, full }, stored being the columns the database has (null for a new one) and full: no room on the plan.
+ * start: { id, number, stored, full, shared }, stored being the columns the database has (null for a new one), full: no room on the plan,
+ * shared: the business details come from My business, so other words on this quote stay on this quote.
  * onId(id): the quote got its place in the database.
  * → { saved: { id, number }, full, status: '' | 'waiting' | 'saving' | 'saved' | 'failed' | 'local', flush, forget }
  */
@@ -18,7 +19,7 @@ export function useQuoteSaving({ userId, quote, start, onId }) {
   const [full, setFull] = useState(start.full);
   const [status, setStatus] = useState(start.id ? 'saved' : '');
   const now = useRef(null);
-  if (now.current === null) now.current = { quote, id: start.id, text: start.stored ? JSON.stringify(start.stored) : '', business: JSON.stringify(start.business), full: start.full, queue: Promise.resolve(true), open: true };
+  if (now.current === null) now.current = { quote, id: start.id, text: start.stored ? JSON.stringify(start.stored) : '', business: JSON.stringify(start.business), full: start.full, shared: start.shared, queue: Promise.resolve(true), open: true };
 
   useEffect(() => {
     now.current.quote = quote;
@@ -44,7 +45,7 @@ export function useQuoteSaving({ userId, quote, start, onId }) {
         }
         setStatus('saved');
         const business = JSON.stringify(businessOf(columns.doc));
-        if (business !== at.business) {
+        if (!at.shared && business !== at.business) {
           // Only a convenience for the next quote: this one has its details
           await saveQuoteBusiness(userId, columns.doc).then(() => { at.business = business; }, () => {});
         }
