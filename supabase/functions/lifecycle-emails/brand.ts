@@ -5,6 +5,8 @@ export const BRAND = {
   name: 'CostMyDish',
   site: 'https://www.costmydish.com',
   color: '#2d6a4f',
+  // A PNG on our own site: Gmail shows neither SVG nor pictures inside the email. In the website's public folder, 120 px, shown at 40.
+  logo: 'https://www.costmydish.com/email-logo.png',
   signature: 'Darsh',
   // Replies go back to the address an email came from. Both have an inbox in Resend.
   // Emails people need come from the main domain, everything else from hello., so a spam report there doesn't touch password resets.

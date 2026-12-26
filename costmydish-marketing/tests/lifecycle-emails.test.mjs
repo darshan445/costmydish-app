@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { addressChecker } from '../../supabase/functions/lifecycle-emails/address.ts';
+import { BRAND } from '../../supabase/functions/lifecycle-emails/brand.ts';
 import { EXAMPLES, firstName, PRICES, writeEmail } from '../../supabase/functions/lifecycle-emails/emails.ts';
 import { renderEmail } from '../../supabase/functions/lifecycle-emails/render.ts';
 import { readEvent, signatureOk } from '../../supabase/functions/resend-webhook/verify.ts';
@@ -26,6 +28,11 @@ test('every email has a subject, one button at most, and links to our own site',
   }
 });
 
+test('every email has the logo, from a picture that is on the website', () => {
+  assert.ok(existsSync(new URL(`../public${new URL(BRAND.logo).pathname}`, import.meta.url)));
+  for (const example of EXAMPLES) assert.equal(render(example).html.split(`<img src="${BRAND.logo}" width="40" height="40"`).length, 2, example.about);
+});
+
 test('marketing emails come from hello. and can be stopped, account emails come from support', () => {
   for (const example of EXAMPLES) {
     const mail = render(example);
@@ -42,23 +49,20 @@ test('marketing emails come from hello. and can be stopped, account emails come 
   }
 });
 
-test('people from the phone app see no website prices, and hear it when something is only on the website', () => {
-  const app = EXAMPLES.filter((example) => example.app);
-  assert.equal(app.length, EXAMPLES.length / 2);
-  for (const example of app) {
-    const { html, text } = render(example);
-    assert.doesNotMatch(html, /\$\d/, example.about);
-    // Every link into the website's own pages comes with a word about the website
-    if (/costmydish\.com\/dashboard/.test(text)) assert.match(text, /our website/, example.about);
-    else assert.match(text, /costmydish\.com\/get\?/, example.about);
-  }
-  for (const example of EXAMPLES.filter((one) => !one.app)) assert.doesNotMatch(render(example).text, /the app|our website/, example.about);
+test('the emails are for people on the website, and never send them to the app', () => {
+  for (const example of EXAMPLES) assert.doesNotMatch(render(example).text, /the app|our website|\/get\?/i, example.about);
+});
+
+test('someone who pays in an app store is told to cancel there', () => {
+  const text = (web_billing) => render({ kind: 'paid', variant: '', marketing: false, data: { tier: 'hobbyist', web_billing } }).text;
+  assert.match(text(true), /CostMyDish Starter[^]*in Settings\./);
+  assert.match(text(false), /CostMyDish Hobbyist[^]*in the App Store or Google Play\./);
 });
 
 test('what people typed as a name or a recipe is safe to print', () => {
   assert.deepEqual(['sarah miller', 'KRIZZA', 'José', "O'Brien", 'Hiyas:Bowl&Blend', '<b>x</b>', 'A', '', null, 'Jean-Luc P'].map(firstName), ['Sarah', 'Krizza', 'José', "O'Brien", '', '', '', '', '', 'Jean-Luc']);
   const mail = render({ kind: 'welcome', variant: 'recipe', marketing: true, data: { name: '<script>', dish: '<img src=x>\r\nBcc: a@b.c', dish_id: 'abc' } });
-  assert.doesNotMatch(mail.html, /<img|<script/);
+  assert.doesNotMatch(mail.html, /<img src=x|<script/);
   assert.doesNotMatch(mail.subject, /[\r\n]/);
   assert.match(mail.text, /^Hi,/);
   assert.match(mail.html, /dishes\/view\?id=abc&amp;utm_source=email/);

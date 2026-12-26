@@ -17,6 +17,11 @@ function link(path: string, kind: string, variant: string) {
   return url.toString();
 }
 
+/** Logo and name at the top of every email. The name is text, so it is there too when someone blocks pictures. */
+export const HEADER = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;"><tr>`
+  + `<td style="padding:0 10px 0 0;"><a href="${BRAND.site}/"><img src="${BRAND.logo}" width="40" height="40" alt="" style="display:block;border:0;width:40px;height:40px;"></a></td>`
+  + `<td style="font-size:18px;font-weight:700;color:${BRAND.color};">${escape(BRAND.name)}</td></tr></table>`;
+
 const P = 'margin:0 0 16px;font-size:16px;line-height:1.55;color:#1f2937;';
 
 export function renderEmail({ kind, variant, marketing, data, token, postalAddress }: Ask) {
@@ -55,8 +60,7 @@ export function renderEmail({ kind, variant, marketing, data, token, postalAddre
       + `<body style="margin:0;padding:0;background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">`
       + `<div style="display:none;max-height:0;overflow:hidden;">${escape(email.preview)}${'&#847;&zwnj;&nbsp;'.repeat(40)}</div>`
       + `<div style="max-width:540px;margin:0 auto;padding:28px 20px;">`
-      + `<p style="margin:0 0 24px;font-size:16px;font-weight:700;color:${BRAND.color};">${escape(BRAND.name)}</p>`
-      + `<p style="${P}">${escape(hello)}</p>${email.blocks.map(html).join('')}`
+      + `${HEADER}<p style="${P}">${escape(hello)}</p>${email.blocks.map(html).join('')}`
       + `<p style="${P}">${escape(sign)}</p>`
       + `<p style="margin:32px 0 0;padding-top:16px;border-top:1px solid #e5e7eb;font-size:12px;line-height:1.6;color:#6b7280;">${footer}</p>`
       + `</div></body></html>`,
