@@ -272,7 +272,9 @@ export function ScanClient({ appStoreHref, playStoreHref }) {
       keep({ ...review, rows, reported: true, repriced: (review.repriced ?? 0) + repriced });
       track('receipt_prices_saved', { updated_count: ready.filter((state) => state.item && !problems[state.row.id]).length, new_count: ready.filter((state) => state.row.action === 'new' && !problems[state.row.id]).length, packaging_count: ready.filter((state) => state.row.action === 'packaging' && !problems[state.row.id]).length, failed_count: Object.keys(problems).length, open_count: needs.length });
       if (ids.size) {
-        const [stock] = await Promise.all([loadShelf(user.id), report.add(changed, { fresh: !review.reported })]);
+        // The report is about ingredient prices: with only boxes on the receipt it would say that nothing changed
+        const food = list.some((state) => state.row.action !== 'packaging');
+        const [stock] = await Promise.all([loadShelf(user.id), food ? report.add(changed, { fresh: !review.reported }) : null]);
         setShelf(stock);
         requestAnimationFrame(() => result.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
       }

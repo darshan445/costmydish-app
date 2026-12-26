@@ -177,6 +177,7 @@ test('a box she has already: its new price reaches the recipe, and a line can mo
   await bar(page).getByRole('button', { name: 'Save 3 prices' }).click();
   await expect(page.getByText('3 lines saved to your packaging.')).toBeVisible();
   await expect(page.getByTestId('scan-result')).toContainText('Recipes that use these boxes or bags count the new price now.');
+  await expect(page.getByTestId('scan-result')).not.toContainText('No recipe costs change');
   // Boxes aren't counted in the inventory
   await expect(page.getByTestId('receipt-stock')).toHaveCount(0);
   const data = await db(user);
