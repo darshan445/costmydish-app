@@ -129,7 +129,7 @@ const EMAILS: Record<string, (data: Data, variant: string) => Email> = {
         preview: 'Your 3 recipes stay free either way.',
         blocks: [
           { p: 'You’re still at the 3 recipes of the Free plan. With a paid plan you can cost everything you sell, and see which items earn the most.' },
-          { p: 'To see the plans, open the CostMyDish app and tap **Upgrade** in Settings.' },
+          { p: 'To see the plans, open the CostMyDish app and tap **Choose a plan** in Settings.' },
           OPEN_APP,
           { p: 'Not ready? Your 3 recipes stay free. This is the last email about it.' },
         ],
@@ -152,7 +152,7 @@ const EMAILS: Record<string, (data: Data, variant: string) => Email> = {
       preview: 'What you can do for the fourth one.',
       blocks: [
         start,
-        { p: 'To add the next one you need a paid plan. Open the CostMyDish app and tap **Upgrade** in Settings to see them.' },
+        { p: 'To add the next one you need a paid plan. Open the CostMyDish app and tap **Choose a plan** in Settings.' },
         OPEN_APP,
         { p: 'Your 3 recipes stay in your account either way.' },
       ],
