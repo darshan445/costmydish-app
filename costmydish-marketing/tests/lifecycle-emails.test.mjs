@@ -36,6 +36,7 @@ test('every email has the logo, from a picture that is on the website', () => {
 test('marketing emails come from hello. and can be stopped, account emails come from support', () => {
   for (const example of EXAMPLES) {
     const mail = render(example);
+    assert.ok(mail.from.split(' <')[0].length <= 18, mail.from); // Gmail's list cuts longer names
     if (example.marketing) {
       assert.match(mail.from, /<darsh@hello\.costmydish\.com>$/);
       assert.match(mail.html, new RegExp(`/unsubscribe\\?t=${TOKEN}`));

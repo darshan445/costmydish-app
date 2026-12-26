@@ -151,6 +151,7 @@ const server = http.createServer(async (req, res) => {
   }
   // The unsubscribe link: a token that ends in 1 belongs to someone
   if (url.pathname === '/rest/v1/rpc/email_unsubscribe') return send(200, body.p_token.endsWith('1'));
+  if (name === 'note_website_use') return send(200, null);
   if (url.pathname === '/rest/v1/rpc/save_recipe') db.saves.push(body);
   if (url.pathname === '/rest/v1/rpc/save_recipe') return send(200, saveRecipe(db, userId, body));
 

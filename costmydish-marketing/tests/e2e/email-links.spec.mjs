@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test';
 import { EXAMPLES } from '../../../supabase/functions/lifecycle-emails/emails.ts';
 import { renderEmail } from '../../../supabase/functions/lifecycle-emails/render.ts';
-import { isolate, OLD_DISH, refusals, signIn } from './helpers.mjs';
+import { db, isolate, OLD_DISH, refusals, signIn } from './helpers.mjs';
 
 const PAGES = {
   '/dashboard/calculate': (page) => page.getByRole('heading', { level: 1, name: 'New recipe' }),
@@ -36,6 +36,15 @@ test('signed in: every button opens its page', async ({ page }) => {
     await page.goto(link);
     await expect(PAGES[link.split('?')[0]](page), link).toBeVisible();
   }
+  // Opening the dashboard makes someone a website user for our emails. Once that is saved, this browser doesn't send it again.
+  const noted = async () => (await db(user)).calls.filter((call) => call === 'POST note_website_use').length;
+  await expect.poll(() => page.evaluate((key) => window.localStorage.getItem(key), `cmd-website-noted:${user}`)).toBe('1');
+  const before = await noted();
+  expect(before).toBeGreaterThan(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await noted()).toBe(before);
 });
 
 for (const path of ['/dashboard/calculate', '/dashboard/dishes/label', '/dashboard/library/scan', '/dashboard/settings']) {

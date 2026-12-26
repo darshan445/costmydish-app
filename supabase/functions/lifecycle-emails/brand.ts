@@ -10,8 +10,9 @@ export const BRAND = {
   signature: 'Darsh',
   // Replies go back to the address an email came from. Both have an inbox in Resend.
   // Emails people need come from the main domain, everything else from hello., so a spam report there doesn't touch password resets.
+  // Gmail's list cuts a sender name after about 20 characters.
   from: {
-    marketing: 'Darsh from CostMyDish <darsh@hello.costmydish.com>',
+    marketing: 'CostMyDish <darsh@hello.costmydish.com>',
     account: 'CostMyDish <support@costmydish.com>',
   },
 };

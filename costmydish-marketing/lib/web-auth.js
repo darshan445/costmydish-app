@@ -179,6 +179,18 @@ export async function sendPasswordReset(email) {
   if (error) throw error;
 }
 
+/** Our emails only go to people who use the website. Notes that this person does, once per browser; costs them nothing when it fails. */
+export async function noteWebsiteUse(userId) {
+  const key = `cmd-website-noted:${userId}`;
+  try {
+    if (window.localStorage.getItem(key)) return;
+    const { error } = await getSupabase().rpc('note_website_use');
+    if (!error) window.localStorage.setItem(key, '1');
+  } catch {
+    // Next visit
+  }
+}
+
 export async function signOut() {
   await getSupabase().auth.signOut();
   resetAnalytics();

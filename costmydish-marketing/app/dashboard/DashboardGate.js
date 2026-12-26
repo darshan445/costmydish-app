@@ -4,7 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { createContext, use, useEffect } from 'react';
 import { AuthLoading } from '@/components/AuthShell';
 import { identifyUser } from '@/lib/analytics';
-import { useAuthSession } from '@/lib/web-auth';
+import { noteWebsiteUse, useAuthSession } from '@/lib/web-auth';
 import { DashboardShell } from './DashboardShell';
 
 const DashboardUserContext = createContext(null);
@@ -28,6 +28,11 @@ export function DashboardGate({ children }) {
   useEffect(() => {
     if (status === 'signedIn') identifyUser(user);
   }, [status, user]);
+
+  const userId = user?.id;
+  useEffect(() => {
+    if (status === 'signedIn' && userId) noteWebsiteUse(userId);
+  }, [status, userId]);
 
   if (status !== 'signedIn' || !user) {
     return (
