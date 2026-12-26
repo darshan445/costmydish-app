@@ -1,6 +1,7 @@
 // My business: reading what she typed before, and what quotes and labels get from it.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { getState, stateOf } from '../lib/cottage-food.js';
 import { businessFromBefore, labelBusiness, normalizeBusiness, quoteBusiness, quoteDetails, readDetails } from '../lib/business.js';
 import { labelRecord, labelStart } from '../lib/dish-label.js';
 import { emptyQuote, quoteHtml } from '../lib/quote.js';
@@ -22,6 +23,8 @@ test('what was typed on a label and a quote comes together, and nothing is made 
   assert.equal(business.address, '1 Oak Rd, Austin, TX 78701');
   assert.equal(business.phoneOnLabel, false);
   assert.deepEqual([business.tax, business.deposit, business.depositType, business.taxFees, business.state], ['8.25', '30', 'amount', true, 'TX']);
+  // Before the state was kept, only its words were
+  assert.equal(businessFromBefore({ label: { statement: stateOf(getState('TX').text).text, home_kitchen: true }, quote: null }).state, 'TX');
   const fresh = businessFromBefore({ label: null, quote: null });
   assert.deepEqual([fresh.name, fresh.deposit, fresh.depositType, fresh.homeKitchen], ['', '50', 'percent', false]);
   assert.ok(fresh.terms.length > 10);

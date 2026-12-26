@@ -1,4 +1,5 @@
 /** "My business": one place for the name, address, logo, tax and deposit that quotes, invoices and labels use. */
+import { chosenState } from './cottage-food.js';
 import { DEFAULT_TERMS } from './quote.js';
 
 const TEXTS = { name: 120, address: 300, phone: 60, email: 120, website: 120, registration: 100, state: 3, statement: 1000, payment: 300, terms: 3000, tax: 20, deposit: 20 };
@@ -60,7 +61,7 @@ export function businessFromBefore({ label, quote }) {
   return normalizeBusiness({
     ...merged,
     ...(quote ? { payment: quote.payment, terms: quote.terms, tax: quote.tax, taxFees: quote.taxFees, deposit: quote.deposit, depositType: quote.depositType } : {}),
-    homeKitchen: Boolean(label?.home_kitchen), statement: label?.statement ?? '', state: label?.state ?? '',
+    homeKitchen: Boolean(label?.home_kitchen), statement: label?.statement ?? '', state: chosenState(label?.state, label?.statement)?.id ?? '',
     phoneOnLabel: Boolean(onLabel.phone),
   });
 }
