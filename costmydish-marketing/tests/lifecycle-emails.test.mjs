@@ -42,8 +42,17 @@ test('marketing emails come from hello. and can be stopped, account emails come 
   }
 });
 
-test('people from the phone app see no website prices', () => {
-  for (const variant of ['1', '2']) assert.doesNotMatch(render({ kind: 'limit', variant, marketing: true, data: { web: false, dishes: ['A', 'B', 'C'] } }).html, /\$\d/);
+test('people from the phone app see no website prices, and hear it when something is only on the website', () => {
+  const app = EXAMPLES.filter((example) => example.app);
+  assert.equal(app.length, EXAMPLES.length / 2);
+  for (const example of app) {
+    const { html, text } = render(example);
+    assert.doesNotMatch(html, /\$\d/, example.about);
+    // Every link into the website's own pages comes with a word about the website
+    if (/costmydish\.com\/dashboard/.test(text)) assert.match(text, /our website/, example.about);
+    else assert.match(text, /costmydish\.com\/get\?/, example.about);
+  }
+  for (const example of EXAMPLES.filter((one) => !one.app)) assert.doesNotMatch(render(example).text, /the app|our website/, example.about);
 });
 
 test('what people typed as a name or a recipe is safe to print', () => {

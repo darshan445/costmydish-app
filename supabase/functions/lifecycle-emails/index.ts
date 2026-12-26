@@ -6,7 +6,7 @@ import { renderEmail } from './render.ts';
 
 // Called every 15 minutes by the database (cron job lifecycle-emails). Who gets what is decided in the database (public.email_due); this sends it
 // through Resend. Nothing goes out while email_settings.sending is false, or before Resend can report bounces and spam reports to us.
-// { "action": "test" } sends every email once to the owner's address, with made-up data, also while sending is off.
+// { "action": "test" } sends every email once to the owner's address, with made-up data, also while sending is off. "app": true for the phone app versions.
 // Deployed without the gateway's JWT check: the caller proves itself with the secret in the database's vault.
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
@@ -46,12 +46,13 @@ async function send(to: string, mail: Mail, key: string): Promise<{ id?: string;
 
 type Settings = { sending: boolean; owner_email: string; postal_address: string | null };
 
-async function sendTests(settings: Settings) {
+/** app: only the versions for people from the phone app. */
+async function sendTests(settings: Settings, app: boolean) {
   // The owner's own token when they have an account, so the unsubscribe link can be tried
   const token = (await rpc<string | null>('email_owner_token')) ?? crypto.randomUUID();
   const run = crypto.randomUUID();
   const results = [];
-  for (const example of EXAMPLES) {
+  for (const example of EXAMPLES.filter((one) => one.app === app)) {
     const mail = renderEmail({ ...example, token, postalAddress: settings.postal_address });
     const result = await send(settings.owner_email, { ...mail, subject: `[Test ${example.about}] ${mail.subject}` }, `test-${run}-${example.kind}-${example.variant}-${example.data.web}`);
     results.push({ about: example.about, ...result });
@@ -116,11 +117,11 @@ Deno.serve(async (request) => {
   if (request.method !== 'POST') return json({ error: 'method' }, 405);
   try {
     if (!(await rpc<boolean>('email_job_secret_ok', { p_secret: request.headers.get('x-job-secret') ?? '' }))) return json({ error: 'unauthorized' }, 401);
-    const { action } = await request.json().catch(() => ({}));
+    const { action, app } = await request.json().catch(() => ({}));
     if (action === 'test') {
       if (!RESEND_API_KEY) return json({ error: 'RESEND_API_KEY is not set' }, 500);
       const { data: settings } = await supabase.from('email_settings').select('sending, owner_email, postal_address').single<Settings>();
-      return json({ tests: await sendTests(settings!) });
+      return json({ tests: await sendTests(settings!, app === true) });
     }
     const result = await run();
     console.log(`[emails] ${JSON.stringify(result)}`);
