@@ -1,3 +1,4 @@
+import { OverheadHelper } from '@/components/OverheadHelper';
 import { PackagingName, PackagingNote } from '@/components/PackagingName';
 import { SellingFees } from '@/components/SellingFees';
 import { addButton, Field, RemoveButton, SelectField } from '@/components/ToolKit';
@@ -65,6 +66,7 @@ export function ExtraCosts({ extras, onChange, full, currency, word, ingredientN
             placeholder={extras.overheadType === 'percent' ? 'e.g. 10' : '0.00'}
           />
         </div>
+        <div className="mt-1"><OverheadHelper currency={currency} onUse={(overheadValue) => update({ overheadType: 'amount', overheadValue })} /></div>
       </fieldset>
 
       <SellingFees fees={extras.fees} onChange={(next) => update({ fees: next })} currency={currency} word={word} {...fees} />

@@ -1,5 +1,6 @@
 'use client';
 
+import { EasyPrices } from '@/components/EasyPrices';
 import { PackagingName, PackagingNote } from '@/components/PackagingName';
 import { CheckField, Field, RemoveButton, Row, SelectField, addButton } from '@/components/ToolKit';
 import { track } from '@/lib/analytics';
@@ -59,6 +60,7 @@ function SizeCard({ size, others, onChange, onRemove, extras, currency, ingredie
           ) : <p className="py-1 text-xs text-text-secondary">{holds ? 'Its cost shows when an ingredient has a price.' : 'Fill in how many to see what it costs.'}</p>}
           <Field className="mt-1" label={`Your price for a ${(name ?? 'size').toLowerCase()}`} prefix={currency} value={size.price} onChange={(value) => onChange({ price: value })} error={typed(size.price, errors.price)} placeholder={suggested ? suggested.toFixed(2) : 'Optional'} />
           {suggested && price == null ? <button type="button" onClick={() => onChange({ price: suggested.toFixed(2) })} className="min-h-11 text-sm font-semibold text-primary underline">Use {money(suggested)}</button> : null}
+          {suggested ? <EasyPrices suggested={suggested} price={price} currency={currency} onPick={(easy) => onChange({ price: easy.toFixed(2) })} /> : null}
           {profit != null ? (
             <p className={`mt-1 text-sm font-semibold ${profit < 0 ? 'text-red-700' : 'text-emerald-700'}`} data-testid="size-profit">
               {profit < 0 ? `You lose ${money(-profit)} on each one` : `You earn ${money(profit)} on each one (${formatPercent((profit / (price ?? suggested)) * 100)})`}{price == null ? ' at the suggested price' : ''}

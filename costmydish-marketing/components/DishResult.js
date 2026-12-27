@@ -1,6 +1,7 @@
 'use client';
 
 import { useId } from 'react';
+import { EasyPrices } from '@/components/EasyPrices';
 import { Field, Row } from '@/components/ToolKit';
 import { MARGIN_LABELS, formatMoney, formatPercent } from '@/lib/food-cost';
 import { NOT_COUNTED } from '@/lib/dish-status';
@@ -82,6 +83,8 @@ export function DishResult({ title, count, yieldSet, word, currency, totalCost, 
           {counted ? null : <>{price.type || cost.fees > 0 ? 'Your packaging and time aren’t in the cost yet. ' : 'Counts ingredients only. '}<button type="button" onClick={onAddExtras} className="inline-flex min-h-8 items-center font-semibold text-primary underline">Add packaging and your time</button></>}
         </p>
       ) : null}
+
+      {known ? <EasyPrices suggested={suggested} price={selling.price} currency={currency} onPick={(easy) => selling.onChange(easy.toFixed(2))} /> : null}
 
       {known && at ? (
         <div className="border-t border-border/70">

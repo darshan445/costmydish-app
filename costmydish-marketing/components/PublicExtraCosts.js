@@ -1,5 +1,6 @@
 'use client';
 
+import { OverheadHelper } from '@/components/OverheadHelper';
 import { PackagingName, PackagingNote } from '@/components/PackagingName';
 import { SellingFees } from '@/components/SellingFees';
 import { addButton, Field, RemoveButton, Row } from '@/components/ToolKit';
@@ -45,6 +46,7 @@ export function PublicExtraCosts({ extras, onChange, currency, ingredientCost, m
           <Field label="Pay per hour" prefix={currency} value={extras.labourRate} onChange={(labourRate) => update({ labourRate })} error={extraCostError(extras.labourRate, 'rate')} placeholder="0.00" />
           <Field className="col-span-2" label={percent ? 'Overhead, % of ingredients' : 'Overhead per batch'} prefix={percent ? undefined : currency} suffix={percent ? '%' : undefined} value={extras.overheadValue} onChange={(overheadValue) => update({ overheadValue })} error={extraCostError(extras.overheadValue, extras.overheadType)} placeholder="0.00" hint="A share of rent and energy" />
         </div>
+        <OverheadHelper currency={currency} onUse={(overheadValue) => update({ overheadType: 'amount', overheadValue })} />
         <SellingFees fees={extras.fees} onChange={(next) => update({ fees: next })} currency={currency} word={word} {...fees} />
         {added > 0 ? (
           <div aria-live="polite">

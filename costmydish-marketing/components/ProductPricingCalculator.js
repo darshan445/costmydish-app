@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { CurrencySelect } from '@/components/CurrencySelect';
 import { track } from '@/lib/analytics';
 import { getCurrency, localPriceText } from '@/lib/currency';
+import { easyPrices } from '@/lib/easy-prices';
 import { formatMoney, formatPercent } from '@/lib/food-cost';
 import { buildUpPrice, priceResult, sellingPrice } from '@/lib/product-pricing';
 import { LOW_STORE_MARGIN, thinStoreMargin } from '@/lib/store-margin';
@@ -152,6 +153,7 @@ export function ProductPricingCalculator() {
   }
 
   const money = (value) => formatMoney(value ?? null, symbol);
+  const evenPrices = easyPrices(result?.retail.price);
   const thin = result ? thinStoreMargin({ wholesale: result.wholesale.price, retail: result.retail.price, cost: result.cost }) : null;
 
   return (
@@ -195,6 +197,7 @@ export function ProductPricingCalculator() {
           <Row label="Profit per item" value={money(result?.wholesale.profit)} />
           <Row label="Profit margin" value={result?.wholesale.margin == null ? '—' : formatPercent(result.wholesale.margin)} />
           <Row label="Retail price" value={money(result?.retail.price)} strong />
+          {evenPrices.length ? <p className="py-1.5 text-xs text-text-secondary" data-testid="even-prices">Even prices just above it: {evenPrices.map(money).join(' · ')}</p> : null}
           {thin ? (
             <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900" role="status" data-testid="thin-store-margin">
               A store keeps only {formatPercent(thin.percent)} of the retail price. Most want at least {LOW_STORE_MARGIN}%: {thin.belowCost ? 'at this retail price that is below your cost, so raise the retail price.' : `sell it to them for ${money(thin.price)} or less, or raise the retail price.`}

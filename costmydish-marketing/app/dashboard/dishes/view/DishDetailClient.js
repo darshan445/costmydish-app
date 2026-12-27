@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { EasyPrices } from '@/components/EasyPrices';
 import { track } from '@/lib/analytics';
 import { DashboardError, deleteDish, isPaidTier, loadAccountCurrency, loadDish, loadTier, updateSellingPrice } from '@/lib/dashboard-data';
 import { usedText } from '@/lib/dish-rows';
@@ -204,10 +205,10 @@ function NoOtherCosts({ dish, onSaved }) {
 /** No price of her own yet: the suggested one becomes hers in one tap, never by itself. */
 function TakeSuggested({ format, word, symbol, onDone }) {
   const [state, setState] = useState('');
-  async function take() {
+  async function take(price) {
     setState('saving');
     try {
-      await updateSellingPrice(format.id, format.suggestedPrice);
+      await updateSellingPrice(format.id, price);
       track('suggested_price_taken', { from: 'dish' });
       onDone();
     } catch {
@@ -217,7 +218,8 @@ function TakeSuggested({ format, word, symbol, onDone }) {
   return (
     <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-border bg-surface px-4 py-3 text-sm text-text" data-testid="no-price">
       <p>You haven’t set a price for one {word} yet. We suggest <strong>{formatMoney(format.suggestedPrice, symbol)}</strong>.</p>
-      <button type="button" disabled={state === 'saving'} onClick={take} className={secondaryButtonClass}>{state === 'saving' ? 'Saving…' : `Make ${formatMoney(format.suggestedPrice, symbol)} my price`}</button>
+      <button type="button" disabled={state === 'saving'} onClick={() => take(format.suggestedPrice)} className={secondaryButtonClass}>{state === 'saving' ? 'Saving…' : `Make ${formatMoney(format.suggestedPrice, symbol)} my price`}</button>
+      <EasyPrices suggested={format.suggestedPrice} currency={symbol} onPick={take} disabled={state === 'saving'} />
       {state === 'failed' ? <span role="alert" className="text-xs font-semibold text-red-600">Not saved. Try again.</span> : null}
     </div>
   );

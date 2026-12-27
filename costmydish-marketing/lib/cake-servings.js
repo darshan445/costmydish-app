@@ -23,21 +23,36 @@ const TIERS = {
   square: [['6'], ['8'], ['10'], ['12'], ['6', '8'], ['6', '10'], ['8', '10'], ['8', '12'], ['6', '8', '10'], ['8', '10', '12'], ['6', '10', '14'], ['6', '8', '10', '12'], ['8', '10', '12', '14'], ['6', '8', '10', '12', '14'], ['8', '10', '12', '14', '16'], ['6', '8', '10', '12', '14', '16']],
 };
 
-/** tiers: [{ id, qty }]. cut: 'party' or 'wedding'. keepTop leaves the smallest cake out of the count. */
-export function cakeTotals(tiers, cut, { keepTop = false } = {}) {
+/**
+ * How often a cake's servings count at this many 2 in layers. Wilton counts 3 to 6 in high the same, so 3 layers give the same number of taller slices.
+ * 4 layers, about 8 in, are cut as two cakes on top of each other.
+ */
+export const LAYERS = [2, 3, 4];
+export const layerFactor = (layers) => (layers >= 4 ? 2 : 1);
+// 3 layers hold half as much again: cut a third smaller, a slice is still as much cake as one from 2 layers
+const SLIM = 1.5;
+
+/**
+ * tiers: [{ id, qty }]. cut: 'party' or 'wedding'. keepTop leaves the smallest cake out of the count. layers: 2, 3 or 4 in every cake.
+ * most: servings from 3 layers in slimmer slices, else null.
+ */
+export function cakeTotals(tiers, cut, { keepTop = false, layers = 2 } = {}) {
   const real = tiers.map((tier) => ({ cake: getCake(tier.id), qty: tier.qty ?? 0 })).filter((tier) => tier.cake && tier.qty > 0);
   const servings = real.reduce((sum, tier) => sum + tier.cake[cut] * tier.qty, 0);
   const smallest = real.length > 1 ? real.reduce((low, tier) => (tier.cake[cut] < low.cake[cut] ? tier : low)) : null;
+  const full = (servings - (keepTop && smallest ? smallest.cake[cut] : 0)) * layerFactor(layers);
   const batterKnown = real.length > 0 && real.every((tier) => tier.cake.batter != null);
   return {
-    servings: servings - (keepTop && smallest ? smallest.cake[cut] : 0),
-    batter: batterKnown ? real.reduce((sum, tier) => sum + tier.cake.batter * 2 * tier.qty, 0) : null,
+    servings: full,
+    most: layers === 3 ? Math.floor(full * SLIM) : null,
+    batter: batterKnown ? real.reduce((sum, tier) => sum + tier.cake.batter * layers * tier.qty, 0) : null,
   };
 }
 
 /** The cake with the fewest leftovers that still feeds everyone. shape: 'round', 'square' or 'sheet'. */
-export function suggestTiers(guests, cut, shape = 'round', { keepTop = false } = {}) {
-  if (!(guests > 0)) return null;
+export function suggestTiers(count, cut, shape = 'round', { keepTop = false, layers = 2 } = {}) {
+  if (!(count > 0)) return null;
+  const guests = Math.ceil(count / layerFactor(layers));
   const total = (tiers) => cakeTotals(tiers, cut, { keepTop }).servings;
   if (shape === 'sheet') {
     const sheets = CAKES.filter((cake) => cake.shape === 'sheet');
@@ -55,6 +70,14 @@ export function suggestTiers(guests, cut, shape = 'round', { keepTop = false } =
   const tallest = options[options.length - 1];
   const sheet = getCake('sheet-12 × 18');
   return [...tallest, { id: sheet.id, qty: Math.ceil((guests - total(tallest)) / sheet[cut]) }];
+}
+
+/** The smaller cakes that are enough when 3 layers are cut in slimmer slices, or null when that saves nothing. */
+export function slimTiers(guests, cut, shape, { keepTop = false } = {}) {
+  if (!(guests > 0)) return null;
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const slim = suggestTiers(Math.ceil(guests / SLIM), cut, shape, { keepTop });
+  return same(slim, suggestTiers(guests, cut, shape, { keepTop })) ? null : slim;
 }
 
 /** Inside sizes for the pan table. Volume = area × 2 in deep; 1 US cup = 14.4375 cubic inches. */
