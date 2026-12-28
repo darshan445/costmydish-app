@@ -14,7 +14,7 @@ export default function TermsPage() {
   return (
     <article className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
       <h1 className="text-3xl font-extrabold text-text">Terms & Conditions</h1>
-      <p className="mt-2 text-sm text-text-secondary">Last updated: December 26, 2026</p>
+      <p className="mt-2 text-sm text-text-secondary">Last updated: December 28, 2026</p>
 
       <div className="prose-legal mt-8 space-y-4 text-sm">
         <p>
@@ -42,24 +42,26 @@ export default function TermsPage() {
 
         <h2>3. Subscriptions & billing</h2>
         <p>
-          CostMyDish offers a free tier and paid subscriptions: Starter and Business on our website, Hobbyist and Business in the
-          mobile app. Paid plans can be bought in the mobile app or on our website, and one account works on both. Some features are on the website only.
+          CostMyDish has a free plan and two paid plans, Starter and Business. One account works on every device you sign in
+          on. Settings shows which plan you have.
         </p>
         <ul>
-          <li>Free plan: limited recipes and ingredients as described in the app</li>
-          <li>Starter plan (website): a set number of recipes, unlimited ingredients on the website, price history, downloads, and a set number of quotes and receipt scans. In the mobile app it works as the Hobbyist plan</li>
-          <li>Hobbyist plan (mobile app): capped recipes and ingredients, price history, downloadable cost sheets and library, and capped quotes and receipt scans on the website</li>
-          <li>Business plan: unlimited recipes and ingredients, the website&apos;s selling, label and inventory tools, plus everything in Starter and Hobbyist</li>
+          <li>Free plan: a limited number of recipes and ingredients</li>
+          <li>Starter plan: a set number of recipes, unlimited ingredients, price history, downloads, and a set number of quotes and receipt scans</li>
+          <li>Business plan: unlimited recipes and ingredients, the selling, label and inventory tools, plus everything in Starter</li>
+          <li>App versions before 2.0 have fewer features, and lower limits on some plans</li>
+          <li>If your subscription was sold under an earlier plan name, the limits of that plan apply to it</li>
           <li>Subscriptions auto-renew each month or year until cancelled</li>
         </ul>
         <p>
-          <strong>App purchases</strong> are processed by Apple App Store or Google Play. Payment, renewal,
+          <strong>Bought through the App Store or Google Play:</strong>{' '}
+          Apple or Google processes your payment. Payment, renewal,
           cancellation, and refunds are subject to the store&apos;s terms.
         </p>
         <p>
-          <strong>Website purchases</strong> are processed by Dodo Payments, our Merchant of Record, which handles
-          payment, tax and invoicing for these orders. You can update your card, see invoices or cancel from
-          Settings → Manage billing.
+          <strong>Bought through Dodo Payments:</strong> Dodo Payments is our Merchant of Record and handles payment, tax and
+          invoicing for these orders. You can update your card, see invoices or cancel under Settings → Manage billing, where
+          you bought the plan.
         </p>
         <p>
           See our <Link href="/refund-policy" className="text-primary underline">Refund Policy</Link> for how refunds work.

@@ -13,12 +13,12 @@ export default function PrivacyPage() {
   return (
     <article className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
       <h1 className="text-3xl font-extrabold text-text">Privacy Policy</h1>
-      <p className="mt-2 text-sm text-text-secondary">Last updated: December 26, 2026</p>
+      <p className="mt-2 text-sm text-text-secondary">Last updated: December 28, 2026</p>
 
       <div className="prose-legal mt-8 space-y-4 text-sm">
         <p>
           CostMyDish (&quot;we&quot;, &quot;us&quot;) respects your privacy. This policy explains what data we collect,
-          why we collect it, and your choices when using our mobile app and website.
+          why we collect it, and your choices when using CostMyDish.
         </p>
 
         <h2>1. Information we collect</h2>
@@ -26,37 +26,38 @@ export default function PrivacyPage() {
         <ul>
           <li>Email address and password (via Supabase Auth)</li>
           <li>Optional display name</li>
-          <li>Subscription status (free, Starter, Hobbyist or Business)</li>
+          <li>If you sign in with Google or Apple: the name and email address they share with us. We never see that password</li>
+          <li>Subscription status: which plan you have and until when</li>
         </ul>
-        <p><strong>App data you provide</strong></p>
+        <p><strong>Data you provide</strong></p>
         <ul>
           <li>Ingredients, recipes, selling formats, and settings (currency, food cost targets)</li>
           <li>Ingredient price history when prices change</li>
-          <li>Inventory counts, nutrition and food label details you save on the website, also for recipes without prices</li>
+          <li>Inventory counts, nutrition and food label details you save, also for recipes without prices</li>
           <li>
-            Quotes and invoices you save on the website, with what you type about your customer (such as a name, phone,
+            Quotes and invoices you save, with what you type about your customer (such as a name, phone,
             email, address, date and notes), your business details, prices and costs. Only you can see them in your
             account. We don&apos;t contact your customers or send them anything. Delete a quote and it is removed from your account.
           </li>
           <li>
-            Receipts you scan on the website: we don&apos;t keep the picture or PDF. We record that a scan was made,
+            Receipts you scan: we don&apos;t keep the picture or PDF. We record that a scan was made,
             when, whether it worked, how many lines it had and how much AI processing it used. The prices you confirm
             are saved in your library.
           </li>
         </ul>
         <p><strong>Payment information</strong></p>
         <p>
-          We do not collect or store payment card details. App purchases are handled by Apple App Store or
-          Google Play (with RevenueCat managing app subscriptions), and website purchases by Dodo Payments, our
-          Merchant of Record. We receive subscription status only.
+          We do not collect or store payment card details. Payments are handled by the App Store or Google Play (with
+          RevenueCat managing those subscriptions), or by Dodo Payments, our Merchant of Record, depending on where you
+          bought your plan. We receive subscription status only.
         </p>
         <p><strong>Technical data</strong></p>
         <ul>
           <li>Device type and app version for support and stability</li>
           <li>
-            How the website is used: the pages you open, what you click, the site that sent you here and your kind of device
-            and browser. An ID stored in your browser joins these up. When you are signed in, they are linked to your
-            account ID, name and email.
+            How CostMyDish is used: the pages and screens you open, what you click or tap, the site that sent you here and your
+            kind of device and browser. An ID stored in your browser or app joins these up. When you are signed in, they are
+            linked to your account ID, name and email.
           </li>
           <li>Standard server logs from our hosting providers</li>
         </ul>
@@ -79,15 +80,16 @@ export default function PrivacyPage() {
         <p>We use trusted providers to operate CostMyDish:</p>
         <ul>
           <li><strong>Supabase</strong> — authentication, database, and file storage (data encrypted in transit)</li>
-          <li><strong>PostHog</strong> — website usage statistics, so we can see what works and fix what doesn&apos;t</li>
+          <li><strong>PostHog</strong> — usage statistics, so we can see what works and fix what doesn&apos;t</li>
           <li><strong>Resend</strong> — sends our emails and receives the ones you send us, with your name, email address and what the email is about</li>
-          <li><strong>Vercel</strong> — hosts our website and keeps its server logs</li>
-          <li><strong>RevenueCat</strong> — subscription management for purchases made in the app</li>
-          <li><strong>Apple / Google</strong> — payment processing for subscriptions bought in the app</li>
-          <li><strong>Dodo Payments</strong> — payment processing, tax, and invoicing for subscriptions bought on our website</li>
+          <li><strong>Vercel</strong> — hosts our pages and keeps their server logs</li>
+          <li><strong>RevenueCat</strong> — manages subscriptions bought through the App Store or Google Play</li>
+          <li><strong>Apple / Google</strong> — sign-in, if you choose it, and payment processing for subscriptions bought through their stores</li>
+          <li><strong>Dodo Payments</strong> — payment processing, tax, and invoicing for subscriptions bought through Dodo</li>
           <li>
-            <strong>OpenAI</strong> — reads the receipts, invoices and recipes you choose to have read on our website, and suggests
-            ingredients when you ask for them in the app or on the website. For a scan it receives the picture or PDF,
+            <strong>OpenAI</strong>{' '}
+            — reads the receipts, invoices and recipes you choose to have read, and suggests
+            ingredients when you ask for them. For a scan it receives the picture or PDF,
             so cover card numbers and other personal details first. For a recipe it receives the text you wrote or pasted, which we don&apos;t keep. For suggestions
             it receives the dish name and category, ingredient names from your dish and library, and your country, currency and units. We don&apos;t send your
             name, email or account ID.
@@ -97,8 +99,8 @@ export default function PrivacyPage() {
 
         <h2>4. Data retention & deletion</h2>
         <p>
-          We retain your data while your account is active. You may delete your account from the app Settings
-          screen, which permanently removes your recipes, ingredients, and profile data from our systems,
+          We retain your data while your account is active. You may delete your account in
+          Settings, which permanently removes your recipes, ingredients, and profile data from our systems,
           subject to short backup retention periods.
         </p>
 
