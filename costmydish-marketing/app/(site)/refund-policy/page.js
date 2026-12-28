@@ -13,18 +13,17 @@ export default function RefundPolicyPage() {
   return (
     <article className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
       <h1 className="text-3xl font-extrabold text-text">Refund Policy</h1>
-      <p className="mt-2 text-sm text-text-secondary">Last updated: December 26, 2026</p>
+      <p className="mt-2 text-sm text-text-secondary">Last updated: December 28, 2026</p>
 
       <div className="prose-legal mt-8 space-y-4 text-sm">
         <p>
-          This policy explains how refunds work for paid CostMyDish subscriptions (Starter, Hobbyist and Business). How you
-          request a refund depends on where you bought your subscription.
+          This policy explains how refunds work for all paid CostMyDish subscriptions. How you request a refund depends on
+          where you bought your subscription.
         </p>
 
-        <h2>1. Subscriptions bought on our website</h2>
+        <h2>1. Subscriptions bought through Dodo Payments</h2>
         <p>
-          Website orders are processed by Dodo Payments, our Merchant of Record, which handles payment, tax and
-          invoicing for all our website orders.
+          Dodo Payments is our Merchant of Record and handles payment, tax and invoicing for these orders.
         </p>
         <ul>
           <li>You can request a full refund within 14 days of your first purchase or of any renewal payment.</li>
@@ -35,10 +34,10 @@ export default function RefundPolicyPage() {
           <li>Refunds go back to the original payment method. Once refunded, your account returns to the free plan.</li>
         </ul>
 
-        <h2>2. Subscriptions bought in the mobile app</h2>
+        <h2>2. Subscriptions bought through the App Store or Google Play</h2>
         <p>
-          Purchases made in the iOS or Android app are processed by Apple or Google, and refunds are handled by
-          them under their own policies. We can&apos;t issue refunds for these purchases directly.
+          These purchases are processed by Apple or Google, and refunds are handled by them under their own policies. We
+          can&apos;t issue refunds for these purchases directly.
         </p>
         <ul>
           <li>
@@ -54,8 +53,8 @@ export default function RefundPolicyPage() {
         <h2>3. Cancelling</h2>
         <p>
           You can cancel at any time. Cancelling stops future renewals, and you keep your paid features until the end
-          of the period you&apos;ve already paid for. Website subscriptions can be cancelled from Settings → Manage
-          billing on costmydish.com; app subscriptions from your App Store or Google Play account.
+          of the period you&apos;ve already paid for. Subscriptions bought through Dodo Payments can be cancelled under
+          Settings → Manage billing, where you bought the plan; the others in your App Store or Google Play account.
         </p>
 
         <h2>4. Your legal rights</h2>
