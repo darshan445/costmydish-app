@@ -24,6 +24,7 @@ export function SizesTable({ dish, symbol, word }) {
   }
   const counted = countsWork(dish.extras);
   const cell = 'px-3 py-3 text-right sm:px-4';
+  const amountCell = `${cell} whitespace-nowrap`; // keeps the minus of a loss next to its number
   return (
     <section className="mt-8" data-testid="sizes-table">
       <div className="flex flex-wrap items-center justify-between gap-x-4">
@@ -52,9 +53,9 @@ export function SizesTable({ dish, symbol, word }) {
                     {format.isDefault ? `One ${word}` : formatTitle(format, main)}
                     <span className="block text-xs font-normal text-text-secondary">{quantityText(format.quantity)} from one batch{names.length ? ` · ${names.join(', ')}` : ''}</span>
                   </td>
-                  <td className={cell}>{money(costOfOne(format))}</td>
-                  <td className={`${cell} font-semibold`}>{money(price)}{format.price == null && price != null ? <span className="block text-xs font-normal text-text-secondary">suggested</span> : null}</td>
-                  <td className={`${cell} font-semibold ${profit < 0 ? 'text-red-600' : 'text-emerald-700'}`}>{money(profit)}</td>
+                  <td className={amountCell}>{money(costOfOne(format))}</td>
+                  <td className={`${amountCell} font-semibold`}>{money(price)}{format.price == null && price != null ? <span className="block text-xs font-normal text-text-secondary">suggested</span> : null}</td>
+                  <td className={`${amountCell} font-semibold ${profit < 0 ? 'text-red-600' : 'text-emerald-700'}`}>{money(profit)}</td>
                   <td className={`hidden ${cell} sm:table-cell`}><StatusPill status={format.status} counted={counted} missing={names.length ? 'Labor not added' : undefined} /></td>
                 </tr>
               );

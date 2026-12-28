@@ -258,6 +258,7 @@ function FullCostSection({ dish, symbol, word, onSaved, onPrice }) {
   ];
   const single = main.quantity === 1;
   const cell = 'px-3 py-3 text-right sm:px-4';
+  const amountCell = `${cell} whitespace-nowrap`; // keeps the minus of a loss next to its number
   return (
     <section className="mt-8" data-testid="full-cost">
       <h2 className="text-lg font-bold text-text">Full cost and real profit</h2>
@@ -276,21 +277,21 @@ function FullCostSection({ dish, symbol, word, onSaved, onPrice }) {
             {rows.map(([label, amount], index) => (
               <tr key={index} className="border-b border-border/70 last:border-0">
                 <td className="px-3 py-3 font-medium text-text [overflow-wrap:anywhere] sm:px-4">{label}</td>
-                <td className={`${cell} font-semibold`}>{formatMoney(amount, symbol)}</td>
-                {single ? null : <td className={`${cell} text-text-secondary`}>{each(amount)}</td>}
+                <td className={`${amountCell} font-semibold`}>{formatMoney(amount, symbol)}</td>
+                {single ? null : <td className={`${amountCell} text-text-secondary`}>{each(amount)}</td>}
               </tr>
             ))}
           </tbody>
           <tfoot>
             <tr className="border-t border-border font-bold">
               <td className="px-3 py-3 text-text sm:px-4">Full cost</td>
-              <td className={cell}>{formatMoney(full.total + full.fees.each * main.quantity, symbol)}</td>
-              {single ? null : <td className={cell}>{formatMoney(full.perItem + full.fees.each, symbol)}</td>}
+              <td className={amountCell}>{formatMoney(full.total + full.fees.each * main.quantity, symbol)}</td>
+              {single ? null : <td className={amountCell}>{formatMoney(full.perItem + full.fees.each, symbol)}</td>}
             </tr>
             <tr className={`border-t border-border font-bold ${full.realProfit < 0 ? 'text-red-600' : 'text-emerald-700'}`}>
               <td className="px-3 py-3 sm:px-4">{countsWork(dish.extras) ? 'Real profit' : 'Left'} at {main.price != null ? 'your price' : 'the suggested price'} of {formatMoney(price, symbol)}</td>
-              <td className={cell}>{formatMoney(full.realProfit * main.quantity, symbol)}</td>
-              {single ? null : <td className={cell}>{formatMoney(full.realProfit, symbol)}</td>}
+              <td className={amountCell}>{formatMoney(full.realProfit * main.quantity, symbol)}</td>
+              {single ? null : <td className={amountCell}>{formatMoney(full.realProfit, symbol)}</td>}
             </tr>
           </tfoot>
         </table>
